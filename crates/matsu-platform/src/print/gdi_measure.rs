@@ -13,7 +13,10 @@
 //! the preview ([`em_height`]) draw the same size.
 
 // The GDI calls are `unsafe` (see `windows.rs`).
-#![allow(unsafe_code)]
+#![expect(
+    unsafe_code,
+    reason = "calls the Windows GDI through FFI, which needs unsafe"
+)]
 
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
