@@ -46,7 +46,13 @@ impl MenuKind {
 
 /// What closing a tab needs to ask first. The close flow (`file_ops::close`) asks an editor's document
 /// directly; a kind that has no document asks through the contract (the shell tab: `RunningProcess`).
-#[allow(dead_code)]
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "only the tests ask a tab through the contract; the close flow asks the document directly"
+    )
+)]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum CloseCheck {
     /// Nothing to ask: the tab can go.
@@ -74,7 +80,13 @@ pub(crate) trait TabPanel {
     /// What the status bar shows, or `None` when the tab has no status bar.
     fn status(&self, cx: &App) -> Option<StatusInfo>;
     /// What closing the tab has to ask first.
-    #[allow(dead_code)]
+    #[cfg_attr(
+        not(test),
+        expect(
+            dead_code,
+            reason = "only the tests ask a tab through the contract; the close flow asks the document directly"
+        )
+    )]
     fn close_check(&self, cx: &App) -> CloseCheck;
 }
 

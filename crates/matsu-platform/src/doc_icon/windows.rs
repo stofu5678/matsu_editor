@@ -2,7 +2,10 @@
 //! `SetWindowIcon`). Not run by CI, which has no desktop; the user checks it.
 
 // The Win32 calls are `unsafe` (ADR-0013).
-#![allow(unsafe_code)]
+#![expect(
+    unsafe_code,
+    reason = "calls the Windows API through FFI, which needs unsafe"
+)]
 
 use std::os::windows::ffi::OsStrExt as _;
 use std::path::Path;

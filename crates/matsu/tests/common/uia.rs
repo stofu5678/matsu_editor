@@ -6,7 +6,11 @@
 //! Every wait has a time limit: an element that does not show up makes the test fail with a dump
 //! of what UIA saw, never hang.
 #![cfg(windows)]
-#![allow(dead_code, unsafe_code)]
+#![allow(dead_code, reason = "each test binary uses only some of the helpers")]
+#![expect(
+    unsafe_code,
+    reason = "calls the Windows API through FFI, which needs unsafe"
+)]
 
 use std::thread;
 use std::time::{Duration, Instant};

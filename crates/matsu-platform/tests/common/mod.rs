@@ -7,7 +7,11 @@
 //!
 //! Each test file is its own test binary and uses only some of these helpers.
 #![cfg(windows)]
-#![allow(dead_code, unsafe_code)]
+#![allow(dead_code, reason = "each test binary uses only some of the helpers")]
+#![expect(
+    unsafe_code,
+    reason = "calls the Windows API through FFI, which needs unsafe"
+)]
 
 use std::future::Future;
 use std::sync::Arc;

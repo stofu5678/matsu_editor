@@ -263,7 +263,10 @@ fn parse_in(
 }
 
 /// What an option is (the `CMDLINEOPT_*` values).
-#[allow(clippy::enum_variant_names)]
+#[expect(
+    clippy::enum_variant_names,
+    reason = "the names are the `CMDLINEOPT_*` names of Sakura"
+)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Opt {
     At,

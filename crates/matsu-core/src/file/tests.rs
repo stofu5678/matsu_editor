@@ -808,7 +808,10 @@ fn a_read_only_file_is_not_replaced() {
     perms.set_readonly(true);
     fs::set_permissions(&path, perms.clone()).unwrap();
     let result = file.save(&SaveOptions::keep(&file), &mut no_progress);
-    #[allow(clippy::permissions_set_readonly_false)]
+    #[expect(
+        clippy::permissions_set_readonly_false,
+        reason = "the test gives the file back its write permission to delete it; the mode bits of the whole file do not matter here"
+    )]
     perms.set_readonly(false);
     fs::set_permissions(&path, perms).unwrap();
     assert!(matches!(result, Err(FileError::ReadOnly)));
@@ -879,7 +882,10 @@ fn write_bytes_refuses_a_folder_and_a_read_only_file() {
     assert_eq!(fs::read(&file).unwrap(), b"keep");
     // Let the folder be removed on every OS.
     let mut permissions = fs::metadata(&file).unwrap().permissions();
-    #[allow(clippy::permissions_set_readonly_false)]
+    #[expect(
+        clippy::permissions_set_readonly_false,
+        reason = "the test gives the file back its write permission to delete it; the mode bits of the whole file do not matter here"
+    )]
     permissions.set_readonly(false);
     fs::set_permissions(&file, permissions).unwrap();
 }
@@ -2384,7 +2390,10 @@ fn a_stream_write_is_refused_for_a_read_only_target_and_for_a_full_disk() {
     fs::set_permissions(&path, permissions.clone()).unwrap();
     let error = StreamWrite::create(&path, 10, None).unwrap_err();
     assert!(matches!(error, FileError::ReadOnly), "{error:?}");
-    #[allow(clippy::permissions_set_readonly_false)]
+    #[expect(
+        clippy::permissions_set_readonly_false,
+        reason = "the test gives the file back its write permission to delete it; the mode bits of the whole file do not matter here"
+    )]
     permissions.set_readonly(false);
     fs::set_permissions(&path, permissions).unwrap();
     assert_eq!(dir.names(), ["a.txt"]);

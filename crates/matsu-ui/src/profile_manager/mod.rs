@@ -982,7 +982,10 @@ fn row_named(list: &ProfileSettings, name: &str) -> Option<usize> {
 struct OpenDialog {
     window: AnyWindowHandle,
     /// For the tests, which drive the dialog.
-    #[cfg_attr(not(test), allow(dead_code))]
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "only the tests read the handle")
+    )]
     dialog: gpui::WeakEntity<ProfileManagerDialog>,
 }
 

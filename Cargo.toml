@@ -30,6 +30,8 @@ trivially_copy_pass_by_ref = "warn"
 ref_option = "warn"
 implicit_clone = "warn"
 needless_collect = "warn"
+allow_attributes = "warn"
+allow_attributes_without_reason = "warn"
 
 # Release binaries ship without symbols (about 30% smaller; see docs/release.md).
 # Panics still unwind. To keep symbols, see docs/release.md.

@@ -378,7 +378,10 @@ fn a_file_that_cannot_be_written_is_not_locked(cx: &mut TestAppContext) {
     let (view, cx) = setup(cx, 2);
     open(&view, cx, &path);
     assert_eq!(held(&view, cx), None);
-    #[allow(clippy::permissions_set_readonly_false)]
+    #[expect(
+        clippy::permissions_set_readonly_false,
+        reason = "the test gives the file back its write permission to delete it; the mode bits of the whole file do not matter here"
+    )]
     permissions.set_readonly(false);
     std::fs::set_permissions(&path, permissions).unwrap();
 }

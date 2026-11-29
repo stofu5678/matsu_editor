@@ -186,7 +186,10 @@ impl Writer {
 
     /// Waits until every job queued so far is done. Never on the UI thread while it matters: see
     /// [`Writer::barrier`].
-    #[cfg_attr(not(test), allow(dead_code))]
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "only the tests wait for the writer")
+    )]
     pub(crate) fn flush(&self) {
         let _ = self.barrier().recv();
     }

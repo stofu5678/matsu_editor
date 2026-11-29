@@ -2,7 +2,10 @@
 //! the user checks it.
 
 // `SHFileOperationW` is `unsafe` (ADR-0013).
-#![allow(unsafe_code)]
+#![expect(
+    unsafe_code,
+    reason = "calls the Windows API through FFI, which needs unsafe"
+)]
 
 use std::io;
 use std::os::windows::ffi::OsStrExt;

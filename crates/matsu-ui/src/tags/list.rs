@@ -132,7 +132,10 @@ pub(crate) struct TagList {
 impl TagList {
     /// A dialog of `form`. `first` is the page that the caller has already searched (the direct
     /// form), else the dialog searches when it opens.
-    #[allow(clippy::too_many_arguments)]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "a plain list of the values the function needs; a struct would only move the same fields"
+    )]
     pub(crate) fn new(
         view: WeakEntity<EditorView>,
         form: Form,
@@ -899,7 +902,10 @@ impl Render for TagList {
 
 impl EditorView {
     /// Opens the tag jump list and focuses it. The answer comes through `result`.
-    #[allow(clippy::too_many_arguments)]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "a plain list of the values the function needs; a struct would only move the same fields"
+    )]
     pub(crate) fn open_tag_list(
         &mut self,
         form: Form,

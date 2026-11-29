@@ -5,7 +5,10 @@
 //! is loaded and the function looked up by name, as Sakura's `CHtmlHelp` does.
 
 // The Win32 calls are `unsafe`. See the list of the modules that need it in `lib.rs`.
-#![allow(unsafe_code)]
+#![expect(
+    unsafe_code,
+    reason = "calls the Windows API through FFI, which needs unsafe"
+)]
 
 use std::path::Path;
 use std::ptr::{null, null_mut};

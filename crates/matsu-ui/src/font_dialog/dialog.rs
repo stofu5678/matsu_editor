@@ -323,7 +323,10 @@ impl Render for FontDialog {
 struct OpenDialog {
     window: AnyWindowHandle,
     /// For the tests, which press the buttons of the dialog.
-    #[cfg_attr(not(test), allow(dead_code))]
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "only the tests read the handle")
+    )]
     dialog: gpui::WeakEntity<FontDialog>,
 }
 

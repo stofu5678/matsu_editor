@@ -409,12 +409,10 @@ pub(super) mod stream_probe {
         static CHUNK: Cell<usize> = const { Cell::new(DEFAULT_STREAM_CHUNK) };
         static LINE_LIMIT: Cell<usize> = const { Cell::new(LONG_LINE_LIMIT) };
         static COPY: Cell<usize> = const { Cell::new(COPY_CHUNK) };
-        #[allow(clippy::type_complexity)]
         static COPY_HOOK: RefCell<Option<Box<dyn FnMut()>>> = const { RefCell::new(None) };
-        #[allow(clippy::type_complexity)]
-        #[allow(clippy::type_complexity)]
+        #[expect(clippy::type_complexity, reason = "the boxed closure of a test hook; a named type would add nothing")]
         static AFTER_WRITE: RefCell<Option<Box<dyn FnMut(&str)>>> = const { RefCell::new(None) };
-        #[allow(clippy::type_complexity)]
+        #[expect(clippy::type_complexity, reason = "the boxed closure of a test hook; a named type would add nothing")]
         static BEFORE_COMMIT: RefCell<Option<Box<dyn FnMut(&str)>>> = const { RefCell::new(None) };
         static SEEN: Cell<Seen> = const { Cell::new(Seen { files: 0, peak: 0, bytes: 0 }) };
     }
@@ -1259,7 +1257,10 @@ impl Runner<'_> {
         Ok(hits)
     }
 
-    #[allow(clippy::too_many_arguments)]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "a plain list of the values the function needs; a struct would only move the same fields"
+    )]
     fn push_hit(
         &mut self,
         paths: &FilePaths<'_>,

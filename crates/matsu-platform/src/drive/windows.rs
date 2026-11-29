@@ -1,7 +1,10 @@
 //! `GetDriveType`, as `IsLocalDrive` of Sakura (`sakura_core/util/file.cpp`) uses it.
 
 // `GetDriveTypeW` is `unsafe` (ADR-0013).
-#![allow(unsafe_code)]
+#![expect(
+    unsafe_code,
+    reason = "calls the Windows API through FFI, which needs unsafe"
+)]
 
 use std::path::Path;
 

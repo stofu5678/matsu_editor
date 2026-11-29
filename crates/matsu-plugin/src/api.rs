@@ -44,9 +44,7 @@ pub struct Func {
     pub name: &'static str,
     pub params: &'static [Param],
     // Read by the code generator (codegen.rs, tests only).
-    #[allow(dead_code)]
     pub result: Ty,
-    #[allow(dead_code)]
     pub doc: &'static str,
     pub run: fn(&mut dyn MacroDocument, &Args) -> Result<Value, RpcError>,
 }

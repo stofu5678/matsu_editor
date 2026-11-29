@@ -360,7 +360,10 @@ impl PluginHost {
         self.last_ended
     }
 
-    #[cfg_attr(not(test), allow(unused_variables))]
+    #[cfg_attr(
+        not(test),
+        expect(unused_variables, reason = "`why` is only kept in the tests")
+    )]
     fn note_ended(&mut self, why: Ended) {
         #[cfg(test)]
         {

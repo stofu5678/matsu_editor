@@ -2,7 +2,10 @@
 //! `sakura_core/doc/CDocEditor.cpp`). Not run by CI, which has no IME; the user checks it.
 
 // The Win32 calls are `unsafe` (ADR-0013).
-#![allow(unsafe_code)]
+#![expect(
+    unsafe_code,
+    reason = "calls the Windows API through FFI, which needs unsafe"
+)]
 
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::UI::Input::Ime::{

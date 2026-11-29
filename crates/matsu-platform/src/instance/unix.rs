@@ -7,7 +7,7 @@
 //! left behind is stale by definition, and two launches at the same moment cannot both win.
 
 // `geteuid` is an `unsafe` call (ADR-0013: only the OS modules of this crate have unsafe code).
-#![allow(unsafe_code)]
+#![expect(unsafe_code, reason = "calls libc through FFI, which needs unsafe")]
 
 use std::fs::{self, File, OpenOptions, TryLockError};
 use std::io;

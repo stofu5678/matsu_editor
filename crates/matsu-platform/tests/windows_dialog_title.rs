@@ -3,7 +3,10 @@
 //! application; one with another title is left alone. No TaskDialog is made: GPUI's box is only a
 //! window of that class with that title, and the hook looks at nothing else.
 #![cfg(windows)]
-#![allow(unsafe_code)]
+#![expect(
+    unsafe_code,
+    reason = "calls the Windows API through FFI, which needs unsafe"
+)]
 
 use std::ptr::null;
 use std::time::{Duration, Instant};

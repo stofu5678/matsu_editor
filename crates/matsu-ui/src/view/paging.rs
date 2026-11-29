@@ -394,7 +394,10 @@ impl EditorView {
     /// screen at a time", which makes any of them a page (so does the key of 組み合わせてホイール操作
     /// した時ページスクロールする). `sideways` turns the scroll sideways (the key of 横スクロールする);
     /// the direction stays the one of the function.
-    #[allow(clippy::too_many_arguments)]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "a plain list of the values the function needs; a struct would only move the same fields"
+    )]
     pub(crate) fn scroll_by_wheel_function(
         &mut self,
         code: u16,

@@ -20,7 +20,6 @@ pub(crate) fn sync_file(file: &File) -> io::Result<()> {
 
 /// Does `full`; when it fails with an error that means "this file system has no full sync", does
 /// `plain` and returns its result. Split out so that the decision can be tested on every OS.
-#[cfg_attr(not(target_vendor = "apple"), allow(dead_code))]
 fn sync_with_fallback(
     full: impl FnOnce() -> io::Result<()>,
     plain: impl FnOnce() -> io::Result<()>,
@@ -37,13 +36,12 @@ fn sync_with_fallback(
 /// * `ENOTTY` (25): measured on virtiofs; the usual answer of `fcntl`/`ioctl` to an unknown command.
 /// * `ENOTSUP` (45) and `EOPNOTSUPP` (102): the file system says it cannot. They differ on Apple.
 /// * `EINVAL` (22): some file systems reject an unknown `fcntl` command this way.
-#[cfg_attr(not(target_vendor = "apple"), allow(dead_code))]
 fn is_full_sync_unsupported(err: &io::Error) -> bool {
     matches!(err.raw_os_error(), Some(25 | 45 | 102 | 22))
 }
 
 #[cfg(target_vendor = "apple")]
-#[allow(unsafe_code)]
+#[expect(unsafe_code, reason = "`fcntl(F_FULLFSYNC)` through libc needs unsafe")]
 fn fsync(file: &File) -> io::Result<()> {
     use std::os::fd::AsRawFd;
     // SAFETY: the descriptor is open for as long as `file` is borrowed.

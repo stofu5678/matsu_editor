@@ -2,7 +2,7 @@
 //! in it, the start with a temporary profile, and a screenshot of the screen.
 //!
 //! Each test file is its own test binary and uses only some of these.
-#![allow(dead_code)]
+#![allow(dead_code, reason = "each test binary uses only some of the helpers")]
 
 #[cfg(windows)]
 pub mod uia;

@@ -58,7 +58,13 @@ pub(crate) enum Phase {
     Printing { slot: usize },
     /// The printer dialog of the preview bar is open (Windows). `slot` is the print setting it
     /// edits: the answer goes to it, whatever another window selects meanwhile.
-    #[cfg_attr(not(any(windows, test)), allow(dead_code))]
+    #[cfg_attr(
+        not(any(windows, test)),
+        expect(
+            dead_code,
+            reason = "only the Windows printer dialog and the tests use it"
+        )
+    )]
     SelectingPrinter { slot: usize },
 }
 

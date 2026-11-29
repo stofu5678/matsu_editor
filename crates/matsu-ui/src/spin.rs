@@ -393,7 +393,10 @@ fn arrow_button(
 /// box. The arrows are named `name` + 「を増やす」 and 「を減らす」 for a screen reader. `id`
 /// must be unique in the window. With `enabled` off the arrows are grey and do nothing.
 // The window and the app come last, as in every `Render` helper; the rest is what the caller states.
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "a plain list of the values the function needs; a struct would only move the same fields"
+)]
 pub(crate) fn spin_box(
     id: impl Into<SharedString>,
     input: &Entity<InputState>,

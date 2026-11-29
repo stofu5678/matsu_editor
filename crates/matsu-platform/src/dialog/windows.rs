@@ -7,7 +7,10 @@
 //! application keeps running (GPUI draws the window while the dialog is open).
 
 // COM is `unsafe` (ADR-0013).
-#![allow(unsafe_code)]
+#![expect(
+    unsafe_code,
+    reason = "calls the Windows API through FFI, which needs unsafe"
+)]
 
 use std::ffi::OsString;
 use std::os::windows::ffi::OsStringExt;

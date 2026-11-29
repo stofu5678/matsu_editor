@@ -1,7 +1,10 @@
 //! The clipboard format `HTML Format` on Windows (`CClipboard::SetHtmlText`).
 
 // The Win32 calls are `unsafe`. See the list of the modules that need it in `lib.rs`.
-#![allow(unsafe_code)]
+#![expect(
+    unsafe_code,
+    reason = "calls the Windows API through FFI, which needs unsafe"
+)]
 
 use std::ptr::{copy_nonoverlapping, null_mut};
 

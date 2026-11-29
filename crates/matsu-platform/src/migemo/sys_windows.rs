@@ -1,7 +1,10 @@
 //! `LoadLibraryExW`, `GetProcAddress` and `FreeLibrary`.
 
 // The Win32 calls are `unsafe`. See the list of the modules that need it in `lib.rs`.
-#![allow(unsafe_code)]
+#![expect(
+    unsafe_code,
+    reason = "calls the Windows API through FFI, which needs unsafe"
+)]
 
 use std::ffi::{CStr, c_void};
 use std::os::windows::ffi::OsStrExt as _;

@@ -25,7 +25,13 @@ use crate::settings::UserSettings;
 static OPTIONS: Mutex<()> = Mutex::new(());
 
 /// Puts the options back when a test ends, also when it fails.
-struct Restore<'a>(#[allow(dead_code)] std::sync::MutexGuard<'a, ()>);
+struct Restore<'a>(
+    #[expect(
+        dead_code,
+        reason = "the field is never read: it holds the lock until the value is dropped"
+    )]
+    std::sync::MutexGuard<'a, ()>,
+);
 
 impl Drop for Restore<'_> {
     fn drop(&mut self) {

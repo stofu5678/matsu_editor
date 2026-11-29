@@ -1,7 +1,7 @@
 //! The type `public.html` of the general pasteboard on macOS. Not run by CI; the user checks it.
 
 // `addTypes:owner:` is `unsafe` in objc2. See the list of the modules that need it in `lib.rs`.
-#![allow(unsafe_code)]
+#![expect(unsafe_code, reason = "calls libc through FFI, which needs unsafe")]
 
 use objc2_app_kit::NSPasteboard;
 use objc2_foundation::{NSArray, NSString};
