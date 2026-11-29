@@ -55,6 +55,12 @@ fn main() {
         // It is not our code, and the warnings of one compiler differ from another's.
         .warnings(false)
         .extra_warnings(false);
+    // GCC 15 compiles C as C23 by default: `()` means `(void)` there, and `bool`, `true` and `false`
+    // are keywords. mruby was written for C99/C11 and breaks under C23, so ask for GNU C17 where the
+    // compiler takes the flag. MSVC has its own switch and needs none.
+    if !build.get_compiler().is_like_msvc() {
+        build.flag_if_supported("-std=gnu17");
+    }
     if build.get_compiler().is_like_msvc() {
         build.define("_CRT_SECURE_NO_WARNINGS", None);
     }

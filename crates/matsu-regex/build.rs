@@ -31,6 +31,12 @@ fn main() {
     for source in ONIGMO_SOURCES {
         build.file(onigmo.join(source));
     }
+    // GCC 15 compiles C as C23 by default: `()` means `(void)` there, and `bool`, `true` and `false`
+    // are keywords. Onigmo was written for C99/C11 and breaks under C23, so ask for GNU C17 where the
+    // compiler takes the flag. MSVC has its own switch and needs none.
+    if !build.get_compiler().is_like_msvc() {
+        build.flag_if_supported("-std=gnu17");
+    }
     if build.get_compiler().is_like_msvc() {
         // MSVC spells the keyword __inline in C; Onigmo uses plain `inline`.
         build.define("inline", "__inline");

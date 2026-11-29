@@ -317,3 +317,36 @@ jobs:
             echo "::error::freetype-sys built its bundled FreeType. Install libfreetype-dev."
             exit 1
           fi
+
+  # Watches the newer compiler: ubuntu-26.04 has GCC 15, which compiles C as C23 by default, and it is the image that
+  # `ubuntu-latest` points to since November 2026. The other jobs stay on ubuntu-24.04 (GCC 13), so a C source that
+  # only the newer compiler rejects (the Onigmo, mruby and MicroPython builds) would show up first in a release job.
+  # It builds only, with the packages of the other Linux jobs, and runs in parallel with them. A docs-only change
+  # skips its steps, as the test jobs do.
+  build-gcc15:
+    name: build (ubuntu-26.04, GCC 15)
+    needs: changes
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    steps:
+      - name: Docs only, nothing to build
+        if: needs.changes.outputs.code != 'true'
+        run: echo 'Only Markdown files and docs/ changed.'
+      - if: needs.changes.outputs.code == 'true'
+        uses: actions/checkout@v7
+      - if: needs.changes.outputs.code == 'true'
+        uses: dtolnay/rust-toolchain@1.99.0
+      - name: Show the C compiler
+        if: needs.changes.outputs.code == 'true'
+        run: cc --version
+      - name: Install the packages that GPUI needs
+        if: needs.changes.outputs.code == 'true'
+        run: |
+          .github/scripts/apt-install.sh build-essential clang cmake \
+            libasound2-dev libfontconfig-dev libfreetype-dev libwayland-dev libx11-xcb-dev \
+            libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev libzstd-dev
+      - if: needs.changes.outputs.code == 'true'
+        uses: Swatinem/rust-cache@v2
+      - if: needs.changes.outputs.code == 'true'
+        run: cargo build --workspace --locked
