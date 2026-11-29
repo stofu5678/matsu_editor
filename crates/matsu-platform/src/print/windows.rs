@@ -434,8 +434,10 @@ impl Device {
 
 /// The fonts of a setting, as Sakura makes them (CPrintPreview::CreateFonts): the print fonts
 /// for half-width and full-width characters and, when the setting has them, the header's and the
-/// footer's. Sakura gives the font height as the cell height of the GDI font; this gives it as
-/// the size of the characters (em), as the preview and the Mac do.
+/// footer's. The height of a print font is the height of the cell of the GDI font (ascent plus
+/// descent), as in Sakura (`lfHeight` positive), and that is the height the layout measured the
+/// characters at (`gdi_measure`); the header's and the footer's own fonts are sized in points.
+/// The preview draws the same size (`super::drawn_em_height`).
 ///
 /// Color printing also needs the bold and underlined variants of the print fonts
 /// (`m_hFontHan_b`, `_u` and `_bu`); they are made when a text asks for one.
@@ -476,11 +478,17 @@ impl Fonts {
         }
         let spec = font_spec(&self.setting, kind);
         let wide_face = wide(spec.face);
+        // The print fonts by the height of the cell, the own fonts of the header and the footer
+        // (`HeaderFooterFont`, a point size) by the em.
+        let height = match kind {
+            FontKind::Han | FontKind::Zen => pixels(spec.height, self.dpi_y),
+            FontKind::Header | FontKind::Footer => -pixels(spec.height, self.dpi_y),
+        };
         // SAFETY: `wide_face` ends with a 0 and lives until the call returns; the other arguments
         // are numbers. A null result is checked below.
         let font = unsafe {
             CreateFontW(
-                -pixels(spec.height, self.dpi_y),
+                height,
                 // The width follows the height; the cells come from ExtTextOutW's advances.
                 0,
                 0,

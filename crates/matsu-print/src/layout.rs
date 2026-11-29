@@ -80,6 +80,10 @@ pub struct TypeOptions {
     /// Measures the characters in the print fonts, as Sakura does (`CCharWidthCache`): then the
     /// layout wraps by the summed widths and the drawers place each character by its width
     /// (ADR-0034, stage 6). `None` is the grid of cells (`width`).
+    ///
+    /// A measure is made for one print font at one height: build it again whenever the print
+    /// font faces or their height change (`PrintJob` in `matsu-platform` does so for every
+    /// layout, and ignores what is set here on the OS that has one).
     pub measure: Option<CharMeasure>,
     /// Characters that may not start a line (`m_szKinsokuHead`), used when the setting turns
     /// 行頭禁則 on.

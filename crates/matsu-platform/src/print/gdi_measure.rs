@@ -8,16 +8,15 @@
 //! printer is. This does the same, so that the widths do not depend on the printer (the
 //! preview has none), and are the same in the preview and on paper.
 //!
-//! One difference: Sakura makes the font with a positive height (the height of a cell, ascent
-//! plus descent) and MATSU draws the font with the height as the size of the characters (em,
-//! see `Fonts` in `windows.rs` and the preview), so this measures at the size that is drawn.
-//! The two are the same for the fonts whose ascent and descent add up to the em (ＭＳ 明朝,
-//! ＭＳ ゴシック and the like) and differ for others (Arial: about 12 %).
+//! The font is made as Sakura makes it, with a positive height: the height of a cell (ascent
+//! plus descent, `CPrintPreview::SetPreviewFontHan`). The printer (`Fonts` in `windows.rs`) and
+//! the preview ([`em_height`]) draw the same size.
 
 // The GDI calls are `unsafe` (see `windows.rs`).
 #![allow(unsafe_code)]
 
-use std::sync::Mutex;
+use std::collections::HashMap;
+use std::sync::{Mutex, OnceLock};
 
 use matsu_print::{CharMeasure, FontFacts, FontKind, PrintSetting, half_width_of_letters};
 use windows_sys::Win32::Foundation::SIZE;
@@ -46,6 +45,53 @@ pub fn measure_of(setting: &PrintSetting) -> Option<CharMeasure> {
     }))
 }
 
+/// The em, in 0.1 mm, of the print font `face` made for a cell `height` high:
+/// `height * (tmHeight - tmInternalLeading) / tmHeight`. `height` itself when GDI cannot say.
+/// Remembered, because the preview asks for every piece of text it draws.
+pub fn em_height(face: &str, height: i32) -> f32 {
+    static KNOWN: OnceLock<Mutex<HashMap<(String, i32), f32>>> = OnceLock::new();
+    let known = KNOWN.get_or_init(Mutex::default);
+    let key = (face.to_owned(), height);
+    if let Some(em) = known.lock().ok().and_then(|known| known.get(&key).copied()) {
+        return em;
+    }
+    let em = cell_metrics(face, height)
+        .filter(|&(cell, _)| cell > 0)
+        .map_or(height as f32, |(cell, leading)| {
+            height as f32 * (cell - leading).max(1) as f32 / cell as f32
+        });
+    if let Ok(mut known) = known.lock() {
+        known.insert(key, em);
+    }
+    em
+}
+
+/// `tmHeight` and `tmInternalLeading` of `face` made with the cell `height`.
+fn cell_metrics(face: &str, height: i32) -> Option<(i32, i32)> {
+    let dc = unsafe { CreateCompatibleDC(std::ptr::null_mut()) };
+    if dc.is_null() {
+        return None;
+    }
+    let font = font(face, height);
+    let metrics = font.and_then(|font| {
+        let mut metrics = unsafe { std::mem::zeroed::<TEXTMETRICW>() };
+        let known = unsafe {
+            let old = SelectObject(dc, font);
+            let known = GetTextMetricsW(dc, &mut metrics);
+            SelectObject(dc, old);
+            known
+        };
+        (known != 0).then_some((metrics.tmHeight, metrics.tmInternalLeading))
+    });
+    unsafe {
+        if let Some(font) = font {
+            DeleteObject(font);
+        }
+        DeleteDC(dc);
+    }
+    metrics
+}
+
 /// A memory DC with the half-width and the full-width print font in it.
 struct Gdi {
     dc: HDC,
@@ -54,12 +100,15 @@ struct Gdi {
     zen: Option<HFONT>,
 }
 
-// SAFETY: the DC and the fonts belong to this value alone and GDI objects may be used from any
-// thread, one at a time, which the `Mutex` in `measure_of` and `&mut`-less use here guarantee.
+// SAFETY: a GDI handle (a DC, a font) belongs to the process and not to the thread that made it,
+// so a DC made on a worker thread that has since ended is still valid (the test
+// `the_measure_works_after_its_thread_ended` makes sure). Nothing else holds the handles: they
+// are used only through `&self` under the `Mutex` that `measure_of` puts the value in, so one
+// thread at a time selects a font into the DC, and they are deleted when the value is dropped.
 unsafe impl Send for Gdi {}
 
 impl Gdi {
-    /// `height` is the size of the characters in 0.1 mm, taken as pixels (see the module).
+    /// `height` is the height of the cell in 0.1 mm, taken as pixels (see the module).
     fn new(face_han: &str, face_zen: &str, height: i32) -> Option<Self> {
         let dc = unsafe { CreateCompatibleDC(std::ptr::null_mut()) };
         if dc.is_null() {
@@ -153,12 +202,13 @@ impl Drop for Gdi {
     }
 }
 
-/// A font of `face` whose characters are `height` pixels (em) high.
+/// A font of `face` of `height` pixels, as `lfHeight`: positive for the height of a cell,
+/// negative for the em.
 fn font(face: &str, height: i32) -> Option<HFONT> {
     let face: Vec<u16> = face.encode_utf16().chain(Some(0)).collect();
     let font = unsafe {
         CreateFontW(
-            -height,
+            height,
             0,
             0,
             0,
@@ -185,7 +235,7 @@ mod tests {
     /// no Arial (GDI then gives another face).
     #[test]
     fn arial_has_a_narrow_i_and_a_wide_w() {
-        let gdi = Gdi::new("Arial", "Arial", 240).expect("a memory DC and a font");
+        let gdi = Gdi::new("Arial", "Arial", 24).expect("a memory DC and a font");
         if !gdi.face().eq_ignore_ascii_case("Arial") {
             eprintln!("skipped: no Arial here (GDI gave {})", gdi.face());
             return;
@@ -200,11 +250,66 @@ mod tests {
         let measure = measure_of(&PrintSetting {
             print_font_face_han: "Arial".into(),
             print_font_face_zen: "Arial".into(),
-            print_font_height: 240,
+            print_font_height: 24,
             ..PrintSetting::default()
         })
         .unwrap();
         assert!(measure.width('i', FontKind::Han) < measure.width('W', FontKind::Han));
+    }
+
+    /// A DC made on a worker thread (the preview lays out on one) is used after the thread has
+    /// ended: the widths are those the creating thread got. Needs Arial for the `i` < `W` check.
+    #[test]
+    fn the_measure_works_after_its_thread_ended() {
+        let setting = PrintSetting {
+            print_font_face_han: "Arial".into(),
+            print_font_face_zen: "Arial".into(),
+            print_font_height: 24,
+            ..PrintSetting::default()
+        };
+        let chars = ['i', 'W', 'm', 'a', '1', ' ', 'あ'];
+        let (measure, on_worker) = std::thread::spawn({
+            let setting = setting.clone();
+            move || {
+                let measure = measure_of(&setting).unwrap();
+                let widths: Vec<u32> = chars
+                    .iter()
+                    .map(|&c| measure.width(c, matsu_print::font_kind_of(c)).raw())
+                    .collect();
+                (measure, widths)
+            }
+        })
+        .join()
+        .unwrap();
+        // The worker is gone; this thread measures with its DC.
+        let here: Vec<u32> = chars
+            .iter()
+            .map(|&c| measure.width(c, matsu_print::font_kind_of(c)).raw())
+            .collect();
+        assert_eq!(here, on_worker);
+        assert!(here.iter().all(|&w| w >= 1));
+        let gdi = Gdi::new("Arial", "Arial", 24).unwrap();
+        if gdi.face().eq_ignore_ascii_case("Arial") {
+            assert!(here[0] < here[1], "i {} < W {}", here[0], here[1]);
+        }
+    }
+
+    /// The default print fonts have no internal leading: a cell as high as the em, so their size
+    /// does not change with the cell height. Skipped where the font is missing.
+    #[test]
+    fn the_default_fonts_keep_their_size() {
+        for face in ["ＭＳ 明朝", "ＭＳ ゴシック"] {
+            let gdi = Gdi::new(face, face, 24).unwrap();
+            if gdi.face() != face {
+                eprintln!("skipped: no {face} here (GDI gave {})", gdi.face());
+                continue;
+            }
+            let em = em_height(face, 240);
+            assert!(
+                (em - 240.0).abs() < 1.0,
+                "{face}: em {em} for a cell of 240"
+            );
+        }
     }
 
     #[test]

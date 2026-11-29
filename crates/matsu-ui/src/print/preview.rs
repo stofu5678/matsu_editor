@@ -665,7 +665,14 @@ fn paint_text(
     window: &mut Window,
 ) {
     let spec = font_spec(layout.setting(), text.font);
-    let font_size = px(spec.height as f32 * scale);
+    // The print fonts are sized by the height of the cell on Windows, as in Sakura: their em is
+    // what the drawing needs (`drawn_em_height`). The header's and footer's own fonts are ems.
+    let em = if on_grid(text.font) {
+        matsu_platform::print::drawn_em_height(spec.face, spec.height)
+    } else {
+        spec.height as f32
+    };
+    let font_size = px(em * scale);
     // Color printing: the color and the bold of the style (the underline is a line, see above).
     let color = text
         .style

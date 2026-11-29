@@ -28,6 +28,7 @@ pub mod pdf;
 #[cfg(windows)]
 pub mod windows;
 
+use std::borrow::Cow;
 use std::fmt;
 use std::sync::Arc;
 
@@ -63,20 +64,20 @@ impl fmt::Debug for PrintJob {
 }
 
 impl PrintJob {
-    /// The type options with the measure of the print fonts, where this OS has one (Windows: GDI,
-    /// as Sakura measures). The grid of cells, which is what a monospaced print font gives, is
-    /// what the others keep until their measuring is done (ADR-0034, stage 6).
-    fn layout_options(&self) -> TypeOptions {
+    /// The type options of the layout, with the measure of the print fonts where this OS has
+    /// one (Windows: GDI, as Sakura measures). The measure is always made from this job's
+    /// setting, whatever `options.measure` holds, so it cannot be out of date with the print
+    /// font. The other OSes keep the grid of cells, which is what a monospaced print font gives
+    /// (ADR-0034, stage 6), and borrow the options as they are.
+    fn layout_options(&self) -> Cow<'_, TypeOptions> {
         #[cfg(windows)]
         {
             let mut options = self.options.clone();
-            if options.measure.is_none() {
-                options.measure = gdi_measure::measure_of(&self.setting);
-            }
-            options
+            options.measure = gdi_measure::measure_of(&self.setting);
+            Cow::Owned(options)
         }
         #[cfg(not(windows))]
-        self.options.clone()
+        Cow::Borrowed(&self.options)
     }
 
     /// Lays the document out on `paper`.
@@ -129,6 +130,24 @@ impl PrintJob {
     /// (`CPrintPreview::OnChangePrintSetting`).
     pub fn setting_paper(&self) -> Paper {
         Paper::of_setting(&self.setting).unwrap_or(Paper::A4)
+    }
+}
+
+/// The size of the characters (em, in 0.1 mm) in which the print font `face` is drawn when the
+/// setting gives `height`. On Windows `height` is the height of a cell (ascent plus descent), as
+/// in Sakura (`lfHeight` positive: `CPrintPreview::SetPreviewFontHan`), so the em is
+/// `height * (tmHeight - tmInternalLeading) / tmHeight` of the font; for ＭＳ 明朝 and ＭＳ
+/// ゴシック (no internal leading) it is `height`. The other OSes draw `height` as the em
+/// until their measuring is done (ADR-0034, stage 6, part 2).
+pub fn drawn_em_height(face: &str, height: i32) -> f32 {
+    #[cfg(windows)]
+    {
+        gdi_measure::em_height(face, height)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = face;
+        height as f32
     }
 }
 
