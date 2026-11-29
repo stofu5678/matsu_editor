@@ -39,7 +39,7 @@ use windows_sys::Win32::UI::Controls::Dialogs::{
 
 use super::devmode::{self, PrinterChoice};
 use super::devnames;
-use super::draw::{cell_positions, font_spec};
+use super::draw::{cell_spans, font_spec};
 use super::{Error, Outcome, PrintJob};
 
 fn wide(s: &str) -> Vec<u16> {
@@ -582,24 +582,22 @@ fn draw_page(hdc: HDC, page: &Page, layout: &Layout, fonts: &Fonts, device: &Dev
     unsafe { SetBkMode(hdc, TRANSPARENT as i32) };
     // SAFETY: `han` is a font made by `fonts`, which outlives the page.
     let old_font = unsafe { SelectObject(hdc, han) };
-    let cell = layout.setting().print_font_width;
-    let rule = layout.width_rule();
     let mut drawn = true;
     for text in &page.texts {
-        // Each character's advance takes it to the next cell, as Sakura gives ExtTextOut the
-        // width of each character. A character outside the BMP takes two UTF-16 units, and the
-        // advance goes on the first. A header or a footer in a font of its own is not on the
+        // Each character's advance is its width in the layout (the cells of the grid, or the
+        // width measured in the print font), as Sakura gives ExtTextOut the width of each
+        // character (`GenerateDxArray`). A character outside the BMP takes two UTF-16 units, and
+        // the advance goes on the first. A header or a footer in a font of its own is not on the
         // grid: GDI places it by the alignment.
         let mut units = Vec::new();
         let mut dx = Vec::new();
         let on_grid = super::draw::on_grid(text.font);
         if on_grid {
-            for (_, ch, x) in cell_positions(text, layout) {
+            for (_, ch, x, width) in cell_spans(text, layout) {
                 let mut buf = [0u16; 2];
                 let encoded = ch.encode_utf16(&mut buf);
                 units.extend_from_slice(encoded);
-                let next = x + rule.columns(ch) as i32 * cell;
-                dx.push(device.x(next) - device.x(x));
+                dx.push(device.x(x + width) - device.x(x));
                 if encoded.len() == 2 {
                     dx.push(0);
                 }

@@ -6,7 +6,7 @@
 //! rows, 12,196 pages for a million lines). Sakura has no unit tests for printing.
 
 use super::*;
-use matsu_layout::{CharSet, TsvMode, WidthRule, WrapIndent};
+use matsu_layout::{CharSet, TsvMode, WidthRule, Widths, WrapIndent, X};
 
 fn no_header_footer() -> PrintSetting {
     PrintSetting {
@@ -360,7 +360,9 @@ fn text_splits_where_the_font_changes() {
         ]
     );
     // The cells of each character, for the drawer.
-    let xs: Vec<_> = p.texts[1].positions(12, WidthRule::default()).collect();
+    let xs: Vec<_> = p.texts[1]
+        .positions(12, &Widths::grid(WidthRule::default()))
+        .collect();
     assert_eq!(xs, [(0, '日', 224), (3, '本', 248)]);
 }
 
@@ -925,7 +927,7 @@ fn grid_positions() {
         style: None,
     };
     let xs: Vec<_> = text
-        .positions(12, WidthRule::default())
+        .positions(12, &Widths::grid(WidthRule::default()))
         .map(|(i, _, x)| (i, x))
         .collect();
     assert_eq!(xs, [(0, 100), (1, 112), (4, 136)]);
@@ -1316,4 +1318,249 @@ fn the_header_and_the_footer_do_not_use_the_stops_of_the_tsv_modes() {
     let l = Layout::new(&lines, &s, paper, &tsv_options(TsvMode::Csv)).unwrap();
     let p = page(&l, 0, &lines);
     assert_eq!((p.texts[0].x, p.texts[0].text.as_str()), (205, "a,b"));
+}
+
+// ADR-0034, stage 6: the characters are put by their measured widths.
+
+/// A proportional font: `i` and `l` 6, `W` 20, `m` 18, other half-width 12, full-width 24
+/// (0.1 mm; the cell is 12).
+fn proportional() -> CharMeasure {
+    CharMeasure::new(|c, kind| {
+        X::from_raw(match (c, kind) {
+            ('i' | 'l', _) => 6,
+            ('W', _) => 20,
+            ('m', _) => 18,
+            (_, FontKind::Zen) => 24,
+            _ => 12,
+        })
+    })
+}
+
+/// A monospaced font in the grid: what the rule says, times the cell of 12.
+fn monospaced() -> CharMeasure {
+    CharMeasure::new(|c, _| X::from_raw(WidthRule::default().columns(c) * 12))
+}
+
+fn measured(measure: CharMeasure) -> TypeOptions {
+    TypeOptions {
+        measure: Some(measure),
+        ..TypeOptions::default()
+    }
+}
+
+fn layout_with<S: LineSource + ?Sized>(
+    src: &S,
+    s: &PrintSetting,
+    paper: Paper,
+    options: &TypeOptions,
+) -> Layout {
+    Layout::new(src, s, paper, options).unwrap()
+}
+
+#[test]
+fn narrow_characters_fit_more_in_a_row() {
+    // 10 cells: 120 (0.1 mm) in a row (the wrap width is `cells * print_font_width`,
+    // `GetMaxLineLayout`).
+    let (s, paper) = narrow(10);
+    let i20 = "i".repeat(20);
+    let src = [i20.as_str(), ""];
+    // The grid: 10 and 10.
+    let grid = layout(&src, &s, paper);
+    assert_eq!(texts(&page(&grid, 0, &src)), [&i20[..10], &i20[..10]]);
+    // Measured: 20 i take 120, all in one row.
+    let l = layout_with(&src, &s, paper, &measured(proportional()));
+    assert_eq!(texts(&page(&l, 0, &src)), [i20.as_str()]);
+    // 21 do not.
+    let i21 = "i".repeat(21);
+    let src = [i21.as_str(), ""];
+    let l = layout_with(&src, &s, paper, &measured(proportional()));
+    assert_eq!(texts(&page(&l, 0, &src)), [&i21[..20], "i"]);
+}
+
+#[test]
+fn wide_characters_wrap_by_their_widths() {
+    // W is 20: 6 of them are 120 and fit, the 7th wraps (the grid would put 10 in a row).
+    let (s, paper) = narrow(10);
+    let src = ["WWWWWWWWWW", ""];
+    let l = layout_with(&src, &s, paper, &measured(proportional()));
+    assert_eq!(texts(&page(&l, 0, &src)), ["WWWWWW", "WWWW"]);
+    // The drawer's positions are the summed widths.
+    let p = page(&l, 0, &src);
+    let xs: Vec<_> = p.texts[0]
+        .positions(12, l.widths())
+        .map(|(_, _, x)| x - s.print_margin_lx)
+        .collect();
+    assert_eq!(xs, [0, 20, 40, 60, 80, 100]);
+    let spans: Vec<_> = p.texts[0]
+        .spans(12, l.widths())
+        .map(|(_, _, _, w)| w)
+        .collect();
+    assert_eq!(spans, [20; 6]);
+}
+
+#[test]
+fn mixed_widths_are_summed_from_the_left() {
+    let (s, paper) = narrow(20);
+    let src = ["iWmあa", ""];
+    let l = layout_with(&src, &s, paper, &measured(proportional()));
+    let p = page(&l, 0, &src);
+    // Half-width and full-width characters are separate pieces; the full-width piece starts
+    // where the summed widths of the pieces before it end: 6 + 20 + 18.
+    let runs: Vec<_> = p
+        .texts
+        .iter()
+        .map(|t| (t.x - s.print_margin_lx, t.text.as_str(), t.font))
+        .collect();
+    assert_eq!(
+        runs,
+        [
+            (0, "iWm", FontKind::Han),
+            (44, "あ", FontKind::Zen),
+            (68, "a", FontKind::Han)
+        ]
+    );
+}
+
+#[test]
+fn a_tab_goes_to_the_tab_stop_of_the_cells() {
+    // Tab width 4 cells = 48 (`GetTabSpace`): after "i" (6) a tab goes to 48, and W starts there.
+    let (s, paper) = narrow(20);
+    let src = ["i\tW", ""];
+    let l = layout_with(&src, &s, paper, &measured(proportional()));
+    let p = page(&l, 0, &src);
+    let xs: Vec<_> = p.texts.iter().map(|t| t.x - s.print_margin_lx).collect();
+    assert_eq!(xs, [0, 48]);
+}
+
+#[test]
+fn the_wrap_width_is_in_cells_whatever_the_widths() {
+    // 4 cells are 48: "iii" is 18, the tab goes to 48, and W does not fit after it.
+    let (s, paper) = narrow(4);
+    let src = ["iii\tW", ""];
+    let l = layout_with(&src, &s, paper, &measured(proportional()));
+    assert_eq!(texts(&page(&l, 0, &src)), ["iii", "W"]);
+}
+
+#[test]
+fn line_numbers_and_columns_with_widths() {
+    let s = PrintSetting {
+        print_line_number: true,
+        print_dansuu: 2,
+        header_form: Default::default(),
+        footer_form: Default::default(),
+        ..PrintSetting::default()
+    };
+    let src = ["iiii", "WW", "mm", ""];
+    let l = layout_with(&src, &s, Paper::A4, &measured(proportional()));
+    let p = page(&l, 0, &src);
+    // The label ("1" and a blank) ends where the text starts: its left edge is as many cells to
+    // the left as it has units.
+    let one = &p.texts[0];
+    assert_eq!(one.text, "1");
+    let body = &p.texts[1];
+    assert_eq!(body.text, "iiii");
+    assert_eq!(one.x, body.x - 2 * 12);
+    // The characters of a row are placed by width.
+    let xs: Vec<_> = body.positions(12, l.widths()).map(|(_, _, x)| x).collect();
+    assert_eq!(xs, [body.x, body.x + 6, body.x + 12, body.x + 18]);
+    assert!(p.texts.iter().any(|t| t.text == "2"));
+}
+
+#[test]
+fn the_header_is_centered_by_its_measured_width() {
+    let s = PrintSetting {
+        header_form: [String::new(), "iiii".into(), String::new()],
+        footer_form: Default::default(),
+        ..PrintSetting::default()
+    };
+    let src = ["x", ""];
+    let grid = layout(&src, &s, Paper::A4);
+    let l = layout_with(&src, &s, Paper::A4, &measured(proportional()));
+    let hx = |l: &Layout| page(l, 0, &src).texts[0].x;
+    // "iiii" is 48 on the grid and 24 measured: the centered text starts 12 further right.
+    assert_eq!(hx(&l) - hx(&grid), 12);
+}
+
+#[test]
+fn a_monospaced_font_gives_the_pages_of_the_grid() {
+    // The equivalence that keeps the monospaced print font as it was: the same wrap points,
+    // pages and positions, for text with wide characters, tabs, a word wrap, kinsoku, line
+    // numbers and two columns.
+    let long = "あいう。えお、かき\tabc def ghi\t漢字".repeat(12);
+    let src = [
+        "plain",
+        "\ttabbed\ttext",
+        long.as_str(),
+        "ｱｲｳ half-width kana, ＡＢＣ full-width Latin",
+        "",
+        "a,b,c\td",
+        "\u{1}control\u{7f}",
+        "",
+    ];
+    let settings = [
+        PrintSetting::default(),
+        PrintSetting {
+            print_line_number: true,
+            print_dansuu: 2,
+            print_word_wrap: true,
+            print_kinsoku_head: true,
+            print_kinsoku_kuto: true,
+            ..PrintSetting::default()
+        },
+    ];
+    for s in &settings {
+        for paper in [Paper::A4, narrow(23).1] {
+            let grid = layout_with(&src, s, paper, &TypeOptions::default());
+            let table = layout_with(&src, s, paper, &measured(monospaced()));
+            assert_eq!(grid.page_count(), table.page_count());
+            assert_eq!(grid.row_count(), table.row_count());
+            assert_eq!(grid.cells_per_row(), table.cells_per_row());
+            for i in 0..grid.page_count() {
+                let (g, t) = (page(&grid, i, &src), page(&table, i, &src));
+                assert_eq!(g, t, "page {i}");
+                for (a, b) in g.texts.iter().zip(&t.texts) {
+                    assert_eq!(
+                        a.positions(12, grid.widths()).collect::<Vec<_>>(),
+                        b.positions(12, table.widths()).collect::<Vec<_>>()
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn sakura_width_rules() {
+    let raw = |c: char, _: FontKind| match c {
+        '\0' => 1,
+        '\u{1}' => 5,
+        ' ' => 6,
+        '\u{ff65}' => 9,
+        'W' => 20,
+        'あ' => 23,
+        _ => 12,
+    };
+    let facts = FontFacts {
+        half_width: 12,
+        fixed_pitch: false,
+    };
+    let m = CharMeasure::sakura(facts, raw);
+    // Proportional: as measured; a control character is at least as wide as its stand-in.
+    assert_eq!(m.width('W', FontKind::Han).raw(), 20);
+    assert_eq!(m.width('\0', FontKind::Han).raw(), 6);
+    assert_eq!(m.width('\u{1}', FontKind::Han).raw(), 9);
+    // Fixed pitch: wider than a half-width becomes two half-widths.
+    let fixed = CharMeasure::sakura(
+        FontFacts {
+            fixed_pitch: true,
+            ..facts
+        },
+        raw,
+    );
+    assert_eq!(fixed.width('あ', FontKind::Zen).raw(), 24);
+    assert_eq!(fixed.width('W', FontKind::Han).raw(), 24);
+    assert_eq!(fixed.width('a', FontKind::Han).raw(), 12);
+    // The half-width of a font: (cx / 26 + 1) / 2 of 52 letters.
+    assert_eq!(half_width_of_letters(624), 12);
+    assert_eq!(half_width_of_letters(0), 1);
 }

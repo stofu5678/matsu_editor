@@ -2,6 +2,8 @@
 //! paper, each in the way of its OS:
 //!
 //! * [`draw`]: what every drawer draws, as a list of characters and lines per page. No OS.
+//! * `gdi_measure` (Windows): the widths of the characters in the print fonts, which the layout
+//!   puts the characters by (ADR-0034, stage 6). The other OSes keep the grid of cells for now.
 //! * [`devmode`]: the paper and its direction in the `DEVMODE` of the Windows dialogs. No OS.
 //! * [`papers`]: the layouts of a job for the papers a print panel asks about, with the next one
 //!   laid out ahead on a worker. No OS (`mac` uses it).
@@ -14,6 +16,8 @@
 pub mod devmode;
 pub mod devnames;
 pub mod draw;
+#[cfg(windows)]
+mod gdi_measure;
 #[cfg(not(any(windows, target_os = "macos")))]
 pub mod linux;
 #[cfg(target_os = "macos")]
@@ -59,9 +63,21 @@ impl fmt::Debug for PrintJob {
 }
 
 impl PrintJob {
+    /// The type options with the measure of the print fonts, where this OS has one (Windows: GDI,
+    /// as Sakura measures). The grid of cells, which is what a monospaced print font gives, is
+    /// what the others keep until their measuring is done (ADR-0034, stage 6).
+    fn layout_options(&self) -> TypeOptions {
+        let mut options = self.options.clone();
+        #[cfg(windows)]
+        if options.measure.is_none() {
+            options.measure = gdi_measure::measure_of(&self.setting);
+        }
+        options
+    }
+
     /// Lays the document out on `paper`.
     pub fn layout(&self, paper: Paper) -> Result<Layout, PrintError> {
-        Layout::new(&*self.source, &self.setting, paper, &self.options)
+        Layout::new(&*self.source, &self.setting, paper, &self.layout_options())
     }
 
     /// Lays the document out like [`PrintJob::layout`] on the paper of the setting, so that
@@ -71,7 +87,13 @@ impl PrintJob {
         paper: Paper,
         control: &matsu_print::LayoutControl,
     ) -> Result<Layout, PrintError> {
-        Layout::new_controlled(&*self.source, &self.setting, paper, &self.options, control)
+        Layout::new_controlled(
+            &*self.source,
+            &self.setting,
+            paper,
+            &self.layout_options(),
+            control,
+        )
     }
 
     /// The pages `range` of `layout`, in color when the setting says so and the job has a styler.

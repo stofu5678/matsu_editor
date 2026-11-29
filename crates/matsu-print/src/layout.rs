@@ -40,6 +40,7 @@ use matsu_layout::{
 
 use crate::Paper;
 use crate::header::{HeaderContext, PageInfo, expand_parameter};
+use crate::measure::{CharMeasure, font_kind_of};
 use crate::page::{FontKind, HAlign, Page, PlacedText, Rule, TextStyle};
 use crate::setting::{POS_CENTER, POS_LEFT, PrintSetting};
 use crate::source::LineSource;
@@ -73,8 +74,13 @@ pub struct TypeOptions {
     pub tab_width: u32,
     /// The indent of wrapped rows (`m_nIndentLayout` and the like).
     pub indent: WrapIndent,
-    /// How wide a character is. Sakura asks the print font instead (`CCharWidthCache`).
+    /// How wide a character is on the grid of cells, which is what the layout uses without a
+    /// [`TypeOptions::measure`] (a monospaced print font).
     pub width: WidthRule,
+    /// Measures the characters in the print fonts, as Sakura does (`CCharWidthCache`): then the
+    /// layout wraps by the summed widths and the drawers place each character by its width
+    /// (ADR-0034, stage 6). `None` is the grid of cells (`width`).
+    pub measure: Option<CharMeasure>,
     /// Characters that may not start a line (`m_szKinsokuHead`), used when the setting turns
     /// 行頭禁則 on.
     pub kinsoku_head: CharSet,
@@ -102,6 +108,7 @@ impl Default for TypeOptions {
             tab_width: 4,
             indent: WrapIndent::None,
             width: WidthRule::default(),
+            measure: None,
             kinsoku_head: DEFAULT_HEAD.into(),
             kinsoku_tail: DEFAULT_TAIL.into(),
             kinsoku_kuto: DEFAULT_KUTO.into(),
@@ -253,7 +260,8 @@ impl Layout {
         // The width of the line numbers depends on the rows (when the rows are numbered), and
         // the rows on that width: go on until they agree, as Sakura does by laying out again
         // (OnChangePrintSetting, "2014.07.23").
-        let tsv = tsv_stops(source, options, control)?;
+        let widths = print_widths(s, options);
+        let tsv = tsv_stops(source, &widths, options, control)?;
         let mut number_cells = if s.print_line_number {
             number_cells_for(options, line_count)
         } else {
@@ -265,7 +273,7 @@ impl Layout {
             if cells <= 0 || rows <= 0 {
                 return Err(PrintError::NoPrintableArea);
             }
-            let config = layout_config(s, options, &tsv, cells as u32);
+            let config = layout_config(s, options, &widths, &tsv, cells as u32);
             let per_page = rows as usize * s.print_dansuu as usize;
             let (row_count, starts) = scan(source, &config, per_page, control)?;
             let wanted = if s.print_line_number {
@@ -310,10 +318,16 @@ impl Layout {
         self.paper
     }
 
-    /// The width rule that decided the width of each character: the one to give
-    /// [`PlacedText::positions`].
+    /// The width rule of the grid of cells (what the layout used without a measure).
     pub fn width_rule(&self) -> WidthRule {
         self.options.width
+    }
+
+    /// The widths that decided where each character goes: the one to give
+    /// [`PlacedText::positions`]. A grid of cells, or the table of the print fonts' widths when
+    /// the layout has a [`TypeOptions::measure`].
+    pub fn widths(&self) -> &Widths {
+        &self.config.width
     }
 
     /// The number of pages (`m_nAllPageNum`): none for an empty document, which Sakura does not
@@ -642,7 +656,7 @@ impl Layout {
                     style: plain,
                 });
             } else {
-                let width = header_text_width(&text, fw, self.options.width);
+                let width = header_text_width(&text, fw, &self.plain_config.width);
                 let x = match i {
                     POS_LEFT => rect.0,
                     POS_CENTER => (rect.1 + rect.0 - width) / 2,
@@ -696,10 +710,31 @@ impl LineCache {
     }
 }
 
+/// How wide the characters are in the print layout, in `X`.
+///
+/// With a measure the `X` is 0.1 mm: a column is `print_font_width` of them (Sakura gives the
+/// layout `CLayoutXInt(m_nPrintFontWidth)` as the width of a column, `CPrintPreview.cpp` 810),
+/// so the wrap width of `cells` columns is `cells * print_font_width`
+/// (`CLayoutMgr::GetMaxLineLayout`), summed against the widths of the characters
+/// (`GetLayoutXOfChar`: the width measured in the print font, the character spacing of the
+/// print layout is 0). Without one a column is 1 `X` and a character is 1 or 2 columns.
+fn print_widths(s: &PrintSetting, options: &TypeOptions) -> Widths {
+    match &options.measure {
+        Some(measure) => {
+            let measure = measure.clone();
+            Widths::table(s.print_font_width.max(1) as u32, 0, move |c| {
+                measure.width(c, font_kind_of(c)).raw()
+            })
+        }
+        None => Widths::grid(options.width),
+    }
+}
+
 /// The settings of the wrapping (`OnChangePrintSetting`: the copy of the document type).
 fn layout_config(
     s: &PrintSetting,
     options: &TypeOptions,
+    widths: &Widths,
     tsv: &TsvStops,
     cells: u32,
 ) -> LayoutConfig {
@@ -716,8 +751,7 @@ fn layout_config(
             tail_chars: options.kinsoku_tail.clone(),
             kuto_chars: options.kinsoku_kuto.clone(),
         },
-        // The printing layout is a grid of one `X` for a column (ADR-0034: printing is not changed).
-        width: Widths::grid(options.width),
+        width: widths.clone(),
         indent: options.indent.clone(),
         // Sakura copies the TSV mode into the printing layout (`CPrintPreview.cpp`).
         tsv: tsv.clone(),
@@ -728,6 +762,7 @@ fn layout_config(
 /// the print layout runs when `SetLayoutInfo` gives it the mode), read a line at a time.
 fn tsv_stops<S: LineSource + ?Sized>(
     source: &S,
+    widths: &Widths,
     options: &TypeOptions,
     control: &LayoutControl,
 ) -> Result<TsvStops, PrintError> {
@@ -749,7 +784,7 @@ fn tsv_stops<S: LineSource + ?Sized>(
             source.read_line(line, &mut text);
             text
         });
-    let stops = TsvStops::from_lines(options.tsv_mode, &Widths::grid(options.width), lines);
+    let stops = TsvStops::from_lines(options.tsv_mode, widths, lines);
     if stopped.get() {
         return Err(PrintError::Cancelled);
     }
@@ -798,13 +833,28 @@ fn scan<S: LineSource + ?Sized>(
     Ok((total, starts))
 }
 
-/// Where a piece of text goes on the grid: the left edge of the cells, the baseline, the width
-/// of a cell and the settings of the wrapping.
+/// Where a piece of text goes: the left edge, the baseline, the width of a cell and the settings
+/// of the wrapping (which have the widths of the characters).
 struct Grid<'a> {
     x: i32,
     baseline: i32,
     cell: i32,
     config: &'a LayoutConfig,
+}
+
+impl Grid<'_> {
+    /// The place of `at`, a position in the row, on the paper: its `X` in 0.1 mm. A column is
+    /// `per_column` `X` and `cell` 0.1 mm wide, which comes out as the cells of a grid, and as
+    /// the summed widths of a table (a column of it is a cell, so `X` is 0.1 mm).
+    fn paper_x(&self, at: X) -> i32 {
+        self.x + paper_length(at, self.cell, &self.config.width)
+    }
+}
+
+/// `x` in 0.1 mm: a column is `cell` of them.
+fn paper_length(x: X, cell: i32, widths: &Widths) -> i32 {
+    let length = i64::from(x.raw()) * i64::from(cell) / i64::from(widths.per_column());
+    i32::try_from(length).unwrap_or(i32::MAX)
 }
 
 /// The styles of the text of a row.
@@ -855,7 +905,7 @@ fn place_runs(
     let flush = |run: &mut Option<Run>, end: usize, out: &mut Vec<PlacedText>| {
         if let Some((start, at, font, style)) = run.take() {
             out.push(PlacedText {
-                x: grid.x + widths.to_columns(at) as i32 * grid.cell,
+                x: grid.paper_x(at),
                 baseline: grid.baseline,
                 text: text[start..end].to_string(),
                 font,
@@ -877,16 +927,16 @@ fn place_runs(
             });
             if let Some(style) = style.filter(|s| styling.document && s.underline) {
                 out.push(PlacedText {
-                    x: grid.x + widths.to_columns(column) as i32 * grid.cell,
+                    x: grid.paper_x(column),
                     baseline: grid.baseline,
-                    text: " ".repeat(widths.to_columns(grid.config.advance(ch, column)) as usize),
+                    text: " ".repeat(blanks_for(widths, grid.config.advance(ch, column))),
                     font: FontKind::Han,
                     align: HAlign::Left,
                     style: Some(style),
                 });
             }
         } else {
-            let font = font_of(ch);
+            let font = font_kind_of(ch);
             let style = styling.plain.map(|plain| {
                 style_at(styling.runs, &mut next_run, styling.row_start + i).unwrap_or(plain)
             });
@@ -905,27 +955,27 @@ fn place_runs(
     flush(&mut run, text.len(), out);
 }
 
-/// The font of a character: the one for full-width characters from U+0080 on
-/// (`WCODE::GetFontNo`, 0x0080..=0xFFFF in UTF-16, so every character that is not ASCII).
-fn font_of(ch: char) -> FontKind {
-    if ch.is_ascii() {
-        FontKind::Han
-    } else {
-        FontKind::Zen
-    }
+/// How many blanks stand for a tab of `advance` when its underline is drawn: as many as fit in
+/// it, one at least. On the grid a blank is a column. In a table a blank has its own width and
+/// the underline may fall a little short of the end of the tab (Sakura draws the tab character
+/// itself with the advance of the tab).
+fn blanks_for(widths: &Widths, advance: X) -> usize {
+    let blank = widths.width_of(' ').raw().max(1);
+    ((advance.raw() / blank) as usize).max(1)
 }
 
 /// The width of the text of a header or a footer in the print font, as `CalcTextWidth2` finds
-/// it for centering and right alignment. It measures a tab by the formula of `GenerateDxArray`
+/// it for centering and right alignment: the widths of its characters (on the grid, cells), as
+/// `GenerateDxArray` gives them. It measures a tab by the formula of `GenerateDxArray`
 /// with the tab width 8 *in 0.1 mm* (Sakura passes the plain 8 there, and the columns of the
 /// tab in the drawing are another thing), so a tab is a fraction of a cell here.
-fn header_text_width(text: &str, cell: i32, rule: WidthRule) -> i32 {
+fn header_text_width(text: &str, cell: i32, widths: &Widths) -> i32 {
     let mut x = 0;
     for ch in text.chars() {
         if ch == '\t' {
             x += (8 + cell - 1) - ((x + cell - 1) % 8);
         } else {
-            x += rule.columns(ch) as i32 * cell;
+            x += paper_length(widths.width_of(ch), cell, widths);
         }
     }
     x
