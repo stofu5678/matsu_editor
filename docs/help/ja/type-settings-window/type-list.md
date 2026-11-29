@@ -92,14 +92,14 @@ Windows と同じ 2 つのチェックボックスが、一覧の下にありま
 - **右クリックメニューに追加**: 灰色で、押せません。MATSU Editor が、そのタイプの拡張子の種類を扱えると宣言してあるか（パッケージの `.desktop` と XML、または下のチェックが書いたもの）を示します。
 - **ダブルクリックで開く**: 押すと、そのタイプの拡張子の種類の既定のアプリを、MATSU Editor にします。外すと、MATSU Editor が書いたものだけを消し、前の既定のアプリが戻ります。
 
-押すと、最初に確認が出ます。設定は種類ごとなので、同じ種類の別の拡張子にも効きます（たとえば `text/plain` は、`.txt` のほか `.conf` などにも当たります。TeX の `tex` と Visual Basic の `cls` は、同じ `text/x-tex` です）。
+押すと、最初に確認が出ます。確認のあとで状態を読み直し、すでにそうなっていれば、何も書きません（確認が開いている間に、ほかのプログラムが変えたときも、押したとおりの状態にします）。書き込みは、裏で走ります（`update-mime-database` は 30 秒で打ち切ります）。同じファイルを変える MATSU Editor が 2 つあるときは、ロックで順番に待ちます。設定は種類ごとなので、同じ種類の別の拡張子にも効きます（たとえば `text/plain` は、`.txt` のほか `.conf` などにも当たります。TeX の `tex` と Visual Basic の `cls` は、同じ `text/x-tex` です）。
 
 - 書くのは、自分用の `$XDG_CONFIG_HOME/mimeapps.list`（なければ `~/.config/mimeapps.list`）の `[Default Applications]` です。`MATSU` の ID（`io.github.stofu5678.matsu-editor.desktop`）を、その種類の並びの先頭に足します。ほかの行、コメント、順番、同じ並びにあるほかのアプリは、そのままです。`.desktop` が `MimeType=` に挙げていない種類は、`[Added Associations]` にも足します。`[Removed Associations]` に MATSU があれば、取り除きます。シンボリックリンクはそのままたどり、ファイルの権限を保ちます。
 - shared-mime-info に種類がない拡張子（`rc`、`hm`、`.bashrc` など）は、パッケージの XML が宣言しています。パッケージの XML が入っていない（tar.gz）ときは、自分用の `$XDG_DATA_HOME/mime/packages/io.github.stofu5678.matsu-editor-user.xml` に書き、`update-mime-database` を実行します。このプログラムがないときは、種類を書いただけで、まだ有効ではないと、一覧の下に出ます。
 - 外すときに消すのは、MATSU Editor が書いたものだけです。並びから MATSU の ID を取り除き（ほかのアプリを書いた行は、そのアプリのまま残ります）、自分用の XML から MATSU の種類を取り除きます。
 - 一覧を開いたときと、タイプを選ぶたびに、状態を読みます。拡張子が複数あるタイプは、すべての拡張子がそうなっているときだけ、チェックが入ります。
 - `.desktop` が見つからないとき（tar.gz を展開しただけ）は、押してもエラーになり、入れ方が出ます。[インストール](../intro/install.md)の tar.gz の手順で、`.desktop` を入れてください。
-- shared-mime-info が 2 つの種類を同じ重みで割り当てている拡張子（`ts`、`vb`、`pm`）と、ほかのアプリが見るための書類の種類（`ps`、`rtf`）、テキストではない種類（`pls`、`toc`、`kwd`）は、対象にしません。MATSU Editor が、動画や書類のファイルを奪わないようにするためです。そのタイプにほかの拡張子がなければ、チェックボックスは灰色です。
+- shared-mime-info が 2 つの種類を同じ重みで割り当てている拡張子（`ts`、`vb`、`pm`）と、ほかのアプリが見るための書類の種類（`ps`、`rtf`）、テキストではない種類（`pls`、`toc`、`kwd`、`mts`、`tsx`、`sqlite3`）は、対象にしません。MATSU Editor が、動画や書類のファイルを奪わないようにするためです。そのタイプにほかの拡張子がなければ、チェックボックスは灰色です。
 - GNOME や KDE などの、デスクトップごとの `$XDG_CURRENT_DESKTOP-mimeapps.list` や、`/etc` の設定が先に効く環境では、ここで既定にしても、別のアプリが開くことがあります。MATSU Editor は、自分用の `mimeapps.list` だけを読み書きします。
 
 ## アクセスキー

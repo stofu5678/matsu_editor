@@ -177,7 +177,8 @@ jobs:
           fi
           if [ "$RUNNER_OS" = Linux ]; then
             # For the user who installs by hand (README.txt below): the desktop file and the MIME types.
-            cp packaging/linux/io.github.stofu5678.matsu-editor.desktop packaging/linux/io.github.stofu5678.matsu-editor.xml "dist/$dir/"
+            cp packaging/linux/io.github.stofu5678.matsu-editor.desktop packaging/linux/io.github.stofu5678.matsu-editor.xml \
+              packaging/linux/install-user.sh "dist/$dir/"
           fi
           # The icon of MATSU Editor as pictures (assets/icons/README.md); matsu.exe has its own copy inside.
           mkdir "dist/$dir/icons"
@@ -202,14 +203,11 @@ jobs:
               echo
               echo "To list MATSU Editor in the 'Open with' menus, and to let the file type list of the editor make"
               echo "it the default for a type, install the desktop file for your user (run this in this folder):"
-              echo '  mkdir -p ~/.local/share/applications'
-              echo '  sed "s|^Exec=matsu |Exec=$PWD/matsu |" io.github.stofu5678.matsu-editor.desktop \'
-              echo '    > ~/.local/share/applications/io.github.stofu5678.matsu-editor.desktop'
-              echo "The XML file is the list of the file types that shared-mime-info does not know. You do not need it:"
-              echo "the file type list writes the types it needs for your user. To install it by hand:"
-              echo '  mkdir -p ~/.local/share/mime/packages'
-              echo '  cp io.github.stofu5678.matsu-editor.xml ~/.local/share/mime/packages/'
-              echo '  update-mime-database ~/.local/share/mime'
+              echo "  ./install-user.sh"
+              echo "It writes only below ~/.local/share, and quotes the path of this folder for the desktop file."
+              echo "io.github.stofu5678.matsu-editor.xml is the list of the file types that shared-mime-info does not"
+              echo "know. You do not need it: the file type list writes the types it needs for your user. To install"
+              echo "it as well, run: ./install-user.sh --with-mime"
               echo
             fi
             echo "Licensed under MIT OR Apache-2.0 (LICENSE-MIT, LICENSE-APACHE)."
@@ -247,6 +245,9 @@ jobs:
         shell: pwsh
         working-directory: dist
         run: Compress-Archive -Path "matsu-${{ matrix.name }}" -DestinationPath "matsu-${{ matrix.name }}.zip"
+      - name: Check the user install script of the tar.gz
+        if: runner.os == 'Linux'
+        run: .github/scripts/test-install-user.sh
       - name: Archive (tar.gz)
         if: runner.os != 'Windows'
         working-directory: dist

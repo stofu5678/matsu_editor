@@ -24,6 +24,7 @@
 
 use std::io;
 
+use gpui::AppContext as _;
 use gpui::{
     AnyElement, App, ClickEvent, Context, FocusHandle, InteractiveElement, IntoElement,
     KeyDownEvent, ParentElement, StatefulInteractiveElement, Styled, Window, div, px, rgb,
@@ -54,7 +55,7 @@ const MENU_LABEL: &str = "右クリックメニューに追加";
 const DEFAULT_LABEL: &str = "ダブルクリックで開く";
 
 /// Where the association is read and written: the registry of Windows, or a fake in the tests.
-pub(super) trait Backend {
+pub(super) trait Backend: Send + Sync {
     /// Does this OS have the association at all?
     fn supported(&self) -> bool;
     fn read(&self, exts: &str) -> io::Result<TypeState>;
@@ -98,7 +99,7 @@ impl Backend for System {
 /// What the check boxes show: the state read for the selected type, or why it could not be read.
 /// Everything is made when it is read, so drawing only borrows it.
 pub(super) struct Shown {
-    menu: bool,
+    pub(super) menu: bool,
     default: bool,
     /// The type has an extension that can be associated.
     available: bool,
@@ -267,13 +268,62 @@ impl TypeList {
         };
     }
 
-    /// The click on a check box, or Space on it. The warning comes first, once for the dialog.
+    /// The click on a check box, or Space on it. The wanted state is the turned round state that
+    /// the box shows (not a toggle of what the registry holds later). The warning comes first,
+    /// once for the dialog; what the registry holds is read again after it (`apply_association`),
+    /// because another program may have changed it while the question was open.
     fn change_association(&mut self, menu: bool, window: &mut Window, cx: &mut Context<Self>) {
-        if !self.backend.supported() {
+        // One write at a time; a second click while it runs does nothing.
+        if !self.backend.supported() || self.write_task.is_some() {
             return;
         }
+        let Some(shown) = self.association.as_ref() else {
+            return;
+        };
+        // ダブルクリック is grey while 右クリック is off (`EnableWindow(hwndDblClick, m_bExtRMenu)`),
+        // and 右クリック is grey where it cannot be changed.
+        let editable = self.backend.menu_editable();
+        if !shown.available || (menu && !editable) || (!menu && !shown.menu && editable) {
+            return;
+        }
+        let change = if menu {
+            Change::Menu(!shown.menu)
+        } else {
+            Change::Default(!shown.default)
+        };
         let exts = self.selected_exts(cx);
-        // From the registry as it is now, not from what was drawn.
+        if self.alerted {
+            self.apply_association(exts, change, window, cx);
+        } else {
+            self.confirm(self.backend.alert(), window, cx, move |this, window, cx| {
+                this.alerted = true;
+                this.apply_association(exts, change, window, cx);
+            });
+        }
+    }
+
+    /// Does what `change` asks for the type with the extension list `exts`: reads the state now,
+    /// writes only when it is not that already, says why when it fails, and reads the state again
+    /// either way.
+    ///
+    /// The write runs on a background task that this list owns (`write_task`): it may run
+    /// `update-mime-database`, which reads files on a disk that can be slow, and it must not freeze
+    /// the window. Closing the list drops the task, so nothing waits for it any more; a step that
+    /// has begun ends by itself (the tool has a time limit of its own). The reads of the state stay
+    /// on the UI thread: they are a few small files, as the reads of the registry on Windows, and
+    /// the check boxes need the answer when the selection changes (a task would have to draw an
+    /// unknown state in between and order the answers).
+    ///
+    /// A write can leave things half done (see `file_association::xdg::system`): a failed run of
+    /// `update-mime-database` leaves the XML of the user behind, and the state then says that the
+    /// types are "inactive".
+    fn apply_association(
+        &mut self,
+        exts: String,
+        change: Change,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let state = match self.backend.read(&exts) {
             Ok(state) => state,
             Err(e) => {
@@ -283,46 +333,44 @@ impl TypeList {
                 return;
             }
         };
-        // ダブルクリック is grey while 右クリック is off (`EnableWindow(hwndDblClick, m_bExtRMenu)`),
-        // and 右クリック is grey where it cannot be changed.
+        let (Change::Menu(wanted) | Change::Default(wanted)) = change;
+        let current = match change {
+            Change::Menu(_) => state.menu,
+            Change::Default(_) => state.default,
+        };
         let editable = self.backend.menu_editable();
-        if !state.available || (menu && !editable) || (!menu && !state.menu && editable) {
+        let allowed = state.available
+            && match change {
+                Change::Menu(_) => editable,
+                // Grey while 右クリック is off, where that can be changed.
+                Change::Default(_) => state.menu || !editable,
+            };
+        if current == wanted || (!allowed && wanted) {
+            // Somebody else did it already, or the state changed so that the box is grey now.
+            self.read_association(cx);
+            cx.notify();
             return;
         }
-        let change = if menu {
-            Change::Menu(!state.menu)
-        } else {
-            Change::Default(!state.default)
-        };
-        if self.alerted {
-            self.write_association(&exts, change, window, cx);
-        } else {
-            self.confirm(self.backend.alert(), window, cx, move |this, window, cx| {
-                this.alerted = true;
-                this.write_association(&exts, change, window, cx);
-            });
-        }
-    }
-
-    /// Writes the registry for the type with the extension list `exts`, says why when it fails, and
-    /// reads the state again either way.
-    fn write_association(
-        &mut self,
-        exts: &str,
-        change: Change,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        if let Err(e) = self.backend.write(exts, change) {
-            let head = if change == Change::Menu(false) {
-                ERROR_UNASSOCIATE
-            } else {
-                ERROR_ASSOCIATE
-            };
-            self.say(&format!("{head}{e}"), window, cx);
-        }
-        self.read_association(cx);
-        cx.notify();
+        let backend = self.backend.clone();
+        self.write_task = Some(cx.spawn_in(window, async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { backend.write(&exts, change) })
+                .await;
+            this.update_in(cx, |this, window, cx| {
+                this.write_task = None;
+                if let Err(e) = result {
+                    let head = if change == Change::Menu(false) {
+                        ERROR_UNASSOCIATE
+                    } else {
+                        ERROR_ASSOCIATE
+                    };
+                    this.say(&format!("{head}{e}"), window, cx);
+                }
+                this.read_association(cx);
+                cx.notify();
+            })
+            .ok();
+        }));
     }
 
     /// The check boxes under the list; nothing where this OS has no association.

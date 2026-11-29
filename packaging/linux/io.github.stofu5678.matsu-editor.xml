@@ -228,12 +228,6 @@
     <glob pattern="*.mariadb"/>
     <glob pattern="mariadb"/>
   </mime-type>
-  <mime-type type="text/x-matsu-ext-mts">
-    <comment>.mts file</comment>
-    <sub-class-of type="text/plain"/>
-    <glob pattern="*.mts"/>
-    <glob pattern="mts"/>
-  </mime-type>
   <mime-type type="text/x-matsu-ext-mysql">
     <comment>.mysql file</comment>
     <sub-class-of type="text/plain"/>
@@ -324,23 +318,11 @@
     <glob pattern="*.shtml"/>
     <glob pattern="shtml"/>
   </mime-type>
-  <mime-type type="text/x-matsu-ext-sqlite3">
-    <comment>.sqlite3 file</comment>
-    <sub-class-of type="text/plain"/>
-    <glob pattern="*.sqlite3"/>
-    <glob pattern="sqlite3"/>
-  </mime-type>
   <mime-type type="text/x-matsu-ext-tsql">
     <comment>.tsql file</comment>
     <sub-class-of type="text/plain"/>
     <glob pattern="*.tsql"/>
     <glob pattern="tsql"/>
-  </mime-type>
-  <mime-type type="text/x-matsu-ext-tsx">
-    <comment>.tsx file</comment>
-    <sub-class-of type="text/plain"/>
-    <glob pattern="*.tsx"/>
-    <glob pattern="tsx"/>
   </mime-type>
   <mime-type type="text/x-matsu-ext-vagrantfile">
     <comment>.vagrantfile file</comment>

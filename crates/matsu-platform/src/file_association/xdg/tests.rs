@@ -38,7 +38,9 @@ fn an_extension_with_a_type_of_shared_mime_info_gets_it() {
 
 #[test]
 fn extensions_that_shared_mime_info_gives_to_other_kinds_of_files_are_left_out() {
-    for token in ["ts", "vb", "pm", "ps", "rtf", "pls", "toc", "kwd"] {
+    for token in [
+        "ts", "vb", "pm", "ps", "rtf", "pls", "toc", "kwd", "mts", "tsx", "sqlite3",
+    ] {
         assert_eq!(mime_of(&ext(token)), None, "{token}");
     }
 }
@@ -68,6 +70,24 @@ fn a_file_name_with_a_dot_is_matched_whole() {
     assert!(!xml.contains("*.bashrc"), "{xml}");
     assert_eq!(mime_of(&ext("..x")), None);
     assert_eq!(mime_of(&ext(".")), None);
+}
+
+#[test]
+fn a_token_with_a_dot_inside_matches_only_the_whole_file_name() {
+    // `is_file_name_match`: `foo.bar` is the whole name, or the text after the last dot (never
+    // here). `*.foo.bar` would also match `other.foo.bar`.
+    let mime = mime_of(&ext("foo.bar")).unwrap();
+    assert_eq!(mime.name(), "text/x-matsu-ext-foo.bar");
+    let xml = packages_xml([&mime]);
+    assert!(xml.contains("<glob pattern=\"foo.bar\"/>"), "{xml}");
+    assert!(!xml.contains("*.foo.bar"), "{xml}");
+    assert_eq!(own_type_by_name(mime.name()), Some(mime));
+    // A token without a dot keeps both.
+    let plain = packages_xml([&mime_of(&ext("bar")).unwrap()]);
+    assert!(
+        plain.contains("*.bar") && plain.contains("<glob pattern=\"bar\"/>"),
+        "{plain}"
+    );
 }
 
 #[test]
@@ -420,7 +440,9 @@ mod system_tests {
     use std::path::{Path, PathBuf};
 
     use super::super::mimeapps::{Section, ids};
-    use super::super::system::{DESKTOP_ID, Dirs, Real, Tools, USER_XML, apply, state};
+    use super::super::system::{
+        DESKTOP_ID, Dirs, Real, Tools, USER_XML, apply, apply_with, run_with_deadline, state,
+    };
     use crate::file_association::Change;
 
     /// The folders of one test: `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and one folder of
@@ -898,5 +920,107 @@ mod system_tests {
         assert!(!env.user_xml().exists());
         let after = fs::read_to_string(env.dirs.data_home.join("mime/globs2")).unwrap_or_default();
         assert!(!after.contains("x-matsu"), "{after}");
+    }
+
+    #[test]
+    fn matsu_in_the_removed_associations_makes_the_menu_box_show_not_declared() {
+        let env = Env::new();
+        env.install(PLAIN);
+        // The `.desktop` file names `text/plain`, but the user removed MATSU from the type.
+        env.write_mimeapps(&format!(
+            "[Removed Associations]\ntext/plain={DESKTOP_ID};\n"
+        ));
+        let s = state(&env.dirs, "txt").unwrap();
+        assert!(s.available && !s.menu, "{s:?}");
+        // Another application in the list does not count as MATSU.
+        env.write_mimeapps("[Removed Associations]\ntext/plain=other.desktop;\n");
+        assert!(state(&env.dirs, "txt").unwrap().menu);
+        // Turning on takes it out again.
+        env.write_mimeapps(&format!(
+            "[Removed Associations]\ntext/plain={DESKTOP_ID};\n"
+        ));
+        apply(&env.dirs, &Fake::new(false), "txt", Change::Default(true)).unwrap();
+        assert!(state(&env.dirs, "txt").unwrap().menu);
+    }
+
+    #[test]
+    fn a_second_run_waits_for_the_lock_and_then_says_so() {
+        let env = Env::new();
+        env.install(PLAIN);
+        fs::create_dir_all(&env.dirs.config_home).unwrap();
+        // Another process holds the lock (a second open file description: `flock` blocks it, also
+        // inside one process).
+        let holder = fs::OpenOptions::new()
+            .create(true)
+            .write(true)
+            .truncate(false)
+            .open(env.dirs.config_home.join(".matsu-mimeapps.lock"))
+            .unwrap();
+        holder.lock().unwrap();
+        let started = std::time::Instant::now();
+        let error = apply_with(
+            &env.dirs,
+            &Fake::new(false),
+            "txt",
+            Change::Default(true),
+            std::time::Duration::from_millis(100),
+        )
+        .unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::WouldBlock);
+        assert!(started.elapsed() >= std::time::Duration::from_millis(100));
+        assert!(
+            !env.mimeapps().exists(),
+            "nothing is written without the lock"
+        );
+        // Released: the same call works.
+        drop(holder);
+        apply_with(
+            &env.dirs,
+            &Fake::new(false),
+            "txt",
+            Change::Default(true),
+            std::time::Duration::from_secs(5),
+        )
+        .unwrap();
+        assert!(state(&env.dirs, "txt").unwrap().default);
+    }
+
+    #[test]
+    fn the_lock_is_free_again_after_a_run() {
+        let env = Env::new();
+        env.install(PLAIN);
+        for on in [true, false, true] {
+            apply_with(
+                &env.dirs,
+                &Fake::new(false),
+                "txt",
+                Change::Default(on),
+                std::time::Duration::from_millis(200),
+            )
+            .unwrap();
+        }
+    }
+
+    #[test]
+    fn a_program_that_does_not_end_is_killed_at_the_deadline() {
+        let started = std::time::Instant::now();
+        let mut hang = std::process::Command::new("sleep");
+        hang.arg("60");
+        let error = run_with_deadline(hang, std::time::Duration::from_millis(200)).unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::TimedOut);
+        // It was killed, not waited for.
+        assert!(started.elapsed() < std::time::Duration::from_secs(30));
+    }
+
+    #[test]
+    fn a_program_that_ends_gives_its_status_and_error_output() {
+        let mut ok = std::process::Command::new("sh");
+        ok.args(["-c", "echo oops >&2; exit 3"]);
+        let (status, stderr) = run_with_deadline(ok, std::time::Duration::from_secs(10)).unwrap();
+        assert_eq!(status.code(), Some(3));
+        assert_eq!(stderr.trim(), "oops");
+        let missing = std::process::Command::new("matsu-no-such-program-here");
+        let error = run_with_deadline(missing, std::time::Duration::from_secs(1)).unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::NotFound);
     }
 }

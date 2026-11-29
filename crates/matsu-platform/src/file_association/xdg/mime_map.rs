@@ -110,7 +110,15 @@ pub(super) const STANDARD: &[(&str, &str)] = &[
 ///   `application/rtf`); making MATSU their default would take the files from the viewers.
 /// * `pls`, `toc`, `kwd`: the types are not source text (`audio/x-scpls`,
 ///   `application/x-cdrdao-toc`, `application/x-kword`, a zip).
-const SKIPPED: &[&str] = &["ts", "vb", "pm", "ps", "rtf", "pls", "toc", "kwd"];
+/// * `mts`, `tsx`, `sqlite3`: shared-mime-info has a type for the glob already, and it is not
+///   text (`video/mp2t`, `application/x-tiled-tsx`, `application/vnd.sqlite3`): a type of MATSU's
+///   own next to it would be the same ambiguity as for `ts`.
+///
+/// Every extension that gets a type of MATSU's own was checked against `globs2` of shared-mime-info
+/// 2.4 (the whole default type list): these three were the only ones with a type there.
+const SKIPPED: &[&str] = &[
+    "ts", "vb", "pm", "ps", "rtf", "pls", "toc", "kwd", "mts", "tsx", "sqlite3",
+];
 
 /// Can the name be part of a MIME type? (`[a-z0-9_+.-]`, 1 to 40 characters.)
 fn plain_name(name: &str) -> bool {
@@ -145,11 +153,18 @@ pub(crate) fn mime_of(ext: &Ext) -> Option<Mime> {
     if !plain_name(token) {
         return None;
     }
-    // The token is the extension, or the whole file name (`Rakefile`): `is_file_name_match`.
+    // The token is the extension, or the whole file name (`Rakefile`): `is_file_name_match`. A token
+    // with a dot inside (`foo.bar`) cannot be the text after the last dot, so it only matches the
+    // whole name: `*.foo.bar` would also match `other.foo.bar`, which MATSU does not.
+    let globs = if token.contains('.') {
+        vec![token.to_owned()]
+    } else {
+        vec![format!("*.{token}"), token.to_owned()]
+    };
     Some(Mime::Own(OwnType {
         name: format!("text/x-matsu-ext-{token}"),
         comment: format!(".{token} file"),
-        globs: vec![format!("*.{token}"), token.to_owned()],
+        globs,
     }))
 }
 

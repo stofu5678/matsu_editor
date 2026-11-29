@@ -133,12 +133,12 @@ sudo dnf install ./matsu-<版>-<対象>.rpm
 「このアプリで開く」に出したいときと、タイプ別設定の一覧のチェックボックスを使いたいときは、展開したフォルダーの中で、`.desktop` を自分用に入れます（`README.txt` にも書いてあります）。
 
 ```sh
-mkdir -p ~/.local/share/applications
-sed "s|^Exec=matsu |Exec=$PWD/matsu |" io.github.stofu5678.matsu-editor.desktop \
-  > ~/.local/share/applications/io.github.stofu5678.matsu-editor.desktop
+./install-user.sh
 ```
 
-同梱の XML（`io.github.stofu5678.matsu-editor.xml`）は、shared-mime-info が知らない拡張子の種類です。入れなくても、タイプ別設定の一覧のチェックボックスが、必要な種類を自分用に書きます。手で入れるなら、`~/.local/share/mime/packages/` に置いて `update-mime-database ~/.local/share/mime` を実行します。
+`~/.local/share/applications/` にだけ書きます。展開したフォルダーのパス（空白や `"`・`$`・`\` を含んでもよい）は、Desktop Entry の決まりどおりに引用して、`Exec=` に入れます。
+
+同梱の XML（`io.github.stofu5678.matsu-editor.xml`）は、shared-mime-info が知らない拡張子の種類です。入れなくても、タイプ別設定の一覧のチェックボックスが、必要な種類を自分用に書きます。一緒に入れるなら、`./install-user.sh --with-mime` とします（`~/.local/share/mime/packages/` に置いて、`update-mime-database` を実行します）。
 
 ## 起動のしかた
 
