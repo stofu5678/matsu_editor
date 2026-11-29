@@ -94,9 +94,9 @@ pub struct FontFacts {
 }
 
 /// The half-width of a font from the advance of the 52 letters `A-Za-z` together
-/// (`CCharWidthCache::Init`: `(cx / 26 + 1) / 2`, "tmAveCharWidth is not exact"), at least 1.
+/// (`CCharWidthCache::Init`: `(cx / 26 + 1) / 2`, that is half of `cx / 26` rounded up, "tmAveCharWidth is not exact"), at least 1.
 pub fn half_width_of_letters(advance_of_52_letters: u32) -> u32 {
-    ((advance_of_52_letters / 26 + 1) / 2).max(1)
+    (advance_of_52_letters / 26).div_ceil(2).max(1)
 }
 
 impl FontFacts {
