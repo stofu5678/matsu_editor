@@ -1332,6 +1332,106 @@ mod system_tests {
     }
 
     #[test]
+    fn a_program_that_writes_much_to_the_error_output_still_ends_well() {
+        // 200 000 bytes to the error output: 64 KiB are kept, and the rest is read and dropped, so
+        // the program is not killed by a closed pipe.
+        let mut command = std::process::Command::new("sh");
+        command.args(["-c", "head -c 200000 /dev/zero >&2; exit 0"]);
+        let (status, stderr) =
+            run_with_deadline(command, std::time::Duration::from_secs(20)).unwrap();
+        assert!(status.success(), "{status:?}");
+        assert_eq!(stderr.len(), 64 * 1024);
+    }
+
+    #[test]
+    fn a_link_to_a_file_that_does_not_exist_yet_stays_a_link() {
+        let env = Env::new();
+        env.install(PLAIN);
+        let dotfiles = env.root.join("dotfiles");
+        fs::create_dir_all(&dotfiles).unwrap();
+        fs::create_dir_all(&env.dirs.config_home).unwrap();
+        // A relative link, as a dotfiles manager makes it, to a file that is not there yet.
+        std::os::unix::fs::symlink("../dotfiles/mimeapps.list", env.mimeapps()).unwrap();
+        assert!(!dotfiles.join("mimeapps.list").exists());
+        apply(&env.dirs, &Fake::new(false), "txt", Change::Default(true)).unwrap();
+        assert!(
+            fs::symlink_metadata(env.mimeapps())
+                .unwrap()
+                .file_type()
+                .is_symlink()
+        );
+        assert!(
+            fs::read_to_string(dotfiles.join("mimeapps.list"))
+                .unwrap()
+                .contains(DESKTOP_ID)
+        );
+        assert!(state(&env.dirs, "txt").unwrap().default);
+        // A link to a link to a file that is not there yet.
+        let second = env.root.join("second");
+        fs::create_dir_all(&second).unwrap();
+        fs::remove_file(env.mimeapps()).unwrap();
+        fs::remove_file(dotfiles.join("mimeapps.list")).unwrap();
+        std::os::unix::fs::symlink(second.join("hop.list"), dotfiles.join("hop.list")).unwrap();
+        std::os::unix::fs::symlink(dotfiles.join("hop.list"), env.mimeapps()).unwrap();
+        apply(&env.dirs, &Fake::new(false), "txt", Change::Default(true)).unwrap();
+        assert!(
+            fs::symlink_metadata(env.mimeapps())
+                .unwrap()
+                .file_type()
+                .is_symlink()
+        );
+        assert!(
+            fs::symlink_metadata(dotfiles.join("hop.list"))
+                .unwrap()
+                .file_type()
+                .is_symlink()
+        );
+        assert!(
+            fs::read_to_string(second.join("hop.list"))
+                .unwrap()
+                .contains(DESKTOP_ID)
+        );
+    }
+
+    #[test]
+    fn a_link_whose_target_folder_does_not_exist_is_refused_and_kept() {
+        let env = Env::new();
+        env.install(PLAIN);
+        fs::create_dir_all(&env.dirs.config_home).unwrap();
+        std::os::unix::fs::symlink("../nowhere/mimeapps.list", env.mimeapps()).unwrap();
+        let error = apply(&env.dirs, &Fake::new(false), "txt", Change::Default(true)).unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::NotFound);
+        assert!(error.to_string().contains("nowhere"), "{error}");
+        // The link is as it was, and nothing was made in its place.
+        assert!(
+            fs::symlink_metadata(env.mimeapps())
+                .unwrap()
+                .file_type()
+                .is_symlink()
+        );
+        assert!(!env.root.join("nowhere").exists());
+    }
+
+    #[test]
+    fn the_user_xml_may_be_a_link_to_a_file_that_does_not_exist_yet() {
+        let env = Env::new();
+        env.install("text/plain;");
+        let dotfiles = env.root.join("dotfiles");
+        fs::create_dir_all(&dotfiles).unwrap();
+        fs::create_dir_all(env.user_xml().parent().unwrap()).unwrap();
+        std::os::unix::fs::symlink(dotfiles.join("types.xml"), env.user_xml()).unwrap();
+        apply(&env.dirs, &Fake::new(false), "rc", Change::Default(true)).unwrap();
+        assert!(
+            fs::symlink_metadata(env.user_xml())
+                .unwrap()
+                .file_type()
+                .is_symlink()
+        );
+        let xml = fs::read_to_string(dotfiles.join("types.xml")).unwrap();
+        assert!(xml.contains("text/x-matsu-ext-rc"), "{xml}");
+    }
+
+    #[test]
     fn a_grandchild_that_holds_the_error_output_does_not_hold_the_caller() {
         // `sh` ends at once; `sleep` keeps the pipe of the error output open for 3 seconds.
         let started = std::time::Instant::now();

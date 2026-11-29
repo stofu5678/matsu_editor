@@ -312,11 +312,19 @@ pub(crate) fn run_with_deadline(
     // fills the pipe is not stuck, and what is waited for after its end has a time limit: a
     // grandchild may hold the pipe open (it ends the read only at its own end).
     let (sender, receiver) = std::sync::mpsc::channel();
-    if let Some(pipe) = child.stderr.take() {
+    if let Some(mut pipe) = child.stderr.take() {
+        // The thread is not joined, and that is safe: it owns only the read end of the pipe and
+        // the sender of the channel, nothing that the caller owns. It ends when the pipe reaches
+        // its end, which is when the last process that has the write end closes it: the child, or
+        // a grandchild that inherited it (which then keeps the thread, and the pipe, alive until it
+        // ends itself). If the caller is gone by then, `send` fails and is ignored.
         std::thread::spawn(move || {
             let mut bytes = Vec::new();
-            let _ = pipe.take(STDERR_LIMIT).read_to_end(&mut bytes);
+            let _ = (&mut pipe).take(STDERR_LIMIT).read_to_end(&mut bytes);
             let _ = sender.send(String::from_utf8_lossy(&bytes).into_owned());
+            // Keep at most the limit, but go on reading: a read end that is closed while the
+            // program still writes would kill it with SIGPIPE.
+            let _ = io::copy(&mut pipe, &mut io::sink());
         });
     }
     let start = Instant::now();
@@ -709,7 +717,7 @@ fn update_file(path: &Path, change: impl Fn(&str) -> String) -> io::Result<bool>
         }
         // The check and the rename are not atomic together: the window is the time between two
         // system calls (see `apply_with`).
-        let target = resolve(path);
+        let target = resolve(path)?;
         let temp = write_temp(&target, &new)?;
         if read_text(path)? != old {
             continue;
@@ -724,9 +732,58 @@ fn update_file(path: &Path, change: impl Fn(&str) -> String) -> io::Result<bool>
     )))
 }
 
-/// The file that `path` stands for: where a symbolic link leads, so that the link stays.
-fn resolve(path: &Path) -> PathBuf {
-    fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf())
+/// The file that `path` stands for, so that the link stays when it is written: where a symbolic
+/// link leads (a dotfiles manager), also when the target does not exist yet. A link whose target
+/// would be in a folder that does not exist is an error (it is not for us to make that folder,
+/// and replacing the link with a file would break the setup). A path that is no link is itself,
+/// existing or not.
+fn resolve(path: &Path) -> io::Result<PathBuf> {
+    match fs::canonicalize(path) {
+        Ok(real) => return Ok(real),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+        Err(e) => return Err(e),
+    }
+    if !fs::symlink_metadata(path).is_ok_and(|meta| meta.file_type().is_symlink()) {
+        return Ok(path.to_path_buf());
+    }
+    // A dangling link, perhaps through other links: follow it one step at a time.
+    let mut current = path.to_path_buf();
+    for _ in 0..40 {
+        let target = fs::read_link(&current)?;
+        let absolute = if target.is_absolute() {
+            target
+        } else {
+            current
+                .parent()
+                .unwrap_or_else(|| Path::new("/"))
+                .join(target)
+        };
+        if fs::symlink_metadata(&absolute).is_ok_and(|meta| meta.file_type().is_symlink()) {
+            current = absolute;
+            continue;
+        }
+        let (Some(folder), Some(name)) = (absolute.parent(), absolute.file_name()) else {
+            return Err(io::Error::other(format!(
+                "the link {} leads nowhere that a file can be written",
+                path.display()
+            )));
+        };
+        let folder = fs::canonicalize(folder).map_err(|e| {
+            io::Error::new(
+                e.kind(),
+                format!(
+                    "the link {} leads to {}, whose folder does not exist: {e}",
+                    path.display(),
+                    absolute.display()
+                ),
+            )
+        })?;
+        return Ok(folder.join(name));
+    }
+    Err(io::Error::other(format!(
+        "{} is a link that leads through too many links",
+        path.display()
+    )))
 }
 
 /// A temporary file next to `target` with the new content, flushed, with the permissions and the
