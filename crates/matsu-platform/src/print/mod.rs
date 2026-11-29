@@ -67,12 +67,16 @@ impl PrintJob {
     /// as Sakura measures). The grid of cells, which is what a monospaced print font gives, is
     /// what the others keep until their measuring is done (ADR-0034, stage 6).
     fn layout_options(&self) -> TypeOptions {
-        let mut options = self.options.clone();
         #[cfg(windows)]
-        if options.measure.is_none() {
-            options.measure = gdi_measure::measure_of(&self.setting);
+        {
+            let mut options = self.options.clone();
+            if options.measure.is_none() {
+                options.measure = gdi_measure::measure_of(&self.setting);
+            }
+            options
         }
-        options
+        #[cfg(not(windows))]
+        self.options.clone()
     }
 
     /// Lays the document out on `paper`.
