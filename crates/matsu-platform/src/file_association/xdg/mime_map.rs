@@ -145,6 +145,8 @@ fn plain_name(name: &str) -> bool {
 pub(crate) struct MimeDb {
     /// Lower case pattern to the types.
     by_glob: HashMap<String, BTreeSet<String>>,
+    /// Every pattern with its type, to match a whole file name against all of them.
+    patterns: Vec<(String, String)>,
 }
 
 impl MimeDb {
@@ -162,8 +164,10 @@ impl MimeDb {
                 if line.starts_with('#') || mime.starts_with("text/x-matsu-") {
                     continue;
                 }
+                let pattern = pattern.to_lowercase();
+                db.patterns.push((pattern.clone(), mime.to_owned()));
                 db.by_glob
-                    .entry(pattern.to_lowercase())
+                    .entry(pattern)
                     .or_default()
                     .insert(mime.to_owned());
             }
@@ -171,23 +175,71 @@ impl MimeDb {
         db
     }
 
-    /// The types of the globs that the token of a type's extension list stands for: `*.<token>`
-    /// and the whole name `<token>` (for a name with a dot first, only the name).
+    /// The types of the globs that the token of a type's extension list stands for. A plain token
+    /// is the extension or the whole name: `*.<token>` and `<token>`. A token with a dot in it
+    /// (`photo.png`, `.bashrc`) is only a whole file name, and what the database says about such a
+    /// name is decided by every pattern that matches it (`*.png`, a literal name, `photo*`): a
+    /// type of MATSU's own next to them would be a glob that wins by being literal.
     fn types_of(&self, token: &str) -> BTreeSet<&str> {
         let mut found = BTreeSet::new();
+        if token.contains('.') {
+            for (pattern, mime) in &self.patterns {
+                if glob_match(pattern, token) {
+                    found.insert(mime.as_str());
+                }
+            }
+            return found;
+        }
         let star = format!("*.{token}");
-        let patterns = if token.starts_with('.') || token.contains('.') {
-            vec![token]
-        } else {
-            vec![star.as_str(), token]
-        };
-        for pattern in patterns {
+        for pattern in [star.as_str(), token] {
             if let Some(types) = self.by_glob.get(pattern) {
                 found.extend(types.iter().map(String::as_str));
             }
         }
         found
     }
+}
+
+/// Does the glob of shared-mime-info (`*`, `?`, `[abc]`, `[a-z]`, `[!x]`) match the whole of
+/// `text`? Both are lower case.
+pub(super) fn glob_match(pattern: &str, text: &str) -> bool {
+    fn go(p: &[char], t: &[char]) -> bool {
+        match p.first() {
+            None => t.is_empty(),
+            Some('*') => (0..=t.len()).any(|skip| go(&p[1..], &t[skip..])),
+            Some('?') => !t.is_empty() && go(&p[1..], &t[1..]),
+            Some('[') => {
+                let Some(close) = p.iter().skip(2).position(|&c| c == ']').map(|i| i + 2) else {
+                    // Not a set: a plain `[`.
+                    return t.first() == Some(&'[') && go(&p[1..], &t[1..]);
+                };
+                let Some(&c) = t.first() else {
+                    return false;
+                };
+                let set = &p[1..close];
+                let (negated, set) = match set.first() {
+                    Some('!' | '^') => (true, &set[1..]),
+                    _ => (false, set),
+                };
+                let mut hit = false;
+                let mut i = 0;
+                while i < set.len() {
+                    if i + 2 < set.len() && set[i + 1] == '-' {
+                        hit |= set[i] <= c && c <= set[i + 2];
+                        i += 3;
+                    } else {
+                        hit |= set[i] == c;
+                        i += 1;
+                    }
+                }
+                hit != negated && go(&p[close + 1..], &t[1..])
+            }
+            Some(&literal) => t.first() == Some(&literal) && go(&p[1..], &t[1..]),
+        }
+    }
+    let p: Vec<char> = pattern.chars().collect();
+    let t: Vec<char> = text.chars().collect();
+    go(&p, &t)
 }
 
 /// Is the type one of text files (that MATSU may be offered for, and made the default of)?
@@ -242,6 +294,11 @@ pub(crate) fn mime_of_in(ext: &Ext, db: Option<&MimeDb>) -> Option<Mime> {
     }
     if let Some(db) = db {
         let types = db.types_of(token);
+        // A whole file name that some pattern matches already is that pattern's: a type of its
+        // own, or the type of the pattern as the default of all of its files, would both be wrong.
+        if token.contains('.') && !types.is_empty() {
+            return None;
+        }
         match types.len() {
             0 => {}
             1 => {

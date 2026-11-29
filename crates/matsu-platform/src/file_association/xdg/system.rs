@@ -128,6 +128,9 @@ impl Dirs {
         })
     }
 
+    /// From the real environment. Only Linux has the check boxes, so only Linux calls it (the
+    /// tests of the other Unix systems build the rest of this module).
+    #[cfg(target_os = "linux")]
     pub(crate) fn from_env() -> io::Result<Self> {
         Self::from_lookup(|name| std::env::var_os(name))
     }
@@ -181,13 +184,6 @@ impl Dirs {
             .collect::<io::Result<Vec<_>>>()?;
         Ok(MimeDb::from_globs2(texts.iter().map(String::as_str)))
     }
-
-    /// Is the application installed? (Its `.desktop` file is in a folder of applications.)
-    fn desktop_exists(&self, id: &str) -> bool {
-        std::iter::once(&self.data_home)
-            .chain(&self.data_dirs)
-            .any(|dir| dir.join("applications").join(id).is_file())
-    }
 }
 
 /// A file of the lookup that exists, with its text.
@@ -215,9 +211,36 @@ fn read_mimeapps_files(dirs: &Dirs) -> io::Result<Vec<MimeappsFile>> {
     Ok(files)
 }
 
+/// Can the application `id` open `mime`? It must be installed, and associated with the type: its
+/// `.desktop` file names the type in `MimeType=`, or `[Added Associations]` does, in a file of the
+/// lookup; `[Removed Associations]` takes it away again. The files are taken from the one that
+/// loses to the one that wins, so that the file that wins has the last word.
+fn can_open(dirs: &Dirs, files: &[MimeappsFile], id: &str, mime: &str) -> bool {
+    let Some(path) = find_desktop_id(dirs, id) else {
+        return false;
+    };
+    let mut yes = desktop_mimes(&path).is_ok_and(|named| named.contains(mime));
+    for file in files.iter().rev() {
+        if ids(&file.text, Section::Added, mime)
+            .iter()
+            .any(|x| x == id)
+        {
+            yes = true;
+        }
+        if ids(&file.text, Section::Removed, mime)
+            .iter()
+            .any(|x| x == id)
+        {
+            yes = false;
+        }
+    }
+    yes
+}
+
 /// The application that opens `mime` and the file that says so: the first file of the lookup that
-/// has a line for the type in `[Default Applications]`, and in it the first application that is
-/// installed (the specification skips the ones that are not).
+/// has a line for the type in `[Default Applications]` with an application that can open the type
+/// ([`can_open`]; the specification skips the other candidates, and goes on to the next file when
+/// none is left).
 fn effective_default<'a>(
     dirs: &Dirs,
     files: &'a [MimeappsFile],
@@ -225,7 +248,10 @@ fn effective_default<'a>(
 ) -> Option<(String, &'a Path)> {
     for file in files {
         let listed = ids(&file.text, Section::Default, mime);
-        if let Some(id) = listed.into_iter().find(|id| dirs.desktop_exists(id)) {
+        if let Some(id) = listed
+            .into_iter()
+            .find(|id| can_open(dirs, files, id, mime))
+        {
             return Some((id, &file.path));
         }
     }
@@ -245,6 +271,11 @@ pub(crate) struct Real;
 /// more than it needs; a hung one (a home folder on a network drive that does not answer) is
 /// killed instead of holding the lock and the dialog for ever.
 const UPDATE_TIMEOUT: Duration = Duration::from_secs(30);
+
+/// How much of the error output of a program is kept, and how long it is waited for once the
+/// program has ended.
+const STDERR_LIMIT: u64 = 64 * 1024;
+const STDERR_GRACE: Duration = Duration::from_millis(500);
 
 /// How long [`apply`] waits for the lock of another MATSU that is changing the same files.
 const LOCK_WAIT: Duration = Duration::from_secs(10);
@@ -277,27 +308,39 @@ pub(crate) fn run_with_deadline(
         .stdout(Stdio::null())
         .stderr(Stdio::piped())
         .spawn()?;
+    // The error output is read by a thread of its own while the child runs, so that a child that
+    // fills the pipe is not stuck, and what is waited for after its end has a time limit: a
+    // grandchild may hold the pipe open (it ends the read only at its own end).
+    let (sender, receiver) = std::sync::mpsc::channel();
+    if let Some(pipe) = child.stderr.take() {
+        std::thread::spawn(move || {
+            let mut bytes = Vec::new();
+            let _ = pipe.take(STDERR_LIMIT).read_to_end(&mut bytes);
+            let _ = sender.send(String::from_utf8_lossy(&bytes).into_owned());
+        });
+    }
     let start = Instant::now();
     let status = loop {
-        if let Some(status) = child.try_wait()? {
-            break status;
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) if start.elapsed() < limit => std::thread::sleep(Duration::from_millis(20)),
+            Ok(None) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(io::Error::new(
+                    io::ErrorKind::TimedOut,
+                    format!("{:?} did not end within {limit:?}", command.get_program()),
+                ));
+            }
+            // The state of the child cannot be read: end it and reap it all the same.
+            Err(e) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(e);
+            }
         }
-        if start.elapsed() >= limit {
-            let _ = child.kill();
-            let _ = child.wait();
-            return Err(io::Error::new(
-                io::ErrorKind::TimedOut,
-                format!("{:?} did not end within {limit:?}", command.get_program()),
-            ));
-        }
-        std::thread::sleep(Duration::from_millis(20));
     };
-    // The child is gone, so the pipe holds what it wrote (a writer that fills the pipe waits, and
-    // is killed above).
-    let mut stderr = String::new();
-    if let Some(mut pipe) = child.stderr.take() {
-        let _ = pipe.read_to_string(&mut stderr);
-    }
+    let stderr = receiver.recv_timeout(STDERR_GRACE).unwrap_or_default();
     Ok((status, stderr))
 }
 
@@ -315,9 +358,14 @@ fn not_installed() -> io::Error {
 
 /// The `.desktop` file of MATSU in the folders of applications, the user's first.
 fn find_desktop(dirs: &Dirs) -> Option<PathBuf> {
+    find_desktop_id(dirs, DESKTOP_ID)
+}
+
+/// The `.desktop` file of the application `id` in the folders of applications, the user's first.
+fn find_desktop_id(dirs: &Dirs, id: &str) -> Option<PathBuf> {
     std::iter::once(&dirs.data_home)
         .chain(&dirs.data_dirs)
-        .map(|dir| dir.join("applications").join(DESKTOP_ID))
+        .map(|dir| dir.join("applications").join(id))
         .find(|path| path.is_file())
 }
 
@@ -446,7 +494,7 @@ pub(crate) fn state(dirs: &Dirs, type_exts: &str) -> io::Result<TypeState> {
         let effective = effective_default(dirs, &files, name);
         let ours = ids(&apps, Section::Default, name)
             .into_iter()
-            .find(|id| dirs.desktop_exists(id))
+            .find(|id| can_open(dirs, &files, id, name))
             .is_some_and(|id| id == DESKTOP_ID);
         let is_default = effective.as_ref().is_some_and(|(id, _)| id == DESKTOP_ID);
         if ours
@@ -523,11 +571,12 @@ pub(crate) fn apply_with(
     lock_wait: Duration,
 ) -> io::Result<()> {
     let (Change::Menu(on) | Change::Default(on)) = change;
+    let _lock = lock(dirs, lock_wait)?;
+    // After the lock: what the databases hold may be changed by the run that held it.
     let mimes = mimes_of_in(type_exts, Some(&dirs.mime_db()?));
     if mimes.is_empty() {
         return Ok(());
     }
-    let _lock = lock(dirs, lock_wait)?;
     let desktop = if on {
         Some(find_desktop(dirs).ok_or_else(not_installed)?)
     } else {

@@ -92,7 +92,7 @@ Windows と同じ 2 つのチェックボックスが、一覧の下にありま
 - **右クリックメニューに追加**: 灰色で、押せません。MATSU Editor が、そのタイプの拡張子の種類を扱えると宣言してあるか（パッケージの `.desktop`、または下のチェックが書いたもの）を示します。
 - **ダブルクリックで開く**: 押すと、そのタイプの拡張子の種類の既定のアプリを、MATSU Editor にします。外すと、MATSU Editor が書いたものだけを消し、前の既定のアプリが戻ります。
 
-既定のアプリは、仕様の順（`$XDG_CURRENT_DESKTOP` の名前ごとの `<名前>-mimeapps.list`、`mimeapps.list`、`$XDG_CONFIG_DIRS`、`$XDG_DATA_HOME/applications`、`$XDG_DATA_DIRS/applications`）の、最初にその種類を挙げているファイルで決めます。自分用の `mimeapps.list` が MATSU Editor を挙げていても、それより先のファイルが別のアプリを挙げていれば、チェックは付かず、そのファイルの名前を一覧の下と、押したあとの箱に出します（MATSU Editor は、そのファイルを書き換えません）。
+既定のアプリは、仕様の順（`$XDG_CURRENT_DESKTOP` の名前ごとの `<名前>-mimeapps.list`、`mimeapps.list`、`$XDG_CONFIG_DIRS`、`$XDG_DATA_HOME/applications`、`$XDG_DATA_DIRS/applications`）の、最初にその種類を挙げているファイルで決めます。挙げられたアプリのうち、その種類を開けるもの（`.desktop` の `MimeType=` か `[Added Associations]` にあり、`[Removed Associations]` にないもの）だけを数えます。自分用の `mimeapps.list` が MATSU Editor を挙げていても、それより先のファイルが別のアプリを挙げていれば、チェックは付かず、そのファイルの名前を一覧の下と、押したあとの箱に出します（MATSU Editor は、そのファイルを書き換えません）。
 
 押すと、最初に確認が出ます。確認のあとで状態を読み直し、すでにそうなっていれば、何も書きません（確認が開いている間に、ほかのプログラムが変えたときも、押したとおりの状態にします）。書き込みは、裏で走ります（`update-mime-database` は 30 秒で打ち切ります）。同じファイルを変える MATSU Editor が 2 つあるときは、ロックで順番に待ちます。設定は種類ごとなので、同じ種類の別の拡張子にも効きます（たとえば `text/plain` は、`.txt` のほか `.conf` などにも当たります。TeX の `tex` と Visual Basic の `cls` は、同じ `text/x-tex` です）。
 

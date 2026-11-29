@@ -58,6 +58,11 @@ assert rest == " %F", rest
 print("the Exec line reads back as", want)
 EOF
 
+# update-desktop-database lists the application in mimeinfo.cache of the folder (when the program is there).
+if command -v update-desktop-database >/dev/null; then
+  grep -q "^text/plain=.*$id.desktop;" "$tmp/data/applications/mimeinfo.cache" || fail "mimeinfo.cache does not list MATSU"
+fi
+
 # Everything else of the file is the one of the package.
 diff <(grep -v '^Exec=' "$packaging/$id.desktop") <(grep -v '^Exec=' "$desktop") || fail "the desktop file changed elsewhere"
 

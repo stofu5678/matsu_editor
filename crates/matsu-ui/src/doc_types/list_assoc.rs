@@ -152,13 +152,8 @@ impl TypeList {
 impl Shown {
     fn of(read: io::Result<TypeState>, menu_editable: bool) -> Self {
         match read {
-            Ok(s) => Self {
-                menu: s.menu,
-                default: s.default,
-                available: s.available,
-                menu_editable,
-                overriding: s.overriding.clone(),
-                note: [
+            Ok(s) => {
+                let note = [
                     overridden_note(&s.overridden),
                     chosen_note(&s.chosen),
                     inactive_note(&s.inactive),
@@ -168,8 +163,16 @@ impl Shown {
                 .into_iter()
                 .flatten()
                 .reduce(|a, b| format!("{a}\n{b}"))
-                .map(Into::into),
-            },
+                .map(Into::into);
+                Self {
+                    menu: s.menu,
+                    default: s.default,
+                    available: s.available,
+                    menu_editable,
+                    overriding: s.overriding,
+                    note,
+                }
+            }
             Err(e) => Self {
                 menu: false,
                 default: false,
@@ -352,6 +355,12 @@ impl TypeList {
                 return;
             }
         };
+        // Two questions can have been answered one after the other: only one write at a time.
+        if self.write_task.is_some() {
+            self.read_association(cx);
+            cx.notify();
+            return;
+        }
         let (Change::Menu(wanted) | Change::Default(wanted)) = change;
         let current = match change {
             Change::Menu(_) => state.menu,

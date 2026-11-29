@@ -148,6 +148,44 @@ fn only_an_extension_that_nobody_has_gets_a_type_of_matsus_own() {
 }
 
 #[test]
+fn a_whole_file_name_is_matched_against_every_pattern_of_the_database() {
+    let db = db(
+        "50:image/png:*.png\n50:text/x-readme:readme*\n50:text/plain:*.txt\n\
+                 50:text/x-set:file[0-9].dat\n",
+    );
+    // `*.png` matches `photo.png`; a literal key lookup would have missed it.
+    assert_eq!(mime_of_in(&ext("photo.png"), Some(&db)), None);
+    assert_eq!(mime_of_in(&ext("README.md"), Some(&db)), None);
+    // Also a text type: the whole name must not become the default of all `*.txt` files.
+    assert_eq!(mime_of_in(&ext("notes.txt"), Some(&db)), None);
+    assert_eq!(mime_of_in(&ext("file7.dat"), Some(&db)), None);
+    // A whole name that no pattern matches is safe: a type of MATSU's own with the literal glob.
+    let safe = mime_of_in(&ext("foo.bar"), Some(&db)).unwrap();
+    assert!(matches!(safe, Mime::Own(_)), "{safe:?}");
+    assert!(matches!(
+        mime_of_in(&ext("file.dat"), Some(&db)),
+        Some(Mime::Own(_))
+    ));
+    // The plain token (the extension) keeps the lookup by `*.<token>` and the name.
+    assert_eq!(mime_of_in(&ext("png"), Some(&db)), None);
+}
+
+#[test]
+fn the_glob_of_shared_mime_info_is_matched_as_a_whole() {
+    use super::mime_map::glob_match;
+    assert!(glob_match("*.png", "photo.png"));
+    assert!(!glob_match("*.png", "photo.png.bak"));
+    assert!(glob_match("a?c", "abc") && !glob_match("a?c", "ac"));
+    assert!(glob_match("file[0-9].dat", "file4.dat") && !glob_match("file[0-9].dat", "filex.dat"));
+    assert!(glob_match("[!a]bc", "xbc") && !glob_match("[!a]bc", "abc"));
+    assert!(glob_match("*", "") && glob_match("a*b*c", "aXXbYYc"));
+    assert!(
+        glob_match("[x", "[x"),
+        "a bracket that is not closed is a plain character"
+    );
+}
+
+#[test]
 fn a_token_with_a_dot_inside_matches_only_the_whole_file_name() {
     // `is_file_name_match`: `foo.bar` is the whole name, or the text after the last dot (never
     // here). `*.foo.bar` would also match `other.foo.bar`.
@@ -845,7 +883,11 @@ mod system_tests {
         let env = Env::new();
         env.install(PLAIN);
         let apps = env.root.join("share/applications");
-        fs::write(apps.join("other.desktop"), "[Desktop Entry]\nName=Other\n").unwrap();
+        fs::write(
+            apps.join("other.desktop"),
+            "[Desktop Entry]\nName=Other\nMimeType=text/plain;\n",
+        )
+        .unwrap();
         let tools = Fake::new(false);
         apply(&env.dirs, &tools, "txt", Change::Default(true)).unwrap();
         assert!(state(&env.dirs, "txt").unwrap().default);
@@ -885,11 +927,56 @@ mod system_tests {
     }
 
     #[test]
+    fn a_candidate_that_cannot_open_the_type_is_skipped() {
+        let env = Env::new();
+        env.install(PLAIN);
+        let apps = env.root.join("share/applications");
+        // Installed, but its `.desktop` file does not name `text/plain`.
+        fs::write(
+            apps.join("viewer.desktop"),
+            "[Desktop Entry]\nName=Viewer\nMimeType=image/png;\n",
+        )
+        .unwrap();
+        apply(&env.dirs, &Fake::new(false), "txt", Change::Default(true)).unwrap();
+        let winner = env.dirs.config_home.join("testde-mimeapps.list");
+        fs::write(
+            &winner,
+            "[Default Applications]\ntext/plain=viewer.desktop;\n",
+        )
+        .unwrap();
+        // The desktop skips it: MATSU is still the default, and nothing is overridden.
+        let s = state(&env.dirs, "txt").unwrap();
+        assert!(s.default && s.overriding.is_empty(), "{s:?}");
+        // `[Added Associations]` of a file of the lookup makes it a candidate: now it wins.
+        fs::write(
+            &winner,
+            "[Default Applications]\ntext/plain=viewer.desktop;\n[Added Associations]\ntext/plain=viewer.desktop;\n",
+        )
+        .unwrap();
+        let s = state(&env.dirs, "txt").unwrap();
+        assert!(
+            !s.default && s.overriding == [winner.display().to_string()],
+            "{s:?}"
+        );
+        // `[Removed Associations]` of a file that wins takes it away again.
+        fs::write(
+            &winner,
+            "[Default Applications]\ntext/plain=viewer.desktop;\n[Added Associations]\ntext/plain=viewer.desktop;\n[Removed Associations]\ntext/plain=viewer.desktop;\n",
+        )
+        .unwrap();
+        assert!(state(&env.dirs, "txt").unwrap().default);
+    }
+
+    #[test]
     fn the_lookup_order_follows_the_specification() {
         let env = Env::new();
         env.install(PLAIN);
         let apps = env.root.join("share/applications");
-        fs::write(apps.join("other.desktop"), "[Desktop Entry]\nName=Other\n").unwrap();
+        fs::write(
+            apps.join("other.desktop"),
+            "[Desktop Entry]\nName=Other\nMimeType=text/plain;\n",
+        )
+        .unwrap();
         // MATSU is the default of our own file; files below it in the order never win.
         apply(&env.dirs, &Fake::new(false), "txt", Change::Default(true)).unwrap();
         fs::create_dir_all(env.root.join("etc-xdg")).unwrap();
@@ -1242,6 +1329,19 @@ mod system_tests {
         assert_eq!(error.kind(), io::ErrorKind::TimedOut);
         // It was killed, not waited for.
         assert!(started.elapsed() < std::time::Duration::from_secs(30));
+    }
+
+    #[test]
+    fn a_grandchild_that_holds_the_error_output_does_not_hold_the_caller() {
+        // `sh` ends at once; `sleep` keeps the pipe of the error output open for 3 seconds.
+        let started = std::time::Instant::now();
+        let mut command = std::process::Command::new("sh");
+        command.args(["-c", "sleep 3 & exit 0"]);
+        let (status, stderr) =
+            run_with_deadline(command, std::time::Duration::from_secs(20)).unwrap();
+        assert!(status.success());
+        assert_eq!(stderr, "");
+        assert!(started.elapsed() < std::time::Duration::from_millis(2500));
     }
 
     #[test]

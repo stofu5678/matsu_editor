@@ -32,6 +32,14 @@ EXE=$exe awk '/^Exec=/ { print "Exec=\"" ENVIRON["EXE"] "\" %F"; next } { print 
 chmod 644 "$tmp"
 mv "$tmp" "$data/applications/$id.desktop"
 echo "Installed $data/applications/$id.desktop"
+# mimeinfo.cache of the folder is what lists the types an application opens (the "Open with" menus and
+# the lookup of a default read it).
+if command -v update-desktop-database >/dev/null; then
+  update-desktop-database "$data/applications"
+else
+  echo "update-desktop-database is not installed: mimeinfo.cache in $data/applications is not updated," >&2
+  echo "so MATSU Editor may not show in the 'Open with' menus until it is (desktop-file-utils)." >&2
+fi
 
 if [ "${1:-}" = --with-mime ]; then
   mkdir -p "$data/mime/packages"

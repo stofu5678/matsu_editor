@@ -345,3 +345,25 @@ fn a_write_that_a_winning_file_overrides_is_told_by_the_name_of_the_file(cx: &mu
     let note = note.expect("a note under the check boxes");
     assert!(note.contains("gnome-mimeapps.list"), "{note}");
 }
+
+#[gpui::test]
+fn two_questions_answered_in_turn_make_one_write(cx: &mut TestAppContext) {
+    let (_ini, handle) = setup(cx, "");
+    let cx = &mut VisualTestContext::from_window(handle, cx);
+    let (list, registry) = list_with_fake(cx, 1);
+    focus_menu(&list, cx);
+    cx.simulate_keystrokes("space");
+    cx.run_until_parked();
+    // A second click while the first question is open.
+    cx.simulate_keystrokes("space");
+    cx.run_until_parked();
+    cx.simulate_prompt_answer("はい(Y)");
+    // Whether the second question was opened (it is, when the first one does not block the keys):
+    // answer it too, before the first write has had its turn.
+    if cx.has_pending_prompt() {
+        cx.simulate_prompt_answer("はい(Y)");
+    }
+    cx.run_until_parked();
+    assert_eq!(registry.lock().unwrap().writes.len(), 1);
+    assert!(list.read_with(cx, |l, _| l.write_task.is_none()));
+}

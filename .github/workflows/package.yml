@@ -245,9 +245,6 @@ jobs:
         shell: pwsh
         working-directory: dist
         run: Compress-Archive -Path "matsu-${{ matrix.name }}" -DestinationPath "matsu-${{ matrix.name }}.zip"
-      - name: Check the user install script of the tar.gz
-        if: runner.os == 'Linux'
-        run: .github/scripts/test-install-user.sh
       - name: Archive (tar.gz)
         if: runner.os != 'Windows'
         working-directory: dist
@@ -257,6 +254,9 @@ jobs:
       - name: Install the tools for the Linux packages
         if: runner.os == 'Linux'
         run: .github/scripts/apt-install.sh appstream desktop-file-utils dpkg-dev rpm
+      - name: Check the user install script of the tar.gz (needs desktop-file-utils, installed above)
+        if: runner.os == 'Linux'
+        run: .github/scripts/test-install-user.sh
       - name: Build the .deb and the .rpm
         if: runner.os == 'Linux'
         run: scripts/package-linux.sh "${{ matrix.name }}" target/release dist help-site
