@@ -412,6 +412,9 @@ pub(super) mod stream_probe {
         #[allow(clippy::type_complexity)]
         static COPY_HOOK: RefCell<Option<Box<dyn FnMut()>>> = const { RefCell::new(None) };
         #[allow(clippy::type_complexity)]
+        #[allow(clippy::type_complexity)]
+        static AFTER_WRITE: RefCell<Option<Box<dyn FnMut(&str)>>> = const { RefCell::new(None) };
+        #[allow(clippy::type_complexity)]
         static BEFORE_COMMIT: RefCell<Option<Box<dyn FnMut(&str)>>> = const { RefCell::new(None) };
         static SEEN: Cell<Seen> = const { Cell::new(Seen { files: 0, peak: 0, bytes: 0 }) };
     }
@@ -472,6 +475,29 @@ pub(super) mod stream_probe {
             hook(path);
             BEFORE_COMMIT.with(|h| *h.borrow_mut() = Some(hook));
         }
+    }
+
+    /// Called with the path of a file when the save of a file read whole has written the whole new
+    /// file and asks, for the last times, whether to go on (after the write, before the check
+    /// right before the rename).
+    pub fn after_write(path: &str) {
+        if let Some(mut hook) = AFTER_WRITE.with(|h| h.borrow_mut().take()) {
+            hook(path);
+            AFTER_WRITE.with(|h| *h.borrow_mut() = Some(hook));
+        }
+    }
+
+    /// Runs `f` with `hook` called after the new file is written, before the rename.
+    pub fn with_after_write<R>(hook: impl FnMut(&str) + 'static, f: impl FnOnce() -> R) -> R {
+        struct Restore;
+        impl Drop for Restore {
+            fn drop(&mut self) {
+                AFTER_WRITE.with(|h| *h.borrow_mut() = None);
+            }
+        }
+        let _restore = Restore;
+        AFTER_WRITE.with(|h| *h.borrow_mut() = Some(Box::new(hook)));
+        f()
     }
 
     /// Runs `f` with `hook` called before each file is put in place.

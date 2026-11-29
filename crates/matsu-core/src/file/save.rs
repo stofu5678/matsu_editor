@@ -15,8 +15,8 @@
 //!
 //! # What this does not do
 //!
-//! * By default only the permissions of the old file are kept. The owner and group can be kept
-//!   with [`Preserve::owner_and_group`] (Unix); the other things in [`Preserve`]'s list of future
+//! * By default the permissions of the old file are kept, and on Unix its owner and group
+//!   ([`Preserve::owner_and_group`], best effort); the other things in [`Preserve`]'s list of future
 //!   choices (extended attributes, ACLs, alternate data streams, hard links) are not kept: the new
 //!   file replaces the old one (a hard link to the old file keeps the old content). A symbolic
 //!   link is followed, so the link stays and its target is replaced.
@@ -66,13 +66,14 @@ pub const MAX_REPORTED: usize = 100;
 /// keeps everything; the choices below say what we can add, one by one, and what each costs. Adding
 /// one means a new field here, one function that applies it and one call in `write_file`.
 ///
-/// `Preserve::default()` is the default of [`SaveOptions`]: the permissions only. The struct is
+/// `Preserve::default()` is the default of [`SaveOptions`]: the permissions, and on Unix the owner
+/// and group (best effort). The struct is
 /// `non_exhaustive`: start from `Preserve::default()` and use the `with_*` methods.
 ///
 /// ```
 /// use matsu_core::file::Preserve;
-/// assert!(!Preserve::default().owner_and_group);
-/// assert!(Preserve::default().with_owner_and_group(true).owner_and_group);
+/// assert!(Preserve::default().owner_and_group);
+/// assert!(!Preserve::default().with_owner_and_group(false).owner_and_group);
 /// ```
 ///
 /// # Implemented
@@ -80,7 +81,7 @@ pub const MAX_REPORTED: usize = 100;
 /// * `owner_and_group` (Unix): `chown` the new file to the owner and group of the old one. Only
 ///   root can give a file to another owner, and a user can only choose a group they belong to, so
 ///   this is best effort: what the OS refuses is skipped, and the save still succeeds.
-///   It does nothing on Windows.
+///   It does nothing on Windows. On by default (the user, 2026-11-29).
 ///
 /// # Future choices
 ///
@@ -100,13 +101,22 @@ pub const MAX_REPORTED: usize = 100;
 /// # Settings
 ///
 /// A `matsu.ini` key comes with the settings work, in a MATSU-only section (ADR-0010) so that Sakura
-/// does not see it: `[MATSU] SavePreserveOwnerGroup=0|1`, and one more key per choice, named
-/// `SavePreserve<Choice>`.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+/// does not see it: `[MATSU] SavePreserveOwnerGroup=0|1` (on when the key is absent), and one more key per
+/// choice, named `SavePreserve<Choice>`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct Preserve {
-    /// Give the new file the owner and group of the old one (Unix only; best effort).
+    /// Give the new file the owner and group of the old one (Unix only; best effort). On by
+    /// default.
     pub owner_and_group: bool,
+}
+
+impl Default for Preserve {
+    fn default() -> Self {
+        Self {
+            owner_and_group: true,
+        }
+    }
 }
 
 impl Preserve {

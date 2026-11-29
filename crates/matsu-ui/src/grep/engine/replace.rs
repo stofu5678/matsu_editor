@@ -64,7 +64,7 @@ use std::borrow::Cow;
 use std::ops::Range;
 
 use matsu_core::buffer::{Document, Pos};
-use matsu_core::file::{FileError, FileStamp, Preserve, SaveOptions, TextFile};
+use matsu_core::file::{FileError, FileStamp, SaveOptions, TextFile};
 use matsu_core::search::{AppliedEdit, Matcher, Replacement, apply_replacements_descending};
 
 use super::{ReplaceInfo, Runner, Stopped, TextShift, WindowSource, next_hit, shown_path};
@@ -74,12 +74,6 @@ mod stream;
 
 /// The suffix of the backup file (`.skrold`).
 pub const BACKUP_SUFFIX: &str = ".skrold";
-
-/// What a Grep 置換 keeps of the file it replaces besides the permissions: the owner and group
-/// (best effort, Unix), so that a replace does not hand a file to the user who ran it.
-fn keep_owner() -> Preserve {
-    Preserve::default().with_owner_and_group(true)
-}
 
 /// How often the stop flag is read, in lines.
 const CANCEL_CHECK_LINES: usize = 32;
@@ -488,14 +482,21 @@ impl Runner<'_> {
             None
         };
         let mut options = SaveOptions::keep(file);
-        // The owner and group stay (as for a huge file). The save looks at the file again right
-        // before the rename: a file that changed since it was read is left as it is.
-        options.preserve = keep_owner();
+        // The save looks at the file again right before the rename: a file that changed since it
+        // was read is left as it is.
         options.unchanged_since = stamp;
         #[cfg(test)]
         crate::grep::engine::stream_probe::before_commit(path);
         let cancel = self.cancel;
-        let saved = file.save_as(path, &options, &mut |_, _| {
+        let saved = file.save_as(path, &options, &mut |done, total| {
+            // The calls after the last byte are made after the new file is written (the last one
+            // right before the check of the file and the rename).
+            #[cfg(test)]
+            if done == total {
+                crate::grep::engine::stream_probe::after_write(path);
+            }
+            #[cfg(not(test))]
+            let _ = (done, total);
             if cancel.load(Ordering::Relaxed) {
                 std::ops::ControlFlow::Break(())
             } else {

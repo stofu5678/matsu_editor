@@ -725,3 +725,38 @@ fn a_file_that_is_gone_during_the_replace_is_not_made_again() {
         assert_eq!(names(&dir), ["b.txt", "b.txt.skrold"], "{huge:?}");
     }
 }
+
+#[test]
+fn a_file_read_whole_that_changes_after_the_new_file_is_written_is_left_as_it_is() {
+    let dir = tempfile::tempdir().unwrap();
+    for name in ["a.txt", "b.txt"] {
+        std::fs::write(dir.path().join(name), b"abc 1\n").unwrap();
+    }
+    let info = Job::new("abc", "xyz").info(&dir, None);
+    let cancel = AtomicBool::new(false);
+    let mut sink = Collect {
+        text: String::new(),
+        stop_at: None,
+    };
+    let fired = std::rc::Rc::new(std::cell::Cell::new(0));
+    let hook = {
+        let fired = fired.clone();
+        move |path: &str| {
+            // the hook runs more than once per file: the append is done once
+            if path.ends_with("a.txt") && fired.get() == 0 {
+                fired.set(1);
+                append_to_a(path);
+            }
+        }
+    };
+    let outcome = stream_probe::with_after_write(hook, || {
+        run(&info, &cancel, &mut sink).expect("the search starts")
+    });
+    assert_eq!(fired.get(), 1, "the seam was reached");
+    let read = |name: &str| std::fs::read(dir.path().join(name)).unwrap();
+    assert_eq!(read("a.txt"), b"abc 1\nlog line\n");
+    assert_eq!(read("b.txt"), b"xyz 1\n");
+    assert_eq!(names(&dir), ["a.txt", "b.txt", "b.txt.skrold"]);
+    assert!(sink.text.contains("置換しませんでした"), "{}", sink.text);
+    assert_eq!(outcome.hits, 1);
+}

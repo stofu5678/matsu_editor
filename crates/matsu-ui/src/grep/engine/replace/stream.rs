@@ -308,15 +308,12 @@ impl Runner<'_> {
         }
         let created = StreamWrite::create(std::path::Path::new(path), needed, None);
         let mut writer = match created {
-            // The owner and group stay, and the commit looks at the file again right before the
-            // rename: a file that changed since it was read is left as it is.
-            Ok(writer) => {
-                let writer = writer.with_preserve(super::keep_owner());
-                match stamp {
-                    Some(stamp) => writer.expect_unchanged(stamp),
-                    None => writer,
-                }
-            }
+            // The commit looks at the file again right before the rename: a file that changed
+            // since it was read is left as it is.
+            Ok(writer) => match stamp {
+                Some(stamp) => writer.expect_unchanged(stamp),
+                None => writer,
+            },
             Err(error) => {
                 self.report_write_error(path, &error);
                 return Err(Abort::Told);

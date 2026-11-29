@@ -1374,11 +1374,11 @@ fn code_pages_open_edit_and_save_with_invalid_bytes() {
 }
 
 #[test]
-fn preserve_defaults_to_permissions_only() {
-    assert!(!Preserve::default().owner_and_group);
+fn preserve_defaults_to_permissions_and_owner_and_group() {
+    assert!(Preserve::default().owner_and_group);
     assert!(
-        Preserve::default()
-            .with_owner_and_group(true)
+        !Preserve::default()
+            .with_owner_and_group(false)
             .owner_and_group
     );
     let dir = TempDir::new();
@@ -2510,6 +2510,8 @@ fn a_save_that_copies_writes_the_bytes_it_always_wrote() {
                 );
             }
         }
+    }
+}
 
 #[test]
 fn a_stream_write_leaves_a_target_that_changed_since_it_was_stamped() {
@@ -2626,4 +2628,23 @@ fn a_stream_write_keeps_the_group_when_asked() {
         assert_eq!(gid, if keep { other } else { own }, "keep {keep}");
         chown(&path, None, Some(other)).unwrap();
     }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_plain_save_keeps_the_group_by_default() {
+    use std::os::unix::fs::{MetadataExt, chown};
+    let dir = TempDir::new();
+    let path = dir.write("a.txt", b"one");
+    let own = fs::metadata(&path).unwrap().gid();
+    let Some(other) = other_group_of_the_user(own) else {
+        eprintln!("skipped: the user has no second group");
+        return;
+    };
+    chown(&path, None, Some(other)).unwrap();
+    let mut file = open_as(&path, Encoding::Utf8);
+    file.document.insert(Pos::new(0, 3), "two").unwrap();
+    save_keep(&mut file);
+    assert_eq!(fs::read(&path).unwrap(), b"onetwo");
+    assert_eq!(fs::metadata(&path).unwrap().gid(), other);
 }
