@@ -1,0 +1,133 @@
+//! Which file an open handle is, and how many names it has: what a save needs to know before it
+//! chooses between replacing the file and writing into it (ADR-0005, the addendum of 2026-11-29).
+//!
+//! * Unix: the device, the inode and `nlink`, from the metadata of the standard library.
+//! * Windows: the serial number of the volume, the index of the file and `nNumberOfLinks` of
+//!   `GetFileInformationByHandle`. The standard library has them only as unstable items, so the
+//!   function is declared here by hand (it is in `kernel32`, which every program links). It is the
+//!   call that `matsu-platform`'s `file_id` makes; the core does not depend on that crate.
+
+use std::fs::File;
+
+/// What the OS says about the file behind a handle.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Identity {
+    /// The volume (Unix: the device) and the index of the file on it (Unix: the inode).
+    pub id: (u64, u64),
+    /// How many names (hard links) the file has.
+    pub links: u64,
+}
+
+/// The identity of the file `file` is open on. `None` when the OS cannot say.
+pub(crate) fn of(file: &File) -> Option<Identity> {
+    imp::of(file)
+}
+
+/// Whether the two handles are open on one file.
+pub(crate) fn same(a: &File, b: &File) -> bool {
+    matches!((of(a), of(b)), (Some(a), Some(b)) if a.id == b.id)
+}
+
+#[cfg(unix)]
+mod imp {
+    use super::Identity;
+    use std::fs::File;
+    use std::os::unix::fs::MetadataExt;
+
+    pub(super) fn of(file: &File) -> Option<Identity> {
+        let meta = file.metadata().ok()?;
+        Some(Identity {
+            id: (meta.dev(), meta.ino()),
+            links: meta.nlink(),
+        })
+    }
+}
+
+#[cfg(windows)]
+#[allow(unsafe_code)]
+mod imp {
+    use super::Identity;
+    use std::ffi::c_void;
+    use std::fs::File;
+    use std::os::windows::io::AsRawHandle;
+
+    #[repr(C)]
+    #[derive(Default)]
+    struct FileTime {
+        low: u32,
+        high: u32,
+    }
+
+    /// `BY_HANDLE_FILE_INFORMATION` of `fileapi.h`.
+    #[repr(C)]
+    #[derive(Default)]
+    struct ByHandleFileInformation {
+        file_attributes: u32,
+        creation_time: FileTime,
+        last_access_time: FileTime,
+        last_write_time: FileTime,
+        volume_serial_number: u32,
+        file_size_high: u32,
+        file_size_low: u32,
+        number_of_links: u32,
+        file_index_high: u32,
+        file_index_low: u32,
+    }
+
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetFileInformationByHandle(
+            handle: *mut c_void,
+            information: *mut ByHandleFileInformation,
+        ) -> i32;
+    }
+
+    pub(super) fn of(file: &File) -> Option<Identity> {
+        let mut info = ByHandleFileInformation::default();
+        // SAFETY: the handle is open for as long as `file` is borrowed, and `info` has the layout
+        // of the structure the function fills.
+        let ok = unsafe { GetFileInformationByHandle(file.as_raw_handle().cast(), &mut info) };
+        (ok != 0).then(|| Identity {
+            id: (
+                u64::from(info.volume_serial_number),
+                (u64::from(info.file_index_high) << 32) | u64::from(info.file_index_low),
+            ),
+            links: u64::from(info.number_of_links),
+        })
+    }
+}
+
+#[cfg(not(any(unix, windows)))]
+mod imp {
+    use super::Identity;
+    use std::fs::File;
+
+    pub(super) fn of(_file: &File) -> Option<Identity> {
+        None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_hard_link_is_the_same_file_and_counts_as_a_name() {
+        let dir = tempfile::tempdir().unwrap();
+        let a = dir.path().join("a.txt");
+        std::fs::write(&a, "abc").unwrap();
+        let b = dir.path().join("b.txt");
+        std::fs::hard_link(&a, &b).unwrap();
+        let other = dir.path().join("other.txt");
+        std::fs::write(&other, "abc").unwrap();
+        let (fa, fb, fo) = (
+            File::open(&a).unwrap(),
+            File::open(&b).unwrap(),
+            File::open(&other).unwrap(),
+        );
+        assert_eq!(of(&fa).unwrap().links, 2);
+        assert_eq!(of(&fo).unwrap().links, 1);
+        assert!(same(&fa, &fb));
+        assert!(!same(&fa, &fo));
+    }
+}

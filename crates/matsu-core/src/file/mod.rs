@@ -37,6 +37,10 @@
 //!   to unify.
 
 mod error;
+mod identity;
+mod in_place;
+#[cfg(test)]
+mod in_place_tests;
 mod lines;
 mod ranged;
 mod save;
@@ -52,7 +56,7 @@ use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-pub use error::{FileError, Result};
+pub use error::{FileError, Restore, Result};
 pub use lines::{DEFAULT_STREAM_CHUNK, Limited, LineReader, LineStream, open_line_stream};
 pub use ranged::{
     CacheStats, ChangedOutside, DEFAULT_BLOCK_SIZE, DEFAULT_CACHE_BLOCKS, RangedFile,

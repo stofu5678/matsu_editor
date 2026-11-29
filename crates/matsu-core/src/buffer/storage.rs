@@ -25,11 +25,24 @@ pub trait Source: Send + Sync + fmt::Debug {
     fn is_empty(&self) -> bool {
         self.len() == 0
     }
+
+    /// For a source that reads a file: from now on read `copy`, a byte for byte copy of the file,
+    /// when this source reads the file that `target` is open on. A save that writes into that file
+    /// ([`crate::file`], ADR-0005) makes the copy first, so that the ranges of the original that
+    /// are not written yet can still be read. Returns whether the source took the copy; the
+    /// default (a source in memory, or one of another file) does not.
+    fn divert_reads(&self, _target: &std::fs::File, _copy: &std::fs::File) -> bool {
+        false
+    }
 }
 
 impl<S: Source + ?Sized> Source for Arc<S> {
     fn len(&self) -> u64 {
         (**self).len()
+    }
+
+    fn divert_reads(&self, target: &std::fs::File, copy: &std::fs::File) -> bool {
+        (**self).divert_reads(target, copy)
     }
 
     fn read(&self, start: u64, end: u64) -> io::Result<Cow<'_, [u8]>> {

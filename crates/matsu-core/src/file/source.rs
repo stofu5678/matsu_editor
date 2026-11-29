@@ -35,6 +35,10 @@ impl Source for OffsetSource {
         }
         self.inner.read(self.start + start, self.start + end)
     }
+
+    fn divert_reads(&self, target: &std::fs::File, copy: &std::fs::File) -> bool {
+        self.inner.divert_reads(target, copy)
+    }
 }
 
 /// The bytes of a file held in memory. The first `start` bytes (the BOM) are not part of the text.

@@ -6,7 +6,7 @@ use std::path::Path;
 
 use gpui::{AsyncWindowContext, PromptLevel};
 use matsu_core::encoding::Encoding;
-use matsu_core::file::{FileError, UnmappableChar};
+use matsu_core::file::{FileError, Restore, UnmappableChar};
 
 /// The answer to a question with three buttons (Sakura's Yes / No / Cancel).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -134,6 +134,16 @@ pub(crate) fn save_error_message(path: &Path, error: &FileError) -> (String, Str
             needed.div_ceil(1024 * 1024),
             available / (1024 * 1024)
         ),
+        // ADR-0005 (2026-11-29 addendum): the file was written into itself, after a copy.
+        FileError::InPlace { cause, restore } => match restore {
+            Restore::Done => format!(
+                "書き込みに失敗した（{cause}）\n控えから元の内容に戻した。元のファイルは変わっていない"
+            ),
+            Restore::Failed { copy, error } => format!(
+                "書き込みに失敗し（{cause}）、元に戻すことにも失敗した（{error}）\nファイルは壊れている可能性がある。元の内容の控えが次の場所に残っている\n{}",
+                copy.display()
+            ),
+        },
         other => format!("{other}\n元のファイルは変わっていない"),
     };
     (message, detail)
@@ -167,6 +177,26 @@ mod tests {
         assert!(detail.contains("3行 3桁"));
         assert!(detail.contains("U+1F600"));
         assert!(detail.contains("3 文字"));
+    }
+
+    #[test]
+    fn a_write_into_the_file_that_failed_says_what_became_of_the_old_content() {
+        let cause = || Box::new(FileError::Io(std::io::Error::other("disk full")));
+        let done = FileError::InPlace {
+            cause: cause(),
+            restore: Restore::Done,
+        };
+        let (_, detail) = save_error_message(Path::new("a.txt"), &done);
+        assert!(detail.contains("控えから元の内容に戻した"));
+        let kept = FileError::InPlace {
+            cause: cause(),
+            restore: Restore::Failed {
+                copy: Path::new("kept.tmp").to_path_buf(),
+                error: std::io::Error::other("gone"),
+            },
+        };
+        let (_, detail) = save_error_message(Path::new("a.txt"), &kept);
+        assert!(detail.contains("kept.tmp") && !detail.contains("変わっていない"));
     }
 
     #[test]
