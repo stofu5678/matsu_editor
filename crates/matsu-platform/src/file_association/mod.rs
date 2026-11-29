@@ -508,10 +508,16 @@ pub struct TypeState {
     /// Linux: the `.desktop` file of MATSU is not installed, so nothing can be declared or made
     /// the default (a tar.gz that was only unpacked).
     pub not_installed: bool,
-    /// Linux: the files that win over the user's own `mimeapps.list` and name another application
-    /// as the default of the type, while the user's file names MATSU (the file of the desktop, or
-    /// one in `$XDG_CONFIG_DIRS`). MATSU does not write these files.
-    pub overriding: Vec<String>,
+}
+
+/// What a write of the association tells besides "it went through".
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Applied {
+    /// Linux, after turning an association on: the MIME types for which the desktop's own answer
+    /// (`xdg-mime query default`) is not MATSU, with that answer (empty: no application). Settings
+    /// that MATSU does not read or write (a file of the desktop, one of the system) may win over the
+    /// user's `mimeapps.list`. Empty where `xdg-mime` is not there.
+    pub other_default: Vec<(String, String)>,
 }
 
 /// What one click on a check box asks for.
@@ -643,12 +649,12 @@ pub fn current_type_state(type_exts: &str) -> io::Result<TypeState> {
 
 /// [`apply`] to the real registry of Windows; on Linux the user's `mimeapps.list` and XML (see
 /// the module `xdg::system`).
-pub fn apply_to_system(type_exts: &str, change: Change) -> io::Result<()> {
+pub fn apply_to_system(type_exts: &str, change: Change) -> io::Result<Applied> {
     #[cfg(windows)]
     {
         let (exe, _) = this_program()?;
         let mut registry = windows::Real::current_user();
-        apply(&mut registry, type_exts, &exe, change)
+        apply(&mut registry, type_exts, &exe, change).map(|()| Applied::default())
     }
     #[cfg(target_os = "linux")]
     {

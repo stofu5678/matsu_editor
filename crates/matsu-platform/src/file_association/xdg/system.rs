@@ -3,6 +3,14 @@
 //! the user's `mimeapps.list`, and for an extension without a MIME type the user's own
 //! shared-mime-info XML. Nothing outside the user's folders is written.
 //!
+//! The state shown comes only from MATSU's own file (`$XDG_CONFIG_HOME/mimeapps.list`: is MATSU
+//! the default there), the `.desktop` file of MATSU (installed, and not `Hidden`) and the types of
+//! MATSU's own (active). MATSU does not work out the answer of the whole lookup order of the
+//! specification (the files of the desktop, of `$XDG_CONFIG_DIRS`, of the system): that is the
+//! desktop's job, and copying it was the source of one finding after the other. After a write the
+//! desktop is asked (`xdg-mime query default`, [`Tools::query_default`]); an answer that is not
+//! MATSU is handed back ([`Applied`]) so that the user is told that another setting wins.
+//!
 //! * Making MATSU the default for a type of the list: for each extension of the type that has a
 //!   MIME type ([`mimes_of_in`]), `[Default Applications]` of `$XDG_CONFIG_HOME/mimeapps.list` gets
 //!   `<mime>=<desktop id>;<what was there>`: MATSU goes first, the other applications stay behind it
@@ -21,8 +29,9 @@
 //!   (`TypeState::inactive`) and does not show the type as on, so that the next click retries.
 //! * Turning it off removes the desktop id from the lists it is in (and a line that becomes empty),
 //!   the entry of `[Added Associations]` only for a type that the `.desktop` file does not name
-//!   (MATSU added it), and MATSU's types from the user XML (the file goes when it is empty). Any
-//!   line that names another application stays as it is.
+//!   (MATSU added it), and MATSU's types from the user XML (the file stays, with no type in it: it
+//!   may be a link of a dotfiles manager, and a link is never removed). Any line that names another
+//!   application stays as it is.
 //!
 //! The file is edited in place of `xdg-mime default`: that needs `xdg-utils`, may ask the desktop
 //! environment for approval, and on GNOME and KDE writes the same file; the file needs nothing
@@ -38,12 +47,12 @@
 use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::fs;
-use std::io::{self, Read as _, Write as _};
+use std::io::{self, Read, Write as _};
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitStatus, Stdio};
 use std::time::{Duration, Instant};
 
-use super::super::{Change, TypeState};
+use super::super::{Applied, Change, TypeState};
 use super::mime_map::{Mime, MimeDb, mimes_of_in, own_type_by_name, own_type_names, packages_xml};
 use super::mimeapps::{Edit, Section, edit, ids};
 
@@ -62,11 +71,6 @@ pub(crate) struct Dirs {
     pub(crate) data_home: PathBuf,
     /// `$XDG_DATA_DIRS` (`/usr/local/share:/usr/share`).
     pub(crate) data_dirs: Vec<PathBuf>,
-    /// `$XDG_CONFIG_DIRS` (`/etc/xdg`).
-    pub(crate) config_dirs: Vec<PathBuf>,
-    /// The names in `$XDG_CURRENT_DESKTOP`, lower case (`gnome`, `unity`): each has its own
-    /// `<name>-mimeapps.list`, which wins over `mimeapps.list`.
-    pub(crate) desktops: Vec<String>,
 }
 
 impl Dirs {
@@ -102,29 +106,10 @@ impl Dirs {
             })
             .filter(|dirs| !dirs.is_empty())
             .unwrap_or_else(|| vec!["/usr/local/share".into(), "/usr/share".into()]);
-        let config_dirs = get("XDG_CONFIG_DIRS")
-            .map(|v| {
-                std::env::split_paths(&v)
-                    .filter(|path| path.is_absolute())
-                    .collect::<Vec<_>>()
-            })
-            .filter(|dirs| !dirs.is_empty())
-            .unwrap_or_else(|| vec!["/etc/xdg".into()]);
-        let desktops = get("XDG_CURRENT_DESKTOP")
-            .map(|v| {
-                v.to_string_lossy()
-                    .split(':')
-                    .map(str::to_lowercase)
-                    .filter(|name| !name.is_empty() && !name.contains('/'))
-                    .collect()
-            })
-            .unwrap_or_default();
         Ok(Self {
             config_home,
             data_home,
             data_dirs,
-            config_dirs,
-            desktops,
         })
     }
 
@@ -147,26 +132,6 @@ impl Dirs {
         self.user_mime_dir().join("packages").join(USER_XML)
     }
 
-    /// The files that say which application opens a type, from the one that wins to the one that
-    /// loses (the mime-apps specification, `mime-apps/latest/file.html`): in each folder the file of
-    /// each desktop in `$XDG_CURRENT_DESKTOP`, then `mimeapps.list`; the folders are
-    /// `$XDG_CONFIG_HOME`, `$XDG_CONFIG_DIRS`, `$XDG_DATA_HOME/applications` (deprecated) and
-    /// `$XDG_DATA_DIRS/applications`.
-    fn mimeapps_files(&self) -> Vec<PathBuf> {
-        let config = std::iter::once(&self.config_home).chain(&self.config_dirs);
-        let data = std::iter::once(&self.data_home)
-            .chain(&self.data_dirs)
-            .map(|dir| dir.join("applications"));
-        let mut files = Vec::new();
-        for dir in config.cloned().chain(data) {
-            for desktop in &self.desktops {
-                files.push(dir.join(format!("{desktop}-mimeapps.list")));
-            }
-            files.push(dir.join("mimeapps.list"));
-        }
-        files
-    }
-
     /// The `globs2` files of the installed MIME databases: the user's, then the system's.
     fn globs2_files(&self) -> Vec<PathBuf> {
         std::iter::once(&self.data_home)
@@ -186,82 +151,17 @@ impl Dirs {
     }
 }
 
-/// A file of the lookup that exists, with its text.
-struct MimeappsFile {
-    path: PathBuf,
-    text: String,
-}
-
-/// Reads the files of the lookup that exist, in the order of [`Dirs::mimeapps_files`].
-fn read_mimeapps_files(dirs: &Dirs) -> io::Result<Vec<MimeappsFile>> {
-    let mut files = Vec::new();
-    for path in dirs.mimeapps_files() {
-        match fs::read(&path) {
-            Ok(bytes) => files.push(MimeappsFile {
-                path,
-                // A file that is not UTF-8 is read as far as it goes: this is only for reading.
-                text: String::from_utf8_lossy(&bytes).into_owned(),
-            }),
-            Err(e) if e.kind() == io::ErrorKind::NotFound => {}
-            // A folder that cannot be read (no permission) does not hide the others.
-            Err(e) if e.kind() == io::ErrorKind::PermissionDenied => {}
-            Err(e) => return Err(e),
-        }
-    }
-    Ok(files)
-}
-
-/// Can the application `id` open `mime`? It must be installed, and associated with the type: its
-/// `.desktop` file names the type in `MimeType=`, or `[Added Associations]` does, in a file of the
-/// lookup; `[Removed Associations]` takes it away again. The files are taken from the one that
-/// loses to the one that wins, so that the file that wins has the last word.
-fn can_open(dirs: &Dirs, files: &[MimeappsFile], id: &str, mime: &str) -> bool {
-    let Some(path) = find_desktop_id(dirs, id) else {
-        return false;
-    };
-    let mut yes = desktop_mimes(&path).is_ok_and(|named| named.contains(mime));
-    for file in files.iter().rev() {
-        if ids(&file.text, Section::Added, mime)
-            .iter()
-            .any(|x| x == id)
-        {
-            yes = true;
-        }
-        if ids(&file.text, Section::Removed, mime)
-            .iter()
-            .any(|x| x == id)
-        {
-            yes = false;
-        }
-    }
-    yes
-}
-
-/// The application that opens `mime` and the file that says so: the first file of the lookup that
-/// has a line for the type in `[Default Applications]` with an application that can open the type
-/// ([`can_open`]; the specification skips the other candidates, and goes on to the next file when
-/// none is left).
-fn effective_default<'a>(
-    dirs: &Dirs,
-    files: &'a [MimeappsFile],
-    mime: &str,
-) -> Option<(String, &'a Path)> {
-    for file in files {
-        let listed = ids(&file.text, Section::Default, mime);
-        if let Some(id) = listed
-            .into_iter()
-            .find(|id| can_open(dirs, files, id, mime))
-        {
-            return Some((id, &file.path));
-        }
-    }
-    None
-}
-
 /// The programs this module runs.
 pub(crate) trait Tools {
     /// `update-mime-database <dir>`. `Ok(false)` when the program is not installed.
     fn update_mime_database(&self, dir: &Path) -> io::Result<bool>;
+
+    /// The desktop's own answer for the default application of the type
+    /// (`xdg-mime query default <mime>`, the desktop file ID; empty for none). `Ok(None)` when
+    /// `xdg-mime` is not there or does not answer: nothing is then known, and nothing is said.
+    fn query_default(&self, _mime: &str) -> io::Result<Option<String>> {
+        Ok(None)
+    }
 }
 
 /// The real thing.
@@ -280,6 +180,9 @@ const STDERR_GRACE: Duration = Duration::from_millis(500);
 /// How long [`apply`] waits for the lock of another MATSU that is changing the same files.
 const LOCK_WAIT: Duration = Duration::from_secs(10);
 
+/// How long one `xdg-mime query default` may take.
+const QUERY_TIMEOUT: Duration = Duration::from_secs(5);
+
 impl Tools for Real {
     fn update_mime_database(&self, dir: &Path) -> io::Result<bool> {
         let mut command = Command::new("update-mime-database");
@@ -287,46 +190,74 @@ impl Tools for Real {
         match run_with_deadline(command, UPDATE_TIMEOUT) {
             Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(false),
             Err(e) => Err(e),
-            Ok((status, _)) if status.success() => Ok(true),
-            Ok((status, stderr)) => Err(io::Error::other(format!(
-                "update-mime-database: {status} {}",
-                stderr.trim()
+            Ok(out) if out.status.success() => Ok(true),
+            Ok(out) => Err(io::Error::other(format!(
+                "update-mime-database: {} {}",
+                out.status,
+                out.stderr.trim()
             ))),
         }
     }
+
+    fn query_default(&self, mime: &str) -> io::Result<Option<String>> {
+        Ok(query_default_with(Path::new("xdg-mime"), mime))
+    }
 }
 
-/// Runs `command` (no input; its error output is kept), and kills it when it has not ended after
+/// `<program> query default <mime>` (`xdg-mime`; a path in the tests): the answer without its line
+/// end, or `None` when the program is not there, does not end in time, or fails (it does when it
+/// does not know the desktop). The answer is extra information, so nothing here is an error.
+pub(crate) fn query_default_with(program: &Path, mime: &str) -> Option<String> {
+    let mut command = Command::new(program);
+    command.args(["query", "default", mime]);
+    let out = run_with_deadline(command, QUERY_TIMEOUT).ok()?;
+    out.status.success().then(|| out.stdout.trim().to_owned())
+}
+
+/// What a program wrote and how it ended.
+#[derive(Debug)]
+pub(crate) struct RunOutput {
+    pub(crate) status: ExitStatus,
+    /// At most `STDERR_LIMIT` bytes of what it wrote to its output.
+    pub(crate) stdout: String,
+    /// At most `STDERR_LIMIT` bytes of what it wrote to its error output.
+    pub(crate) stderr: String,
+}
+
+/// Reads a pipe of a child on a thread of its own: at most `STDERR_LIMIT` bytes are kept and sent
+/// on the channel, and the rest is read and dropped.
+///
+/// The thread is not joined, and that is safe: it owns only the read end of the pipe and the
+/// sender of the channel, nothing that the caller owns. It ends when the pipe reaches its end,
+/// which is when the last process that has the write end closes it: the child, or a grandchild
+/// that inherited it (which then keeps the thread, and the pipe, alive until it ends itself). If
+/// the caller is gone by then, `send` fails and is ignored. The rest is read, not left: a read
+/// end that is closed while the program still writes would kill it with SIGPIPE.
+fn read_pipe(mut pipe: impl Read + Send + 'static) -> std::sync::mpsc::Receiver<String> {
+    let (sender, receiver) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let mut bytes = Vec::new();
+        let _ = (&mut pipe).take(STDERR_LIMIT).read_to_end(&mut bytes);
+        let _ = sender.send(String::from_utf8_lossy(&bytes).into_owned());
+        let _ = io::copy(&mut pipe, &mut io::sink());
+    });
+    receiver
+}
+
+/// Runs `command` (no input; what it writes is kept), and kills it when it has not ended after
 /// `limit` (the same loop as `tags_make.rs` of `matsu-core`: `try_wait` and a short sleep, then
 /// `kill` and `wait`). `NotFound` when the program is not installed, `TimedOut` after the kill.
-pub(crate) fn run_with_deadline(
-    mut command: Command,
-    limit: Duration,
-) -> io::Result<(ExitStatus, String)> {
+pub(crate) fn run_with_deadline(mut command: Command, limit: Duration) -> io::Result<RunOutput> {
     let mut child = command
         .stdin(Stdio::null())
-        .stdout(Stdio::null())
+        .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()?;
-    // The error output is read by a thread of its own while the child runs, so that a child that
-    // fills the pipe is not stuck, and what is waited for after its end has a time limit: a
-    // grandchild may hold the pipe open (it ends the read only at its own end).
-    let (sender, receiver) = std::sync::mpsc::channel();
-    if let Some(mut pipe) = child.stderr.take() {
-        // The thread is not joined, and that is safe: it owns only the read end of the pipe and
-        // the sender of the channel, nothing that the caller owns. It ends when the pipe reaches
-        // its end, which is when the last process that has the write end closes it: the child, or
-        // a grandchild that inherited it (which then keeps the thread, and the pipe, alive until it
-        // ends itself). If the caller is gone by then, `send` fails and is ignored.
-        std::thread::spawn(move || {
-            let mut bytes = Vec::new();
-            let _ = (&mut pipe).take(STDERR_LIMIT).read_to_end(&mut bytes);
-            let _ = sender.send(String::from_utf8_lossy(&bytes).into_owned());
-            // Keep at most the limit, but go on reading: a read end that is closed while the
-            // program still writes would kill it with SIGPIPE.
-            let _ = io::copy(&mut pipe, &mut io::sink());
-        });
-    }
+    // The output is read by threads of their own while the child runs, so that a child that fills
+    // a pipe is not stuck, and what is waited for after its end has a time limit: a grandchild may
+    // hold a pipe open.
+    let stdout = child.stdout.take().map(read_pipe);
+    let stderr = child.stderr.take().map(read_pipe);
     let start = Instant::now();
     let status = loop {
         match child.try_wait() {
@@ -348,8 +279,16 @@ pub(crate) fn run_with_deadline(
             }
         }
     };
-    let stderr = receiver.recv_timeout(STDERR_GRACE).unwrap_or_default();
-    Ok((status, stderr))
+    let take = |receiver: Option<std::sync::mpsc::Receiver<String>>| {
+        receiver
+            .and_then(|r| r.recv_timeout(STDERR_GRACE).ok())
+            .unwrap_or_default()
+    };
+    Ok(RunOutput {
+        status,
+        stdout: take(stdout),
+        stderr: take(stderr),
+    })
 }
 
 /// The error for a MATSU that is not installed as an application (a tar.gz that was only
@@ -364,17 +303,32 @@ fn not_installed() -> io::Error {
     )
 }
 
-/// The `.desktop` file of MATSU in the folders of applications, the user's first.
+/// The `.desktop` file of MATSU in the folders of applications, the user's first. A file with
+/// `Hidden=true` is an application that was deleted (the specification): it is not installed, and
+/// it hides the files of the same name further on.
 fn find_desktop(dirs: &Dirs) -> Option<PathBuf> {
-    find_desktop_id(dirs, DESKTOP_ID)
+    let path = std::iter::once(&dirs.data_home)
+        .chain(&dirs.data_dirs)
+        .map(|dir| dir.join("applications").join(DESKTOP_ID))
+        .find(|path| path.is_file())?;
+    (!desktop_hidden(&path)).then_some(path)
 }
 
-/// The `.desktop` file of the application `id` in the folders of applications, the user's first.
-fn find_desktop_id(dirs: &Dirs, id: &str) -> Option<PathBuf> {
-    std::iter::once(&dirs.data_home)
-        .chain(&dirs.data_dirs)
-        .map(|dir| dir.join("applications").join(id))
-        .find(|path| path.is_file())
+/// Does the `[Desktop Entry]` of the file say `Hidden=true`?
+fn desktop_hidden(path: &Path) -> bool {
+    let Ok(bytes) = fs::read(path) else {
+        return false;
+    };
+    let mut in_entry = false;
+    for line in String::from_utf8_lossy(&bytes).lines() {
+        let line = line.trim();
+        if line.starts_with('[') {
+            in_entry = line == "[Desktop Entry]";
+        } else if in_entry && let Some(value) = line.strip_prefix("Hidden=") {
+            return value.trim().eq_ignore_ascii_case("true");
+        }
+    }
+    false
 }
 
 /// The `MimeType=` of a `.desktop` file.
@@ -440,11 +394,10 @@ fn user_types(dirs: &Dirs) -> io::Result<Vec<Mime>> {
 
 /// What the check boxes show for the type with the extension list `type_exts`.
 ///
-/// "Default" is what the lookup order of the specification gives, not only what our own
-/// `mimeapps.list` says: if a file that wins over it (the one of the desktop, one in
-/// `$XDG_CONFIG_DIRS`) names another application, MATSU is not the default, and the file is in
-/// `TypeState::overriding` when our own file names MATSU. A type that is written but not active
-/// (`TypeState::inactive`) is not on.
+/// "Default" is what MATSU's own `mimeapps.list` says (MATSU is first in the list of the type), and
+/// that the `.desktop` file of MATSU is installed. It is not the answer of the desktop, which may
+/// have other settings that win (see [`apply`], which asks after a write). A type that is written
+/// but not active (`TypeState::inactive`) is not on.
 pub(crate) fn state(dirs: &Dirs, type_exts: &str) -> io::Result<TypeState> {
     let db = dirs.mime_db()?;
     let mimes = mimes_of_in(type_exts, Some(&db));
@@ -457,7 +410,6 @@ pub(crate) fn state(dirs: &Dirs, type_exts: &str) -> io::Result<TypeState> {
         None => BTreeSet::new(),
     };
     let apps = read_text(&dirs.mimeapps())?;
-    let files = read_mimeapps_files(dirs)?;
     let user: BTreeSet<String> = user_types(dirs)?
         .iter()
         .map(|m| m.name().to_owned())
@@ -499,33 +451,23 @@ pub(crate) fn state(dirs: &Dirs, type_exts: &str) -> io::Result<TypeState> {
                     .any(|id| id == DESKTOP_ID));
         state.menu &= desktop.is_some() && known && associated;
 
-        let effective = effective_default(dirs, &files, name);
         let ours = ids(&apps, Section::Default, name)
-            .into_iter()
-            .find(|id| can_open(dirs, &files, id, name))
+            .first()
             .is_some_and(|id| id == DESKTOP_ID);
-        let is_default = effective.as_ref().is_some_and(|(id, _)| id == DESKTOP_ID);
-        if ours
-            && let Some((id, path)) = &effective
-            && id != DESKTOP_ID
-        {
-            let shown = path.display().to_string();
-            if !state.overriding.contains(&shown) {
-                state.overriding.push(shown);
-            }
-        }
-        state.default &= is_default && known;
+        state.default &= ours && known && desktop.is_some();
     }
     Ok(state)
 }
 
-/// Turns the association of the type on or off (both check boxes do the same here).
+/// Turns the association of the type on or off (both check boxes do the same here). After turning
+/// it on, the desktop is asked for its default of each type ([`Tools::query_default`]), and the
+/// answers that are not MATSU are in the result.
 pub(crate) fn apply(
     dirs: &Dirs,
     tools: &dyn Tools,
     type_exts: &str,
     change: Change,
-) -> io::Result<()> {
+) -> io::Result<Applied> {
     apply_with(dirs, tools, type_exts, change, LOCK_WAIT)
 }
 
@@ -577,13 +519,13 @@ pub(crate) fn apply_with(
     type_exts: &str,
     change: Change,
     lock_wait: Duration,
-) -> io::Result<()> {
+) -> io::Result<Applied> {
     let (Change::Menu(on) | Change::Default(on)) = change;
     let _lock = lock(dirs, lock_wait)?;
     // After the lock: what the databases hold may be changed by the run that held it.
     let mimes = mimes_of_in(type_exts, Some(&dirs.mime_db()?));
     if mimes.is_empty() {
-        return Ok(());
+        return Ok(Applied::default());
     }
     let desktop = if on {
         Some(find_desktop(dirs).ok_or_else(not_installed)?)
@@ -623,8 +565,8 @@ pub(crate) fn apply_with(
                 text = edit(&text, Section::Default, name, DESKTOP_ID, Edit::Add);
             }
             text
-        })
-        .map(|_| ())
+        })?;
+        Ok(other_defaults(tools, &mimes))
     } else {
         update_file(&dirs.mimeapps(), |text| {
             let mut text = text.to_owned();
@@ -641,8 +583,28 @@ pub(crate) fn apply_with(
         if !own.is_empty() {
             forget_types(dirs, tools, &own)?;
         }
-        Ok(())
+        Ok(Applied::default())
     }
+}
+
+/// Asks the desktop for its default of each type and keeps the answers that are not MATSU. It
+/// stops at the first type that has no answer: without `xdg-mime` there is none for any.
+fn other_defaults(tools: &dyn Tools, mimes: &[(crate::file_association::Ext, Mime)]) -> Applied {
+    let mut applied = Applied::default();
+    let mut asked = BTreeSet::new();
+    for (_, mime) in mimes {
+        if !asked.insert(mime.name()) {
+            continue;
+        }
+        match tools.query_default(mime.name()) {
+            Ok(Some(answer)) if answer != DESKTOP_ID => {
+                applied.other_default.push((mime.name().to_owned(), answer))
+            }
+            Ok(Some(_)) => {}
+            Ok(None) | Err(_) => break,
+        }
+    }
+    applied
 }
 
 /// The types of the XML text `xml` (that MATSU wrote).
@@ -692,15 +654,10 @@ fn forget_types(dirs: &Dirs, tools: &dyn Tools, remove: &[&Mime]) -> io::Result<
             packages_xml(&kept)
         }
     })?;
+    // When nothing of MATSU's is left, the file stays as an empty `<mime-info>`: it may be a
+    // symbolic link of a dotfiles manager, and a link is never unlinked.
     if !written {
         return Ok(());
-    }
-    // Nothing of MATSU's is left in it: the file goes.
-    if user_types(dirs)?.is_empty() {
-        match fs::remove_file(dirs.user_xml()) {
-            Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
-            _ => {}
-        }
     }
     tools.update_mime_database(&dirs.user_mime_dir())?;
     Ok(())

@@ -5,7 +5,7 @@ use std::io;
 use std::sync::{Arc, Mutex};
 
 use gpui::{Entity, TestAppContext, VisualTestContext};
-use matsu_platform::file_association::{Change, TypeState};
+use matsu_platform::file_association::{Applied, Change, TypeState};
 
 use super::list::TypeList;
 use super::list_assoc::Backend;
@@ -41,7 +41,7 @@ impl Backend for Fake {
         })
     }
 
-    fn write(&self, exts: &str, change: Change) -> io::Result<()> {
+    fn write(&self, exts: &str, change: Change) -> io::Result<Applied> {
         let mut r = self.0.lock().unwrap();
         r.writes.push((exts.to_owned(), change));
         match change {
@@ -51,7 +51,7 @@ impl Backend for Fake {
             }
             Change::Default(on) => r.default = on,
         }
-        Ok(())
+        Ok(Applied::default())
     }
 }
 
@@ -227,13 +227,13 @@ impl Backend for Declared {
         })
     }
 
-    fn write(&self, exts: &str, change: Change) -> io::Result<()> {
+    fn write(&self, exts: &str, change: Change) -> io::Result<Applied> {
         let mut r = self.0.lock().unwrap();
         r.writes.push((exts.to_owned(), change));
         if let Change::Default(on) = change {
             r.default = on;
         }
-        Ok(())
+        Ok(Applied::default())
     }
 
     fn menu_editable(&self) -> bool {
@@ -279,10 +279,10 @@ fn where_the_menu_item_cannot_be_changed_the_double_click_still_works(cx: &mut T
     assert!(registry.lock().unwrap().default);
 }
 
-/// Linux with a file that wins over the user's own `mimeapps.list`.
-struct Overridden(Arc<Mutex<Registry>>);
+/// Linux where the desktop answers another application after the write.
+struct OtherDefault(Arc<Mutex<Registry>>);
 
-impl Backend for Overridden {
+impl Backend for OtherDefault {
     fn supported(&self) -> bool {
         true
     }
@@ -292,23 +292,19 @@ impl Backend for Overridden {
         Ok(TypeState {
             available: !exts.is_empty(),
             menu: true,
-            default: false,
-            // Our file names MATSU once it was written; the desktop's file still wins.
-            overriding: if r.default {
-                vec!["/home/u/.config/gnome-mimeapps.list".to_owned()]
-            } else {
-                Vec::new()
-            },
+            default: r.default,
             ..TypeState::default()
         })
     }
 
-    fn write(&self, _exts: &str, change: Change) -> io::Result<()> {
+    fn write(&self, _exts: &str, change: Change) -> io::Result<Applied> {
         let mut r = self.0.lock().unwrap();
         if let Change::Default(on) = change {
             r.default = on;
         }
-        Ok(())
+        Ok(Applied {
+            other_default: vec![("text/plain".to_owned(), "other.desktop".to_owned())],
+        })
     }
 
     fn menu_editable(&self) -> bool {
@@ -317,7 +313,7 @@ impl Backend for Overridden {
 }
 
 #[gpui::test]
-fn a_write_that_a_winning_file_overrides_is_told_by_the_name_of_the_file(cx: &mut TestAppContext) {
+fn a_write_that_the_desktop_does_not_follow_is_told_with_its_answer(cx: &mut TestAppContext) {
     let (_ini, handle) = setup(cx, "");
     let cx = &mut VisualTestContext::from_window(handle, cx);
     let view = view_of(cx);
@@ -325,7 +321,7 @@ fn a_write_that_a_winning_file_overrides_is_told_by_the_name_of_the_file(cx: &mu
     let registry = Arc::new(Mutex::new(Registry::default()));
     select(&list, cx, 1);
     list.update(cx, |l, lcx| {
-        l.backend = Arc::new(Overridden(registry.clone()));
+        l.backend = Arc::new(OtherDefault(registry.clone()));
         l.read_association(lcx);
         lcx.notify();
     });
@@ -335,15 +331,9 @@ fn a_write_that_a_winning_file_overrides_is_told_by_the_name_of_the_file(cx: &mu
     cx.run_until_parked();
     cx.simulate_prompt_answer("はい(Y)");
     cx.run_until_parked();
-    // The write was made, and the box still shows "not the default", with the file named under it.
+    // The write was made, and the user is told (a box) what the desktop answers.
     assert!(registry.lock().unwrap().default);
-    let (default, note) = list.read_with(cx, |l, _| {
-        let shown = l.association.as_ref().unwrap();
-        (shown.default, shown.note.as_ref().map(|n| n.to_string()))
-    });
-    assert!(!default);
-    let note = note.expect("a note under the check boxes");
-    assert!(note.contains("gnome-mimeapps.list"), "{note}");
+    assert!(cx.has_pending_prompt());
 }
 
 #[gpui::test]

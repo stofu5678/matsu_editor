@@ -558,7 +558,8 @@ mod system_tests {
 
     use super::super::mimeapps::{Section, ids};
     use super::super::system::{
-        DESKTOP_ID, Dirs, Real, Tools, USER_XML, apply, apply_with, run_with_deadline, state,
+        DESKTOP_ID, Dirs, Real, Tools, USER_XML, apply, apply_with, query_default_with,
+        run_with_deadline, state,
     };
     use crate::file_association::Change;
 
@@ -579,8 +580,6 @@ mod system_tests {
                 ("XDG_CONFIG_HOME", root.join("config").into_os_string()),
                 ("XDG_DATA_HOME", root.join("data").into_os_string()),
                 ("XDG_DATA_DIRS", root.join("share").into_os_string()),
-                ("XDG_CONFIG_DIRS", root.join("etc-xdg").into_os_string()),
-                ("XDG_CURRENT_DESKTOP", OsString::from("TestDE:Other")),
             ]);
             let dirs = Dirs::from_lookup(|name| vars.get(name).cloned()).unwrap();
             Self {
@@ -837,7 +836,12 @@ mod system_tests {
         assert!(state(&env.dirs, "hm").unwrap().default);
 
         apply(&env.dirs, &tools, "hm,.zshrc", Change::Default(false)).unwrap();
-        assert!(!env.user_xml().exists());
+        // The file stays, with no type in it, and the database was told.
+        assert!(
+            !fs::read_to_string(env.user_xml())
+                .unwrap()
+                .contains("<mime-type")
+        );
         assert_eq!(env.read_mimeapps(), original);
         assert_eq!(tools.calls.get(), 3);
     }
@@ -879,152 +883,6 @@ mod system_tests {
     }
 
     #[test]
-    fn a_file_of_the_desktop_that_names_another_application_wins_and_is_named() {
-        let env = Env::new();
-        env.install(PLAIN);
-        let apps = env.root.join("share/applications");
-        fs::write(
-            apps.join("other.desktop"),
-            "[Desktop Entry]\nName=Other\nMimeType=text/plain;\n",
-        )
-        .unwrap();
-        let tools = Fake::new(false);
-        apply(&env.dirs, &tools, "txt", Change::Default(true)).unwrap();
-        assert!(state(&env.dirs, "txt").unwrap().default);
-
-        // The file of the desktop in `$XDG_CONFIG_HOME` wins over `mimeapps.list`.
-        let winner = env.dirs.config_home.join("testde-mimeapps.list");
-        fs::write(
-            &winner,
-            "[Default Applications]\ntext/plain=other.desktop;\n",
-        )
-        .unwrap();
-        let s = state(&env.dirs, "txt").unwrap();
-        assert!(!s.default, "{s:?}");
-        assert_eq!(s.overriding, [winner.display().to_string()]);
-        // MATSU does not write that file, also not when it is turned on again or off.
-        let before = fs::read_to_string(&winner).unwrap();
-        apply(&env.dirs, &tools, "txt", Change::Default(true)).unwrap();
-        apply(&env.dirs, &tools, "txt", Change::Default(false)).unwrap();
-        assert_eq!(fs::read_to_string(&winner).unwrap(), before);
-        // Turned off, nothing of ours is overridden any more.
-        let s = state(&env.dirs, "txt").unwrap();
-        assert!(!s.default && s.overriding.is_empty(), "{s:?}");
-        // The second desktop name of `$XDG_CURRENT_DESKTOP` has its own file too.
-        apply(&env.dirs, &tools, "txt", Change::Default(true)).unwrap();
-        fs::remove_file(&winner).unwrap();
-        assert!(state(&env.dirs, "txt").unwrap().default);
-        let other = env.dirs.config_home.join("other-mimeapps.list");
-        fs::write(
-            &other,
-            "[Default Applications]\ntext/plain=other.desktop;\n",
-        )
-        .unwrap();
-        assert_eq!(
-            state(&env.dirs, "txt").unwrap().overriding,
-            [other.display().to_string()]
-        );
-    }
-
-    #[test]
-    fn a_candidate_that_cannot_open_the_type_is_skipped() {
-        let env = Env::new();
-        env.install(PLAIN);
-        let apps = env.root.join("share/applications");
-        // Installed, but its `.desktop` file does not name `text/plain`.
-        fs::write(
-            apps.join("viewer.desktop"),
-            "[Desktop Entry]\nName=Viewer\nMimeType=image/png;\n",
-        )
-        .unwrap();
-        apply(&env.dirs, &Fake::new(false), "txt", Change::Default(true)).unwrap();
-        let winner = env.dirs.config_home.join("testde-mimeapps.list");
-        fs::write(
-            &winner,
-            "[Default Applications]\ntext/plain=viewer.desktop;\n",
-        )
-        .unwrap();
-        // The desktop skips it: MATSU is still the default, and nothing is overridden.
-        let s = state(&env.dirs, "txt").unwrap();
-        assert!(s.default && s.overriding.is_empty(), "{s:?}");
-        // `[Added Associations]` of a file of the lookup makes it a candidate: now it wins.
-        fs::write(
-            &winner,
-            "[Default Applications]\ntext/plain=viewer.desktop;\n[Added Associations]\ntext/plain=viewer.desktop;\n",
-        )
-        .unwrap();
-        let s = state(&env.dirs, "txt").unwrap();
-        assert!(
-            !s.default && s.overriding == [winner.display().to_string()],
-            "{s:?}"
-        );
-        // `[Removed Associations]` of a file that wins takes it away again.
-        fs::write(
-            &winner,
-            "[Default Applications]\ntext/plain=viewer.desktop;\n[Added Associations]\ntext/plain=viewer.desktop;\n[Removed Associations]\ntext/plain=viewer.desktop;\n",
-        )
-        .unwrap();
-        assert!(state(&env.dirs, "txt").unwrap().default);
-    }
-
-    #[test]
-    fn the_lookup_order_follows_the_specification() {
-        let env = Env::new();
-        env.install(PLAIN);
-        let apps = env.root.join("share/applications");
-        fs::write(
-            apps.join("other.desktop"),
-            "[Desktop Entry]\nName=Other\nMimeType=text/plain;\n",
-        )
-        .unwrap();
-        // MATSU is the default of our own file; files below it in the order never win.
-        apply(&env.dirs, &Fake::new(false), "txt", Change::Default(true)).unwrap();
-        fs::create_dir_all(env.root.join("etc-xdg")).unwrap();
-        fs::write(
-            env.root.join("etc-xdg/mimeapps.list"),
-            "[Default Applications]\ntext/plain=other.desktop;\n",
-        )
-        .unwrap();
-        fs::write(
-            apps.join("mimeapps.list"),
-            "[Default Applications]\ntext/plain=other.desktop;\n",
-        )
-        .unwrap();
-        let s = state(&env.dirs, "txt").unwrap();
-        assert!(s.default && s.overriding.is_empty(), "{s:?}");
-        // A file of `$XDG_CONFIG_DIRS` wins over the system's and loses to the user's: with our
-        // own file not naming MATSU, it decides.
-        apply(&env.dirs, &Fake::new(false), "txt", Change::Default(false)).unwrap();
-        let s = state(&env.dirs, "txt").unwrap();
-        assert!(
-            !s.default && s.overriding.is_empty(),
-            "off is not an override: {s:?}"
-        );
-    }
-
-    #[test]
-    fn an_application_that_is_not_installed_is_skipped_in_the_lists() {
-        let env = Env::new();
-        env.install(PLAIN);
-        // The desktop's file lists an application that is gone, then MATSU: MATSU is the default.
-        fs::create_dir_all(&env.dirs.config_home).unwrap();
-        fs::write(
-            env.dirs.config_home.join("testde-mimeapps.list"),
-            format!("[Default Applications]\ntext/plain=gone.desktop;{DESKTOP_ID};\n"),
-        )
-        .unwrap();
-        let s = state(&env.dirs, "txt").unwrap();
-        assert!(s.default && s.overriding.is_empty(), "{s:?}");
-        // Only an application that is gone: the next file decides (none: not the default).
-        fs::write(
-            env.dirs.config_home.join("testde-mimeapps.list"),
-            "[Default Applications]\ntext/plain=gone.desktop;\n",
-        )
-        .unwrap();
-        assert!(!state(&env.dirs, "txt").unwrap().default);
-    }
-
-    #[test]
     fn a_users_extension_with_a_type_in_the_database_uses_it() {
         let env = Env::new();
         env.install("text/plain;");
@@ -1048,7 +906,11 @@ mod system_tests {
         );
         assert!(state(&env.dirs, "csv,xml,qqq").unwrap().default);
         apply(&env.dirs, &tools, "csv,xml,qqq", Change::Default(false)).unwrap();
-        assert!(!env.user_xml().exists());
+        assert!(
+            !fs::read_to_string(env.user_xml())
+                .unwrap()
+                .contains("<mime-type")
+        );
         assert!(!env.read_mimeapps().contains(DESKTOP_ID));
     }
 
@@ -1236,7 +1098,11 @@ mod system_tests {
             Change::Default(false),
         )
         .unwrap();
-        assert!(!env.user_xml().exists());
+        assert!(
+            !fs::read_to_string(env.user_xml())
+                .unwrap()
+                .contains("<mime-type")
+        );
         let after = fs::read_to_string(env.dirs.data_home.join("mime/globs2")).unwrap_or_default();
         assert!(!after.contains("x-matsu"), "{after}");
     }
@@ -1337,10 +1203,9 @@ mod system_tests {
         // the program is not killed by a closed pipe.
         let mut command = std::process::Command::new("sh");
         command.args(["-c", "head -c 200000 /dev/zero >&2; exit 0"]);
-        let (status, stderr) =
-            run_with_deadline(command, std::time::Duration::from_secs(20)).unwrap();
-        assert!(status.success(), "{status:?}");
-        assert_eq!(stderr.len(), 64 * 1024);
+        let out = run_with_deadline(command, std::time::Duration::from_secs(20)).unwrap();
+        assert!(out.status.success(), "{:?}", out.status);
+        assert_eq!(out.stderr.len(), 64 * 1024);
     }
 
     #[test]
@@ -1437,10 +1302,9 @@ mod system_tests {
         let started = std::time::Instant::now();
         let mut command = std::process::Command::new("sh");
         command.args(["-c", "sleep 3 & exit 0"]);
-        let (status, stderr) =
-            run_with_deadline(command, std::time::Duration::from_secs(20)).unwrap();
-        assert!(status.success());
-        assert_eq!(stderr, "");
+        let out = run_with_deadline(command, std::time::Duration::from_secs(20)).unwrap();
+        assert!(out.status.success());
+        assert_eq!(out.stderr, "");
         assert!(started.elapsed() < std::time::Duration::from_millis(2500));
     }
 
@@ -1448,11 +1312,202 @@ mod system_tests {
     fn a_program_that_ends_gives_its_status_and_error_output() {
         let mut ok = std::process::Command::new("sh");
         ok.args(["-c", "echo oops >&2; exit 3"]);
-        let (status, stderr) = run_with_deadline(ok, std::time::Duration::from_secs(10)).unwrap();
-        assert_eq!(status.code(), Some(3));
-        assert_eq!(stderr.trim(), "oops");
+        let out = run_with_deadline(ok, std::time::Duration::from_secs(10)).unwrap();
+        assert_eq!(out.status.code(), Some(3));
+        assert_eq!(out.stderr.trim(), "oops");
+        let mut talk = std::process::Command::new("sh");
+        talk.args(["-c", "echo answer"]);
+        let out = run_with_deadline(talk, std::time::Duration::from_secs(10)).unwrap();
+        assert_eq!(out.stdout.trim(), "answer");
         let missing = std::process::Command::new("matsu-no-such-program-here");
         let error = run_with_deadline(missing, std::time::Duration::from_secs(1)).unwrap_err();
         assert_eq!(error.kind(), io::ErrorKind::NotFound);
+    }
+
+    /// A program that answers like `xdg-mime query default`: it prints `answer`.
+    fn fake_xdg_mime(dir: &Path, answer: &str, exit: i32) -> PathBuf {
+        let path = dir.join("fake-xdg-mime");
+        fs::write(&path, format!("#!/bin/sh\necho {answer}\nexit {exit}\n")).unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
+        path
+    }
+
+    /// The tools of a test: the fake of `update-mime-database`, and a program in place of `xdg-mime`.
+    struct Asked {
+        update: Fake,
+        xdg_mime: PathBuf,
+    }
+
+    impl Tools for Asked {
+        fn update_mime_database(&self, dir: &Path) -> io::Result<bool> {
+            self.update.update_mime_database(dir)
+        }
+
+        fn query_default(&self, mime: &str) -> io::Result<Option<String>> {
+            Ok(query_default_with(&self.xdg_mime, mime))
+        }
+    }
+
+    #[test]
+    fn the_answer_of_the_desktop_is_read_from_xdg_mime() {
+        let env = Env::new();
+        let other = fake_xdg_mime(&env.root, "other.desktop", 0);
+        assert_eq!(
+            query_default_with(&other, "text/plain"),
+            Some("other.desktop".to_owned())
+        );
+        let none = fake_xdg_mime(&env.root, "", 0);
+        assert_eq!(query_default_with(&none, "text/plain"), Some(String::new()));
+        // Not there, or failing (it does when it does not know the desktop): no answer.
+        assert_eq!(
+            query_default_with(&env.root.join("not-here"), "text/plain"),
+            None
+        );
+        let failing = fake_xdg_mime(&env.root, "x", 1);
+        assert_eq!(query_default_with(&failing, "text/plain"), None);
+    }
+
+    #[test]
+    fn after_a_write_the_answers_that_are_not_matsu_are_handed_back() {
+        let env = Env::new();
+        env.install(PLAIN);
+        // The desktop says another application: every type of the type list is named once.
+        let tools = Asked {
+            update: Fake::new(false),
+            xdg_mime: fake_xdg_mime(&env.root, "other.desktop", 0),
+        };
+        let applied = apply(&env.dirs, &tools, "txt,log,TXT", Change::Default(true)).unwrap();
+        assert_eq!(
+            applied.other_default,
+            [
+                ("text/plain".to_owned(), "other.desktop".to_owned()),
+                ("text/x-log".to_owned(), "other.desktop".to_owned())
+            ]
+        );
+        // The write itself was made all the same: MATSU's own file names MATSU.
+        assert!(state(&env.dirs, "txt,log").unwrap().default);
+        // The desktop says MATSU: nothing to tell.
+        let tools = Asked {
+            update: Fake::new(false),
+            xdg_mime: fake_xdg_mime(&env.root, DESKTOP_ID, 0),
+        };
+        assert!(
+            apply(&env.dirs, &tools, "txt", Change::Default(true))
+                .unwrap()
+                .other_default
+                .is_empty()
+        );
+        // No `xdg-mime`: nothing extra.
+        let tools = Asked {
+            update: Fake::new(false),
+            xdg_mime: env.root.join("not-here"),
+        };
+        assert!(
+            apply(&env.dirs, &tools, "txt", Change::Default(true))
+                .unwrap()
+                .other_default
+                .is_empty()
+        );
+        // Turning off asks nothing.
+        let tools = Asked {
+            update: Fake::new(false),
+            xdg_mime: fake_xdg_mime(&env.root, "other.desktop", 0),
+        };
+        assert!(
+            apply(&env.dirs, &tools, "txt", Change::Default(false))
+                .unwrap()
+                .other_default
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn the_user_xml_is_never_unlinked_when_its_last_type_goes() {
+        let env = Env::new();
+        env.install("text/plain;");
+        let dotfiles = env.root.join("dotfiles");
+        fs::create_dir_all(&dotfiles).unwrap();
+        fs::write(dotfiles.join("types.xml"), "").unwrap();
+        fs::create_dir_all(env.user_xml().parent().unwrap()).unwrap();
+        std::os::unix::fs::symlink(dotfiles.join("types.xml"), env.user_xml()).unwrap();
+        let tools = Fake::new(false);
+        apply(&env.dirs, &tools, "rc", Change::Default(true)).unwrap();
+        assert!(
+            fs::read_to_string(dotfiles.join("types.xml"))
+                .unwrap()
+                .contains("matsu-ext-rc")
+        );
+        assert_eq!(tools.calls.get(), 1);
+        apply(&env.dirs, &tools, "rc", Change::Default(false)).unwrap();
+        // The link is still a link, its target is an empty `<mime-info>`, and the database was told.
+        assert!(
+            fs::symlink_metadata(env.user_xml())
+                .unwrap()
+                .file_type()
+                .is_symlink()
+        );
+        let xml = fs::read_to_string(dotfiles.join("types.xml")).unwrap();
+        assert!(
+            xml.contains("<mime-info") && !xml.contains("<mime-type"),
+            "{xml}"
+        );
+        assert_eq!(tools.calls.get(), 2);
+        // Turned on again, the type comes back into the same file.
+        apply(&env.dirs, &tools, "rc", Change::Default(true)).unwrap();
+        assert!(
+            fs::read_to_string(dotfiles.join("types.xml"))
+                .unwrap()
+                .contains("matsu-ext-rc")
+        );
+    }
+
+    #[test]
+    fn a_hidden_desktop_file_is_not_installed() {
+        let env = Env::new();
+        env.install(PLAIN);
+        assert!(!state(&env.dirs, "txt").unwrap().not_installed);
+        // The user's own file with `Hidden=true` deletes the application of the system.
+        let user_apps = env.dirs.data_home.join("applications");
+        fs::create_dir_all(&user_apps).unwrap();
+        fs::write(
+            user_apps.join(DESKTOP_ID),
+            "[Desktop Entry]\nType=Application\nHidden=true\nMimeType=text/plain;\n",
+        )
+        .unwrap();
+        let s = state(&env.dirs, "txt").unwrap();
+        assert!(s.not_installed && !s.menu && !s.default, "{s:?}");
+        let error = apply(&env.dirs, &Fake::new(false), "txt", Change::Default(true)).unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::NotFound);
+        // `Hidden=false` is a file like any other, and `Hidden` of another group does not count.
+        fs::write(
+            user_apps.join(DESKTOP_ID),
+            "[Desktop Entry]\nHidden=false\nMimeType=text/plain;\n[Desktop Action x]\nHidden=true\n",
+        )
+        .unwrap();
+        assert!(!state(&env.dirs, "txt").unwrap().not_installed);
+        // A hidden file of the system alone is not installed either.
+        fs::remove_file(user_apps.join(DESKTOP_ID)).unwrap();
+        fs::write(
+            env.root.join("share/applications").join(DESKTOP_ID),
+            "[Desktop Entry]\nHidden=true\n",
+        )
+        .unwrap();
+        assert!(state(&env.dirs, "txt").unwrap().not_installed);
+    }
+
+    #[test]
+    fn the_state_comes_from_the_own_file_only() {
+        let env = Env::new();
+        env.install(PLAIN);
+        let tools = Fake::new(false);
+        apply(&env.dirs, &tools, "txt", Change::Default(true)).unwrap();
+        // Files of the desktop and of the system are not read: they cannot change the state.
+        fs::write(
+            env.dirs.config_home.join("gnome-mimeapps.list"),
+            "[Default Applications]\ntext/plain=other.desktop;\n",
+        )
+        .unwrap();
+        let s = state(&env.dirs, "txt").unwrap();
+        assert!(s.default && s.menu, "{s:?}");
     }
 }

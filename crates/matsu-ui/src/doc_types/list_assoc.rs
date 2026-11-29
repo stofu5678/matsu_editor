@@ -29,7 +29,7 @@ use gpui::{
     AnyElement, App, ClickEvent, Context, FocusHandle, InteractiveElement, IntoElement,
     KeyDownEvent, ParentElement, StatefulInteractiveElement, Styled, Window, div, px, rgb,
 };
-use matsu_platform::file_association::{self, Change, TypeState};
+use matsu_platform::file_association::{self, Applied, Change, TypeState};
 
 use super::list::TypeList;
 use super::with_user;
@@ -59,7 +59,7 @@ pub(super) trait Backend: Send + Sync {
     /// Does this OS have the association at all?
     fn supported(&self) -> bool;
     fn read(&self, exts: &str) -> io::Result<TypeState>;
-    fn write(&self, exts: &str, change: Change) -> io::Result<()>;
+    fn write(&self, exts: &str, change: Change) -> io::Result<Applied>;
     /// Can 右クリックメニューに追加 be changed (and is ダブルクリックで開く grey without it)? Not
     /// on Linux, where it only shows what is declared.
     fn menu_editable(&self) -> bool {
@@ -83,7 +83,7 @@ impl Backend for System {
         file_association::current_type_state(exts)
     }
 
-    fn write(&self, exts: &str, change: Change) -> io::Result<()> {
+    fn write(&self, exts: &str, change: Change) -> io::Result<Applied> {
         file_association::apply_to_system(exts, change)
     }
 
@@ -105,9 +105,6 @@ pub(super) struct Shown {
     available: bool,
     /// 右クリックメニューに追加 can be changed (`Backend::menu_editable`).
     menu_editable: bool,
-    /// Linux: the files that win over the user's own `mimeapps.list` and name another application
-    /// (`TypeState::overriding`).
-    overriding: Vec<String>,
     /// What to tell the user under the check boxes: why the state is unknown, or that Windows
     /// opens another program (`overridden_note`).
     pub(super) note: Option<gpui::SharedString>,
@@ -158,7 +155,6 @@ impl Shown {
                     chosen_note(&s.chosen),
                     inactive_note(&s.inactive),
                     not_installed_note(s.available && s.not_installed),
-                    overriding_note(&s.overriding),
                 ]
                 .into_iter()
                 .flatten()
@@ -169,7 +165,6 @@ impl Shown {
                     default: s.default,
                     available: s.available,
                     menu_editable,
-                    overriding: s.overriding,
                     note,
                 }
             }
@@ -178,7 +173,6 @@ impl Shown {
                 default: false,
                 available: false,
                 menu_editable,
-                overriding: Vec::new(),
                 note: Some(format!("{ERROR_READ}{e}").into()),
             },
         }
@@ -240,16 +234,30 @@ pub(super) fn inactive_note(extensions: &[String]) -> Option<String> {
     ))
 }
 
-/// Linux: the files that name another application as the default of the type although the user's
-/// own file names MATSU. MATSU does not write them. `None` when there are none.
-pub(super) fn overriding_note(files: &[String]) -> Option<String> {
-    if files.is_empty() {
+/// Linux, after turning an association on: what the desktop itself answers (`xdg-mime query
+/// default`) when it is not MATSU. Other settings that MATSU does not read or write (a file of the
+/// desktop, one of the system) win over the user's `mimeapps.list`. `None` when the desktop says
+/// MATSU, or when `xdg-mime` is not there (nothing is then known).
+pub(super) fn other_default_note(applied: &Applied) -> Option<String> {
+    if applied.other_default.is_empty() {
         return None;
     }
+    let lines = applied
+        .other_default
+        .iter()
+        .map(|(mime, answer)| {
+            if answer.is_empty() {
+                format!("{mime}: 既定のアプリなし")
+            } else {
+                format!("{mime}: {answer}")
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
     Some(format!(
-        "{} が別のアプリを既定にしているため、MATSU Editor を既定にする設定は効いていません。\
-         MATSU Editor は、このファイルを書き換えません。",
-        files.join(" と ")
+        "設定は書きましたが、デスクトップのほかの設定が優先されていて、既定は MATSU Editor に\
+         なっていません（デスクトップの答え）。\n{lines}\n\
+         MATSU Editor は、デスクトップごとの設定やシステムの設定のファイルを書き換えません。"
     ))
 }
 
@@ -384,27 +392,26 @@ impl TypeList {
             let result = cx
                 .background_spawn(async move { backend.write(&exts, change) })
                 .await;
-            let result_ok = result.is_ok();
             this.update_in(cx, |this, window, cx| {
                 this.write_task = None;
-                if let Err(e) = result {
-                    let head = if change == Change::Menu(false) {
-                        ERROR_UNASSOCIATE
-                    } else {
-                        ERROR_ASSOCIATE
-                    };
-                    this.say(&format!("{head}{e}"), window, cx);
-                }
-                this.read_association(cx);
-                // A write that went through is not a success when a file that wins still names
-                // another application: say which one, once, instead of the silence of a success.
-                if result_ok
-                    && wanted
-                    && let Some(shown) = this.association.as_ref()
-                    && !shown.default
-                    && let Some(note) = overriding_note(&shown.overriding)
-                {
-                    this.say(&note, window, cx);
+                match result {
+                    // A write that went through is not a success when the desktop's own answer is
+                    // another application (a setting that MATSU does not touch wins): say so.
+                    Ok(applied) => {
+                        this.read_association(cx);
+                        if wanted && let Some(note) = other_default_note(&applied) {
+                            this.say(&note, window, cx);
+                        }
+                    }
+                    Err(e) => {
+                        let head = if change == Change::Menu(false) {
+                            ERROR_UNASSOCIATE
+                        } else {
+                            ERROR_ASSOCIATE
+                        };
+                        this.say(&format!("{head}{e}"), window, cx);
+                        this.read_association(cx);
+                    }
                 }
                 cx.notify();
             })
