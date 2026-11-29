@@ -3,9 +3,12 @@
 //! the first change (`CDlgTypeList::AlertFileAssociation`, `STR_DLGTYPELIST_ACC`).
 //!
 //! Sakura: `CDlgTypeList::DispatchEvent` (`LBN_SELCHANGE` and the two `BN_CLICKED`) in
-//! `sakura_core/typeprop/CDlgTypeList.cpp`. The registry is in `matsu_platform::file_association`;
-//! only Windows has it. On macOS and Linux the check boxes are not shown (as before): which way
-//! they should work there is the user's decision.
+//! `sakura_core/typeprop/CDlgTypeList.cpp`. The registry is in `matsu_platform::file_association`.
+//! Linux has the same check boxes on the user's `mimeapps.list` (`file_association::xdg`): there
+//! 右クリックメニューに追加 only shows whether MATSU is declared for the type (the package does
+//! that; it is grey), and ダブルクリックで開く makes MATSU the default for it and declares what
+//! is missing. On macOS the check boxes are not shown (as before): which way they should work
+//! there is the user's decision.
 //!
 //! The state of the selected type is read from the registry when the dialog opens, when the
 //! selection changes and after every write (`LBN_SELCHANGE`), and kept only to draw the check
@@ -34,6 +37,11 @@ use super::with_user;
 const ALERT: &str = "Windowsの関連付け設定を変更しようとしています。\n\
     この操作は同じ設定を利用する他のソフトにも影響を与える可能性があります。\n\
     実施しますか？";
+/// The same question on Linux (not in Sakura): the setting is by MIME type, so it also reaches the
+/// extensions that share the type (`.txt` and `.conf` are both `text/plain`).
+const ALERT_LINUX: &str = "ファイルの関連付け設定（mimeapps.list）を変更しようとしています。\n\
+    設定は MIME の種類ごとなので、同じ種類の他の拡張子や、他のソフトにも影響する可能性があります。\n\
+    実施しますか？";
 /// `STR_DLGTYPELIST_ERR1`: the association failed.
 const ERROR_ASSOCIATE: &str = "関連付けに失敗しました\n";
 /// `STR_DLGTYPELIST_ERR2`: removing the association failed.
@@ -51,6 +59,15 @@ pub(super) trait Backend {
     fn supported(&self) -> bool;
     fn read(&self, exts: &str) -> io::Result<TypeState>;
     fn write(&self, exts: &str, change: Change) -> io::Result<()>;
+    /// Can 右クリックメニューに追加 be changed (and is ダブルクリックで開く grey without it)? Not
+    /// on Linux, where it only shows what is declared.
+    fn menu_editable(&self) -> bool {
+        true
+    }
+    /// The question before the first change.
+    fn alert(&self) -> &'static str {
+        ALERT
+    }
 }
 
 /// The real thing (`matsu_platform::file_association`).
@@ -68,6 +85,14 @@ impl Backend for System {
     fn write(&self, exts: &str, change: Change) -> io::Result<()> {
         file_association::apply_to_system(exts, change)
     }
+
+    fn menu_editable(&self) -> bool {
+        file_association::menu_editable()
+    }
+
+    fn alert(&self) -> &'static str {
+        if cfg!(windows) { ALERT } else { ALERT_LINUX }
+    }
 }
 
 /// What the check boxes show: the state read for the selected type, or why it could not be read.
@@ -77,6 +102,8 @@ pub(super) struct Shown {
     default: bool,
     /// The type has an extension that can be associated.
     available: bool,
+    /// 右クリックメニューに追加 can be changed (`Backend::menu_editable`).
+    menu_editable: bool,
     /// What to tell the user under the check boxes: why the state is unknown, or that Windows
     /// opens another program (`overridden_note`).
     note: Option<gpui::SharedString>,
@@ -119,22 +146,29 @@ impl TypeList {
 }
 
 impl Shown {
-    fn of(read: io::Result<TypeState>) -> Self {
+    fn of(read: io::Result<TypeState>, menu_editable: bool) -> Self {
         match read {
             Ok(s) => Self {
                 menu: s.menu,
                 default: s.default,
                 available: s.available,
-                note: [overridden_note(&s.overridden), chosen_note(&s.chosen)]
-                    .into_iter()
-                    .flatten()
-                    .reduce(|a, b| format!("{a}\n{b}"))
-                    .map(Into::into),
+                menu_editable,
+                note: [
+                    overridden_note(&s.overridden),
+                    chosen_note(&s.chosen),
+                    inactive_note(&s.inactive),
+                    not_installed_note(s.available && s.not_installed),
+                ]
+                .into_iter()
+                .flatten()
+                .reduce(|a, b| format!("{a}\n{b}"))
+                .map(Into::into),
             },
             Err(e) => Self {
                 menu: false,
                 default: false,
                 available: false,
+                menu_editable,
                 note: Some(format!("{ERROR_READ}{e}").into()),
             },
         }
@@ -179,6 +213,35 @@ pub(super) fn overridden_note(extensions: &[String]) -> Option<String> {
     ))
 }
 
+/// Linux: the extensions whose own MIME type is written but not active, because
+/// `update-mime-database` is not installed. `None` when there are none.
+pub(super) fn inactive_note(extensions: &[String]) -> Option<String> {
+    if extensions.is_empty() {
+        return None;
+    }
+    let list = extensions
+        .iter()
+        .map(|e| format!(".{e}"))
+        .collect::<Vec<_>>()
+        .join(" ");
+    Some(format!(
+        "{list} の種類は書きましたが、update-mime-database が見つからないため、まだ有効ではありません。\
+         shared-mime-info を入れてから、もう一度押してください。"
+    ))
+}
+
+/// Linux: MATSU's `.desktop` file is not installed (a tar.gz that was only unpacked), so no type can
+/// be declared. `None` when it is.
+pub(super) fn not_installed_note(not_installed: bool) -> Option<String> {
+    not_installed.then(|| {
+        format!(
+            "{} が見つかりません。.deb か .rpm で入れるか、tar.gz の README.txt のとおり、\
+             このファイルを ~/.local/share/applications/ に置いてください。",
+            file_association::LINUX_DESKTOP_ID
+        )
+    })
+}
+
 impl TypeList {
     /// The extension list of the selected type.
     fn selected_exts(&self, cx: &App) -> String {
@@ -195,7 +258,10 @@ impl TypeList {
     pub(super) fn read_association(&mut self, cx: &App) {
         self.association = if self.backend.supported() {
             let exts = self.selected_exts(cx);
-            Some(Shown::of(self.backend.read(&exts)))
+            Some(Shown::of(
+                self.backend.read(&exts),
+                self.backend.menu_editable(),
+            ))
         } else {
             None
         };
@@ -217,8 +283,10 @@ impl TypeList {
                 return;
             }
         };
-        // ダブルクリック is grey while 右クリック is off (`EnableWindow(hwndDblClick, m_bExtRMenu)`).
-        if !state.available || (!menu && !state.menu) {
+        // ダブルクリック is grey while 右クリック is off (`EnableWindow(hwndDblClick, m_bExtRMenu)`),
+        // and 右クリック is grey where it cannot be changed.
+        let editable = self.backend.menu_editable();
+        if !state.available || (menu && !editable) || (!menu && !state.menu && editable) {
             return;
         }
         let change = if menu {
@@ -229,7 +297,7 @@ impl TypeList {
         if self.alerted {
             self.write_association(&exts, change, window, cx);
         } else {
-            self.confirm(ALERT, window, cx, move |this, window, cx| {
+            self.confirm(self.backend.alert(), window, cx, move |this, window, cx| {
                 this.alerted = true;
                 this.write_association(&exts, change, window, cx);
             });
@@ -260,8 +328,8 @@ impl TypeList {
     /// The check boxes under the list; nothing where this OS has no association.
     pub(super) fn render_association(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let shown = self.association.as_ref()?;
-        let available = shown.available;
-        let can_default = shown.available && shown.menu;
+        let available = shown.available && shown.menu_editable;
+        let can_default = shown.available && (shown.menu || !shown.menu_editable);
         let menu = crate::a11y::disabled(
             check_box(
                 "type-list-ext-menu",

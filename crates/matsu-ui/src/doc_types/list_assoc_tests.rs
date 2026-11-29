@@ -38,8 +38,7 @@ impl Backend for Fake {
             available: !exts.is_empty(),
             menu: r.menu,
             default: r.default,
-            overridden: Vec::new(),
-            chosen: Vec::new(),
+            ..TypeState::default()
         })
     }
 
@@ -206,4 +205,74 @@ fn a_failure_to_read_is_not_taken_for_not_associated(cx: &mut TestAppContext) {
     cx.run_until_parked();
     // Nothing is written; the user is told (a box), not asked.
     assert!(registry.borrow().writes.is_empty());
+}
+
+/// Linux: the menu check box cannot be changed, and the double click works without it.
+struct Declared(Rc<RefCell<Registry>>);
+
+impl Backend for Declared {
+    fn supported(&self) -> bool {
+        true
+    }
+
+    fn read(&self, exts: &str) -> io::Result<TypeState> {
+        let r = self.0.borrow();
+        Ok(TypeState {
+            available: !exts.is_empty(),
+            menu: false,
+            default: r.default,
+            ..TypeState::default()
+        })
+    }
+
+    fn write(&self, exts: &str, change: Change) -> io::Result<()> {
+        let mut r = self.0.borrow_mut();
+        r.writes.push((exts.to_owned(), change));
+        if let Change::Default(on) = change {
+            r.default = on;
+        }
+        Ok(())
+    }
+
+    fn menu_editable(&self) -> bool {
+        false
+    }
+
+    fn alert(&self) -> &'static str {
+        "linux alert"
+    }
+}
+
+#[gpui::test]
+fn where_the_menu_item_cannot_be_changed_the_double_click_still_works(cx: &mut TestAppContext) {
+    let (_ini, handle) = setup(cx, "");
+    let cx = &mut VisualTestContext::from_window(handle, cx);
+    let view = view_of(cx);
+    let list = open_list(&view, cx);
+    let registry = Rc::new(RefCell::new(Registry::default()));
+    select(&list, cx, 1);
+    list.update(cx, |l, lcx| {
+        l.backend = Box::new(Declared(registry.clone()));
+        l.read_association(lcx);
+        lcx.notify();
+    });
+    cx.run_until_parked();
+    // The menu check box does nothing.
+    focus_menu(&list, cx);
+    cx.simulate_keystrokes("space");
+    cx.run_until_parked();
+    assert!(!cx.has_pending_prompt());
+    assert!(registry.borrow().writes.is_empty());
+    // The double click asks (with the question of this backend), then writes.
+    focus_default(&list, cx);
+    cx.simulate_keystrokes("space");
+    cx.run_until_parked();
+    assert!(cx.has_pending_prompt());
+    cx.simulate_prompt_answer("はい(Y)");
+    cx.run_until_parked();
+    assert_eq!(
+        registry.borrow().writes,
+        [("txt,log,1st,err,ps".to_owned(), Change::Default(true))]
+    );
+    assert!(registry.borrow().default);
 }

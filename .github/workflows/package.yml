@@ -175,6 +175,10 @@ jobs:
             test -f help-site/index.html
             cp -R help-site "dist/$dir/help"
           fi
+          if [ "$RUNNER_OS" = Linux ]; then
+            # For the user who installs by hand (README.txt below): the desktop file and the MIME types.
+            cp packaging/linux/io.github.stofu5678.matsu-editor.desktop packaging/linux/io.github.stofu5678.matsu-editor.xml "dist/$dir/"
+          fi
           # The icon of MATSU Editor as pictures (assets/icons/README.md); matsu.exe has its own copy inside.
           mkdir "dist/$dir/icons"
           cp assets/icons/*.svg assets/icons/*.png assets/icons/matsu_editor.ico "dist/$dir/icons/"
@@ -193,6 +197,20 @@ jobs:
             else
               echo "Run matsu$SUFFIX with a file path. matsu-script$SUFFIX runs the macros of the bundled"
               echo "languages (Lua, JavaScript, Ruby, Python); keep it next to matsu$SUFFIX."
+            fi
+            if [ "$RUNNER_OS" = Linux ]; then
+              echo
+              echo "To list MATSU Editor in the 'Open with' menus, and to let the file type list of the editor make"
+              echo "it the default for a type, install the desktop file for your user (run this in this folder):"
+              echo '  mkdir -p ~/.local/share/applications'
+              echo '  sed "s|^Exec=matsu |Exec=$PWD/matsu |" io.github.stofu5678.matsu-editor.desktop \'
+              echo '    > ~/.local/share/applications/io.github.stofu5678.matsu-editor.desktop'
+              echo "The XML file is the list of the file types that shared-mime-info does not know. You do not need it:"
+              echo "the file type list writes the types it needs for your user. To install it by hand:"
+              echo '  mkdir -p ~/.local/share/mime/packages'
+              echo '  cp io.github.stofu5678.matsu-editor.xml ~/.local/share/mime/packages/'
+              echo '  update-mime-database ~/.local/share/mime'
+              echo
             fi
             echo "Licensed under MIT OR Apache-2.0 (LICENSE-MIT, LICENSE-APACHE)."
             echo "icons/ has the icon of MATSU Editor (MIT OR Apache-2.0, like the code)."

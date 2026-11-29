@@ -118,7 +118,7 @@ sudo dnf install ./matsu-<版>-<対象>.rpm
 ```
 
 - プログラムは `/usr/lib/matsu-editor/` に入り、`/usr/bin/matsu` がそこへのリンクになります
-- アプリケーションの一覧用の項目（`.desktop`）が入ります。テキストファイルの「このアプリで開く」に出ますが、既定のアプリは奪いません
+- アプリケーションの一覧用の項目（`.desktop`）と、ファイルの種類の定義（shared-mime-info の XML）が入ります。タイプ別設定の拡張子のファイルの「このアプリで開く」に出ますが、既定のアプリは奪いません。既定にするには、[タイプ別設定の一覧](../type-settings-window/type-list.md)のチェックボックスを使います
 - インストール・削除のときに、設定のフォルダー（`~/.config/matsu-editor`）には触れません
 - `.deb` は、作った環境（Ubuntu 24.04）の glibc などを要求します。それより古い配布版には入りません
 - 描画には Vulkan を使います
@@ -129,6 +129,16 @@ sudo dnf install ./matsu-<版>-<対象>.rpm
 2. 中の `matsu` を実行します
 
 `matsu-script` は `matsu` と同じフォルダーに置いたままにします。
+
+「このアプリで開く」に出したいときと、タイプ別設定の一覧のチェックボックスを使いたいときは、展開したフォルダーの中で、`.desktop` を自分用に入れます（`README.txt` にも書いてあります）。
+
+```sh
+mkdir -p ~/.local/share/applications
+sed "s|^Exec=matsu |Exec=$PWD/matsu |" io.github.stofu5678.matsu-editor.desktop \
+  > ~/.local/share/applications/io.github.stofu5678.matsu-editor.desktop
+```
+
+同梱の XML（`io.github.stofu5678.matsu-editor.xml`）は、shared-mime-info が知らない拡張子の種類です。入れなくても、タイプ別設定の一覧のチェックボックスが、必要な種類を自分用に書きます。手で入れるなら、`~/.local/share/mime/packages/` に置いて `update-mime-database ~/.local/share/mime` を実行します。
 
 ## 起動のしかた
 
