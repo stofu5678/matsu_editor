@@ -462,7 +462,7 @@ fn check(
         // the added text is a problem there is nothing to report and no need to decode the file.
         let mut clean = true;
         let mut done = 0u64;
-        'scan: for chunk in doc.chunks() {
+        'scan: for chunk in doc.chunks_added() {
             if let Chunk::Added(text) = chunk? {
                 for part in slices(&text) {
                     scratch.clear();
@@ -611,16 +611,11 @@ impl EolScanner {
     }
 }
 
-/// The number of bytes in the pieces of the document (the total for progress reports).
+/// The number of bytes in the pieces of the document (the total for progress reports). It is the
+/// sum the document keeps for its pieces: reading every piece only to count it would double the
+/// reads of a save.
 fn total_len(doc: &Document) -> Result<u64> {
-    let mut total = 0u64;
-    for chunk in doc.chunks() {
-        total += match chunk? {
-            Chunk::Original(b) => b.len() as u64,
-            Chunk::Added(s) => s.len() as u64,
-        };
-    }
-    Ok(total)
+    Ok(doc.raw_len() as u64)
 }
 
 /// Decodes the document in slices of about `READ_CHUNK` bytes (cut at the character boundaries of
@@ -777,6 +772,24 @@ fn create_temp(dir: &Path, mode: Option<&fs::Permissions>) -> io::Result<(File, 
     Err(last.unwrap_or_else(|| io::Error::other("cannot create a temporary file")))
 }
 
+#[cfg(test)]
+thread_local! {
+    /// Makes [`copy_chunks`] cut as saves did before (at character boundaries), as the reference
+    /// that the tests compare the new cut with.
+    pub(super) static REFERENCE_CHUNKS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// The pieces of the document for a save that copies the original bytes. The original is cut
+/// without a walk over its characters (a character walk of every byte costs more than the copy);
+/// for UTF-8 at the start of a sequence, which the check for invalid bytes needs.
+fn copy_chunks(doc: &Document, encoding: Encoding) -> crate::buffer::Chunks<'_> {
+    #[cfg(test)]
+    if REFERENCE_CHUNKS.with(std::cell::Cell::get) {
+        return doc.chunks();
+    }
+    doc.chunks_raw(encoding == Encoding::Utf8)
+}
+
 /// Writes the content of the document into `out`. Returns how many characters became `?`.
 fn write_body(
     doc: &Document,
@@ -815,7 +828,7 @@ fn write_body(
     if copies_original(source, options) {
         let total = total_len(doc)?;
         let mut done = 0u64;
-        for chunk in doc.chunks() {
+        for chunk in copy_chunks(doc, options.encoding) {
             match chunk? {
                 Chunk::Original(bytes) => {
                     // Invalid bytes shown as stand-ins can join into a character once what was

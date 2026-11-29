@@ -2412,3 +2412,103 @@ fn a_stop_that_comes_during_the_commit_of_a_stream_write_keeps_the_target() {
         assert_eq!(dir.names(), ["a.txt"], "no temporary file");
     }
 }
+
+// ---- the copy of the original bytes is cut without a walk over the characters ----
+
+/// What a ranged save of `original` leaves: the file, the report, whether the document went on the
+/// new file, and its lines. `edits` is a seed: 0 saves without changes, others make that many edits
+/// at places taken from the seed (the start and the end of lines).
+fn ranged_save_result(
+    encoding: Encoding,
+    original: &[u8],
+    edits: u32,
+    chunk: usize,
+    reference: bool,
+) -> (Vec<u8>, String, bool, Vec<String>) {
+    let dir = TempDir::new();
+    let path = dir.write("r.txt", original);
+    let mut options = huge_options(1);
+    options.encoding = Some(encoding);
+    let mut file = open_file(&path, &options).unwrap();
+    if let Some(scan) = file.take_scan() {
+        file.document = scan.finish().unwrap();
+    }
+    let mut seed = u64::from(edits) * 2_654_435_761 + 12345;
+    let mut next = |n: usize| {
+        seed = seed
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        ((seed >> 33) as usize) % n.max(1)
+    };
+    for i in 0..edits {
+        let lines = file.document.line_count();
+        let line = next(lines);
+        let end = file
+            .document
+            .line(line)
+            .unwrap()
+            .map_or(0, |l| l.text.len());
+        let col = [0, end][next(2)];
+        if i % 3 == 2 && line > 0 {
+            let _ = file
+                .document
+                .delete(Pos::new(line - 1, 0), Pos::new(line, col));
+        } else {
+            file.document.insert(Pos::new(line, col), "X").unwrap();
+        }
+    }
+    let mut keep = SaveOptions::keep(&file);
+    keep.allow_unmappable = true;
+    save::REFERENCE_CHUNKS.with(|c| c.set(reference));
+    let report = crate::buffer::with_chunk_len(chunk, || file.save(&keep, &mut no_progress));
+    save::REFERENCE_CHUNKS.with(|c| c.set(false));
+    let report = format!("{:?}", report.unwrap());
+    let rebased = file.take_rebased().is_some();
+    (
+        fs::read(&path).unwrap(),
+        report,
+        rebased,
+        all_lines(&file.document),
+    )
+}
+
+#[test]
+fn a_save_that_copies_writes_the_bytes_it_always_wrote() {
+    let line = |i: usize| format!("ln{i} \u{65e5}\u{672c}\u{8a9e} \u{1f600}\r\n");
+    let mut cases: Vec<(Encoding, Vec<u8>)> = Vec::new();
+    for encoding in [
+        Encoding::Utf8,
+        Encoding::ShiftJis,
+        Encoding::Utf16Le,
+        Encoding::Utf16Be,
+        Encoding::EucJp,
+    ] {
+        let text: String = (0..12).map(line).collect::<String>() + "last";
+        let mut bytes = Vec::new();
+        let _ = encoding.codec().encode(&text, &mut bytes);
+        cases.push((encoding, bytes));
+    }
+    // Invalid UTF-8 (a lone lead, lone continuations, truncated sequences) and invalid Shift_JIS.
+    cases.push((
+        Encoding::Utf8,
+        b"ln0 \xe3\x81\xff\r\nln1 \x80\x80\r\nln2 \xe3\x81\r\nln3 \xf0\x9f\x98\r\nlast".to_vec(),
+    ));
+    cases.push((
+        Encoding::ShiftJis,
+        b"ln0 \x81\r\nln1\xff\r\nln2\r\n".to_vec(),
+    ));
+    for (encoding, original) in &cases {
+        for edits in [0, 1, 2, 5, 9] {
+            for chunk in [1, 2, 3, 5, 8, 16, 1000] {
+                let new = ranged_save_result(*encoding, original, edits, chunk, false);
+                let old = ranged_save_result(*encoding, original, edits, chunk, true);
+                assert!(
+                    new == old,
+                    "{encoding:?} {edits} edits, chunks of {chunk}: {:?} / {:?}",
+                    (&new.1, new.2),
+                    (&old.1, old.2)
+                );
+            }
+        }
+    }
+}
