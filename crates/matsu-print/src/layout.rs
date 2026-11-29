@@ -75,16 +75,8 @@ pub struct TypeOptions {
     /// The indent of wrapped rows (`m_nIndentLayout` and the like).
     pub indent: WrapIndent,
     /// How wide a character is on the grid of cells, which is what the layout uses without a
-    /// [`TypeOptions::measure`] (a monospaced print font).
+    /// [`CharMeasure`] (a monospaced print font).
     pub width: WidthRule,
-    /// Measures the characters in the print fonts, as Sakura does (`CCharWidthCache`): then the
-    /// layout wraps by the summed widths and the drawers place each character by its width
-    /// (ADR-0034, stage 6). `None` is the grid of cells (`width`).
-    ///
-    /// A measure is made for one print font at one height: build it again whenever the print
-    /// font faces or their height change (`PrintJob` in `matsu-platform` does so for every
-    /// layout, and ignores what is set here on the OS that has one).
-    pub measure: Option<CharMeasure>,
     /// Characters that may not start a line (`m_szKinsokuHead`), used when the setting turns
     /// 行頭禁則 on.
     pub kinsoku_head: CharSet,
@@ -112,7 +104,6 @@ impl Default for TypeOptions {
             tab_width: 4,
             indent: WrapIndent::None,
             width: WidthRule::default(),
-            measure: None,
             kinsoku_head: DEFAULT_HEAD.into(),
             kinsoku_tail: DEFAULT_TAIL.into(),
             kinsoku_kuto: DEFAULT_KUTO.into(),
@@ -243,6 +234,23 @@ impl Layout {
         options: &TypeOptions,
         control: &LayoutControl,
     ) -> Result<Self, PrintError> {
+        Self::new_with_measure(source, setting, paper, options, None, control)
+    }
+
+    /// [`Layout::new_controlled`] with a [`CharMeasure`] of the print fonts (ADR-0034, stage 6):
+    /// the layout wraps by the summed widths and the drawers place each character by its width,
+    /// as Sakura does (`CCharWidthCache`). `None` is the grid of cells (`options.width`).
+    ///
+    /// A measure is made for one print font at one height, so it is not part of the options: the
+    /// caller makes it from the setting it lays out, every time.
+    pub fn new_with_measure<S: LineSource + ?Sized>(
+        source: &S,
+        setting: &PrintSetting,
+        paper: Paper,
+        options: &TypeOptions,
+        measure: Option<&CharMeasure>,
+        control: &LayoutControl,
+    ) -> Result<Self, PrintError> {
         let s = setting;
         if s.print_font_width <= 0 {
             return Err(PrintError::InvalidSetting("print_font_width"));
@@ -264,7 +272,7 @@ impl Layout {
         // The width of the line numbers depends on the rows (when the rows are numbered), and
         // the rows on that width: go on until they agree, as Sakura does by laying out again
         // (OnChangePrintSetting, "2014.07.23").
-        let widths = print_widths(s, options);
+        let widths = print_widths(s, options, measure);
         let tsv = tsv_stops(source, &widths, options, control)?;
         let mut number_cells = if s.print_line_number {
             number_cells_for(options, line_count)
@@ -329,7 +337,7 @@ impl Layout {
 
     /// The widths that decided where each character goes: the one to give
     /// [`PlacedText::positions`]. A grid of cells, or the table of the print fonts' widths when
-    /// the layout has a [`TypeOptions::measure`].
+    /// the layout was made with a [`CharMeasure`] ([`Layout::new_with_measure`]).
     pub fn widths(&self) -> &Widths {
         &self.config.width
     }
@@ -722,8 +730,8 @@ impl LineCache {
 /// (`CLayoutMgr::GetMaxLineLayout`), summed against the widths of the characters
 /// (`GetLayoutXOfChar`: the width measured in the print font, the character spacing of the
 /// print layout is 0). Without one a column is 1 `X` and a character is 1 or 2 columns.
-fn print_widths(s: &PrintSetting, options: &TypeOptions) -> Widths {
-    match &options.measure {
+fn print_widths(s: &PrintSetting, options: &TypeOptions, measure: Option<&CharMeasure>) -> Widths {
+    match measure {
         Some(measure) => {
             let measure = measure.clone();
             Widths::table(s.print_font_width.max(1) as u32, 0, move |c| {

@@ -22,7 +22,7 @@ use gpui_component::{Disableable as _, Sizable as _, h_flex};
 use matsu_platform::print::PrintJob;
 use matsu_platform::print::draw::{DrawOp, cell_positions, font_spec, on_grid, underline_of};
 use matsu_print::{
-    Layout, LayoutControl, Orientation, Paper, PlacedText, PrintError, PrintSetting, Rgb,
+    FontKind, Layout, LayoutControl, Orientation, Paper, PlacedText, PrintError, PrintSetting, Rgb,
     find_paper_info, line_number_cells,
 };
 
@@ -124,6 +124,39 @@ pub struct PrintPreview {
     view: Size<Pixels>,
     /// What became of the last print, for the bar.
     pub notice: Option<SharedString>,
+    /// The size of the characters of the two print fonts, made once for the setting of the last
+    /// layout (the preview paints every piece of text on every frame).
+    ems: PrintEms,
+}
+
+/// The em (0.1 mm) in which each print font is drawn (`drawn_em_height`).
+#[derive(Clone, Copy, Debug)]
+struct PrintEms {
+    han: f32,
+    zen: f32,
+}
+
+impl PrintEms {
+    fn of(setting: &PrintSetting) -> Self {
+        let em = |kind| {
+            let spec = font_spec(setting, kind);
+            matsu_platform::print::drawn_em_height(spec.face, spec.height)
+        };
+        Self {
+            han: em(FontKind::Han),
+            zen: em(FontKind::Zen),
+        }
+    }
+
+    /// The em for text of `kind`: the print fonts', or `own` (the height of the font of a header
+    /// or a footer of its own, which is an em already).
+    fn of_kind(&self, kind: FontKind, own: i32) -> f32 {
+        match kind {
+            FontKind::Han => self.han,
+            FontKind::Zen => self.zen,
+            FontKind::Header | FontKind::Footer => own as f32,
+        }
+    }
 }
 
 impl EventEmitter<PreviewEvent> for PrintPreview {}
@@ -139,6 +172,7 @@ impl PrintPreview {
             scroll: Point::default(),
             view: Size::default(),
             notice: None,
+            ems: PrintEms { han: 0., zen: 0. },
         };
         this.relayout(cx);
         this
@@ -148,6 +182,7 @@ impl PrintPreview {
     /// (`CPrintPreview::OnChangePrintSetting`). A big document is laid out on its own thread
     /// ([`BACKGROUND_LINES`]); the layout that was running is cancelled.
     fn relayout(&mut self, cx: &mut Context<Self>) {
+        self.ems = PrintEms::of(&self.job.setting);
         let paper = self.job.setting_paper();
         if self.job.source.line_count() <= BACKGROUND_LINES {
             self.layout = Pages::Ready(self.job.layout(paper).map(Box::new));
@@ -612,7 +647,7 @@ impl Element for PageView {
                 return;
             };
             for text in &page.texts {
-                paint_text(text, layout, scale, &at, window);
+                paint_text(text, layout, preview.ems, scale, &at, window);
                 // The underline of color printing, in the color of the text.
                 if let Some(DrawOp::Underline { from, to, color }) = underline_of(text, layout) {
                     window.paint_quad(fill(
@@ -660,19 +695,16 @@ fn print_font(face: &str, bold: bool) -> Font {
 fn paint_text(
     text: &PlacedText,
     layout: &Layout,
+    ems: PrintEms,
     scale: f32,
     at: &impl Fn(i32, i32) -> Point<Pixels>,
     window: &mut Window,
 ) {
     let spec = font_spec(layout.setting(), text.font);
     // The print fonts are sized by the height of the cell on Windows, as in Sakura: their em is
-    // what the drawing needs (`drawn_em_height`). The header's and footer's own fonts are ems.
-    let em = if on_grid(text.font) {
-        matsu_platform::print::drawn_em_height(spec.face, spec.height)
-    } else {
-        spec.height as f32
-    };
-    let font_size = px(em * scale);
+    // what the drawing needs (`drawn_em_height`, made once per setting). The header's and
+    // footer's own fonts are ems.
+    let font_size = px(ems.of_kind(text.font, spec.height) * scale);
     // Color printing: the color and the bold of the style (the underline is a line, see above).
     let color = text
         .style

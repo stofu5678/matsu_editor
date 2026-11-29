@@ -31,7 +31,8 @@
 //!   [`Layout::page`] reads the lines of one page again and gives the [`Page`].
 //! - The characters go where their widths say. Without a [`CharMeasure`] those are the cells of
 //!   a grid (a half-width character takes one cell and a full-width one two, whatever their
-//!   widths in the font are), which is right for a monospaced print font. With one, which a
+//!   widths in the font are), which is right for a monospaced print font. With one (given to
+//!   [`Layout::new_with_measure`]), which a
 //!   printer gives when it can measure the print font, they are the widths measured in it, as
 //!   Sakura measures them (see [`PlacedText`] and [`Layout::widths`]). Line numbers
 //!   are on the first row of each line, with the vertical line after them; the columns (段組)

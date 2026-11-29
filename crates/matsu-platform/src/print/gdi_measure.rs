@@ -18,15 +18,14 @@
     reason = "calls the Windows GDI through FFI, which needs unsafe"
 )]
 
-use std::collections::HashMap;
-use std::sync::{Mutex, OnceLock};
+use std::sync::Mutex;
 
 use matsu_print::{CharMeasure, FontFacts, FontKind, PrintSetting, half_width_of_letters};
 use windows_sys::Win32::Foundation::SIZE;
 use windows_sys::Win32::Graphics::Gdi::{
     CLIP_DEFAULT_PRECIS, CreateCompatibleDC, CreateFontW, DEFAULT_CHARSET, DEFAULT_QUALITY,
-    DeleteDC, DeleteObject, FF_DONTCARE, FW_NORMAL, GetTextExtentPoint32W, GetTextMetricsW, HDC,
-    HFONT, OUT_DEFAULT_PRECIS, SelectObject, TEXTMETRICW, TMPF_FIXED_PITCH,
+    DeleteDC, DeleteObject, FF_DONTCARE, FW_NORMAL, GetDC, GetTextExtentPoint32W, GetTextMetricsW,
+    HDC, HFONT, OUT_DEFAULT_PRECIS, ReleaseDC, SelectObject, TEXTMETRICW, TMPF_FIXED_PITCH,
 };
 
 /// The 52 letters Sakura measures for the half-width of a font.
@@ -50,31 +49,20 @@ pub fn measure_of(setting: &PrintSetting) -> Option<CharMeasure> {
 
 /// The em, in 0.1 mm, of the print font `face` made for a cell `height` high:
 /// `height * (tmHeight - tmInternalLeading) / tmHeight`. `height` itself when GDI cannot say.
-/// Remembered, because the preview asks for every piece of text it draws.
+/// It asks GDI each time (a DC and a font are made and deleted), so the owner of a preview calls
+/// it once for a setting and keeps the number; a font installed meanwhile is seen at the next
+/// setting.
 pub fn em_height(face: &str, height: i32) -> f32 {
-    static KNOWN: OnceLock<Mutex<HashMap<(String, i32), f32>>> = OnceLock::new();
-    let known = KNOWN.get_or_init(Mutex::default);
-    let key = (face.to_owned(), height);
-    if let Some(em) = known.lock().ok().and_then(|known| known.get(&key).copied()) {
-        return em;
-    }
-    let em = cell_metrics(face, height)
+    cell_metrics(face, height)
         .filter(|&(cell, _)| cell > 0)
         .map_or(height as f32, |(cell, leading)| {
             height as f32 * (cell - leading).max(1) as f32 / cell as f32
-        });
-    if let Ok(mut known) = known.lock() {
-        known.insert(key, em);
-    }
-    em
+        })
 }
 
 /// `tmHeight` and `tmInternalLeading` of `face` made with the cell `height`.
 fn cell_metrics(face: &str, height: i32) -> Option<(i32, i32)> {
-    let dc = unsafe { CreateCompatibleDC(std::ptr::null_mut()) };
-    if dc.is_null() {
-        return None;
-    }
+    let dc = memory_dc()?;
     let font = font(face, height);
     let metrics = font.and_then(|font| {
         let mut metrics = unsafe { std::mem::zeroed::<TEXTMETRICW>() };
@@ -95,6 +83,26 @@ fn cell_metrics(face: &str, height: i32) -> Option<(i32, i32)> {
     metrics
 }
 
+/// A memory DC compatible with the screen, the way Sakura makes the DC it measures on
+/// (`CCharWidthCache::Init`: `CreateCompatibleDC(hdcOrg)`, where `hdcOrg` is the DC of a window,
+/// `GetDC(m_pParentWnd->GetHwnd())` in `CPrintPreview::OnChangePrintSetting`, 671 and 687).
+///
+/// The DC is made from the screen's DC and not from `NULL`: the documentation of
+/// `CreateCompatibleDC` says that with `NULL` the DC belongs to the calling thread and is no
+/// longer valid when that thread is destroyed, and the preview lays out on a worker thread.
+/// The screen DC is released at once, on the thread that got it.
+fn memory_dc() -> Option<HDC> {
+    unsafe {
+        let screen = GetDC(std::ptr::null_mut());
+        if screen.is_null() {
+            return None;
+        }
+        let dc = CreateCompatibleDC(screen);
+        ReleaseDC(std::ptr::null_mut(), screen);
+        (!dc.is_null()).then_some(dc)
+    }
+}
+
 /// A memory DC with the half-width and the full-width print font in it.
 struct Gdi {
     dc: HDC,
@@ -103,20 +111,20 @@ struct Gdi {
     zen: Option<HFONT>,
 }
 
-// SAFETY: a GDI handle (a DC, a font) belongs to the process and not to the thread that made it,
-// so a DC made on a worker thread that has since ended is still valid (the test
-// `the_measure_works_after_its_thread_ended` makes sure). Nothing else holds the handles: they
-// are used only through `&self` under the `Mutex` that `measure_of` puts the value in, so one
-// thread at a time selects a font into the DC, and they are deleted when the value is dropped.
+// SAFETY: the DC is made from the screen's DC (`memory_dc`) and not from `NULL`. The documentation
+// of `CreateCompatibleDC` says that a DC made with `NULL` is owned by the calling thread and is
+// invalid when that thread is destroyed, and that is the only thread-bound case; a DC made from
+// a real DC may be used by the other threads of the process, which the test
+// `the_measure_works_after_its_thread_ended` also checks on a worker that has ended. Fonts are
+// process-wide GDI objects. Nothing else holds the handles: they are used only through `&self`
+// under the `Mutex` that `measure_of` puts the value in, so one thread at a time selects a font
+// into the DC, and they are deleted when the value is dropped.
 unsafe impl Send for Gdi {}
 
 impl Gdi {
     /// `height` is the height of the cell in 0.1 mm, taken as pixels (see the module).
     fn new(face_han: &str, face_zen: &str, height: i32) -> Option<Self> {
-        let dc = unsafe { CreateCompatibleDC(std::ptr::null_mut()) };
-        if dc.is_null() {
-            return None;
-        }
+        let dc = memory_dc()?;
         // Dropped (and cleaned up) on every early return from here on.
         let mut gdi = Self {
             dc,

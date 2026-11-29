@@ -28,7 +28,6 @@ pub mod pdf;
 #[cfg(windows)]
 pub mod windows;
 
-use std::borrow::Cow;
 use std::fmt;
 use std::sync::Arc;
 
@@ -64,25 +63,24 @@ impl fmt::Debug for PrintJob {
 }
 
 impl PrintJob {
-    /// The type options of the layout, with the measure of the print fonts where this OS has
-    /// one (Windows: GDI, as Sakura measures). The measure is always made from this job's
-    /// setting, whatever `options.measure` holds, so it cannot be out of date with the print
-    /// font. The other OSes keep the grid of cells, which is what a monospaced print font gives
-    /// (ADR-0034, stage 6), and borrow the options as they are.
-    fn layout_options(&self) -> Cow<'_, TypeOptions> {
+    /// The measure of the print fonts of this job's setting, where this OS has one (Windows: GDI,
+    /// as Sakura measures). It is made from the setting each time, so it cannot be out of date
+    /// with the print font. The other OSes have none and keep the grid of cells, which is what a
+    /// monospaced print font gives (ADR-0034, stage 6, part 2).
+    fn measure(&self) -> Option<matsu_print::CharMeasure> {
         #[cfg(windows)]
         {
-            let mut options = self.options.clone();
-            options.measure = gdi_measure::measure_of(&self.setting);
-            Cow::Owned(options)
+            gdi_measure::measure_of(&self.setting)
         }
         #[cfg(not(windows))]
-        Cow::Borrowed(&self.options)
+        {
+            None
+        }
     }
 
     /// Lays the document out on `paper`.
     pub fn layout(&self, paper: Paper) -> Result<Layout, PrintError> {
-        Layout::new(&*self.source, &self.setting, paper, &self.layout_options())
+        self.layout_controlled(paper, &matsu_print::LayoutControl::default())
     }
 
     /// Lays the document out like [`PrintJob::layout`] on the paper of the setting, so that
@@ -92,11 +90,12 @@ impl PrintJob {
         paper: Paper,
         control: &matsu_print::LayoutControl,
     ) -> Result<Layout, PrintError> {
-        Layout::new_controlled(
+        Layout::new_with_measure(
             &*self.source,
             &self.setting,
             paper,
-            &self.layout_options(),
+            &self.options,
+            self.measure().as_ref(),
             control,
         )
     }
@@ -134,7 +133,8 @@ impl PrintJob {
 }
 
 /// The size of the characters (em, in 0.1 mm) in which the print font `face` is drawn when the
-/// setting gives `height`. On Windows `height` is the height of a cell (ascent plus descent), as
+/// setting gives `height`. It asks GDI each time, so the owner of a preview makes it once per
+/// setting and keeps it. On Windows `height` is the height of a cell (ascent plus descent), as
 /// in Sakura (`lfHeight` positive: `CPrintPreview::SetPreviewFontHan`), so the em is
 /// `height * (tmHeight - tmInternalLeading) / tmHeight` of the font; for ＭＳ 明朝 and ＭＳ
 /// ゴシック (no internal leading) it is `height`. The other OSes draw `height` as the em

@@ -1341,20 +1341,21 @@ fn monospaced() -> CharMeasure {
     CharMeasure::new(|c, _| X::from_raw(WidthRule::default().columns(c) * 12))
 }
 
-fn measured(measure: CharMeasure) -> TypeOptions {
-    TypeOptions {
-        measure: Some(measure),
-        ..TypeOptions::default()
-    }
-}
-
 fn layout_with<S: LineSource + ?Sized>(
     src: &S,
     s: &PrintSetting,
     paper: Paper,
-    options: &TypeOptions,
+    measure: Option<&CharMeasure>,
 ) -> Layout {
-    Layout::new(src, s, paper, options).unwrap()
+    Layout::new_with_measure(
+        src,
+        s,
+        paper,
+        &TypeOptions::default(),
+        measure,
+        &LayoutControl::default(),
+    )
+    .unwrap()
 }
 
 #[test]
@@ -1368,12 +1369,12 @@ fn narrow_characters_fit_more_in_a_row() {
     let grid = layout(&src, &s, paper);
     assert_eq!(texts(&page(&grid, 0, &src)), [&i20[..10], &i20[..10]]);
     // Measured: 20 i take 120, all in one row.
-    let l = layout_with(&src, &s, paper, &measured(proportional()));
+    let l = layout_with(&src, &s, paper, Some(&proportional()));
     assert_eq!(texts(&page(&l, 0, &src)), [i20.as_str()]);
     // 21 do not.
     let i21 = "i".repeat(21);
     let src = [i21.as_str(), ""];
-    let l = layout_with(&src, &s, paper, &measured(proportional()));
+    let l = layout_with(&src, &s, paper, Some(&proportional()));
     assert_eq!(texts(&page(&l, 0, &src)), [&i21[..20], "i"]);
 }
 
@@ -1382,7 +1383,7 @@ fn wide_characters_wrap_by_their_widths() {
     // W is 20: 6 of them are 120 and fit, the 7th wraps (the grid would put 10 in a row).
     let (s, paper) = narrow(10);
     let src = ["WWWWWWWWWW", ""];
-    let l = layout_with(&src, &s, paper, &measured(proportional()));
+    let l = layout_with(&src, &s, paper, Some(&proportional()));
     assert_eq!(texts(&page(&l, 0, &src)), ["WWWWWW", "WWWW"]);
     // The drawer's positions are the summed widths.
     let p = page(&l, 0, &src);
@@ -1402,7 +1403,7 @@ fn wide_characters_wrap_by_their_widths() {
 fn mixed_widths_are_summed_from_the_left() {
     let (s, paper) = narrow(20);
     let src = ["iWmあa", ""];
-    let l = layout_with(&src, &s, paper, &measured(proportional()));
+    let l = layout_with(&src, &s, paper, Some(&proportional()));
     let p = page(&l, 0, &src);
     // Half-width and full-width characters are separate pieces; the full-width piece starts
     // where the summed widths of the pieces before it end: 6 + 20 + 18.
@@ -1426,7 +1427,7 @@ fn a_tab_goes_to_the_tab_stop_of_the_cells() {
     // Tab width 4 cells = 48 (`GetTabSpace`): after "i" (6) a tab goes to 48, and W starts there.
     let (s, paper) = narrow(20);
     let src = ["i\tW", ""];
-    let l = layout_with(&src, &s, paper, &measured(proportional()));
+    let l = layout_with(&src, &s, paper, Some(&proportional()));
     let p = page(&l, 0, &src);
     let xs: Vec<_> = p.texts.iter().map(|t| t.x - s.print_margin_lx).collect();
     assert_eq!(xs, [0, 48]);
@@ -1437,7 +1438,7 @@ fn the_wrap_width_is_in_cells_whatever_the_widths() {
     // 4 cells are 48: "iii" is 18, the tab goes to 48, and W does not fit after it.
     let (s, paper) = narrow(4);
     let src = ["iii\tW", ""];
-    let l = layout_with(&src, &s, paper, &measured(proportional()));
+    let l = layout_with(&src, &s, paper, Some(&proportional()));
     assert_eq!(texts(&page(&l, 0, &src)), ["iii", "W"]);
 }
 
@@ -1451,7 +1452,7 @@ fn line_numbers_and_columns_with_widths() {
         ..PrintSetting::default()
     };
     let src = ["iiii", "WW", "mm", ""];
-    let l = layout_with(&src, &s, Paper::A4, &measured(proportional()));
+    let l = layout_with(&src, &s, Paper::A4, Some(&proportional()));
     let p = page(&l, 0, &src);
     // The label ("1" and a blank) ends where the text starts: its left edge is as many cells to
     // the left as it has units.
@@ -1475,7 +1476,7 @@ fn the_header_is_centered_by_its_measured_width() {
     };
     let src = ["x", ""];
     let grid = layout(&src, &s, Paper::A4);
-    let l = layout_with(&src, &s, Paper::A4, &measured(proportional()));
+    let l = layout_with(&src, &s, Paper::A4, Some(&proportional()));
     let hx = |l: &Layout| page(l, 0, &src).texts[0].x;
     // "iiii" is 48 on the grid and 24 measured: the centered text starts 12 further right.
     assert_eq!(hx(&l) - hx(&grid), 12);
@@ -1510,8 +1511,8 @@ fn a_monospaced_font_gives_the_pages_of_the_grid() {
     ];
     for s in &settings {
         for paper in [Paper::A4, narrow(23).1] {
-            let grid = layout_with(&src, s, paper, &TypeOptions::default());
-            let table = layout_with(&src, s, paper, &measured(monospaced()));
+            let grid = layout_with(&src, s, paper, None);
+            let table = layout_with(&src, s, paper, Some(&monospaced()));
             assert_eq!(grid.page_count(), table.page_count());
             assert_eq!(grid.row_count(), table.row_count());
             assert_eq!(grid.cells_per_row(), table.cells_per_row());
