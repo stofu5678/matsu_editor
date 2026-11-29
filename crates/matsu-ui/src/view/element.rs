@@ -865,7 +865,7 @@ impl Element for EditorElement {
         let caret_row_index = caret_on_screen.map(|at| at.row);
         // The colors of the line the rows are in, and the state the next line starts in: lines
         // come one after the other, so the state of the first is asked for and the others follow.
-        let mut line_colors: Option<(usize, std::sync::Arc<[matsu_coloring::ColorRun]>)> = None;
+        let mut line_colors: Option<(usize, super::colors::Runs)> = None;
         let version = editor.document.read(cx).version();
         let mut carried: Option<(usize, ColorState)> = None;
         for (row_index, row) in rows.iter().enumerate() {

@@ -45,7 +45,7 @@ struct CachedLine {
     line: usize,
     state: ColorState,
     upto: usize,
-    runs: Arc<[ColorRun]>,
+    runs: Runs,
     /// The state the next line starts in, once it was asked for.
     next: Option<ColorState>,
 }
@@ -126,7 +126,7 @@ pub(super) fn colored_rows(
     rules: &ColorRules,
     rows: &[RowInfo],
     line_start: impl FnOnce() -> ColorState,
-) -> Arc<[ColorRun]> {
+) -> Runs {
     let (Some(first), Some(last)) = (rows.first(), rows.last()) else {
         return Arc::default();
     };
@@ -139,13 +139,21 @@ pub(super) fn colored_rows(
         run.start += first.start.col;
         run.end += first.start.col;
     }
-    Arc::from(runs)
+    Arc::new(runs)
 }
+
+/// The runs of a line, shared by the cache and the painting. They are made as a `Vec` and moved
+/// into the `Arc`; an `Arc<[ColorRun]>` would copy them for every painted line on every frame.
+#[expect(
+    clippy::rc_buffer,
+    reason = "moving the `Vec` into the `Arc` copies nothing, which a slice would on every frame"
+)]
+pub(super) type Runs = Arc<Vec<ColorRun>>;
 
 /// The colors of a line for the painting.
 pub(super) struct ColoredLine {
     /// The runs from the start of the line to the end of the last row on the screen.
-    pub runs: Arc<[ColorRun]>,
+    pub runs: Runs,
     /// The state the next line starts in, if it was asked for.
     pub next: Option<ColorState>,
 }
@@ -190,7 +198,7 @@ impl EditorView {
                 next: hit.next.clone(),
             };
         }
-        let runs: Arc<[ColorRun]> = Arc::from(line_runs(rules, &ll.text, ll.eol, state, upto));
+        let runs = Arc::new(line_runs(rules, &ll.text, ll.eol, state, upto));
         let next = want_next
             .then(|| next_known.unwrap_or_else(|| line_end_state(rules, &ll.text, ll.eol, state)));
         if long {

@@ -94,15 +94,24 @@ pub struct CacheStats {
     pub misses: u64,
 }
 
+/// A block of the file, shared by the cache and the readers. The `Vec` is the one that
+/// `read_from_disk` filled (its allocation can fail with an error); an `Arc<[u8]>` would copy
+/// the whole block on every miss and allocate where a failure aborts.
+#[expect(
+    clippy::rc_buffer,
+    reason = "moving the read `Vec` into the `Arc` copies nothing, and keeps the fallible allocation"
+)]
+type Block = Arc<Vec<u8>>;
+
 #[derive(Debug)]
 struct Cache {
     /// Block number -> (bytes, time of the last use).
-    blocks: HashMap<u64, (Arc<[u8]>, u64)>,
+    blocks: HashMap<u64, (Block, u64)>,
     tick: u64,
 }
 
 impl Cache {
-    fn get(&mut self, number: u64) -> Option<Arc<[u8]>> {
+    fn get(&mut self, number: u64) -> Option<Block> {
         self.tick += 1;
         let tick = self.tick;
         let (bytes, used) = self.blocks.get_mut(&number)?;
@@ -110,7 +119,7 @@ impl Cache {
         Some(bytes.clone())
     }
 
-    fn insert(&mut self, number: u64, bytes: Arc<[u8]>, capacity: usize) {
+    fn insert(&mut self, number: u64, bytes: Block, capacity: usize) {
         self.tick += 1;
         while self.blocks.len() >= capacity && !self.blocks.contains_key(&number) {
             // At most `cache_blocks` (256 by default) entries: a scan is cheap next to the read
@@ -241,7 +250,7 @@ impl RangedFile {
         Ok(buf)
     }
 
-    fn block(&self, number: u64) -> io::Result<Arc<[u8]>> {
+    fn block(&self, number: u64) -> io::Result<Block> {
         {
             let mut cache = self.cache.lock().unwrap_or_else(|e| e.into_inner());
             if let Some(bytes) = cache.get(number) {
@@ -256,7 +265,7 @@ impl RangedFile {
         let start = number * self.block_size;
         let size = self.block_size.min(self.len - start);
         let buf = self.read_from_disk(start, size as usize)?;
-        let bytes: Arc<[u8]> = Arc::from(buf);
+        let bytes = Arc::new(buf);
         let mut cache = self.cache.lock().unwrap_or_else(|e| e.into_inner());
         cache.insert(number, bytes.clone(), self.capacity);
         Ok(bytes)
