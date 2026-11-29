@@ -3,7 +3,7 @@
 use std::borrow::Cow;
 use std::io;
 
-use crate::buffer::{Diversion, Source};
+use crate::buffer::Source;
 
 /// A file read by ranges, without its BOM: the first `start` bytes are not part of the text.
 #[derive(Debug)]
@@ -34,10 +34,6 @@ impl Source for OffsetSource {
             ));
         }
         self.inner.read(self.start + start, self.start + end)
-    }
-
-    fn divert_reads(&self, target: &std::fs::File, copy: std::fs::File) -> io::Result<Diversion> {
-        self.inner.divert_reads(target, copy)
     }
 }
 

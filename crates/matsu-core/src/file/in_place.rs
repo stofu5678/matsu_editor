@@ -17,17 +17,19 @@
 //!    folder of the target when the file has links and the folder takes it, and otherwise to the
 //!    temporary folder of the OS ([`scratch_dir`]). It is made with the mode 0600 on Unix: it
 //!    holds what the file held, and may lie in a folder that others can read.
-//! 2. The caller diverts the reads of its document to the copy ([`Session::divert`]): a document
-//!    of a huge file reads the ranges it has not edited from the file, which are being
-//!    overwritten.
-//! 3. [`Session::run`] lets the caller write: the new content over the old, then the length (the
+//! 2. [`Session::run`] lets the caller write: the new content over the old, then the length (the
 //!    new content can be shorter), then the flush to the disk.
-//! 4. When that succeeds the copy is removed. When it fails or is stopped the copy is written
+//! 3. When that succeeds the copy is removed. When it fails or is stopped the copy is written
 //!    back into the target, and the error says so ([`FileError::InPlace`]). When even that fails
 //!    the copy is kept, and the error has its path ([`Restore::Failed`]).
 //!
 //! The copy is not removed while it may be the only copy of the old content: [`Session::run`]
 //! sets `keep` on it for the time of the write, so a panic leaves it where it is.
+//!
+//! Only a document read whole (and `write_bytes`) is written this way. A file read by ranges is
+//! not (the user, 2026-11-30): its document reads the unedited ranges from the file while the new
+//! content is made, and so may older generations of it that the undo history keeps, so every
+//! source that reads the file would have to be found and diverted; see `save.rs`.
 //!
 //! Owner, group, permissions, extended attributes and the file's identity stay as they are, because
 //! the file is the same file.
@@ -40,7 +42,6 @@ use super::error::{FileError, Restore, Result};
 use super::save::{FileStamp, TempFile, create_named, ensure_unchanged};
 use super::space::{self, FreeSpaceProbe, MARGIN};
 use super::{identity, sync_file};
-use crate::buffer::{Diversion, Document};
 
 /// Why the save writes into the file.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -99,7 +100,7 @@ pub(super) struct Session {
     len: u64,
 }
 
-pub(super) fn mode_for_copy() -> Option<fs::Permissions> {
+fn mode_for_copy() -> Option<fs::Permissions> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -158,15 +159,6 @@ pub(super) fn begin(plan: &Plan<'_>, stop: &mut dyn FnMut(u64) -> bool) -> Resul
     Ok(Session { target, copy, len })
 }
 
-/// The folder the copy goes to first: next to the target for a file with links (when the folder
-/// takes it; [`begin`] falls back to [`scratch_dir`]), the temporary folder of the OS otherwise.
-pub(super) fn copy_dir(dir: &Path, why: Why) -> PathBuf {
-    match why {
-        Why::Links => dir.to_path_buf(),
-        Why::NoTemp => scratch_dir(),
-    }
-}
-
 /// Refuses with [`FileError::NoSpace`] when a folder has less free space than the bytes asked of
 /// it (plus the margin of every check). What is asked of one volume by more than one folder is added
 /// up.
@@ -214,24 +206,6 @@ pub(super) fn copy_stoppable(
 }
 
 impl Session {
-    /// Makes `doc` read the copy instead of the target, when it reads the target (a document that
-    /// reads something else, or all in memory, has nothing to do). See
-    /// [`Document::divert_original_reads`]: once a document is diverted it keeps the first copy,
-    /// which has the bytes its offsets mean, whatever later saves do to the file.
-    ///
-    /// # Errors
-    ///
-    /// The document reads the target and cannot be diverted, or it cannot be told whether it does:
-    /// the save must not write into the file.
-    pub(super) fn divert(&self, doc: &Document) -> Result<Diversion> {
-        let copy = File::open(&self.copy.path)?;
-        match doc.divert_original_reads(&self.target, copy) {
-            Ok(found) => Ok(found),
-            Err(e) if super::is_changed_outside(&e) => Err(FileError::Changed),
-            Err(e) => Err(e.into()),
-        }
-    }
-
     /// Lets `write` put the new content into the target (its position is the start of the file),
     /// and cuts the file to `len` of what it wrote; see the module comment for what happens when
     /// it fails.

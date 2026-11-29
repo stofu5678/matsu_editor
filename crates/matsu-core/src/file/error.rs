@@ -38,6 +38,10 @@ pub enum FileError {
     /// it meanwhile. Nothing was replaced and the temporary file is removed. See
     /// [`FileStamp`](crate::file::FileStamp).
     Changed,
+    /// A huge file (read by ranges) cannot be saved: the folder of the target takes no temporary
+    /// file, and a huge file is never written into (ADR-0005, the addendum of 2026-11-29).
+    /// Nothing was written. Saving under another name works.
+    HugeNeedsTempFile,
     /// Writing into the file itself failed after the old content was copied (ADR-0005, the
     /// addendum of 2026-11-29). `restore` says whether the file is as it was.
     InPlace {
@@ -84,6 +88,9 @@ impl fmt::Display for FileError {
                 "not enough free space on the disk (up to {needed} bytes are needed; {available} bytes are free)"
             ),
             Self::Changed => f.write_str("the file was changed by another program meanwhile"),
+            Self::HugeNeedsTempFile => f.write_str(
+                "the file is too large to be written into, and its folder takes no temporary file",
+            ),
             Self::InPlace { cause, restore } => match restore {
                 Restore::Done => write!(
                     f,

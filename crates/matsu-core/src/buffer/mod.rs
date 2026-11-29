@@ -43,4 +43,4 @@ pub use document::{
 pub(crate) use document::{TEST_WINDOW, with_chunk_len};
 pub use error::{BufferError, Result};
 pub use position::{Pos, col_from_utf16, col_to_utf16, utf16_len};
-pub use storage::{Diversion, MemorySource, Source};
+pub use storage::{MemorySource, Source};

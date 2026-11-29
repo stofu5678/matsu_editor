@@ -25,21 +25,6 @@ pub trait Source: Send + Sync + fmt::Debug {
     fn is_empty(&self) -> bool {
         self.len() == 0
     }
-
-    /// For a source that reads a file: from now on read `copy`, a byte for byte copy of the file,
-    /// when this source reads the file that `target` is open on. A save that writes into that file
-    /// ([`crate::file`], ADR-0005) makes the copy first, so that the ranges of the original that
-    /// are not written yet can still be read. Returns whether the source took the copy; the
-    /// default (a source in memory, or one of another file) does not.
-    ///
-    /// [`Diversion::DoesNotRead`]: this source is known not to read that file, nothing to do.
-    /// [`Diversion::Reads`]: it reads `copy` now (or already did: a source is diverted once, to the
-    /// first copy, and keeps it, because the offsets it was given mean the bytes of that file as it
-    /// was). `Err`: it reads the file and cannot be diverted, or it cannot be told whether it reads
-    /// it; the caller must not write into the file.
-    fn divert_reads(&self, _target: &std::fs::File, _copy: std::fs::File) -> io::Result<Diversion> {
-        Ok(Diversion::DoesNotRead)
-    }
 }
 
 impl<S: Source + ?Sized> Source for Arc<S> {
@@ -47,23 +32,9 @@ impl<S: Source + ?Sized> Source for Arc<S> {
         (**self).len()
     }
 
-    fn divert_reads(&self, target: &std::fs::File, copy: std::fs::File) -> io::Result<Diversion> {
-        (**self).divert_reads(target, copy)
-    }
-
     fn read(&self, start: u64, end: u64) -> io::Result<Cow<'_, [u8]>> {
         (**self).read(start, end)
     }
-}
-
-/// What [`Source::divert_reads`] found.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[must_use]
-pub enum Diversion {
-    /// The source is known to read another file (or none).
-    DoesNotRead,
-    /// The source reads the file, and reads its copy from now on.
-    Reads,
 }
 
 /// A source held in memory. Cloning shares the bytes.

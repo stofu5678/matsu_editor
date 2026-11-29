@@ -19,15 +19,6 @@
 //! caller's file watcher finds a changed modification time and can call [`RangedFile::check`].
 //! The error is a plain [`io::Error`] (the `Source` trait returns one); [`is_changed_outside`]
 //! tells it from other errors.
-//!
-//! # When a save writes into the file
-//!
-//! A save that writes into the file itself (ADR-0005, the addendum of 2026-11-29) first copies it,
-//! and then [diverts](crate::buffer::Source::divert_reads) the reads to the copy: the unedited
-//! ranges are read from the copy while the file is overwritten, and the file is no longer
-//! checked (its length and time change on purpose). The diversion is never undone: whatever the
-//! save does to the file, the document that holds this source goes on reading the old bytes from
-//! the copy (which the save has unlinked, so it goes away with the last reader).
 
 mod os;
 #[cfg(test)]
@@ -40,10 +31,10 @@ use std::fs::File;
 use std::io;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex};
 use std::time::SystemTime;
 
-use crate::buffer::{Diversion, Source};
+use crate::buffer::Source;
 
 /// The size of a cached block, 256 KiB (ADR-0020, section 1).
 pub const DEFAULT_BLOCK_SIZE: usize = 256 * 1024;
@@ -150,8 +141,6 @@ impl Cache {
 #[derive(Debug)]
 pub struct RangedFile {
     file: File,
-    /// The copy that is read instead of `file` once a save has diverted the reads to it.
-    diverted: OnceLock<Arc<File>>,
     /// The length at open: the length of this source, whatever the file grows to.
     len: u64,
     modified: Option<SystemTime>,
@@ -200,7 +189,6 @@ impl RangedFile {
                 tick: 0,
             }),
             changed: AtomicBool::new(false),
-            diverted: OnceLock::new(),
             hits: AtomicU64::new(0),
             misses: AtomicU64::new(0),
             file,
@@ -216,9 +204,6 @@ impl RangedFile {
     pub fn check(&self) -> io::Result<()> {
         if self.changed.load(Ordering::Acquire) {
             return Err(changed_outside());
-        }
-        if self.diverted().is_some() {
-            return Ok(());
         }
         let meta = self.file.metadata()?;
         let unchanged = meta.len() > self.len
@@ -245,21 +230,15 @@ impl RangedFile {
         cache.blocks.values().map(|(bytes, _)| bytes.len()).sum()
     }
 
-    fn diverted(&self) -> Option<&Arc<File>> {
-        self.diverted.get()
-    }
-
-    /// Reads exactly `len` bytes at `start` from the file (or from the copy it was diverted to). A
-    /// file that ends early has changed.
+    /// Reads exactly `len` bytes at `start` from the file. A file that ends early has changed.
     fn read_from_disk(&self, start: u64, len: usize) -> io::Result<Vec<u8>> {
-        let file = self.diverted().map_or(&self.file, |copy| &**copy);
         let mut buf = Vec::new();
         buf.try_reserve_exact(len)
             .map_err(|_| io::Error::from(io::ErrorKind::OutOfMemory))?;
         buf.resize(len, 0);
         let mut filled = 0;
         while filled < len {
-            match os::read_at(file, &mut buf[filled..], start + filled as u64)? {
+            match os::read_at(&self.file, &mut buf[filled..], start + filled as u64)? {
                 0 => {
                     self.changed.store(true, Ordering::Release);
                     return Err(changed_outside());
@@ -299,23 +278,6 @@ impl RangedFile {
 impl Source for RangedFile {
     fn len(&self) -> u64 {
         self.len
-    }
-
-    fn divert_reads(&self, target: &File, copy: File) -> io::Result<Diversion> {
-        // Not knowing is not "another file": the save would write into a file this reads.
-        if !super::identity::compare(&self.file, target)? {
-            return Ok(Diversion::DoesNotRead);
-        }
-        // Once only. The file is the file this source was opened on, and a save that wrote into
-        // it before has left other bytes in it than the offsets of this source mean: the first
-        // copy is the one that has them (the second would be a copy of the new file).
-        if self.diverted.get().is_some() {
-            return Ok(Diversion::Reads);
-        }
-        // A file that changed outside is not what the copy has.
-        self.check()?;
-        let _ = self.diverted.set(Arc::new(copy));
-        Ok(Diversion::Reads)
     }
 
     fn read(&self, start: u64, end: u64) -> io::Result<Cow<'_, [u8]>> {

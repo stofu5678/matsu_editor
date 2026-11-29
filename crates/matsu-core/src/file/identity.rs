@@ -29,46 +29,6 @@ pub(crate) fn volume(dir: &std::path::Path) -> Option<u64> {
     imp::volume(dir)
 }
 
-/// Whether the two handles are open on one file.
-///
-/// # Errors
-///
-/// The OS cannot say which file one of them is: the answer is not "no".
-pub(crate) fn compare(a: &File, b: &File) -> std::io::Result<bool> {
-    #[cfg(test)]
-    if probe::unknown() {
-        return Err(std::io::Error::other(
-            "the identity of the file is unknown (test)",
-        ));
-    }
-    match (of(a), of(b)) {
-        (Some(a), Some(b)) => Ok(a.id == b.id),
-        _ => Err(std::io::Error::other("the identity of the file is unknown")),
-    }
-}
-
-/// What the tests can do to the identity, on their own thread.
-#[cfg(test)]
-pub(super) mod probe {
-    use std::cell::Cell;
-
-    thread_local! {
-        static UNKNOWN: Cell<bool> = const { Cell::new(false) };
-    }
-
-    /// Runs `f` with [`super::compare`] unable to tell.
-    pub fn with_unknown<R>(f: impl FnOnce() -> R) -> R {
-        UNKNOWN.with(|c| c.set(true));
-        let result = f();
-        UNKNOWN.with(|c| c.set(false));
-        result
-    }
-
-    pub fn unknown() -> bool {
-        UNKNOWN.with(Cell::get)
-    }
-}
-
 #[cfg(unix)]
 mod imp {
     use super::Identity;
@@ -191,8 +151,7 @@ mod tests {
         );
         assert_eq!(of(&fa).unwrap().links, 2);
         assert_eq!(of(&fo).unwrap().links, 1);
-        assert!(compare(&fa, &fb).unwrap());
-        assert!(!compare(&fa, &fo).unwrap());
-        assert!(probe::with_unknown(|| compare(&fa, &fb)).is_err());
+        assert_eq!(of(&fa).unwrap().id, of(&fb).unwrap().id);
+        assert_ne!(of(&fa).unwrap().id, of(&fo).unwrap().id);
     }
 }

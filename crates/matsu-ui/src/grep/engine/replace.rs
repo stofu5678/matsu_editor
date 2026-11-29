@@ -503,12 +503,18 @@ impl Runner<'_> {
                 std::ops::ControlFlow::Continue(())
             }
         });
-        let Err(error) = saved else {
-            if let Some(staged) = staged {
-                let (old, staged) = staged.release();
-                self.keep_backup(&staged, &old);
+        let error = match saved {
+            Ok(report) => {
+                if report.other_names_keep_old {
+                    self.buffer.push_str(&format::replace_links_note(path));
+                }
+                if let Some(staged) = staged {
+                    let (old, staged) = staged.release();
+                    self.keep_backup(&staged, &old);
+                }
+                return Ok(true);
             }
-            return Ok(true);
+            Err(error) => error,
         };
         // The old file is as it was: the copy of it is not needed (`staged` removes it).
         drop(staged);
@@ -548,6 +554,10 @@ impl Runner<'_> {
             FileError::ReadOnly => self.buffer.push_str(&format::replace_delete_error(path)),
             // Another program wrote to the file while it was read and the new one was made.
             FileError::Changed => self.buffer.push_str(&format::replace_changed_error(path)),
+            // A huge file is never written into, and its folder takes no temporary file.
+            FileError::HugeNeedsTempFile => self
+                .buffer
+                .push_str(&format::replace_huge_no_temp_error(path)),
             _ => self.buffer.push_str(&format::file_write_error(path)),
         }
     }

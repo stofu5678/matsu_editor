@@ -803,21 +803,6 @@ impl Document {
         }
     }
 
-    /// Makes the original data come from `copy` when it is read from the file that `target` is open
-    /// on ([`Source::divert_reads`]). Shared by every clone of the document (the undo history
-    /// reads the old file too).
-    ///
-    /// # Errors
-    ///
-    /// The document reads the file and cannot be diverted, or it cannot be told whether it does.
-    pub fn divert_original_reads(
-        &self,
-        target: &std::fs::File,
-        copy: std::fs::File,
-    ) -> std::io::Result<super::storage::Diversion> {
-        self.st.original.source.divert_reads(target, copy)
-    }
-
     /// The size of the document in bytes as it is held: the original data in its own encoding plus the
     /// added text in UTF-8. A measure of how big the document is, not the size of a saved file.
     pub fn raw_len(&self) -> usize {

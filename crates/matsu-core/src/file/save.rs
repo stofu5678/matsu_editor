@@ -18,9 +18,16 @@
 //! In two cases the file is written in place instead (`in_place.rs`, ADR-0005 addendum of
 //! 2026-11-29): the temporary file cannot be created in the folder of the target while the target
 //! can be written, and the target has two or more hard links. The old content is copied first,
-//! and is written back when the write fails or is stopped. Every path that replaces a file
-//! ([`TextFile::save_as`] and the like, [`write_bytes`], [`StreamWrite`]) makes this choice in
-//! the same function, so none of them differs.
+//! and is written back when the write fails or is stopped. [`TextFile::save_as`] and the like
+//! (for a document read whole) and [`write_bytes`] do this.
+//!
+//! A file read by ranges (a huge file) is never written in place: the document reads its
+//! unedited ranges from the file, and every source and every older generation that reads the file
+//! would have to be found and diverted (the user, 2026-11-30). With two or more hard links it is
+//! replaced as always, and the report says that the other names keep the old content
+//! ([`SaveReport::other_names_keep_old`]); in a folder that takes no temporary file the save is
+//! refused ([`FileError::HugeNeedsTempFile`]). [`StreamWrite`] (Grep 置換 of a huge file) does the
+//! same.
 //!
 //! # What this does not do
 //!
@@ -295,6 +302,9 @@ pub struct SaveReport {
     /// How many characters were written as `?` because the encoding cannot write them (only with
     /// `allow_unmappable`; Sakura's `SAVED_LOSESOME`).
     pub substituted: usize,
+    /// The file has two or more names (hard links) and a huge file is replaced, never written
+    /// into: the other names keep the old content. The caller tells the user.
+    pub other_names_keep_old: bool,
 }
 
 impl TextFile {
@@ -1013,26 +1023,40 @@ fn resolve_target(path: &Path) -> io::Result<PathBuf> {
 /// How a file is put in place of the target: a new file that is renamed over it, or a write into
 /// the target itself (see `in_place.rs`).
 enum Mode {
-    Replace(File, TempFile),
+    /// `linked`: the target has two or more names, and they keep the old content.
+    Replace {
+        file: File,
+        temp: TempFile,
+        linked: bool,
+    },
     InPlace(Why),
 }
 
 /// Chooses between the two. The replace is the way; the write into the file is for a file with
 /// two or more names, and for a folder that does not take the temporary file while the file itself
 /// can be written (a target that does not exist yet has neither).
+///
+/// A `huge` file (read by ranges) is never written into: with links it is replaced and the other
+/// names keep the old content, and where the folder takes no temporary file it is refused.
 fn choose_mode(
     real: &Path,
     dir: &Path,
     existing: Option<&fs::Metadata>,
     permissions: Option<&fs::Permissions>,
+    huge: bool,
 ) -> Result<Mode> {
-    if existing.is_some() && in_place::has_other_names(real) {
+    let linked = existing.is_some() && in_place::has_other_names(real);
+    if linked && !huge {
         return Ok(Mode::InPlace(Why::Links));
     }
     match create_temp(dir, permissions) {
-        Ok((file, temp)) => Ok(Mode::Replace(file, temp)),
+        Ok((file, temp)) => Ok(Mode::Replace { file, temp, linked }),
         Err(e) if existing.is_some() && in_place::is_no_temp(&e, real) => {
-            Ok(Mode::InPlace(Why::NoTemp))
+            if huge {
+                Err(FileError::HugeNeedsTempFile)
+            } else {
+                Ok(Mode::InPlace(Why::NoTemp))
+            }
         }
         Err(e) => Err(e.into()),
     }
@@ -1118,17 +1142,24 @@ fn write_file(
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or_else(|| Path::new("."));
     let permissions = existing.as_ref().map(fs::Metadata::permissions);
-    let mode = choose_mode(&real, dir, existing.as_ref(), permissions.as_ref())?;
+    let mode = choose_mode(
+        &real,
+        dir,
+        existing.as_ref(),
+        permissions.as_ref(),
+        doc.is_ranged(),
+    )?;
     let needed = space::estimate(doc, copies_original(source, options), options);
     let bom_len = if options.bom {
         options.encoding.bom().len()
     } else {
         0
     };
-    let (written, substituted, generation) = match mode {
+    let (written, substituted, generation, linked) = match mode {
         Mode::InPlace(why) => {
-            // The copy is made, and the reads of the document are diverted to it, before the
-            // first byte is written into the target.
+            // The document is read whole (a huge file is never written into), so nothing reads
+            // the target while it is written: the copy is made, and then the new content goes
+            // in.
             let session = in_place::begin(
                 &Plan {
                     real: &real,
@@ -1140,30 +1171,24 @@ fn write_file(
                 // The size of the copy is not known to the caller as a total: the amount so far.
                 &mut |done| progress(done, done).is_break(),
             )?;
-            // A document that reads the target but cannot be diverted would read what it is
-            // overwriting: the save stops here, and the copy goes with `session`.
-            let _diversion = session.divert(doc)?;
             let emitted = session.run(|target| {
                 let mut out = Counting {
                     inner: BufWriter::with_capacity(READ_CHUNK, Guarded(target)),
                     written: 0,
                     scan: None,
                 };
-                // No scan for a new generation: see below.
+                // No scan for a new generation: only a document read by ranges has one.
                 let emitted = emit(&mut out, doc, source, options, &mut *progress, None)?;
                 let written = emitted.written;
                 Ok((emitted, written))
             })?;
-            // No new generation of the document after a write into the file: the document keeps
-            // reading what it read (the copy, when it read the target), as when the old file is
-            // read again. A new generation would be a source reading the target, and the history
-            // (undo and redo) keeps older generations: no one knows every source that reads the
-            // target, so a later write into it could overwrite what one of them reads. With none
-            // reading it after this, every write into the file is safe by construction. The copy
-            // stays open (unlinked) as long as the document that reads it.
-            (emitted.written, emitted.substituted, None)
+            (emitted.written, emitted.substituted, None, false)
         }
-        Mode::Replace(file, mut temp) => {
+        Mode::Replace {
+            file,
+            mut temp,
+            linked,
+        } => {
             // Before anything is written: a disk that cannot hold the new file is refused at
             // once, not after the time it takes to write most of it.
             space::ensure_with(dir, needed, options.free_space)?;
@@ -1205,7 +1230,7 @@ fn write_file(
             fs::rename(&temp.path, &real)?;
             temp.keep_on_drop();
             sync_dir(dir);
-            (written, emitted.substituted, generation)
+            (written, emitted.substituted, generation, linked)
         }
     };
     Ok((
@@ -1214,6 +1239,7 @@ fn write_file(
             rebased: false,
             reloaded: false,
             substituted,
+            other_names_keep_old: linked,
         },
         generation,
     ))
@@ -1255,8 +1281,9 @@ pub fn write_bytes(path: &Path, bytes: &[u8], preserve: Preserve) -> Result<()> 
         .unwrap_or_else(|| Path::new("."));
     let permissions = existing.as_ref().map(fs::Metadata::permissions);
     let (mut file, mut temp) =
-        match choose_mode(&real, dir, existing.as_ref(), permissions.as_ref())? {
-            Mode::Replace(file, temp) => (file, temp),
+        match choose_mode(&real, dir, existing.as_ref(), permissions.as_ref(), false)? {
+            Mode::Replace { file, temp, .. } => (file, temp),
+
             Mode::InPlace(why) => {
                 let len = bytes.len() as u64;
                 let session = in_place::begin(
@@ -1301,33 +1328,20 @@ pub fn write_bytes(path: &Path, bytes: &[u8], preserve: Preserve) -> Result<()> 
 /// the target. Dropping it, or a failed commit, removes the temporary file and leaves the target
 /// as it was.
 ///
-/// For a file with two or more hard links, and for a folder that does not take the temporary file,
-/// the commit writes the new content into the target after a copy of the old one (`in_place.rs`).
-/// The caller reads the target while it writes, so the new content cannot go into the target as it
-/// is made: it waits in a file of its own (in the folder of the target, or in the temporary
-/// folder of the OS when the folder does not take it) and is written into the target at the
-/// commit. The target is not touched before that.
+/// It is for a huge file, which is never written into: a file with two or more hard links is
+/// replaced, and the other names keep the old content ([`StreamWrite::other_names_keep_old`]); in a
+/// folder that takes no temporary file [`StreamWrite::create`] refuses
+/// ([`FileError::HugeNeedsTempFile`]).
 #[derive(Debug)]
 pub struct StreamWrite {
     real: PathBuf,
+    dir: PathBuf,
     existing: Option<fs::Metadata>,
     out: Counting<BufWriter<File>>,
     temp: TempFile,
-    finish: Finish,
+    linked: bool,
     preserve: Preserve,
     unchanged_since: Option<FileStamp>,
-}
-
-/// What the commit of a [`StreamWrite`] does with the finished file.
-#[derive(Debug)]
-enum Finish {
-    /// Rename it over the target.
-    Rename { dir: PathBuf },
-    /// Write it into the target, after a copy of the target.
-    InPlace {
-        why: Why,
-        free_space: Option<FreeSpaceProbe>,
-    },
 }
 
 impl StreamWrite {
@@ -1337,7 +1351,8 @@ impl StreamWrite {
     /// # Errors
     ///
     /// [`FileError::ReadOnly`] for a read-only target, [`FileError::NoSpace`] when `needed` does
-    /// not fit, and an I/O error when the target is not a regular file or the temporary file
+    /// not fit, [`FileError::HugeNeedsTempFile`] when the folder takes no temporary file but the
+    /// target could be written, and an I/O error when the target is not a regular file or the temporary file
     /// cannot be made.
     pub fn create(path: &Path, needed: u64, free_space: Option<FreeSpaceProbe>) -> Result<Self> {
         let real = resolve_target(path)?;
@@ -1358,33 +1373,16 @@ impl StreamWrite {
             .filter(|p| !p.as_os_str().is_empty())
             .unwrap_or_else(|| Path::new("."));
         let permissions = existing.as_ref().map(fs::Metadata::permissions);
-        let (file, temp, finish) =
-            match choose_mode(&real, dir, existing.as_ref(), permissions.as_ref())? {
-                Mode::Replace(file, temp) => {
-                    space::ensure_with(dir, needed.saturating_add(space::MARGIN), free_space)?;
-                    let finish = Finish::Rename {
-                        dir: dir.to_path_buf(),
-                    };
-                    (file, temp, finish)
-                }
-                Mode::InPlace(why) => {
-                    let old_len = existing.as_ref().map_or(0, fs::Metadata::len);
-                    let (file, temp, staged_in) = stage(dir, why, permissions.as_ref())?;
-                    // The new content waits where it is, the copy of the old one goes where
-                    // `begin` puts it, and the target grows by the difference.
-                    in_place::ensure_room(
-                        &[
-                            (&staged_in, needed),
-                            (&in_place::copy_dir(dir, why), old_len),
-                            (dir, needed.saturating_sub(old_len)),
-                        ],
-                        free_space,
-                    )?;
-                    (file, temp, Finish::InPlace { why, free_space })
-                }
-            };
+        let Mode::Replace { file, temp, linked } =
+            choose_mode(&real, dir, existing.as_ref(), permissions.as_ref(), true)?
+        else {
+            unreachable!("a huge file is never written in place");
+        };
+        space::ensure_with(dir, needed.saturating_add(space::MARGIN), free_space)?;
+        let dir = dir.to_path_buf();
         Ok(Self {
             real,
+            dir,
             existing,
             out: Counting {
                 inner: BufWriter::with_capacity(READ_CHUNK, file),
@@ -1392,10 +1390,16 @@ impl StreamWrite {
                 scan: None,
             },
             temp,
-            finish,
+            linked,
             preserve: Preserve::default(),
             unchanged_since: None,
         })
+    }
+
+    /// The target has two or more names, and they keep the old content: the commit replaces the
+    /// file. The caller tells the user.
+    pub fn other_names_keep_old(&self) -> bool {
+        self.linked
     }
 
     /// What to keep of the replaced file besides its permissions, as in a save
@@ -1442,30 +1446,6 @@ impl StreamWrite {
         if stop() {
             return Err(FileError::Cancelled);
         }
-        let dir = match self.finish {
-            Finish::Rename { dir } => dir,
-            Finish::InPlace { why, free_space } => {
-                let session = in_place::begin(
-                    &Plan {
-                        real: &self.real,
-                        why,
-                        new_len: written,
-                        free_space,
-                        expect: self.unchanged_since.as_ref(),
-                    },
-                    &mut |_| stop(),
-                )?;
-                let staged = &self.temp.path;
-                // The file is written from its start, and cut to the new length by `run`.
-                session.run(|target| {
-                    let mut from = File::open(staged)?;
-                    in_place::copy_stoppable(&mut from, &mut Guarded(target), &mut |_| stop())?;
-                    Ok(((), written))
-                })?;
-                // The staged file is removed with `self`.
-                return Ok(written);
-            }
-        };
         if let Some(meta) = &self.existing {
             // Before the permissions: `chown` may clear the setuid and setgid bits.
             if self.preserve.owner_and_group {
@@ -1479,7 +1459,7 @@ impl StreamWrite {
         ensure_unchanged(&self.real, self.unchanged_since.as_ref())?;
         fs::rename(&self.temp.path, &self.real)?;
         self.temp.keep_on_drop();
-        sync_dir(&dir);
+        sync_dir(&self.dir);
         Ok(written)
     }
 }
@@ -1492,24 +1472,6 @@ impl Write for StreamWrite {
     fn flush(&mut self) -> io::Result<()> {
         self.out.flush()
     }
-}
-
-/// The file that holds the new content of a [`StreamWrite`] that is written into the target at the
-/// commit, and the folder it is in: next to the target for a file with links (when the folder takes
-/// it), otherwise in the temporary folder of the OS.
-fn stage(
-    dir: &Path,
-    why: Why,
-    permissions: Option<&fs::Permissions>,
-) -> io::Result<(File, TempFile, PathBuf)> {
-    if why == Why::Links
-        && let Ok((file, temp)) = create_temp(dir, permissions)
-    {
-        return Ok((file, temp, dir.to_path_buf()));
-    }
-    let far = in_place::scratch_dir();
-    let (file, temp) = create_named(&far, "stage", in_place::mode_for_copy().as_ref())?;
-    Ok((file, temp, far))
 }
 
 /// Gives `new` the owner and group of the old file. What the OS refuses is skipped: only root may
