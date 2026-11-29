@@ -1,0 +1,6 @@
+# actionlint 1.7.12 (the newest release, 2026-03-30) does not know GitHub's `ubuntu-26.04` runner label yet, and
+# reports it as unknown. Listed here so that the `build-gcc15` job of ci.yml passes the lint. Remove this file when a
+# released actionlint knows the label (and bump the version in ci.yml).
+self-hosted-runner:
+  labels:
+    - ubuntu-26.04
