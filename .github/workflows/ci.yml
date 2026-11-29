@@ -303,6 +303,11 @@ jobs:
       - name: Bounds of what a key reads in a very long line
         if: needs.changes.outputs.code == 'true' && matrix.name == 'linux-x64'
         run: cargo test -p matsu-ui --features measure --lib --locked long_line_bounds
+      # The code that exists only with `measure` (#614, #615) is linted here too: the workspace clippy above builds
+      # with the default features. `-D warnings` comes from RUSTFLAGS (the env of the workflow), as for the step above.
+      - name: Clippy with the measure feature
+        if: needs.changes.outputs.code == 'true' && matrix.name == 'linux-x64'
+        run: cargo clippy -p matsu-core -p matsu-layout -p matsu-ui --features measure --all-targets --locked
       # freetype-sys bundles FreeType (FTL, not covered by THIRD_PARTY_NOTICES.txt) when the system
       # has none. The Linux builds must link the system's.
       - name: Check that FreeType was not bundled

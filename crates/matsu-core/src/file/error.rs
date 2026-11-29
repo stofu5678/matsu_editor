@@ -32,6 +32,11 @@ pub enum FileError {
     /// The disk of the target has less free space than the save is estimated to write (see
     /// `file/space.rs`). Nothing was written.
     NoSpace { needed: u64, available: u64 },
+    /// The target is not the file the caller saw (its length, modification time or identity
+    /// differ, or it is gone) when the new file was about to replace it: another program wrote to
+    /// it meanwhile. Nothing was replaced and the temporary file is removed. See
+    /// [`FileStamp`](crate::file::FileStamp).
+    Changed,
     /// Reading or writing failed. A temporary file is removed.
     Io(io::Error),
     /// The document could not be built or read.
@@ -61,6 +66,7 @@ impl fmt::Display for FileError {
                 f,
                 "not enough free space on the disk (up to {needed} bytes are needed; {available} bytes are free)"
             ),
+            Self::Changed => f.write_str("the file was changed by another program meanwhile"),
             Self::Io(e) => write!(f, "file error: {e}"),
             Self::Buffer(e) => write!(f, "{e}"),
         }

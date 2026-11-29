@@ -23,7 +23,7 @@ use std::sync::atomic::Ordering;
 
 use matsu_core::buffer::Codec;
 use matsu_core::encoding::Encoding;
-use matsu_core::file::{FileError, Limited, LineReader, StreamWrite};
+use matsu_core::file::{FileError, FileStamp, Limited, LineReader, StreamWrite};
 
 use super::{
     LineEnv, LineOutcome, LineRef, LineWork, ReplaceInfo, Staged, content_edit, copy_stoppable,
@@ -95,6 +95,8 @@ impl Runner<'_> {
         let Some(matcher) = self.matcher.clone() else {
             return Ok(());
         };
+        // Before the file is opened: what is read is no older than the stamp.
+        let stamp = FileStamp::of(std::path::Path::new(paths.full)).ok();
         let stream = match self.open_stream(paths.full, from) {
             Ok(stream) => stream,
             Err(reason) => {
@@ -122,6 +124,7 @@ impl Runner<'_> {
             state,
             (encoding, bom_len, file_len),
             &mut output,
+            stamp,
         );
         match run {
             Ok(replaced) if replaced > 0 => {
@@ -147,6 +150,7 @@ impl Runner<'_> {
         state: &mut PathInfoState,
         (encoding, bom_len, file_len): (Encoding, usize, u64),
         output: &mut Output,
+        stamp: Option<FileStamp>,
     ) -> Result<usize, Abort> {
         let cancel = self.cancel;
         let limit = line_limit();
@@ -229,7 +233,7 @@ impl Runner<'_> {
                     env.replace.backup,
                     bom_len as u64 + before,
                     file_len,
-                    output,
+                    (output, stamp),
                 )?;
             }
             if let Some(writer) = &mut output.writer {
@@ -275,7 +279,13 @@ impl Runner<'_> {
             return Err(Abort::Told);
         }
         if replaced > 0 && output.writer.is_none() {
-            self.begin_stream(path, env.replace.backup, file_len, file_len, output)?;
+            self.begin_stream(
+                path,
+                env.replace.backup,
+                file_len,
+                file_len,
+                (output, stamp),
+            )?;
         }
         Ok(replaced)
     }
@@ -288,7 +298,7 @@ impl Runner<'_> {
         backup: bool,
         prefix: u64,
         needed: u64,
-        output: &mut Output,
+        (output, stamp): (&mut Output, Option<FileStamp>),
     ) -> Result<(), Abort> {
         if backup {
             let Some(staged) = self.stage_backup(path)? else {
@@ -296,8 +306,17 @@ impl Runner<'_> {
             };
             output.staged = Some(staged);
         }
-        let mut writer = match StreamWrite::create(std::path::Path::new(path), needed, None) {
-            Ok(writer) => writer,
+        let created = StreamWrite::create(std::path::Path::new(path), needed, None);
+        let mut writer = match created {
+            // The owner and group stay, and the commit looks at the file again right before the
+            // rename: a file that changed since it was read is left as it is.
+            Ok(writer) => {
+                let writer = writer.with_preserve(super::keep_owner());
+                match stamp {
+                    Some(stamp) => writer.expect_unchanged(stamp),
+                    None => writer,
+                }
+            }
             Err(error) => {
                 self.report_write_error(path, &error);
                 return Err(Abort::Told);
@@ -330,6 +349,8 @@ impl Runner<'_> {
             return Ok(false);
         };
         let cancel = self.cancel;
+        #[cfg(test)]
+        crate::grep::engine::stream_probe::before_commit(path);
         match writer.commit(&mut || cancel.load(Ordering::Relaxed)) {
             Ok(_) => {
                 if backup && let Some(staged) = output.staged.take() {

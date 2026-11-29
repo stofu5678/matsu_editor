@@ -118,6 +118,59 @@ impl Preserve {
     }
 }
 
+/// What a caller saw of a file before it read it: the length, the modification time and, where the
+/// OS gives it cheaply (Unix), the identity (device and inode). Taken with [`FileStamp::of`] and
+/// given back to a write ([`SaveOptions::unchanged_since`], [`StreamWrite::expect_unchanged`]) so
+/// that a file that another program changed while the new content was made is not replaced.
+///
+/// What it cannot see: a write that keeps the length and lands within the resolution of the time
+/// stamp (FAT keeps 2 s; others a few ms to 100 ns), and on Windows a file replaced by another
+/// one of the same length and time (there the identity is not compared).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FileStamp {
+    len: u64,
+    modified: Option<std::time::SystemTime>,
+    #[cfg(unix)]
+    id: (u64, u64),
+}
+
+impl FileStamp {
+    /// The stamp of the file at `path` (a symbolic link is followed, as a save does).
+    ///
+    /// # Errors
+    ///
+    /// When the file cannot be looked at.
+    pub fn of(path: &Path) -> io::Result<Self> {
+        Ok(Self::from_metadata(&fs::metadata(path)?))
+    }
+
+    fn from_metadata(meta: &fs::Metadata) -> Self {
+        Self {
+            len: meta.len(),
+            modified: meta.modified().ok(),
+            #[cfg(unix)]
+            id: {
+                use std::os::unix::fs::MetadataExt;
+                (meta.dev(), meta.ino())
+            },
+        }
+    }
+
+    /// Whether the file at `real` (already resolved) is still the one stamped.
+    fn holds(&self, real: &Path) -> bool {
+        fs::metadata(real).is_ok_and(|meta| Self::from_metadata(&meta) == *self)
+    }
+}
+
+/// The last look before the rename: fails with [`FileError::Changed`] when the target is not what
+/// `expect` stamped (a file that is gone included).
+fn ensure_unchanged(real: &Path, expect: Option<&FileStamp>) -> Result<()> {
+    match expect {
+        Some(stamp) if !stamp.holds(real) => Err(FileError::Changed),
+        _ => Ok(()),
+    }
+}
+
 /// How to save.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SaveOptions {
@@ -137,6 +190,11 @@ pub struct SaveOptions {
     /// ([`set_default_free_space_probe`](super::set_default_free_space_probe)), and no check
     /// when there is none.
     pub free_space: Option<FreeSpaceProbe>,
+    /// The state of the target when the caller read it. When it is set, the save looks at the
+    /// target again right before the new file replaces it, and fails with
+    /// [`FileError::Changed`] (leaving the target as it is) when it is not that file any more.
+    /// `None` (the editor's own save) replaces whatever is there.
+    pub unchanged_since: Option<FileStamp>,
 }
 
 impl SaveOptions {
@@ -150,6 +208,7 @@ impl SaveOptions {
             allow_unmappable: false,
             preserve: Preserve::default(),
             free_space: None,
+            unchanged_since: None,
         }
     }
 
@@ -163,6 +222,7 @@ impl SaveOptions {
             allow_unmappable: false,
             preserve: Preserve::default(),
             free_space: None,
+            unchanged_since: None,
         }
     }
 }
@@ -1006,6 +1066,8 @@ fn write_file(
     if progress(written, written).is_break() {
         return Err(FileError::Cancelled);
     }
+    // Right before the rename, so that nothing a program wrote while the file was made is lost.
+    ensure_unchanged(&real, options.unchanged_since.as_ref())?;
     fs::rename(&temp.path, &real)?;
     temp.keep = true;
     sync_dir(dir);
@@ -1085,6 +1147,8 @@ pub struct StreamWrite {
     existing: Option<fs::Metadata>,
     out: Counting<BufWriter<File>>,
     temp: TempFile,
+    preserve: Preserve,
+    unchanged_since: Option<FileStamp>,
 }
 
 impl StreamWrite {
@@ -1126,7 +1190,26 @@ impl StreamWrite {
                 scan: None,
             },
             temp,
+            preserve: Preserve::default(),
+            unchanged_since: None,
         })
+    }
+
+    /// What to keep of the replaced file besides its permissions, as in a save
+    /// ([`SaveOptions::preserve`]).
+    #[must_use]
+    pub fn with_preserve(mut self, preserve: Preserve) -> Self {
+        self.preserve = preserve;
+        self
+    }
+
+    /// Makes the commit look at the target again right before the rename, and fail with
+    /// [`FileError::Changed`] when it is not the file `stamp` describes: take the stamp before
+    /// the file is read.
+    #[must_use]
+    pub fn expect_unchanged(mut self, stamp: FileStamp) -> Self {
+        self.unchanged_since = Some(stamp);
+        self
     }
 
     /// The bytes written so far.
@@ -1141,7 +1224,8 @@ impl StreamWrite {
     ///
     /// # Errors
     ///
-    /// When a write, the flush or the rename fails, or `stop` says so; the target is as it was.
+    /// When a write, the flush or the rename fails, or `stop` says so, or the target changed
+    /// ([`FileError::Changed`], see [`StreamWrite::expect_unchanged`]); the target is as it was.
     pub fn commit(mut self, stop: &mut dyn FnMut() -> bool) -> Result<u64> {
         self.out.flush()?;
         let written = self.out.written;
@@ -1156,11 +1240,16 @@ impl StreamWrite {
             return Err(FileError::Cancelled);
         }
         if let Some(meta) = &self.existing {
+            // Before the permissions: `chown` may clear the setuid and setgid bits.
+            if self.preserve.owner_and_group {
+                copy_owner_and_group(&self.temp.path, meta);
+            }
             fs::set_permissions(&self.temp.path, meta.permissions())?;
         }
         if stop() {
             return Err(FileError::Cancelled);
         }
+        ensure_unchanged(&self.real, self.unchanged_since.as_ref())?;
         fs::rename(&self.temp.path, &self.real)?;
         self.temp.keep = true;
         if let Some(dir) = self.real.parent() {

@@ -610,3 +610,118 @@ fn the_probe_of_whole_reads_finds_a_read_under_any_spelling_of_the_folder() {
     }
     assert!(stream_probe::whole_reads_in(&dir.path().join("other")).is_empty());
 }
+
+// ---- a file that changes while it is replaced ----
+
+/// Runs a Grep 置換 of "abc" with "xyz" on `a.txt` and `b.txt` (both "abc 1\n"). `touch` is called
+/// with the path of each file right before its new content is put in place, and may write to it.
+/// `huge` is the threshold (`None`: read whole). Returns the folder, the result and the outcome.
+fn replace_two(
+    huge: Option<u64>,
+    touch: impl FnMut(&str) + 'static,
+) -> (tempfile::TempDir, String, Outcome) {
+    let dir = tempfile::tempdir().unwrap();
+    for name in ["a.txt", "b.txt"] {
+        std::fs::write(dir.path().join(name), b"abc 1\n").unwrap();
+    }
+    let info = Job::new("abc", "xyz").info(&dir, huge);
+    let cancel = AtomicBool::new(false);
+    let mut sink = Collect {
+        text: String::new(),
+        stop_at: None,
+    };
+    let outcome = stream_probe::with_before_commit(touch, || {
+        run(&info, &cancel, &mut sink).expect("the search starts")
+    });
+    let text = sink.text.replace(&info.folder, "<D>");
+    (dir, text, outcome)
+}
+
+fn names(dir: &tempfile::TempDir) -> Vec<String> {
+    let mut names: Vec<String> = std::fs::read_dir(dir.path())
+        .unwrap()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    names.sort();
+    names
+}
+
+/// Appends a line to `path` when its name ends with `a.txt`, as a program writing a log would.
+fn append_to_a(path: &str) {
+    use std::io::Write;
+    if path.ends_with("a.txt") {
+        std::fs::OpenOptions::new()
+            .append(true)
+            .open(path)
+            .unwrap()
+            .write_all(b"log line\n")
+            .unwrap();
+    }
+}
+
+#[test]
+fn a_file_that_changed_during_the_replace_is_left_as_it_is_in_both_ways() {
+    // `Some(1)`: every file is read in order (the huge file way); `None`: read whole.
+    for huge in [Some(1), None] {
+        let (dir, text, outcome) = replace_two(huge, append_to_a);
+        let read = |name: &str| std::fs::read(dir.path().join(name)).unwrap();
+        assert_eq!(
+            read("a.txt"),
+            b"abc 1\nlog line\n",
+            "{huge:?}: the appended bytes stay"
+        );
+        assert_eq!(
+            read("b.txt"),
+            b"xyz 1\n",
+            "{huge:?}: the other file is replaced"
+        );
+        assert_eq!(
+            names(&dir),
+            ["a.txt", "b.txt", "b.txt.skrold"],
+            "{huge:?}: no temporary file, no backup of the file that was not replaced"
+        );
+        assert!(
+            text.contains("置換中にファイルが変更されたため、置換しませんでした。[<D>"),
+            "{huge:?}: {text}"
+        );
+        assert_eq!(text.matches("置換しませんでした").count(), 1, "{huge:?}");
+        assert_eq!(outcome.hits, 1, "{huge:?}: only the replaced file counts");
+        assert!(!outcome.stopped, "{huge:?}");
+    }
+}
+
+#[test]
+fn a_file_that_does_not_change_is_replaced_in_both_ways() {
+    for huge in [Some(1), None] {
+        let (dir, text, outcome) = replace_two(huge, |_| {});
+        for name in ["a.txt", "b.txt"] {
+            assert_eq!(
+                std::fs::read(dir.path().join(name)).unwrap(),
+                b"xyz 1\n",
+                "{huge:?}"
+            );
+        }
+        assert!(!text.contains("置換しませんでした"), "{huge:?}: {text}");
+        assert_eq!(outcome.hits, 2, "{huge:?}");
+        assert_eq!(names(&dir).len(), 4, "{huge:?}: two files and two backups");
+    }
+}
+
+#[test]
+fn a_file_that_is_gone_during_the_replace_is_not_made_again() {
+    for huge in [Some(1), None] {
+        let (dir, text, _) = replace_two(huge, |path| {
+            if path.ends_with("a.txt") {
+                std::fs::remove_file(path).unwrap();
+            }
+        });
+        assert!(!dir.path().join("a.txt").exists(), "{huge:?}");
+        assert!(text.contains("置換しませんでした"), "{huge:?}: {text}");
+        assert_eq!(
+            std::fs::read(dir.path().join("b.txt")).unwrap(),
+            b"xyz 1\n",
+            "{huge:?}"
+        );
+        assert_eq!(names(&dir), ["b.txt", "b.txt.skrold"], "{huge:?}");
+    }
+}

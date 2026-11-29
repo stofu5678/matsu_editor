@@ -2510,5 +2510,120 @@ fn a_save_that_copies_writes_the_bytes_it_always_wrote() {
                 );
             }
         }
+
+#[test]
+fn a_stream_write_leaves_a_target_that_changed_since_it_was_stamped() {
+    use std::io::Write;
+    let dir = TempDir::new();
+    let path = dir.write("a.txt", b"old");
+    let stamp = FileStamp::of(&path).unwrap();
+    let mut out = StreamWrite::create(&path, 10, None)
+        .unwrap()
+        .expect_unchanged(stamp);
+    out.write_all(b"new").unwrap();
+    // another program appends meanwhile (the length differs, so the stamp sees it)
+    fs::OpenOptions::new()
+        .append(true)
+        .open(&path)
+        .unwrap()
+        .write_all(b"+log")
+        .unwrap();
+    let error = out.commit(&mut || false).unwrap_err();
+    assert!(matches!(error, FileError::Changed), "{error:?}");
+    assert_eq!(fs::read(&path).unwrap(), b"old+log");
+    assert_eq!(dir.names(), ["a.txt"], "no temporary file");
+}
+
+#[test]
+fn a_stream_write_replaces_a_target_that_is_as_it_was_stamped() {
+    use std::io::Write;
+    let dir = TempDir::new();
+    let path = dir.write("a.txt", b"old");
+    let stamp = FileStamp::of(&path).unwrap();
+    let mut out = StreamWrite::create(&path, 10, None)
+        .unwrap()
+        .expect_unchanged(stamp);
+    out.write_all(b"new").unwrap();
+    out.commit(&mut || false).unwrap();
+    assert_eq!(fs::read(&path).unwrap(), b"new");
+    assert_eq!(dir.names(), ["a.txt"]);
+}
+
+#[test]
+fn a_target_that_is_gone_is_a_change() {
+    use std::io::Write;
+    let dir = TempDir::new();
+    let path = dir.write("a.txt", b"old");
+    let stamp = FileStamp::of(&path).unwrap();
+    let mut out = StreamWrite::create(&path, 10, None)
+        .unwrap()
+        .expect_unchanged(stamp);
+    out.write_all(b"new").unwrap();
+    fs::remove_file(&path).unwrap();
+    let error = out.commit(&mut || false).unwrap_err();
+    assert!(matches!(error, FileError::Changed), "{error:?}");
+    assert!(!path.exists(), "nothing is put in the place of a gone file");
+    assert!(dir.names().is_empty(), "no temporary file");
+}
+
+#[test]
+fn a_save_leaves_a_target_that_changed_since_it_was_stamped() {
+    let dir = TempDir::new();
+    let path = dir.write("a.txt", b"one");
+    let mut file = open_as(&path, Encoding::Utf8);
+    file.document.insert(Pos::new(0, 3), "two").unwrap();
+    let mut options = SaveOptions::keep(&file);
+    options.unchanged_since = Some(FileStamp::of(&path).unwrap());
+    fs::write(&path, b"one, and more").unwrap();
+    let error = file
+        .save_as(&path, &options, &mut |_, _| {
+            std::ops::ControlFlow::Continue(())
+        })
+        .unwrap_err();
+    assert!(matches!(error, FileError::Changed), "{error:?}");
+    assert_eq!(fs::read(&path).unwrap(), b"one, and more");
+    assert_eq!(dir.names(), ["a.txt"], "no temporary file");
+    // without the stamp the save replaces what is there, as the editor's save does
+    options.unchanged_since = None;
+    save(&mut file, &options);
+    assert_eq!(fs::read(&path).unwrap(), b"onetwo");
+}
+
+/// A group of the user other than `not`, if there is one.
+#[cfg(unix)]
+fn other_group_of_the_user(not: u32) -> Option<u32> {
+    let out = std::process::Command::new("id")
+        .arg("-G")
+        .stdin(std::process::Stdio::null())
+        .output()
+        .ok()?;
+    String::from_utf8_lossy(&out.stdout)
+        .split_whitespace()
+        .filter_map(|g| g.parse::<u32>().ok())
+        .find(|&g| g != not)
+}
+
+#[cfg(unix)]
+#[test]
+fn a_stream_write_keeps_the_group_when_asked() {
+    use std::io::Write;
+    use std::os::unix::fs::{MetadataExt, chown};
+    let dir = TempDir::new();
+    let path = dir.write("a.txt", b"old");
+    let own = fs::metadata(&path).unwrap().gid();
+    let Some(other) = other_group_of_the_user(own) else {
+        eprintln!("skipped: the user has no second group");
+        return;
+    };
+    chown(&path, None, Some(other)).unwrap();
+    for keep in [false, true] {
+        let mut out = StreamWrite::create(&path, 10, None)
+            .unwrap()
+            .with_preserve(Preserve::default().with_owner_and_group(keep));
+        out.write_all(b"new").unwrap();
+        out.commit(&mut || false).unwrap();
+        let gid = fs::metadata(&path).unwrap().gid();
+        assert_eq!(gid, if keep { other } else { own }, "keep {keep}");
+        chown(&path, None, Some(other)).unwrap();
     }
 }

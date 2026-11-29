@@ -503,6 +503,12 @@ pub fn replace_replace_error(path: &str) -> String {
     format!("ファイルの置き換えに失敗しました。[{path}]{EOL}")
 }
 
+/// The file changed while the replacement was made, so it was not replaced (MATSU only: Sakura
+/// writes `name.skrnew` and replaces the file without looking, so it has no text for this; type F).
+pub fn replace_changed_error(path: &str) -> String {
+    format!("置換中にファイルが変更されたため、置換しませんでした。[{path}]{EOL}")
+}
+
 /// `STR_GREP_ERR_FILEWRITE`: the new content could not be written.
 pub fn file_write_error(path: &str) -> String {
     format!("書き込めませんでした。 [{path}]{EOL}")

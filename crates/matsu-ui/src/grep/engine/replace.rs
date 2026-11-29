@@ -64,7 +64,7 @@ use std::borrow::Cow;
 use std::ops::Range;
 
 use matsu_core::buffer::{Document, Pos};
-use matsu_core::file::{FileError, SaveOptions, TextFile};
+use matsu_core::file::{FileError, FileStamp, Preserve, SaveOptions, TextFile};
 use matsu_core::search::{AppliedEdit, Matcher, Replacement, apply_replacements_descending};
 
 use super::{ReplaceInfo, Runner, Stopped, TextShift, WindowSource, next_hit, shown_path};
@@ -74,6 +74,12 @@ mod stream;
 
 /// The suffix of the backup file (`.skrold`).
 pub const BACKUP_SUFFIX: &str = ".skrold";
+
+/// What a Grep 置換 keeps of the file it replaces besides the permissions: the owner and group
+/// (best effort, Unix), so that a replace does not hand a file to the user who ran it.
+fn keep_owner() -> Preserve {
+    Preserve::default().with_owner_and_group(true)
+}
 
 /// How often the stop flag is read, in lines.
 const CANCEL_CHECK_LINES: usize = 32;
@@ -414,6 +420,8 @@ impl Runner<'_> {
         {
             return self.replace_file_stream(paths, state, from, replace);
         }
+        // Before the file is opened: what is read is no older than the stamp.
+        let stamp = matsu_core::file::FileStamp::of(Path::new(paths.full)).ok();
         let Some(mut file) = self.open(paths.full)? else {
             return Ok(());
         };
@@ -426,7 +434,7 @@ impl Runner<'_> {
             return Ok(());
         };
         file.document = doc;
-        if self.write_back(paths.full, &mut file, replace.backup)? {
+        if self.write_back(paths.full, &mut file, replace.backup, stamp)? {
             self.hits += replaced;
         }
         Ok(())
@@ -469,6 +477,7 @@ impl Runner<'_> {
         path: &str,
         file: &mut TextFile,
         backup: bool,
+        stamp: Option<FileStamp>,
     ) -> Result<bool, Stopped> {
         let staged = if backup {
             let Some(staged) = self.stage_backup(path)? else {
@@ -478,7 +487,13 @@ impl Runner<'_> {
         } else {
             None
         };
-        let options = SaveOptions::keep(file);
+        let mut options = SaveOptions::keep(file);
+        // The owner and group stay (as for a huge file). The save looks at the file again right
+        // before the rename: a file that changed since it was read is left as it is.
+        options.preserve = keep_owner();
+        options.unchanged_since = stamp;
+        #[cfg(test)]
+        crate::grep::engine::stream_probe::before_commit(path);
         let cancel = self.cancel;
         let saved = file.save_as(path, &options, &mut |_, _| {
             if cancel.load(Ordering::Relaxed) {
@@ -530,6 +545,8 @@ impl Runner<'_> {
         match error {
             // Sakura fails at `DeleteFile` of the old file when it cannot be changed.
             FileError::ReadOnly => self.buffer.push_str(&format::replace_delete_error(path)),
+            // Another program wrote to the file while it was read and the new one was made.
+            FileError::Changed => self.buffer.push_str(&format::replace_changed_error(path)),
             _ => self.buffer.push_str(&format::file_write_error(path)),
         }
     }
