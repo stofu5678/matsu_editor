@@ -47,6 +47,42 @@
 //! the workflow can split the cases over parallel jobs (the list of known differences is then
 //! checked only for the cases of the shard).
 //!
+//! # Extra cases kept outside the repository
+//!
+//! `$ORACLE_EXTRA` names a folder with the same layout (`cases/*.mac`, `inputs/` and an optional
+//! `known_differences.txt`). Its cases run after the repository's cases (with
+//! `$ORACLE_EXTRA_ONLY=1`, instead of them), with the same rules: `// input:`, `// code:`, `@OUT@`
+//! and the dialog guard. Its `known_differences.txt` is checked only for its own cases, and a case
+//! name that is also a repository case name is an error.
+//!
+//! What the folder is for: the coordinator keeps cases there that are not in the repository, so
+//! that a change is checked against cases its author did not see (an author who can see every
+//! case tunes the code to them). `report.txt` puts these cases in their own section; for each
+//! difference it gives the case, the first differing byte offset, the lengths, the first differing
+//! line of both outputs (escaped, at most 200 bytes each) and whether the encoding, the BOM or the
+//! line endings differ. Fix the behavior, not the example in the report.
+//!
+//! `known_differences.txt` in the repository takes a new line only with a reason and the decision
+//! type of ADR-0018 (A: a Sakura bug fixed, B: the nearest form the OS allows or a MATSU-only
+//! feature, D: postponed); the coordinator checks the line against the real Sakura.
+//!
+//! # Running the test executable on a copy (the Windows Sandbox)
+//!
+//! `cargo test --release --locked -p matsu --test sakura_oracle --no-run` builds the test
+//! executable (`target/release/deps/sakura_oracle-<hash>.exe`; `--message-format=json` prints its
+//! path). It does not need the build tree when `$ORACLE_EXTRA_ONLY=1` and `$ORACLE_MATSU_DIR` are
+//! set: `$ORACLE_MATSU_DIR` is a folder with `matsu.exe` and `matsu-script.exe` (without it the
+//! test takes them from the paths compiled in, `CARGO_BIN_EXE_matsu` and the file next to it), and
+//! the repository's cases and known differences are not read in the extra-only mode. Copy
+//! the test executable, `matsu.exe` and `matsu-script.exe` (release builds of `-p matsu -p
+//! matsu-script`), the unzipped Sakura release and the extra folder, then run, from any folder:
+//!
+//! ```sh
+//! SAKURA_DIR=C:/sakura-release ORACLE_EXTRA=C:/extra ORACLE_EXTRA_ONLY=1 \
+//!   ORACLE_MATSU_DIR=C:/oracle-bin ORACLE_OUT=C:/oracle-out \
+//!   C:/oracle-bin/sakura_oracle.exe --ignored --nocapture
+//! ```
+//!
 //! # Safety
 //!
 //! Both editors run copies in a scratch folder, with their settings in the scratch folder
@@ -86,43 +122,134 @@ struct Case {
     input: String,
     code: String,
     mac: String,
+    /// The `inputs` folder of the set the case belongs to.
+    inputs_dir: PathBuf,
+    /// A case of `$ORACLE_EXTRA` (not of the repository).
+    extra: bool,
 }
 
-fn load_cases() -> Vec<Case> {
-    let only = std::env::var("ORACLE_ONLY").unwrap_or_default();
+/// The `.mac` files of `dir/cases`, sorted.
+fn case_files(dir: &Path) -> Result<Vec<PathBuf>, String> {
+    let cases = dir.join("cases");
+    let entries =
+        fs::read_dir(&cases).map_err(|e| format!("cannot read {}: {e}", cases.display()))?;
+    let mut files = Vec::new();
+    for entry in entries {
+        let path = entry
+            .map_err(|e| format!("cannot read {}: {e}", cases.display()))?
+            .path();
+        if path.extension().is_some_and(|e| e == "mac") {
+            files.push(path);
+        }
+    }
+    files.sort();
+    Ok(files)
+}
+
+/// The names of all case files of `dir`, whatever `$ORACLE_ONLY` and `$ORACLE_SHARD` select.
+fn case_names(dir: &Path) -> Result<Vec<String>, String> {
+    Ok(case_files(dir)?
+        .iter()
+        .map(|p| p.file_stem().unwrap().to_string_lossy().into_owned())
+        .collect())
+}
+
+/// Reads the header lines of a macro (`// input: x`, `// code: n`) into a case.
+fn parse_case(name: &str, mac: String, dir: &Path, extra: bool) -> Result<Case, String> {
+    let header = |key: &str| {
+        mac.lines()
+            .find_map(|l| l.strip_prefix(&format!("// {key}: ")))
+            .map(|v| v.trim().to_string())
+            .ok_or_else(|| format!("{name}: no `// {key}:` line"))
+    };
+    let input = header("input")?;
+    let code = header("code")?;
+    let inputs_dir = dir.join("inputs");
+    if !inputs_dir.join(&input).is_file() {
+        return Err(format!(
+            "{name}: the input {input} is not in {}",
+            inputs_dir.display()
+        ));
+    }
+    Ok(Case {
+        name: name.to_string(),
+        input,
+        code,
+        mac,
+        inputs_dir,
+        extra,
+    })
+}
+
+/// The cases of the set in `dir` whose name contains `only`, in name order.
+fn load_set(dir: &Path, extra: bool, only: &str) -> Result<Vec<Case>, String> {
     let mut cases = Vec::new();
-    let mut entries: Vec<_> = fs::read_dir(oracle_dir().join("cases"))
-        .expect("read the cases folder")
-        .map(|e| e.unwrap().path())
-        .filter(|p| p.extension().is_some_and(|e| e == "mac"))
-        .collect();
-    entries.sort();
-    for path in entries {
-        let name = path.file_stem().unwrap().to_str().unwrap().to_string();
-        if !name.contains(&only) {
+    for path in case_files(dir)? {
+        let name = path.file_stem().unwrap().to_string_lossy().into_owned();
+        if !name.contains(only) {
             continue;
         }
-        let mac = fs::read_to_string(&path).unwrap();
-        let header = |key: &str| {
-            mac.lines()
-                .find_map(|l| l.strip_prefix(&format!("// {key}: ")))
-                .unwrap_or_else(|| panic!("{name}: no `// {key}:` line"))
-                .trim()
-                .to_string()
-        };
-        let input = header("input");
-        assert!(
-            oracle_dir().join("inputs").join(&input).is_file(),
-            "{name}: the input {input} is not in sakura_oracle/inputs"
-        );
-        cases.push(Case {
-            input,
-            code: header("code"),
-            mac,
-            name,
-        });
+        let mac = fs::read_to_string(&path)
+            .map_err(|e| format!("cannot read {}: {e}", path.display()))?;
+        cases.push(parse_case(&name, mac, dir, extra)?);
     }
-    let Some((k, n)) = shard() else {
+    Ok(cases)
+}
+
+/// A case name in both sets is an error (the report and the output folders go by name).
+fn check_name_clash(repo: &[String], extra: &[String]) -> Result<(), String> {
+    let clashes: Vec<_> = extra.iter().filter(|n| repo.contains(n)).collect();
+    if clashes.is_empty() {
+        Ok(())
+    } else {
+        Err(format!(
+            "ORACLE_EXTRA has case names that are also cases of the repository: {clashes:?}"
+        ))
+    }
+}
+
+/// `$ORACLE_EXTRA`, if set.
+fn extra_dir() -> Option<PathBuf> {
+    std::env::var_os("ORACLE_EXTRA")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+}
+
+/// `$ORACLE_EXTRA_ONLY=1`: run only the cases of `$ORACLE_EXTRA`.
+fn extra_only() -> bool {
+    std::env::var("ORACLE_EXTRA_ONLY").is_ok_and(|v| v == "1")
+}
+
+/// The cases to run: the repository's, then `$ORACLE_EXTRA`'s, cut by `$ORACLE_ONLY` and
+/// `$ORACLE_SHARD`.
+fn load_cases() -> Vec<Case> {
+    let only = std::env::var("ORACLE_ONLY").unwrap_or_default();
+    let extra = extra_dir();
+    assert!(
+        extra.is_some() || !extra_only(),
+        "ORACLE_EXTRA_ONLY=1 needs ORACLE_EXTRA"
+    );
+    let mut cases = Vec::new();
+    if !extra_only() {
+        cases = load_set(&oracle_dir(), false, &only).unwrap_or_else(|e| panic!("{e}"));
+    }
+    if let Some(dir) = &extra {
+        // The clash is checked against every case file, not only those `$ORACLE_ONLY` selects.
+        if !extra_only() {
+            check_name_clash(
+                &case_names(&oracle_dir()).unwrap_or_else(|e| panic!("{e}")),
+                &case_names(dir).unwrap_or_else(|e| panic!("{e}")),
+            )
+            .unwrap_or_else(|e| panic!("{e}"));
+        }
+        cases.extend(load_set(dir, true, &only).unwrap_or_else(|e| panic!("{e}")));
+    }
+    apply_shard(cases, shard())
+}
+
+/// Every n-th case starting at the k-th (`(k, n)` from `$ORACLE_SHARD`).
+fn apply_shard(cases: Vec<Case>, shard: Option<(usize, usize)>) -> Vec<Case> {
+    let Some((k, n)) = shard else {
         return cases;
     };
     cases
@@ -133,22 +260,9 @@ fn load_cases() -> Vec<Case> {
         .collect()
 }
 
-/// The names of all case files, whatever `$ORACLE_ONLY` and `$ORACLE_SHARD` select.
-fn all_case_names() -> Vec<String> {
-    fs::read_dir(oracle_dir().join("cases"))
-        .expect("read the cases folder")
-        .filter_map(|e| {
-            let path = e.unwrap().path();
-            (path.extension().is_some_and(|e| e == "mac"))
-                .then(|| path.file_stem().unwrap().to_str().unwrap().to_string())
-        })
-        .collect()
-}
-
 /// `$ORACLE_SHARD`: `k/n` with `1 <= k <= n`.
-fn shard() -> Option<(usize, usize)> {
-    let value = std::env::var("ORACLE_SHARD").ok()?;
-    let parsed = value
+fn parse_shard(value: &str) -> Result<(usize, usize), String> {
+    value
         .split_once('/')
         .and_then(|(k, n)| {
             Some((
@@ -156,13 +270,17 @@ fn shard() -> Option<(usize, usize)> {
                 n.trim().parse::<usize>().ok()?,
             ))
         })
-        .filter(|&(k, n)| 1 <= k && k <= n);
-    Some(parsed.unwrap_or_else(|| panic!("ORACLE_SHARD must look like 2/4, not {value:?}")))
+        .filter(|&(k, n)| 1 <= k && k <= n)
+        .ok_or_else(|| format!("ORACLE_SHARD must look like 2/4, not {value:?}"))
+}
+
+fn shard() -> Option<(usize, usize)> {
+    let value = std::env::var("ORACLE_SHARD").ok()?;
+    Some(parse_shard(&value).unwrap_or_else(|e| panic!("{e}")))
 }
 
 /// `known_differences.txt`: `case-name | reason`, `#` starts a comment line.
-fn load_known() -> BTreeMap<String, String> {
-    let text = fs::read_to_string(oracle_dir().join("known_differences.txt")).unwrap();
+fn parse_known(text: &str) -> Result<BTreeMap<String, String>, String> {
     let mut known = BTreeMap::new();
     for line in text.lines() {
         let line = line.trim();
@@ -171,12 +289,45 @@ fn load_known() -> BTreeMap<String, String> {
         }
         let (name, reason) = line
             .split_once('|')
-            .unwrap_or_else(|| panic!("known_differences.txt: no `|` in {line:?}"));
+            .ok_or_else(|| format!("known_differences.txt: no `|` in {line:?}"))?;
         let reason = reason.trim();
-        assert!(!reason.is_empty(), "no reason for {}", name.trim());
+        if reason.is_empty() {
+            return Err(format!("no reason for {}", name.trim()));
+        }
         known.insert(name.trim().to_string(), reason.to_string());
     }
+    Ok(known)
+}
+
+/// The known differences of the set in `dir`. The list of an extra folder is optional.
+fn load_known(dir: &Path, optional: bool) -> BTreeMap<String, String> {
+    let path = dir.join("known_differences.txt");
+    let text = match fs::read_to_string(&path) {
+        Ok(text) => text,
+        Err(_) if optional => return BTreeMap::new(),
+        Err(e) => panic!("cannot read {}: {e}", path.display()),
+    };
+    parse_known(&text).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+}
+
+/// The reason a case is listed as a known difference. Each set has its own list: a name in the
+/// repository's list says nothing about an extra case.
+fn known_for<'a>(
+    case: &Case,
+    repo: &'a BTreeMap<String, String>,
+    extra: &'a BTreeMap<String, String>,
+) -> Option<&'a String> {
+    let list = if case.extra { extra } else { repo };
+    list.get(&case.name)
+}
+
+/// Names in a list that match no case file are typos.
+fn unknown_known(known: &BTreeMap<String, String>, files: &[String]) -> Vec<String> {
     known
+        .keys()
+        .filter(|k| !files.contains(*k))
+        .cloned()
+        .collect()
 }
 
 /// A scratch folder that is removed at the end, also when the test fails.
@@ -400,7 +551,7 @@ fn prepare(scratch: &Scratch, side: &str, case: &Case) -> (PathBuf, PathBuf, Pat
     let dir = scratch.0.join(side);
     fs::create_dir_all(&dir).unwrap();
     let input = dir.join("input.txt");
-    fs::copy(oracle_dir().join("inputs").join(&case.input), &input).unwrap();
+    fs::copy(case.inputs_dir.join(&case.input), &input).unwrap();
     let out = dir.join("out.bin");
     let mac = dir.join("case.mac");
     fs::write(
@@ -508,12 +659,21 @@ fn run_sakura(scratch: &Scratch, case: &Case, sakura_dir: &Path) -> Outcome {
 
 fn run_matsu(scratch: &Scratch, case: &Case) -> Outcome {
     let (dir, input, mac, out) = prepare(scratch, "matsu", case);
-    let built = PathBuf::from(env!("CARGO_BIN_EXE_matsu"));
-    let host_name = if cfg!(windows) {
-        "matsu-script.exe"
+    let (matsu_name, host_name) = if cfg!(windows) {
+        ("matsu.exe", "matsu-script.exe")
     } else {
-        "matsu-script"
+        ("matsu", "matsu-script")
     };
+    // `$ORACLE_MATSU_DIR` lets the test executable run on a copy, away from the build tree.
+    let built = match std::env::var_os("ORACLE_MATSU_DIR").filter(|v| !v.is_empty()) {
+        Some(dir) => PathBuf::from(dir).join(matsu_name),
+        None => PathBuf::from(env!("CARGO_BIN_EXE_matsu")),
+    };
+    assert!(
+        built.is_file(),
+        "no {} (ORACLE_MATSU_DIR?)",
+        built.display()
+    );
     let bin = dir.join("bin");
     fs::create_dir_all(&bin).unwrap();
     let exe = bin.join(built.file_name().unwrap());
@@ -652,6 +812,156 @@ fn describe(sakura: &[u8], matsu: &[u8]) -> String {
     )
 }
 
+/// The longest piece of a line the report of an extra case shows.
+const LINE_LIMIT: usize = 200;
+
+/// Every byte escaped as in `show`, for at most `LINE_LIMIT` bytes of `bytes`.
+fn escape_limited(bytes: &[u8]) -> String {
+    let mut s = String::new();
+    for &b in &bytes[..bytes.len().min(LINE_LIMIT)] {
+        match b {
+            b'\r' => s.push_str("\\r"),
+            b'\n' => s.push_str("\\n"),
+            b'\t' => s.push_str("\\t"),
+            0x20..=0x7e => s.push(b as char),
+            _ => {
+                let _ = write!(s, "\\x{b:02x}");
+            }
+        }
+    }
+    if bytes.len() > LINE_LIMIT {
+        s.push_str("...");
+    }
+    s
+}
+
+/// The line of `bytes` that holds the byte at `at` (without its line end).
+fn line_at(bytes: &[u8], at: usize) -> &[u8] {
+    let at = at.min(bytes.len());
+    let start = bytes[..at]
+        .iter()
+        .rposition(|&b| b == b'\n')
+        .map_or(0, |i| i + 1);
+    let end = bytes[at..]
+        .iter()
+        .position(|&b| b == b'\r' || b == b'\n')
+        .map_or(bytes.len(), |i| at + i);
+    &bytes[start..end.max(start)]
+}
+
+/// The byte order mark at the start of `bytes`.
+fn bom_of(bytes: &[u8]) -> &'static str {
+    if bytes.starts_with(&[0xef, 0xbb, 0xbf]) {
+        "UTF-8 BOM"
+    } else if bytes.starts_with(&[0xff, 0xfe]) {
+        "UTF-16LE BOM"
+    } else if bytes.starts_with(&[0xfe, 0xff]) {
+        "UTF-16BE BOM"
+    } else {
+        "no BOM"
+    }
+}
+
+/// A guess at the encoding of `bytes`, from the bytes alone.
+fn encoding_of(bytes: &[u8]) -> &'static str {
+    if bytes.starts_with(&[0xff, 0xfe]) || bytes.starts_with(&[0xfe, 0xff]) || bytes.contains(&0) {
+        "UTF-16"
+    } else if bytes.is_ascii() {
+        "ASCII"
+    } else if std::str::from_utf8(bytes).is_ok() {
+        "UTF-8"
+    } else {
+        "not UTF-8 (Shift_JIS or EUC-JP?)"
+    }
+}
+
+/// How many `\r\n`, lone `\n` and lone `\r` `bytes` has (counted on the bytes, so the numbers of a
+/// UTF-16 output are rough).
+fn line_endings_of(bytes: &[u8]) -> (usize, usize, usize) {
+    let (mut crlf, mut lf, mut cr) = (0, 0, 0);
+    let mut i = 0;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'\r' if bytes.get(i + 1) == Some(&b'\n') => {
+                crlf += 1;
+                i += 1;
+            }
+            b'\r' => cr += 1,
+            b'\n' => lf += 1,
+            _ => {}
+        }
+        i += 1;
+    }
+    (crlf, lf, cr)
+}
+
+/// The report of a difference in an extra case: what the coordinator reads and passes on (only
+/// the kind of the failure, not the case).
+fn describe_extra(sakura: &[u8], matsu: &[u8]) -> String {
+    let at = sakura
+        .iter()
+        .zip(matsu)
+        .position(|(a, b)| a != b)
+        .unwrap_or(sakura.len().min(matsu.len()));
+    let mut s = format!(
+        "first difference at byte {at} (Sakura {} bytes, MATSU {} bytes)\n",
+        sakura.len(),
+        matsu.len()
+    );
+    let _ = writeln!(
+        s,
+        "first differing line, Sakura: {}",
+        escape_limited(line_at(sakura, at))
+    );
+    let _ = writeln!(
+        s,
+        "first differing line, MATSU:  {}",
+        escape_limited(line_at(matsu, at))
+    );
+    let (se, me) = (encoding_of(sakura), encoding_of(matsu));
+    // ASCII is also UTF-8.
+    let ascii_utf8 = matches!((se, me), ("ASCII", "UTF-8") | ("UTF-8", "ASCII"));
+    let encoding_differs = se != me && !ascii_utf8;
+    let _ = writeln!(
+        s,
+        "encoding: {} (Sakura {se}, MATSU {me})",
+        if encoding_differs { "DIFFERS" } else { "same" }
+    );
+    let (sb, mb) = (bom_of(sakura), bom_of(matsu));
+    let _ = writeln!(
+        s,
+        "BOM: {} (Sakura {sb}, MATSU {mb})",
+        if sb == mb { "same" } else { "DIFFERS" }
+    );
+    let (sl, ml) = (line_endings_of(sakura), line_endings_of(matsu));
+    let kinds = |(crlf, lf, cr): (usize, usize, usize)| (crlf > 0, lf > 0, cr > 0);
+    let fmt = |(crlf, lf, cr): (usize, usize, usize)| format!("CRLF {crlf}, LF {lf}, CR {cr}");
+    let _ = write!(
+        s,
+        "line endings: {} (Sakura {}, MATSU {})",
+        if kinds(sl) == kinds(ml) {
+            "same kinds"
+        } else {
+            "DIFFER"
+        },
+        fmt(sl),
+        fmt(ml)
+    );
+    s
+}
+
+/// The section of `report.txt` for the cases of `$ORACLE_EXTRA`: one entry per case, as the
+/// `[label] name` line with its indented detail.
+fn extra_section(entries: &str) -> String {
+    let mut s = String::from("\n== Extra cases ($ORACLE_EXTRA) ==\n");
+    if entries.is_empty() {
+        s.push_str("(none run)\n");
+    } else {
+        s.push_str(entries);
+    }
+    s
+}
+
 #[test]
 #[ignore = "starts Sakura Editor and MATSU Editor: needs Windows, SAKURA_DIR and a display (see the module comment)"]
 fn matsu_saves_the_same_bytes_as_sakura() {
@@ -668,10 +978,21 @@ fn matsu_saves_the_same_bytes_as_sakura() {
     fs::create_dir_all(&out_dir).unwrap();
 
     let cases = load_cases();
-    let known = load_known();
+    let extra = extra_dir();
+    // With `$ORACLE_EXTRA_ONLY` the repository is not read at all (a copy has no repository).
+    let known = if extra_only() {
+        BTreeMap::new()
+    } else {
+        load_known(&oracle_dir(), false)
+    };
+    let extra_known = extra
+        .as_deref()
+        .map(|dir| load_known(dir, true))
+        .unwrap_or_default();
     assert!(!cases.is_empty(), "no case to run");
 
     let mut report = String::new();
+    let mut extra_report = String::new();
     let mut new_differences = Vec::new();
     let mut stale = Vec::new();
     let mut sakura_failures = Vec::new();
@@ -691,6 +1012,7 @@ fn matsu_saves_the_same_bytes_as_sakura() {
                 ("SAKURA-FAILED", why.clone())
             }
             (Outcome::Saved(s), Outcome::Saved(u)) if s == u => ("same", String::new()),
+            (Outcome::Saved(s), Outcome::Saved(u)) if case.extra => ("DIFF", describe_extra(s, u)),
             (Outcome::Saved(s), Outcome::Saved(u)) => ("DIFF", describe(s, u)),
             (Outcome::Saved(s), Outcome::Failed(why)) => (
                 "DIFF",
@@ -701,7 +1023,7 @@ fn matsu_saves_the_same_bytes_as_sakura() {
             ),
         };
         let is_diff = status == "DIFF";
-        let reason = known.get(&case.name);
+        let reason = known_for(case, &known, &extra_known);
         let label = match (is_diff, reason) {
             (false, None) => {
                 if status == "same" {
@@ -724,21 +1046,28 @@ fn matsu_saves_the_same_bytes_as_sakura() {
                 format!("{status} (listed as known!)")
             }
         };
-        let _ = writeln!(report, "[{label}] {}", case.name);
+        let mut entry = format!("[{label}] {}\n", case.name);
         if !detail.is_empty() {
-            let _ = writeln!(report, "    {}", detail.replace('\n', "\n    "));
+            let _ = writeln!(entry, "    {}", detail.replace('\n', "\n    "));
         }
         if let Some(reason) = reason {
-            let _ = writeln!(report, "    known: {reason}");
+            let _ = writeln!(entry, "    known: {reason}");
+        }
+        if case.extra {
+            extra_report.push_str(&entry);
+        } else {
+            report.push_str(&entry);
         }
         if is_diff || status == "SAKURA-FAILED" {
-            let case_out = out_dir.join(&case.name);
+            // Extra cases get a folder of their own, so that a name never meets a repository case.
+            let case_out = if case.extra {
+                out_dir.join("extra").join(&case.name)
+            } else {
+                out_dir.join(&case.name)
+            };
             let _ = fs::create_dir_all(&case_out);
             let _ = fs::write(case_out.join("case.mac"), &case.mac);
-            let _ = fs::copy(
-                oracle_dir().join("inputs").join(&case.input),
-                case_out.join("input"),
-            );
+            let _ = fs::copy(case.inputs_dir.join(&case.input), case_out.join("input"));
             if let Outcome::Saved(b) = &sakura {
                 let _ = fs::write(case_out.join("sakura.out"), b);
             }
@@ -755,10 +1084,7 @@ fn matsu_saves_the_same_bytes_as_sakura() {
             break;
         }
         // Print as we go: a hang in a later case must not hide the earlier results.
-        println!("[{label}] {}", case.name);
-        if !detail.is_empty() {
-            println!("    {}", detail.replace('\n', "\n    "));
-        }
+        print!("{entry}");
     }
     let summary = format!(
         "{processed} of {} cases run: {same} same, {known_count} known differences, {} new differences, {} stale list entries, {} Sakura failures",
@@ -767,20 +1093,29 @@ fn matsu_saves_the_same_bytes_as_sakura() {
         stale.len(),
         sakura_failures.len()
     );
+    if extra.is_some() {
+        report.push_str(&extra_section(&extra_report));
+    }
     let _ = writeln!(report, "\n{summary}");
     fs::write(out_dir.join("report.txt"), &report).unwrap();
     println!("\n{summary}");
 
-    // Names in the list that match no case file are typos. Checked against every case file, also
-    // in a shard (which runs only some of them).
+    // Names in a list that match no case file are typos. Checked against every case file of the
+    // list's own set, also in a shard (which runs only some of them).
     let mut unknown = Vec::new();
     if std::env::var("ORACLE_ONLY").is_err() {
-        let files = all_case_names();
-        unknown = known
-            .keys()
-            .filter(|k| !files.contains(*k))
-            .cloned()
-            .collect();
+        if !extra_only() {
+            unknown.extend(unknown_known(
+                &known,
+                &case_names(&oracle_dir()).unwrap_or_else(|e| panic!("{e}")),
+            ));
+        }
+        if let Some(dir) = &extra {
+            unknown.extend(unknown_known(
+                &extra_known,
+                &case_names(dir).unwrap_or_else(|e| panic!("{e}")),
+            ));
+        }
     }
     assert!(
         new_differences.is_empty()
@@ -789,4 +1124,236 @@ fn matsu_saves_the_same_bytes_as_sakura() {
             && unknown.is_empty(),
         "{summary}\nnew differences (add to known_differences.txt with a reason, or fix MATSU): {new_differences:?}\nlisted but no longer different (delete the line): {stale:?}\nSakura did not run: {sakura_failures:?}\nlisted but no such case: {unknown:?}"
     );
+}
+
+/// The parts that need neither Sakura nor a display: they run in the normal test suite on every OS.
+/// The tests that touch paths are the ones that make a temporary folder (`extra_folder_*`,
+/// `a_case_name_in_both_sets_is_an_error`, `a_missing_input_is_an_error`,
+/// `the_repository_cases_are_parsed`).
+#[cfg(test)]
+mod unit {
+    use super::*;
+
+    fn write(dir: &Path, rel: &str, content: &str) {
+        let path = dir.join(rel);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, content).unwrap();
+    }
+
+    fn mac(input: &str, code: u32) -> String {
+        format!("// input: {input}\n// code: {code}\nFileSaveAs('@OUT@', 4, 0);\nExitAll();\n")
+    }
+
+    /// An extra folder with the cases `a` and `b`.
+    fn extra_folder(scratch: &Scratch) -> PathBuf {
+        let dir = scratch.0.join("extra");
+        write(&dir, "cases/a.mac", &mac("one.txt", 4));
+        write(&dir, "cases/b.mac", &mac("two.txt", 0));
+        write(&dir, "cases/notes.txt", "not a case");
+        write(&dir, "inputs/one.txt", "one\n");
+        write(&dir, "inputs/two.txt", "two\n");
+        write(&dir, "known_differences.txt", "# c\na | because\n");
+        dir
+    }
+
+    #[test]
+    fn extra_folder_cases_are_found_and_parsed() {
+        let scratch = Scratch::new("unit-found");
+        let dir = extra_folder(&scratch);
+        let cases = load_set(&dir, true, "").unwrap();
+        let names: Vec<_> = cases.iter().map(|c| c.name.as_str()).collect();
+        assert_eq!(names, ["a", "b"]);
+        assert_eq!(cases[0].input, "one.txt");
+        assert_eq!(cases[0].code, "4");
+        assert_eq!(cases[1].code, "0");
+        assert!(cases.iter().all(|c| c.extra));
+        assert_eq!(cases[0].inputs_dir, dir.join("inputs"));
+        assert_eq!(case_names(&dir).unwrap(), ["a", "b"]);
+        // `$ORACLE_ONLY` picks by a part of the name.
+        let only = load_set(&dir, true, "b").unwrap();
+        assert_eq!(only.len(), 1);
+        assert_eq!(only[0].name, "b");
+    }
+
+    #[test]
+    fn the_repository_cases_are_parsed() {
+        // The same code reads the repository's cases (a header or input that is wrong fails here
+        // on every OS, not only in the oracle job).
+        let cases = load_set(&oracle_dir(), false, "").unwrap();
+        assert!(!cases.is_empty());
+        assert!(cases.iter().all(|c| !c.extra));
+        let repo_known = load_known(&oracle_dir(), false);
+        assert!(
+            unknown_known(&repo_known, &case_names(&oracle_dir()).unwrap()).is_empty(),
+            "known_differences.txt names a case that does not exist"
+        );
+    }
+
+    #[test]
+    fn a_case_name_in_both_sets_is_an_error() {
+        let scratch = Scratch::new("unit-clash");
+        let dir = extra_folder(&scratch);
+        let repo_names = case_names(&oracle_dir()).unwrap();
+        let extra_names = case_names(&dir).unwrap();
+        assert!(check_name_clash(&repo_names, &extra_names).is_ok());
+        let mut clashing = extra_names;
+        clashing.push(repo_names[0].clone());
+        let error = check_name_clash(&repo_names, &clashing).unwrap_err();
+        assert!(error.contains(&repo_names[0]), "{error}");
+    }
+
+    #[test]
+    fn a_missing_input_is_an_error() {
+        let scratch = Scratch::new("unit-input");
+        let dir = scratch.0.join("extra");
+        write(&dir, "cases/x.mac", &mac("missing.txt", 4));
+        write(&dir, "inputs/other.txt", "x");
+        let error = load_set(&dir, true, "").err().unwrap();
+        assert!(error.contains("x: the input missing.txt"), "{error}");
+        write(&dir, "cases/y.mac", "// input: other.txt\nExitAll();\n");
+        fs::remove_file(dir.join("cases/x.mac")).unwrap();
+        let error = load_set(&dir, true, "").err().unwrap();
+        assert!(error.contains("y: no `// code:` line"), "{error}");
+    }
+
+    #[test]
+    fn known_differences_are_scoped_to_their_own_set() {
+        let scratch = Scratch::new("unit-known");
+        let dir = extra_folder(&scratch);
+        let cases = load_set(&dir, true, "").unwrap();
+        let extra_known = load_known(&dir, true);
+        assert_eq!(extra_known.len(), 1);
+        // A repository list with the same names says nothing about the extra cases, and the
+        // reverse.
+        let repo_known = parse_known("b | a reason for the repository case\n").unwrap();
+        assert_eq!(
+            known_for(&cases[0], &repo_known, &extra_known).map(String::as_str),
+            Some("because")
+        );
+        assert_eq!(known_for(&cases[1], &repo_known, &extra_known), None);
+        let mut repo_case = parse_case("b", mac("one.txt", 4), &dir, false).unwrap();
+        assert_eq!(
+            known_for(&repo_case, &repo_known, &extra_known).map(String::as_str),
+            Some("a reason for the repository case")
+        );
+        repo_case.name = "a".into();
+        assert_eq!(known_for(&repo_case, &repo_known, &extra_known), None);
+        // A name of the list that is not a case of its own set is reported.
+        let typo = parse_known("a | r\nzzz | r\n").unwrap();
+        assert_eq!(unknown_known(&typo, &case_names(&dir).unwrap()), ["zzz"]);
+        // An extra folder needs no list.
+        let empty = scratch.0.join("empty");
+        assert!(load_known(&empty, true).is_empty());
+    }
+
+    #[test]
+    fn known_differences_need_a_reason() {
+        assert!(parse_known("a |\n").is_err());
+        assert!(parse_known("a\n").is_err());
+        assert_eq!(parse_known("\n# x\n a | r \n").unwrap()["a"], "r");
+    }
+
+    #[test]
+    fn shards_cut_the_cases_in_turn() {
+        assert_eq!(parse_shard("2/4").unwrap(), (2, 4));
+        assert!(parse_shard("0/4").is_err());
+        assert!(parse_shard("5/4").is_err());
+        assert!(parse_shard("x").is_err());
+        let scratch = Scratch::new("unit-shard");
+        let dir = extra_folder(&scratch);
+        let all = || load_set(&dir, true, "").unwrap();
+        let names = |cases: Vec<Case>| cases.into_iter().map(|c| c.name).collect::<Vec<_>>();
+        assert_eq!(names(apply_shard(all(), None)), ["a", "b"]);
+        assert_eq!(names(apply_shard(all(), Some((1, 2)))), ["a"]);
+        assert_eq!(names(apply_shard(all(), Some((2, 2)))), ["b"]);
+    }
+
+    #[test]
+    fn the_report_names_the_offset_the_lines_and_the_kind() {
+        let sakura = b"one\r\ntwo\r\nthree\r\n";
+        let matsu = b"one\r\ntwo\nthree\r\n";
+        let text = describe_extra(sakura, matsu);
+        assert!(
+            text.starts_with("first difference at byte 8 (Sakura 17 bytes, MATSU 16 bytes)\n"),
+            "{text}"
+        );
+        assert!(
+            text.contains("first differing line, Sakura: two\n"),
+            "{text}"
+        );
+        assert!(
+            text.contains("first differing line, MATSU:  two\n"),
+            "{text}"
+        );
+        assert!(text.contains("encoding: same (Sakura ASCII, MATSU ASCII)"));
+        assert!(text.contains("BOM: same (Sakura no BOM, MATSU no BOM)"));
+        assert!(
+            text.contains(
+                "line endings: DIFFER (Sakura CRLF 3, LF 0, CR 0, MATSU CRLF 2, LF 1, CR 0)"
+            ),
+            "{text}"
+        );
+    }
+
+    #[test]
+    fn the_report_tells_the_bom_and_the_encoding() {
+        let text = describe_extra(b"\xef\xbb\xbf\xe3\x81\x82\n", "\u{3042}\n".as_bytes());
+        assert!(text.starts_with("first difference at byte 0 "), "{text}");
+        assert!(
+            text.contains("BOM: DIFFERS (Sakura UTF-8 BOM, MATSU no BOM)"),
+            "{text}"
+        );
+        assert!(text.contains("encoding: same (Sakura UTF-8, MATSU UTF-8)"));
+        let text = describe_extra(b"\x82\xa0\r\n", "\u{3042}\r\n".as_bytes());
+        assert!(
+            text.contains(
+                "encoding: DIFFERS (Sakura not UTF-8 (Shift_JIS or EUC-JP?), MATSU UTF-8)"
+            ),
+            "{text}"
+        );
+        assert!(
+            text.contains("first differing line, Sakura: \\x82\\xa0\n"),
+            "{text}"
+        );
+        let text = describe_extra(b"\xff\xfea\0\n\0", b"a\n");
+        assert!(
+            text.contains("encoding: DIFFERS (Sakura UTF-16, MATSU ASCII)"),
+            "{text}"
+        );
+        assert!(text.contains("BOM: DIFFERS (Sakura UTF-16LE BOM, MATSU no BOM)"));
+    }
+
+    #[test]
+    fn a_prefix_and_a_long_line_are_reported_without_a_panic() {
+        // One output ends where the other goes on.
+        let text = describe_extra(b"abc", b"abc\ndef");
+        assert!(text.starts_with("first difference at byte 3 (Sakura 3 bytes, MATSU 7 bytes)"));
+        assert!(
+            text.contains("first differing line, Sakura: abc\n"),
+            "{text}"
+        );
+        // A line of 250 bytes is cut at 200 bytes.
+        let long = vec![b'x'; 250];
+        let text = describe_extra(&long, b"y");
+        let shown = text
+            .lines()
+            .find_map(|l| l.strip_prefix("first differing line, Sakura: "))
+            .unwrap();
+        assert_eq!(shown, format!("{}...", "x".repeat(LINE_LIMIT)));
+        // The bytes of a line are escaped.
+        assert_eq!(escape_limited(b"a\tb\xff\r"), "a\\tb\\xff\\r");
+    }
+
+    #[test]
+    fn the_extra_section_is_separate() {
+        assert_eq!(
+            extra_section(""),
+            "\n== Extra cases ($ORACLE_EXTRA) ==\n(none run)\n"
+        );
+        let entries = "[DIFF (NEW)] a\n    first difference at byte 1\n";
+        assert_eq!(
+            extra_section(entries),
+            format!("\n== Extra cases ($ORACLE_EXTRA) ==\n{entries}")
+        );
+    }
 }
