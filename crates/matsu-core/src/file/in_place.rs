@@ -168,11 +168,18 @@ pub(super) fn copy_dir(dir: &Path, why: Why) -> PathBuf {
 }
 
 /// Refuses with [`FileError::NoSpace`] when a folder has less free space than the bytes asked of
-/// it (plus the margin of every check). What is asked of one folder by more than one is added up.
+/// it (plus the margin of every check). What is asked of one volume by more than one folder is added
+/// up.
 pub(super) fn ensure_room(uses: &[(&Path, u64)], free_space: Option<FreeSpaceProbe>) -> Result<()> {
+    // Folders of one volume share its free space, whatever their paths: the OS temporary folder is
+    // often on the volume of the target. A folder whose volume is not known is told by its path.
     let mut folders: Vec<(&Path, u64)> = Vec::new();
     for &(dir, bytes) in uses {
-        match folders.iter_mut().find(|(known, _)| *known == dir) {
+        let same = |known: &Path| match (identity::volume(known), identity::volume(dir)) {
+            (Some(a), Some(b)) => a == b,
+            _ => known == dir,
+        };
+        match folders.iter_mut().find(|(known, _)| same(known)) {
             Some((_, total)) => *total = total.saturating_add(bytes),
             None => folders.push((dir, bytes)),
         }
@@ -207,10 +214,21 @@ pub(super) fn copy_stoppable(
 }
 
 impl Session {
-    /// Makes `doc` read the copy instead of the target, when it reads the target. See
-    /// [`Document::divert_original_reads`]. Whether it did.
-    pub(super) fn divert(&self, doc: &Document) -> bool {
-        File::open(&self.copy.path).is_ok_and(|copy| doc.divert_original_reads(&self.target, &copy))
+    /// Makes `doc` read the copy instead of the target, when it reads the target (a document that
+    /// reads something else, or all in memory, has nothing to do). See
+    /// [`Document::divert_original_reads`]: once a document is diverted it keeps the first copy,
+    /// which has the bytes its offsets mean, whatever later saves do to the file.
+    ///
+    /// # Errors
+    ///
+    /// The document reads the target and cannot be diverted: the save must not write into it.
+    pub(super) fn divert(&self, doc: &Document) -> Result<()> {
+        let copy = File::open(&self.copy.path)?;
+        match doc.divert_original_reads(&self.target, &copy) {
+            Ok(_) => Ok(()),
+            Err(e) if super::is_changed_outside(&e) => Err(FileError::Changed),
+            Err(e) => Err(e.into()),
+        }
     }
 
     /// Lets `write` put the new content into the target (its position is the start of the file),
@@ -219,7 +237,7 @@ impl Session {
     pub(super) fn run<T>(mut self, write: impl FnOnce(&mut File) -> Result<(T, u64)>) -> Result<T> {
         // From here the copy may be the only copy of the old content: it stays unless this ends
         // well.
-        self.copy.keep = true;
+        self.copy.keep_on_drop();
         let result = write(&mut self.target).and_then(|(value, written)| {
             self.target.set_len(written)?;
             self.target.flush()?;
@@ -228,14 +246,14 @@ impl Session {
         });
         let cause = match result {
             Ok(value) => {
-                self.copy.keep = false;
+                self.copy.remove_on_drop();
                 return Ok(value);
             }
             Err(cause) => cause,
         };
         match self.put_back() {
             Ok(()) => {
-                self.copy.keep = false;
+                self.copy.remove_on_drop();
                 match cause {
                     // Nothing was wrong with the write: the caller stopped it, or the file was not
                     // what it saw. The file is as it was; there is nothing more to say.

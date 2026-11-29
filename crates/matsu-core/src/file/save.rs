@@ -801,7 +801,20 @@ impl<W: Write> Write for Counting<W> {
 #[derive(Debug)]
 pub(super) struct TempFile {
     pub(super) path: PathBuf,
-    pub(super) keep: bool,
+    keep: bool,
+}
+
+impl TempFile {
+    /// Leaves the file where it is when this is dropped (it was renamed away, or it may be the only
+    /// copy of the old content).
+    pub(super) fn keep_on_drop(&mut self) {
+        self.keep = true;
+    }
+
+    /// Removes the file when this is dropped (the default).
+    pub(super) fn remove_on_drop(&mut self) {
+        self.keep = false;
+    }
 }
 
 impl Drop for TempFile {
@@ -1127,7 +1140,9 @@ fn write_file(
                 // The size of the copy is not known to the caller as a total: the amount so far.
                 &mut |done| progress(done, done).is_break(),
             )?;
-            session.divert(doc);
+            // A document that reads the target but cannot be diverted would read what it is
+            // overwriting: the save stops here, and the copy goes with `session`.
+            session.divert(doc)?;
             let mut emitted = session.run(|target| {
                 let mut out = Counting {
                     inner: BufWriter::with_capacity(READ_CHUNK, Guarded(target)),
@@ -1185,7 +1200,7 @@ fn write_file(
             // lost.
             ensure_unchanged(&real, options.unchanged_since.as_ref())?;
             fs::rename(&temp.path, &real)?;
-            temp.keep = true;
+            temp.keep_on_drop();
             sync_dir(dir);
             (written, emitted.substituted, generation)
         }
@@ -1267,7 +1282,7 @@ pub fn write_bytes(path: &Path, bytes: &[u8], preserve: Preserve) -> Result<()> 
         fs::set_permissions(&temp.path, meta.permissions())?;
     }
     fs::rename(&temp.path, &real)?;
-    temp.keep = true;
+    temp.keep_on_drop();
     sync_dir(dir);
     Ok(())
 }
@@ -1339,7 +1354,6 @@ impl StreamWrite {
             .parent()
             .filter(|p| !p.as_os_str().is_empty())
             .unwrap_or_else(|| Path::new("."));
-        space::ensure_with(dir, needed.saturating_add(space::MARGIN), free_space)?;
         let permissions = existing.as_ref().map(fs::Metadata::permissions);
         let (file, temp, finish) =
             match choose_mode(&real, dir, existing.as_ref(), permissions.as_ref())? {
@@ -1461,7 +1475,7 @@ impl StreamWrite {
         }
         ensure_unchanged(&self.real, self.unchanged_since.as_ref())?;
         fs::rename(&self.temp.path, &self.real)?;
-        self.temp.keep = true;
+        self.temp.keep_on_drop();
         sync_dir(&dir);
         Ok(written)
     }
@@ -1525,7 +1539,7 @@ fn sync_dir(dir: &Path) {
 #[cfg(all(test, unix))]
 pub(super) fn create_temp_for_test(dir: &Path, mode: Option<&fs::Permissions>) -> (File, PathBuf) {
     let (file, mut temp) = create_temp(dir, mode).unwrap();
-    temp.keep = true;
+    temp.keep_on_drop();
     (file, temp.path.clone())
 }
 

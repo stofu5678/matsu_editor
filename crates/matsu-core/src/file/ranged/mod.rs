@@ -40,7 +40,7 @@ use std::fs::File;
 use std::io;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::SystemTime;
 
 use crate::buffer::Source;
@@ -151,7 +151,7 @@ impl Cache {
 pub struct RangedFile {
     file: File,
     /// The copy that is read instead of `file` once a save has diverted the reads to it.
-    diverted: Mutex<Option<Arc<File>>>,
+    diverted: OnceLock<Arc<File>>,
     /// The length at open: the length of this source, whatever the file grows to.
     len: u64,
     modified: Option<SystemTime>,
@@ -200,7 +200,7 @@ impl RangedFile {
                 tick: 0,
             }),
             changed: AtomicBool::new(false),
-            diverted: Mutex::new(None),
+            diverted: OnceLock::new(),
             hits: AtomicU64::new(0),
             misses: AtomicU64::new(0),
             file,
@@ -245,18 +245,14 @@ impl RangedFile {
         cache.blocks.values().map(|(bytes, _)| bytes.len()).sum()
     }
 
-    fn diverted(&self) -> Option<Arc<File>> {
-        self.diverted
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .clone()
+    fn diverted(&self) -> Option<&Arc<File>> {
+        self.diverted.get()
     }
 
     /// Reads exactly `len` bytes at `start` from the file (or from the copy it was diverted to). A
     /// file that ends early has changed.
     fn read_from_disk(&self, start: u64, len: usize) -> io::Result<Vec<u8>> {
-        let diverted = self.diverted();
-        let file = diverted.as_deref().unwrap_or(&self.file);
+        let file = self.diverted().map_or(&self.file, |copy| &**copy);
         let mut buf = Vec::new();
         buf.try_reserve_exact(len)
             .map_err(|_| io::Error::from(io::ErrorKind::OutOfMemory))?;
@@ -305,16 +301,21 @@ impl Source for RangedFile {
         self.len
     }
 
-    fn divert_reads(&self, target: &File, copy: &File) -> bool {
-        // A file that already changed outside is not what the copy has: leave the reads to fail.
-        if !super::identity::same(&self.file, target) || self.check().is_err() {
-            return false;
+    fn divert_reads(&self, target: &File, copy: &File) -> io::Result<bool> {
+        if !super::identity::same(&self.file, target) {
+            return Ok(false);
         }
-        let Ok(copy) = copy.try_clone() else {
-            return false;
-        };
-        *self.diverted.lock().unwrap_or_else(|e| e.into_inner()) = Some(Arc::new(copy));
-        true
+        // Once only. The file is the file this source was opened on, and a save that wrote into
+        // it before has left other bytes in it than the offsets of this source mean: the first
+        // copy is the one that has them (the second would be a copy of the new file).
+        if self.diverted.get().is_some() {
+            return Ok(true);
+        }
+        // A file that changed outside is not what the copy has.
+        self.check()?;
+        let copy = copy.try_clone()?;
+        let _ = self.diverted.set(Arc::new(copy));
+        Ok(true)
     }
 
     fn read(&self, start: u64, end: u64) -> io::Result<Cow<'_, [u8]>> {

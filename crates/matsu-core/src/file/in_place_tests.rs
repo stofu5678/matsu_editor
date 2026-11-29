@@ -10,7 +10,7 @@ use std::io::Write;
 use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 
-use super::in_place::probe;
+use super::in_place::{self, probe};
 use super::*;
 use crate::buffer::Pos;
 
@@ -571,4 +571,187 @@ fn a_new_file_in_a_read_only_folder_is_still_an_error() {
         return; // root
     }
     assert!(matches!(result, Err(FileError::Io(_))));
+}
+
+// ---- a document that is diverted once, and what later saves do to the file ----
+
+/// The text of a file read by ranges whose original has an invalid byte: a save cannot make a new
+/// generation of the document (`SaveReport::rebased` is false), so the document goes on reading
+/// the offsets of the old file.
+fn invalid_text() -> Vec<u8> {
+    let mut bytes = ranged_text().into_bytes();
+    bytes.splice(40..40, [0xFF]);
+    bytes
+}
+
+fn open_invalid(path: &Path) -> TextFile {
+    let options = OpenOptions {
+        encoding: Some(Encoding::Utf8),
+        ..ranged_options()
+    };
+    let mut file = open_file(path, &options).unwrap();
+    if let Some(scan) = file.take_scan() {
+        file.document = scan.finish().unwrap();
+    }
+    assert!(file.is_ranged());
+    file
+}
+
+/// Two edits and two saves of a document read from `path`; the bytes after each save.
+fn two_saves(path: &Path) -> (Vec<u8>, Vec<u8>) {
+    let mut file = open_invalid(path);
+    file.document
+        .insert(Pos::new(0, 0), &"X".repeat(300))
+        .unwrap();
+    let options = SaveOptions::keep(&file);
+    let report = file.save(&options, &mut no_progress).unwrap();
+    assert!(!report.rebased, "this document gets no new generation");
+    let first = fs::read(path).unwrap();
+    let last = file.document.line_count() - 1;
+    file.document.insert(Pos::new(last, 0), "tail").unwrap();
+    file.document.insert(Pos::new(5, 1), "mid").unwrap();
+    let options = SaveOptions::keep(&file);
+    file.save(&options, &mut no_progress).unwrap();
+    (first, fs::read(path).unwrap())
+}
+
+#[test]
+fn a_second_save_of_a_document_without_a_new_generation_reads_the_first_copy() {
+    let dir = tempfile::tempdir().unwrap();
+    let plain = dir.path().join("plain.txt");
+    fs::write(&plain, invalid_text()).unwrap();
+    let linked_a = dir.path().join("a.txt");
+    fs::write(&linked_a, invalid_text()).unwrap();
+    fs::hard_link(&linked_a, dir.path().join("b.txt")).unwrap();
+    let replaced = two_saves(&plain);
+    let in_place = two_saves(&linked_a);
+    assert_eq!(replaced, in_place);
+    assert_eq!(fs::read(dir.path().join("b.txt")).unwrap(), in_place.1);
+    assert_eq!(names(dir.path()), ["a.txt", "b.txt", "plain.txt"]);
+}
+
+#[test]
+fn a_retry_after_a_failed_put_back_reads_the_first_copy() {
+    let dir = tempfile::tempdir().unwrap();
+    let plain = dir.path().join("plain.txt");
+    fs::write(&plain, invalid_text()).unwrap();
+    let (a, _b) = linked(dir.path(), "");
+    fs::write(&a, invalid_text()).unwrap();
+    let mut outputs = Vec::new();
+    for (path, fails) in [(&plain, false), (&a, true)] {
+        let mut file = open_invalid(path);
+        file.document
+            .insert(Pos::new(0, 0), &"X".repeat(300))
+            .unwrap();
+        let options = SaveOptions::keep(&file);
+        if fails {
+            let error = probe::with_restore_failure(|| {
+                probe::with_write_failure(100, || {
+                    file.save(&options, &mut no_progress).unwrap_err()
+                })
+            });
+            assert!(
+                matches!(
+                    error,
+                    FileError::InPlace {
+                        restore: Restore::Failed { .. },
+                        ..
+                    }
+                ),
+                "{error}"
+            );
+        }
+        // The retry: the target is half written now, and the first copy is the good one.
+        file.save(&options, &mut no_progress).unwrap();
+        outputs.push(fs::read(path).unwrap());
+    }
+    assert_eq!(outputs[0], outputs[1]);
+}
+
+#[test]
+fn two_copies_saved_to_its_own_file_with_links_are_the_same() {
+    let dir = tempfile::tempdir().unwrap();
+    let plain = dir.path().join("plain.txt");
+    fs::write(&plain, ranged_text()).unwrap();
+    let (a, b) = linked(dir.path(), &ranged_text());
+    let mut outputs = Vec::new();
+    for path in [&plain, &a] {
+        let mut file = open_ranged_done(path);
+        file.document
+            .insert(Pos::new(0, 0), &"X".repeat(300))
+            .unwrap();
+        let options = SaveOptions::keep(&file);
+        // `save_copy` leaves the document as it is: it reads the file that it overwrites.
+        file.save_copy(path, &options, &mut no_progress).unwrap();
+        let first = fs::read(path).unwrap();
+        file.save_copy(path, &options, &mut no_progress).unwrap();
+        assert_eq!(fs::read(path).unwrap(), first);
+        outputs.push(first);
+    }
+    assert_eq!(outputs[0], outputs[1]);
+    assert_eq!(fs::read(&b).unwrap(), outputs[1]);
+}
+
+#[test]
+fn saving_after_an_undo_into_an_earlier_generation_reads_the_first_copy() {
+    let dir = tempfile::tempdir().unwrap();
+    let plain = dir.path().join("plain.txt");
+    fs::write(&plain, ranged_text()).unwrap();
+    let (a, _b) = linked(dir.path(), &ranged_text());
+    let mut outputs = Vec::new();
+    for path in [&plain, &a] {
+        let mut file = open_ranged_done(path);
+        let generation0 = file.document.clone();
+        file.document
+            .insert(Pos::new(0, 0), &"X".repeat(300))
+            .unwrap();
+        let options = SaveOptions::keep(&file);
+        assert!(file.save(&options, &mut no_progress).unwrap().rebased);
+        // Back to the document of the old file, edited another way.
+        file.document = generation0;
+        file.document.insert(Pos::new(3, 0), "Y").unwrap();
+        let options = SaveOptions::keep(&file);
+        file.save(&options, &mut no_progress).unwrap();
+        outputs.push(fs::read(path).unwrap());
+    }
+    assert_eq!(outputs[0], outputs[1]);
+    assert_eq!(outputs[1].len(), ranged_text().len() + 1);
+}
+
+#[test]
+fn a_document_that_reads_the_file_but_cannot_be_diverted_stops_the_save() {
+    let dir = tempfile::tempdir().unwrap();
+    let text = ranged_text();
+    let (a, b) = linked(dir.path(), &text);
+    let mut file = open_ranged_done(&a);
+    file.document.insert(Pos::new(0, 0), "X").unwrap();
+    // Another program writes the same number of bytes: only the time tells.
+    let other = "z".repeat(text.len());
+    fs::write(&a, &other).unwrap();
+    let later = std::time::SystemTime::now() + std::time::Duration::from_secs(60);
+    fs::OpenOptions::new()
+        .write(true)
+        .open(&a)
+        .unwrap()
+        .set_modified(later)
+        .unwrap();
+    let options = SaveOptions::keep(&file);
+    let error = file.save(&options, &mut no_progress).unwrap_err();
+    assert!(matches!(error, FileError::Changed), "{error}");
+    assert_eq!(fs::read(&b).unwrap(), other.as_bytes(), "not written into");
+    assert_eq!(names(dir.path()), ["a.txt", "b.txt"], "the copy is removed");
+}
+
+#[test]
+fn the_free_space_of_one_volume_is_shared_by_its_folders() {
+    let dir = tempfile::tempdir().unwrap();
+    let (one, two) = (dir.path().join("one"), dir.path().join("two"));
+    fs::create_dir(&one).unwrap();
+    fs::create_dir(&two).unwrap();
+    // 3 MB free: 1 MB and the margin for one folder passes, 2 MB and the margin does not.
+    let probe = Some(FreeSpaceProbe(|_| Ok(3_000_000)));
+    let uses: &[(&Path, u64)] = &[(&one, 1_000_000), (&two, 1_000_000)];
+    let error = in_place::ensure_room(uses, probe).unwrap_err();
+    assert!(matches!(error, FileError::NoSpace { .. }), "{error}");
+    in_place::ensure_room(&uses[..1], probe).unwrap();
 }

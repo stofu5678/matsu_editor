@@ -23,6 +23,12 @@ pub(crate) fn of(file: &File) -> Option<Identity> {
     imp::of(file)
 }
 
+/// The volume (Unix: the device) a folder is on, to tell which free space a folder shares with
+/// another. `None` when the OS cannot say.
+pub(crate) fn volume(dir: &std::path::Path) -> Option<u64> {
+    imp::volume(dir)
+}
+
 /// Whether the two handles are open on one file.
 pub(crate) fn same(a: &File, b: &File) -> bool {
     matches!((of(a), of(b)), (Some(a), Some(b)) if a.id == b.id)
@@ -34,6 +40,10 @@ mod imp {
     use std::fs::File;
     use std::os::unix::fs::MetadataExt;
 
+    pub(super) fn volume(dir: &std::path::Path) -> Option<u64> {
+        Some(std::fs::metadata(dir).ok()?.dev())
+    }
+
     pub(super) fn of(file: &File) -> Option<Identity> {
         let meta = file.metadata().ok()?;
         Some(Identity {
@@ -44,7 +54,10 @@ mod imp {
 }
 
 #[cfg(windows)]
-#[allow(unsafe_code)]
+#[expect(
+    unsafe_code,
+    reason = "GetFileInformationByHandle is declared here by hand: the standard library has the link count only as an unstable item"
+)]
 mod imp {
     use super::Identity;
     use std::ffi::c_void;
@@ -82,6 +95,18 @@ mod imp {
         ) -> i32;
     }
 
+    /// A folder is opened with `FILE_FLAG_BACKUP_SEMANTICS`, which Windows wants for a directory.
+    pub(super) fn volume(dir: &std::path::Path) -> Option<u64> {
+        use std::os::windows::fs::OpenOptionsExt;
+        const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
+        let folder = File::options()
+            .read(true)
+            .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
+            .open(dir)
+            .ok()?;
+        of(&folder).map(|id| id.id.0)
+    }
+
     pub(super) fn of(file: &File) -> Option<Identity> {
         let mut info = ByHandleFileInformation::default();
         // SAFETY: the handle is open for as long as `file` is borrowed, and `info` has the layout
@@ -101,6 +126,10 @@ mod imp {
 mod imp {
     use super::Identity;
     use std::fs::File;
+
+    pub(super) fn volume(_dir: &std::path::Path) -> Option<u64> {
+        None
+    }
 
     pub(super) fn of(_file: &File) -> Option<Identity> {
         None

@@ -36,7 +36,7 @@ impl Source for OffsetSource {
         self.inner.read(self.start + start, self.start + end)
     }
 
-    fn divert_reads(&self, target: &std::fs::File, copy: &std::fs::File) -> bool {
+    fn divert_reads(&self, target: &std::fs::File, copy: &std::fs::File) -> io::Result<bool> {
         self.inner.divert_reads(target, copy)
     }
 }

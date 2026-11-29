@@ -31,8 +31,13 @@ pub trait Source: Send + Sync + fmt::Debug {
     /// ([`crate::file`], ADR-0005) makes the copy first, so that the ranges of the original that
     /// are not written yet can still be read. Returns whether the source took the copy; the
     /// default (a source in memory, or one of another file) does not.
-    fn divert_reads(&self, _target: &std::fs::File, _copy: &std::fs::File) -> bool {
-        false
+    ///
+    /// `Ok(false)`: this source does not read that file, nothing to do. `Ok(true)`: it reads copy
+    /// now (or already did: a source is diverted once, to the first copy, and keeps it, because
+    /// the offsets it was given mean the bytes of that file as it was). `Err`: it reads the file
+    /// and cannot be diverted, so the caller must not write into the file.
+    fn divert_reads(&self, _target: &std::fs::File, _copy: &std::fs::File) -> io::Result<bool> {
+        Ok(false)
     }
 }
 
@@ -41,7 +46,7 @@ impl<S: Source + ?Sized> Source for Arc<S> {
         (**self).len()
     }
 
-    fn divert_reads(&self, target: &std::fs::File, copy: &std::fs::File) -> bool {
+    fn divert_reads(&self, target: &std::fs::File, copy: &std::fs::File) -> io::Result<bool> {
         (**self).divert_reads(target, copy)
     }
 

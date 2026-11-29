@@ -805,8 +805,16 @@ impl Document {
 
     /// Makes the original data come from `copy` when it is read from the file that `target` is open
     /// on ([`Source::divert_reads`]). Shared by every clone of the document (the undo history
-    /// reads the old file too). Returns whether it did.
-    pub fn divert_original_reads(&self, target: &std::fs::File, copy: &std::fs::File) -> bool {
+    /// reads the old file too). `Ok(false)` when the document does not read that file.
+    ///
+    /// # Errors
+    ///
+    /// The document reads the file and cannot be diverted.
+    pub fn divert_original_reads(
+        &self,
+        target: &std::fs::File,
+        copy: &std::fs::File,
+    ) -> std::io::Result<bool> {
         self.st.original.source.divert_reads(target, copy)
     }
 
