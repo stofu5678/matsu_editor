@@ -8,7 +8,10 @@
 //! thread of its own, so that the UI thread keeps running while it is open.
 
 // The Win32 API is `unsafe` (ADR-0013).
-#![allow(unsafe_code)]
+#![expect(
+    unsafe_code,
+    reason = "calls the Windows API through FFI, which needs unsafe"
+)]
 
 use futures_channel::oneshot;
 use matsu_config::settings::{FontSetting, LogFont};

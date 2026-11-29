@@ -73,7 +73,13 @@ thread_local! {
 
 /// Adds `n` bytes looked at to the counter of the test.
 #[inline]
-#[cfg_attr(not(test), allow(unused_variables))]
+#[cfg_attr(
+    not(test),
+    expect(
+        unused_variables,
+        reason = "`n` is only added to the counter of the test"
+    )
+)]
 fn step(n: usize) {
     #[cfg(test)]
     STEPS.with(|steps| steps.set(steps.get() + n));

@@ -2,7 +2,10 @@
 //! author; the user checks it.
 
 // `GetFileInformationByHandle` is `unsafe` (ADR-0013).
-#![allow(unsafe_code)]
+#![expect(
+    unsafe_code,
+    reason = "calls the Windows API through FFI, which needs unsafe"
+)]
 
 use std::fs::File;
 use std::os::windows::fs::OpenOptionsExt as _;

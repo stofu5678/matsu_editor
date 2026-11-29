@@ -265,7 +265,13 @@ pub async fn show_with_extras(owner: Owner, request: Request) -> Result<Option<C
 
 /// `request` without its [`Extra::Recent`] fields, and for each field of the original whether it
 /// is shown.
-#[cfg_attr(windows, allow(dead_code))]
+#[cfg_attr(
+    all(windows, not(test)),
+    expect(
+        dead_code,
+        reason = "only the dialogs that cannot show the recent places call it"
+    )
+)]
 fn without_recent(mut request: Request) -> (Request, Vec<bool>) {
     let shown: Vec<bool> = request
         .extras
@@ -289,7 +295,13 @@ fn without_recent(mut request: Request) -> (Request, Vec<bool>) {
 
 /// The values the dialog gave for the fields it showed, with [`ExtraValue::Nothing`] where a field
 /// was left out. No values (the dialog showed no fields) stay none.
-#[cfg_attr(windows, allow(dead_code))]
+#[cfg_attr(
+    all(windows, not(test)),
+    expect(
+        dead_code,
+        reason = "only the dialogs that cannot show the recent places call it"
+    )
+)]
 fn with_recent_places(mut chosen: Chosen, shown: &[bool]) -> Chosen {
     if shown.iter().all(|shown| *shown) || chosen.extras.is_empty() {
         return chosen;
@@ -343,7 +355,10 @@ pub fn with_default_extension(path: PathBuf, extension: &str) -> PathBuf {
 /// which need not be UTF-8 (a file name is any bytes on Unix). `None` for any other kind of URI,
 /// or a host that is not local.
 #[cfg(unix)]
-#[cfg_attr(target_os = "macos", allow(dead_code))]
+#[cfg_attr(
+    all(target_os = "macos", not(test)),
+    expect(dead_code, reason = "only the portal dialog calls it")
+)]
 pub(crate) fn path_from_file_uri(uri: &str) -> Option<PathBuf> {
     let rest = uri.strip_prefix("file://")?;
     // `file://host/path`: only an empty host or `localhost` is this machine

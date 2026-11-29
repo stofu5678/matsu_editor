@@ -5,7 +5,10 @@
 
 // The Win32 calls are `unsafe`. This module and `mac` are the only places of the program that
 // need it (ADR-0013).
-#![allow(unsafe_code)]
+#![expect(
+    unsafe_code,
+    reason = "calls the Windows API through FFI, which needs unsafe"
+)]
 
 use std::cell::RefCell;
 use std::collections::HashMap;

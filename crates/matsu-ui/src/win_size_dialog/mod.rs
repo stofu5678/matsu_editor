@@ -594,7 +594,6 @@ fn radio_texts(label: &str) -> (String, String) {
 struct OpenDialog {
     window: AnyWindowHandle,
     /// For the tests, which drive the dialog.
-    #[cfg_attr(not(test), allow(dead_code))]
     dialog: gpui::WeakEntity<WinSizeDialog>,
 }
 

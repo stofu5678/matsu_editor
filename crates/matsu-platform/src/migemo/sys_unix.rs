@@ -1,7 +1,7 @@
 //! `dlopen`, `dlsym` and `dlclose`.
 
 // The calls are `unsafe`. See the list of the modules that need it in `lib.rs`.
-#![allow(unsafe_code)]
+#![expect(unsafe_code, reason = "calls libc through FFI, which needs unsafe")]
 
 use std::ffi::{CStr, CString, c_void};
 use std::os::unix::ffi::OsStrExt as _;

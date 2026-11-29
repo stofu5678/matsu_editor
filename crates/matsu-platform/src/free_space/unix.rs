@@ -1,7 +1,7 @@
 //! `statvfs`.
 
 // `statvfs` is `unsafe` (ADR-0013).
-#![allow(unsafe_code)]
+#![expect(unsafe_code, reason = "calls libc through FFI, which needs unsafe")]
 
 use std::ffi::CString;
 use std::io;
@@ -20,7 +20,10 @@ pub(super) fn available(dir: &Path) -> io::Result<u64> {
     }
     // SAFETY: `statvfs` filled it when it returned 0.
     let stat = unsafe { stat.assume_init() };
-    #[allow(clippy::unnecessary_cast)]
+    #[expect(
+        clippy::unnecessary_cast,
+        reason = "`f_bavail` and `f_frsize` have other widths on other Unix systems"
+    )]
     let (blocks, size) = (stat.f_bavail as u64, stat.f_frsize as u64);
     Ok(blocks.saturating_mul(size))
 }

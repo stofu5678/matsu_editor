@@ -1,7 +1,7 @@
 //! What the tests of the plugin host (ADR-0026) share: the built `matsu-script` program serves a
 //! plugin under the editor's own host code (`matsu_plugin::plugin_host`), against a plain text
 //! model. Each test crate uses a part of it.
-#![allow(dead_code)]
+#![allow(dead_code, reason = "each test binary uses only some of the helpers")]
 
 use std::collections::BTreeMap;
 use std::path::Path;

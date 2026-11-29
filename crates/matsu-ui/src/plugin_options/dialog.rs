@@ -677,7 +677,10 @@ pub(super) fn row_element(
 /// The dialog that is open, if any.
 struct OpenDialog {
     window: AnyWindowHandle,
-    #[cfg_attr(not(test), allow(dead_code))]
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "only the tests read the handle")
+    )]
     dialog: gpui::WeakEntity<OptionDialog>,
 }
 

@@ -1,7 +1,10 @@
 //! `SystemParametersInfo(SPI_GETCARETWIDTH)`, as `CCaret::ShowEditCaret` calls it.
 
 // The Win32 call is `unsafe`. See the list of the modules that need it in `lib.rs`.
-#![allow(unsafe_code)]
+#![expect(
+    unsafe_code,
+    reason = "calls the Windows API through FFI, which needs unsafe"
+)]
 
 use std::ffi::c_void;
 

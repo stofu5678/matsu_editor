@@ -3,7 +3,7 @@
 
 // The calls into a loaded library are `unsafe`. See the list of the modules that need it in
 // `lib.rs`.
-#![allow(unsafe_code)]
+#![expect(unsafe_code, reason = "calls libc through FFI, which needs unsafe")]
 
 use std::ffi::{CStr, CString, c_char, c_int, c_uchar, c_uint, c_void};
 use std::path::Path;

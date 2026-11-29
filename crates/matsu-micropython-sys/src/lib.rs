@@ -4,7 +4,7 @@
 //!
 //! The VM is not thread-safe and keeps its state in C globals, so [`run`] may be called once at a
 //! time in a process (the script host runs a single script and exits).
-#![allow(unsafe_code)]
+#![expect(unsafe_code, reason = "calls libc through FFI, which needs unsafe")]
 
 use std::ffi::{c_char, c_int, c_longlong, c_void};
 use std::io::Write;

@@ -122,7 +122,10 @@ mod tests {
         std::fs::set_permissions(&path, permissions.clone()).unwrap();
         assert!(is_unwritable(&path));
         assert!(DiskState::of_path(Some(&path)).unwritable);
-        #[allow(clippy::permissions_set_readonly_false)]
+        #[expect(
+            clippy::permissions_set_readonly_false,
+            reason = "the test gives the file back its write permission to delete it; the mode bits of the whole file do not matter here"
+        )]
         permissions.set_readonly(false);
         std::fs::set_permissions(&path, permissions).unwrap();
         std::fs::remove_dir_all(&dir).unwrap();

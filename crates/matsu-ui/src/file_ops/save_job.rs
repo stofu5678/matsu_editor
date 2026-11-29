@@ -403,7 +403,10 @@ pub(crate) async fn run<T: Send + 'static>(
 }
 
 /// The waiting of [`run`]: shows the progress until the thread is done, then judges the result.
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "a plain list of the values the function needs; a struct would only move the same fields"
+)]
 async fn wait_for<T: Send + 'static>(
     view: &WeakEntity<EditorView>,
     cx: &mut AsyncWindowContext,

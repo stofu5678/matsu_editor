@@ -10,7 +10,7 @@
 
 // The Objective-C calls are `unsafe`. This module and `windows` are the only places of the
 // program that need it (ADR-0013).
-#![allow(unsafe_code)]
+#![expect(unsafe_code, reason = "calls libc through FFI, which needs unsafe")]
 
 use std::cell::{Cell, RefCell};
 use std::ffi::c_void;

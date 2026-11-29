@@ -7,7 +7,10 @@
 //! so that a box whose thread does not answer cannot stop the main thread.
 
 // The Win32 calls are `unsafe`. See the list of the modules that need it in `lib.rs`.
-#![allow(unsafe_code)]
+#![expect(
+    unsafe_code,
+    reason = "calls the Windows API through FFI, which needs unsafe"
+)]
 
 use std::sync::OnceLock;
 

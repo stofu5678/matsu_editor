@@ -214,7 +214,10 @@ impl CommonSettingsDialog {
         )
     }
 
-    #[allow(clippy::too_many_arguments)]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "a plain list of the values the function needs; a struct would only move the same fields"
+    )]
     fn build(
         page: usize,
         pages: Vec<SheetPage>,

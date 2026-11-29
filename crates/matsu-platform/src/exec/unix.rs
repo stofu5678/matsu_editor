@@ -2,7 +2,7 @@
 //! the 中断 button ends the processes the command started too.
 
 // `kill` is an `unsafe` call (ADR-0013: only the OS modules of this crate have unsafe code).
-#![allow(unsafe_code)]
+#![expect(unsafe_code, reason = "calls libc through FFI, which needs unsafe")]
 
 use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::process::{Command, ExitStatus};

@@ -4,7 +4,7 @@
 //! which grows with the panel ([`super::groups`]). Not run by CI (CI only builds it); the user
 //! checks it on a Mac.
 
-#![allow(unsafe_code)]
+#![expect(unsafe_code, reason = "calls libc through FFI, which needs unsafe")]
 
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, NSObject, NSObjectProtocol};

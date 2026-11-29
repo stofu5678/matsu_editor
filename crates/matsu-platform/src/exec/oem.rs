@@ -6,7 +6,7 @@
 //! 65001 (the "Beta: Use Unicode UTF-8" setting of Windows makes it the OEM one) is plain UTF-8.
 
 // The Win32 calls are `unsafe` (ADR-0013: only the OS modules of this crate have unsafe code).
-#![allow(unsafe_code)]
+#![expect(unsafe_code, reason = "calls libc through FFI, which needs unsafe")]
 
 use std::ptr::{null, null_mut};
 

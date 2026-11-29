@@ -1,7 +1,7 @@
 //! `statfs` of the nearest folder that exists.
 
 // `statfs` is `unsafe` (ADR-0013).
-#![allow(unsafe_code)]
+#![expect(unsafe_code, reason = "calls libc through FFI, which needs unsafe")]
 
 use std::ffi::CString;
 use std::mem::MaybeUninit;
@@ -50,7 +50,6 @@ fn local_by(stat: &libc::statfs) -> bool {
         0x7375_7245, // CODA_SUPER_MAGIC
         0x564C,      // NCP_SUPER_MAGIC
     ];
-    #[allow(clippy::unnecessary_cast)]
     let kind = (stat.f_type as u64) & 0xFFFF_FFFF;
     !NETWORK.contains(&kind)
 }

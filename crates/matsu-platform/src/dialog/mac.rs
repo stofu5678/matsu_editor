@@ -4,10 +4,6 @@
 //! AppKit's panels belong to the main thread: [`show`] is to be polled there (GPUI's foreground
 //! executor does), and answers when the user closes the panel.
 
-// The Objective-C calls are `unsafe`. This module and the others of `matsu-platform` that talk to
-// the OS are the only places of the program that need it (ADR-0013).
-#![allow(unsafe_code)]
-
 use std::cell::Cell;
 use std::path::PathBuf;
 
@@ -126,7 +122,10 @@ fn restrict_to_file_types(panel: &NSSavePanel, request: &Request) {
     let types: Vec<Retained<NSString>> = extensions.into_iter().map(NSString::from_str).collect();
     let types = NSArray::from_retained_slice(&types);
     // `allowedContentTypes` needs UTType; the extensions are all this needs.
-    #[allow(deprecated)]
+    #[expect(
+        deprecated,
+        reason = "`allowedContentTypes` needs UTType; the extensions are all this needs"
+    )]
     panel.setAllowedFileTypes(Some(&types));
     panel.setAllowsOtherFileTypes(true);
 }

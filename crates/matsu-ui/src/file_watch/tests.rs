@@ -380,7 +380,10 @@ fn a_file_that_cannot_be_written_opens_without_editing(cx: &mut TestAppContext) 
     });
     type_text(&view, cx, "x");
     assert_eq!(text(&view, cx), "xone");
-    #[allow(clippy::permissions_set_readonly_false)]
+    #[expect(
+        clippy::permissions_set_readonly_false,
+        reason = "the test gives the file back its write permission to delete it; the mode bits of the whole file do not matter here"
+    )]
     permissions.set_readonly(false);
     std::fs::set_permissions(&path, permissions).unwrap();
 }

@@ -4,7 +4,10 @@
 //! icon. The test opens the file as data (no window, no program started).
 #![cfg(windows)]
 // Win32 calls (the resource functions of the loader).
-#![allow(unsafe_code)]
+#![expect(
+    unsafe_code,
+    reason = "calls the Windows API through FFI, which needs unsafe"
+)]
 
 use std::os::windows::ffi::OsStrExt;
 

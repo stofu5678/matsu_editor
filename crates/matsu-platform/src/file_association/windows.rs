@@ -3,7 +3,10 @@
 //! under a key of its own; the user checks the rest.
 
 // The registry functions are `unsafe` (ADR-0013).
-#![allow(unsafe_code)]
+#![expect(
+    unsafe_code,
+    reason = "calls the Windows API through FFI, which needs unsafe"
+)]
 
 use std::io;
 use std::ptr::{null, null_mut};

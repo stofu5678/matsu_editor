@@ -3,7 +3,10 @@
 
 // The Win32 call is `unsafe`. This module, `print::windows` and `print::mac` are the only places
 // of the program that need it (ADR-0013).
-#![allow(unsafe_code)]
+#![expect(
+    unsafe_code,
+    reason = "calls the Windows API through FFI, which needs unsafe"
+)]
 
 use std::ptr::null;
 

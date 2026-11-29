@@ -499,7 +499,10 @@ fn prepare_decides_before_asking() {
     permissions.set_readonly(true);
     fs::set_permissions(&target, permissions.clone()).unwrap();
     assert_eq!(prepare(&p, &target, none, &local, now), Prepared::Skip);
-    #[allow(clippy::permissions_set_readonly_false)]
+    #[expect(
+        clippy::permissions_set_readonly_false,
+        reason = "the test gives the file back its write permission to delete it; the mode bits of the whole file do not matter here"
+    )]
     permissions.set_readonly(false);
     fs::set_permissions(&target, permissions).unwrap();
 }

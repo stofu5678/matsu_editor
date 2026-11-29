@@ -58,7 +58,13 @@ pub(crate) struct Store {
 
 /// The lock of `matsu_prof.ini` for one action: let go when dropped.
 #[derive(Debug)]
-pub(crate) struct ListLock(#[allow(dead_code)] FileLock);
+pub(crate) struct ListLock(
+    #[expect(
+        dead_code,
+        reason = "the field is never read: it holds the lock until the value is dropped"
+    )]
+    FileLock,
+);
 
 /// The usual wait for the lock: an action holds it for a read, a write and a folder move.
 const LOCK_WAIT: Duration = Duration::from_secs(5);

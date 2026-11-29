@@ -5,7 +5,10 @@
 //! needs it. Everything that leaves the module is safe: raw pointers stay in
 //! [`Compiled`] and [`Region`], which free what Onigmo allocates on drop, also
 //! when a search fails. The rest of the crate never sees Onigmo's types.
-#![allow(unsafe_code)]
+#![expect(
+    unsafe_code,
+    reason = "calling the C library Onigmo needs unsafe; everything that leaves the module is safe"
+)]
 
 use std::ffi::{c_int, c_uint, c_void};
 use std::ptr::{self, NonNull};
@@ -51,7 +54,10 @@ unsafe extern "C" {
         region: *mut c_void,
         msg: *mut u8,
     ) -> isize;
-    #[cfg_attr(not(test), allow(dead_code))]
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "only the Onigmo test suite calls it")
+    )]
     fn matsu_regex_match(
         reg: *mut c_void,
         text: *const u8,
@@ -61,9 +67,15 @@ unsafe extern "C" {
         region: *mut c_void,
         msg: *mut u8,
     ) -> isize;
-    #[cfg_attr(not(test), allow(dead_code))]
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "only the Onigmo test suite calls it")
+    )]
     fn matsu_set_match_stack_limit(size: c_uint) -> c_int;
-    #[cfg_attr(not(test), allow(dead_code))]
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "only the Onigmo test suite calls it")
+    )]
     fn matsu_set_parse_depth_limit(depth: c_uint) -> c_int;
 }
 
@@ -101,11 +113,20 @@ pub(crate) enum Syntax {
     /// What bregonig.dll uses: Perl syntax plus a few extensions.
     Bregonig = 0,
     /// Ruby syntax without `ONIG_OPTION_ASCII_RANGE`, the setting of `testpy.py`.
-    #[cfg_attr(not(test), allow(dead_code))] // used by the Onigmo test suite only
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "only the Onigmo test suite calls it")
+    )] // used by the Onigmo test suite only
     OnigmoDefault = 1,
-    #[cfg_attr(not(test), allow(dead_code))]
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "only the Onigmo test suite calls it")
+    )]
     Perl = 2,
-    #[cfg_attr(not(test), allow(dead_code))]
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "only the Onigmo test suite calls it")
+    )]
     Grep = 3,
 }
 
@@ -131,7 +152,10 @@ fn ensure_initialized() {
 }
 
 /// Sets the match stack limit (0 = Onigmo's default). Process-wide.
-#[cfg_attr(not(test), allow(dead_code))] // used by the Onigmo test suite only
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "only the Onigmo test suite calls it")
+)] // used by the Onigmo test suite only
 pub(crate) fn set_match_stack_limit(size: u32) {
     ensure_initialized();
     // SAFETY: plain setter of a global integer.
@@ -139,7 +163,10 @@ pub(crate) fn set_match_stack_limit(size: u32) {
 }
 
 /// Sets the parse depth limit (0 = Onigmo's default). Process-wide.
-#[cfg_attr(not(test), allow(dead_code))]
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "only the Onigmo test suite calls it")
+)]
 pub(crate) fn set_parse_depth_limit(depth: u32) {
     ensure_initialized();
     // SAFETY: plain setter of a global integer.
@@ -235,7 +262,10 @@ impl Compiled {
     }
 
     /// Matches `text` anchored at byte `at` (no scanning forward).
-    #[cfg_attr(not(test), allow(dead_code))] // used by the Onigmo test suite only
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "only the Onigmo test suite calls it")
+    )] // used by the Onigmo test suite only
     pub(crate) fn match_at(
         &self,
         text: &[u8],
