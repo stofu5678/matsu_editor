@@ -150,7 +150,7 @@ impl PrintEms {
 
     /// The em for text of `kind`: the print fonts', or `own` (the height of the font of a header
     /// or a footer of its own, which is an em already).
-    fn of_kind(&self, kind: FontKind, own: i32) -> f32 {
+    fn of_kind(self, kind: FontKind, own: i32) -> f32 {
         match kind {
             FontKind::Han => self.han,
             FontKind::Zen => self.zen,
