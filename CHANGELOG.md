@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.29.2](https://github.com/stofu5678/matsu_editor/compare/v0.29.1...v0.29.2) (2026-11-29)
+
+
+### Bug Fixes
+
+* **grep:** keep the owner and group, and leave a file that changed during the replace ([#625](https://github.com/stofu5678/matsu_editor/issues/625)) ([d16b09c](https://github.com/stofu5678/matsu_editor/commit/d16b09c9012d091225f34e4a928614837025ec43))
+
+
+### Performance Improvements
+
+* **file:** save huge files faster ([#623](https://github.com/stofu5678/matsu_editor/issues/623)) ([8a38c77](https://github.com/stofu5678/matsu_editor/commit/8a38c771b868723aa4786a8eaa53c5d525f9bb57))
+* **search:** search huge files faster ([#624](https://github.com/stofu5678/matsu_editor/issues/624)) ([a0cf68c](https://github.com/stofu5678/matsu_editor/commit/a0cf68c2a45e73cbf3801068b6e694e2eeca3585))
+
 ## [0.29.1](https://github.com/stofu5678/matsu_editor/compare/v0.29.0...v0.29.1) (2026-11-29)
 
 
