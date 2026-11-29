@@ -1142,23 +1142,26 @@ fn write_file(
             )?;
             // A document that reads the target but cannot be diverted would read what it is
             // overwriting: the save stops here, and the copy goes with `session`.
-            session.divert(doc)?;
-            let mut emitted = session.run(|target| {
+            let _diversion = session.divert(doc)?;
+            let emitted = session.run(|target| {
                 let mut out = Counting {
                     inner: BufWriter::with_capacity(READ_CHUNK, Guarded(target)),
                     written: 0,
                     scan: None,
                 };
-                let emitted = emit(&mut out, doc, source, options, &mut *progress, rebase)?;
+                // No scan for a new generation: see below.
+                let emitted = emit(&mut out, doc, source, options, &mut *progress, None)?;
                 let written = emitted.written;
                 Ok((emitted, written))
             })?;
-            // The file is the new file now: the document reads it from here on.
-            let generation = emitted
-                .scan
-                .take()
-                .and_then(|scan| new_generation(scan, &real, bom_len as u64));
-            (emitted.written, emitted.substituted, generation)
+            // No new generation of the document after a write into the file: the document keeps
+            // reading what it read (the copy, when it read the target), as when the old file is
+            // read again. A new generation would be a source reading the target, and the history
+            // (undo and redo) keeps older generations: no one knows every source that reads the
+            // target, so a later write into it could overwrite what one of them reads. With none
+            // reading it after this, every write into the file is safe by construction. The copy
+            // stays open (unlinked) as long as the document that reads it.
+            (emitted.written, emitted.substituted, None)
         }
         Mode::Replace(file, mut temp) => {
             // Before anything is written: a disk that cannot hold the new file is refused at

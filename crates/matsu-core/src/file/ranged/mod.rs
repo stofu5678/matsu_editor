@@ -43,7 +43,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::SystemTime;
 
-use crate::buffer::Source;
+use crate::buffer::{Diversion, Source};
 
 /// The size of a cached block, 256 KiB (ADR-0020, section 1).
 pub const DEFAULT_BLOCK_SIZE: usize = 256 * 1024;
@@ -301,21 +301,21 @@ impl Source for RangedFile {
         self.len
     }
 
-    fn divert_reads(&self, target: &File, copy: &File) -> io::Result<bool> {
-        if !super::identity::same(&self.file, target) {
-            return Ok(false);
+    fn divert_reads(&self, target: &File, copy: File) -> io::Result<Diversion> {
+        // Not knowing is not "another file": the save would write into a file this reads.
+        if !super::identity::compare(&self.file, target)? {
+            return Ok(Diversion::DoesNotRead);
         }
         // Once only. The file is the file this source was opened on, and a save that wrote into
         // it before has left other bytes in it than the offsets of this source mean: the first
         // copy is the one that has them (the second would be a copy of the new file).
         if self.diverted.get().is_some() {
-            return Ok(true);
+            return Ok(Diversion::Reads);
         }
         // A file that changed outside is not what the copy has.
         self.check()?;
-        let copy = copy.try_clone()?;
         let _ = self.diverted.set(Arc::new(copy));
-        Ok(true)
+        Ok(Diversion::Reads)
     }
 
     fn read(&self, start: u64, end: u64) -> io::Result<Cow<'_, [u8]>> {

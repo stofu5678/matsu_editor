@@ -32,12 +32,13 @@ pub trait Source: Send + Sync + fmt::Debug {
     /// are not written yet can still be read. Returns whether the source took the copy; the
     /// default (a source in memory, or one of another file) does not.
     ///
-    /// `Ok(false)`: this source does not read that file, nothing to do. `Ok(true)`: it reads copy
-    /// now (or already did: a source is diverted once, to the first copy, and keeps it, because
-    /// the offsets it was given mean the bytes of that file as it was). `Err`: it reads the file
-    /// and cannot be diverted, so the caller must not write into the file.
-    fn divert_reads(&self, _target: &std::fs::File, _copy: &std::fs::File) -> io::Result<bool> {
-        Ok(false)
+    /// [`Diversion::DoesNotRead`]: this source is known not to read that file, nothing to do.
+    /// [`Diversion::Reads`]: it reads `copy` now (or already did: a source is diverted once, to the
+    /// first copy, and keeps it, because the offsets it was given mean the bytes of that file as it
+    /// was). `Err`: it reads the file and cannot be diverted, or it cannot be told whether it reads
+    /// it; the caller must not write into the file.
+    fn divert_reads(&self, _target: &std::fs::File, _copy: std::fs::File) -> io::Result<Diversion> {
+        Ok(Diversion::DoesNotRead)
     }
 }
 
@@ -46,13 +47,23 @@ impl<S: Source + ?Sized> Source for Arc<S> {
         (**self).len()
     }
 
-    fn divert_reads(&self, target: &std::fs::File, copy: &std::fs::File) -> io::Result<bool> {
+    fn divert_reads(&self, target: &std::fs::File, copy: std::fs::File) -> io::Result<Diversion> {
         (**self).divert_reads(target, copy)
     }
 
     fn read(&self, start: u64, end: u64) -> io::Result<Cow<'_, [u8]>> {
         (**self).read(start, end)
     }
+}
+
+/// What [`Source::divert_reads`] found.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[must_use]
+pub enum Diversion {
+    /// The source is known to read another file (or none).
+    DoesNotRead,
+    /// The source reads the file, and reads its copy from now on.
+    Reads,
 }
 
 /// A source held in memory. Cloning shares the bytes.

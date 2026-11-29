@@ -369,9 +369,12 @@ fn a_document_of_a_huge_file_reads_the_unedited_ranges_from_the_copy() {
         let edited = file.document.clone();
         let options = SaveOptions::keep(&file);
         let report = file.save(&options, &mut no_progress).unwrap();
-        assert!(report.rebased && !report.reloaded);
+        // A replace gives the document the new file; a write into the file does not (no source
+        // reads the target after it).
+        assert_eq!(report.rebased, path == &plain);
+        assert!(!report.reloaded);
         outputs.push(fs::read(path).unwrap());
-        // The document reads the new file, and has the lines of the edited one.
+        // The document has the lines of the edited one, read from the new file or from the copy.
         assert_eq!(lines(&file.document), lines(&edited));
     }
     assert_eq!(outputs[0], outputs[1]);
@@ -706,7 +709,10 @@ fn saving_after_an_undo_into_an_earlier_generation_reads_the_first_copy() {
             .insert(Pos::new(0, 0), &"X".repeat(300))
             .unwrap();
         let options = SaveOptions::keep(&file);
-        assert!(file.save(&options, &mut no_progress).unwrap().rebased);
+        assert_eq!(
+            file.save(&options, &mut no_progress).unwrap().rebased,
+            path == &plain
+        );
         // Back to the document of the old file, edited another way.
         file.document = generation0;
         file.document.insert(Pos::new(3, 0), "Y").unwrap();
@@ -754,4 +760,67 @@ fn the_free_space_of_one_volume_is_shared_by_its_folders() {
     let error = in_place::ensure_room(uses, probe).unwrap_err();
     assert!(matches!(error, FileError::NoSpace { .. }), "{error}");
     in_place::ensure_room(&uses[..1], probe).unwrap();
+}
+
+/// The lines of a document and of the file that a save wrote, after each step of a history that
+/// is saved three times (the second and third after an undo and a redo).
+fn history_run(path: &Path) -> Vec<(Vec<String>, Vec<u8>)> {
+    let mut steps = Vec::new();
+    let mut file = open_ranged_done(path);
+    let generation0 = file.document.clone();
+    file.document
+        .insert(Pos::new(0, 0), &"X".repeat(300))
+        .unwrap();
+    let options = SaveOptions::keep(&file);
+    file.save(&options, &mut no_progress).unwrap();
+    let generation1 = file.document.clone();
+    steps.push((lines(&generation1), fs::read(path).unwrap()));
+    // More edits on top, then undo into the document of the old file, edit and save there.
+    file.document.insert(Pos::new(2, 0), "Z").unwrap();
+    let generation2 = file.document.clone();
+    file.document = generation0.clone();
+    file.document.insert(Pos::new(3, 0), "Y").unwrap();
+    let options = SaveOptions::keep(&file);
+    file.save(&options, &mut no_progress).unwrap();
+    steps.push((lines(&file.document), fs::read(path).unwrap()));
+    // Redo into the newer documents: every one reads what it has, and saves it.
+    for document in [generation1, generation2] {
+        file.document = document;
+        steps.push((lines(&file.document), Vec::new()));
+        let options = SaveOptions::keep(&file);
+        file.save(&options, &mut no_progress).unwrap();
+        steps.push((lines(&file.document), fs::read(path).unwrap()));
+    }
+    // And the first one again, after all the saves.
+    steps.push((lines(&generation0), Vec::new()));
+    steps
+}
+
+#[test]
+fn the_history_of_documents_reads_the_right_text_after_saves_into_the_file() {
+    let dir = tempfile::tempdir().unwrap();
+    let plain = dir.path().join("plain.txt");
+    fs::write(&plain, ranged_text()).unwrap();
+    let (a, b) = linked(dir.path(), &ranged_text());
+    let replaced = history_run(&plain);
+    let in_place = history_run(&a);
+    assert_eq!(replaced, in_place);
+    assert_eq!(fs::read(&b).unwrap(), in_place[in_place.len() - 2].1);
+    assert_eq!(names(dir.path()), ["a.txt", "b.txt", "plain.txt"]);
+}
+
+#[test]
+fn a_document_that_may_read_the_file_is_not_written_into_when_its_identity_is_unknown() {
+    let dir = tempfile::tempdir().unwrap();
+    let text = ranged_text();
+    let (a, b) = linked(dir.path(), &text);
+    let mut file = open_ranged_done(&a);
+    file.document.insert(Pos::new(0, 0), "X").unwrap();
+    let options = SaveOptions::keep(&file);
+    let error =
+        super::identity::probe::with_unknown(|| file.save(&options, &mut no_progress).unwrap_err());
+    assert!(matches!(error, FileError::Io(_)), "{error}");
+    assert_eq!(fs::read(&a).unwrap(), text.as_bytes());
+    assert_eq!(fs::read(&b).unwrap(), text.as_bytes());
+    assert_eq!(names(dir.path()), ["a.txt", "b.txt"]);
 }

@@ -40,7 +40,7 @@ use super::error::{FileError, Restore, Result};
 use super::save::{FileStamp, TempFile, create_named, ensure_unchanged};
 use super::space::{self, FreeSpaceProbe, MARGIN};
 use super::{identity, sync_file};
-use crate::buffer::Document;
+use crate::buffer::{Diversion, Document};
 
 /// Why the save writes into the file.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -221,11 +221,12 @@ impl Session {
     ///
     /// # Errors
     ///
-    /// The document reads the target and cannot be diverted: the save must not write into it.
-    pub(super) fn divert(&self, doc: &Document) -> Result<()> {
+    /// The document reads the target and cannot be diverted, or it cannot be told whether it does:
+    /// the save must not write into the file.
+    pub(super) fn divert(&self, doc: &Document) -> Result<Diversion> {
         let copy = File::open(&self.copy.path)?;
-        match doc.divert_original_reads(&self.target, &copy) {
-            Ok(_) => Ok(()),
+        match doc.divert_original_reads(&self.target, copy) {
+            Ok(found) => Ok(found),
             Err(e) if super::is_changed_outside(&e) => Err(FileError::Changed),
             Err(e) => Err(e.into()),
         }
