@@ -11,8 +11,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use matsu_core::buffer::{
-    BlockIndex, BlockScanner, Document, EncodingCodec, MemorySource, ScanOptions, Source,
-    scan_blocks,
+    BlockIndex, BlockScanner, Document, EncodingCodec, MemorySource, SCAN_WINDOW, ScanOptions,
+    Source, scan_blocks,
 };
 use matsu_core::encoding::Encoding;
 
@@ -364,10 +364,11 @@ fn a_window_of_a_huge_file_is_searched_by_its_block_index_not_read_whole() {
     let mut sink = Text(String::new());
     let outcome = run(&info, &AtomicBool::new(false), &mut sink).unwrap();
     assert_eq!(outcome.hits, 10, "{}", body(&sink.0));
-    // no read of the document was bigger than a few blocks, and the bytes read are a few times
-    // the size of the file at most (a block is read again for the lines near its edges)
+    // no read of the document was bigger than a window of the scan of the lines, and the bytes
+    // read are a few times the size of the file at most (a block is read again for the lines near
+    // its edges)
     assert!(
-        source.largest.load(Ordering::Relaxed) <= 16 * 4096,
+        source.largest.load(Ordering::Relaxed) <= SCAN_WINDOW as u64,
         "largest read {}",
         source.largest.load(Ordering::Relaxed)
     );
@@ -583,7 +584,8 @@ fn a_file_that_is_read_whole_has_no_limit_of_a_line() {
 
 #[test]
 fn a_line_over_the_limit_of_a_window_of_a_huge_file_is_not_read() {
-    let long = "x".repeat(60_000);
+    // Over three windows of the scan of the lines: its bytes are not read, and not decoded.
+    let long = "x".repeat(3 * SCAN_WINDOW);
     let text = format!("first hit\n{long}hit\nlast hit\n");
     let source = Counting::new(text.as_bytes());
     let index = scan_blocks(
@@ -608,16 +610,146 @@ fn a_line_over_the_limit_of_a_window_of_a_huge_file_is_not_read() {
     });
     assert_eq!(outcome.hits, 2, "{}", body(&sink.0));
     assert!(
-        sink.0.contains("2行目が長すぎる（1 MB。上限は 1 MB）"),
+        sink.0.contains("2行目が長すぎる（4 MB。上限は 1 MB）"),
         "{}",
         body(&sink.0)
     );
-    // the long line was not read: no read was bigger than a few blocks and the bytes read are a
-    // little over the two short lines
-    assert!(source.largest.load(Ordering::Relaxed) <= 4 * 4096);
+    // the long line was not read: no read was bigger than a window and the bytes read are a
+    // window or two (the window that has the first line begins in the long line), not the line
+    assert!(source.largest.load(Ordering::Relaxed) <= SCAN_WINDOW as u64);
     assert!(
-        source.total.load(Ordering::Relaxed) <= 4 * 4096,
+        source.total.load(Ordering::Relaxed) <= 2 * SCAN_WINDOW as u64 + 4 * 4096,
         "read {} bytes",
         source.total.load(Ordering::Relaxed)
     );
+}
+
+// ---- the lines that cannot have the text are not read, and the others keep their numbers ----
+
+/// Lines of filler with a few that have `needle` in some case, and a CR LF every third ending.
+fn sparse_text() -> String {
+    let mut text = String::new();
+    for n in 0..6000 {
+        match n % 1499 {
+            11 => text.push_str("has a needle in it"),
+            12 => text.push_str("A NEEDLE in capitals and a Needle"),
+            13 => text.push_str("nee"),
+            14 => text.push_str("dle: the needle is split by the ending before it"),
+            _ => text.push_str("filler of a line, with 日本語 in it"),
+        }
+        text.push_str(if n % 3 == 0 { "\r\n" } else { "\n" });
+    }
+    text.push_str("the last line has a needle");
+    text
+}
+
+#[test]
+fn a_search_that_skips_lines_gives_the_numbers_of_the_whole_read() {
+    let text = sparse_text();
+    let dir = tempfile::tempdir().unwrap();
+    for enc in [Encoding::Utf8, Encoding::Utf16Le, Encoding::ShiftJis] {
+        std::fs::write(dir.path().join("data.txt"), encode(enc, &text)).unwrap();
+        for (key, match_case) in [("needle", false), ("needle", true), ("NEEDLE", true)] {
+            let mut info = info(&dir, key);
+            info.charset = Some(enc);
+            info.options.match_case = match_case;
+            let (whole, whole_outcome, seen) = grep(&info, 4096);
+            assert_eq!(seen.files, 0);
+            assert!(whole_outcome.hits >= 2, "{enc:?} {key} {whole}");
+            info.huge_file_len = Some(1);
+            for chunk in [64, 4096, 1 << 20] {
+                let (stream, outcome, seen) = grep(&info, chunk);
+                assert_eq!(seen.files, 1, "{enc:?} {key} chunk {chunk}");
+                assert_eq!(outcome, whole_outcome, "{enc:?} {key} chunk {chunk}");
+                assert_eq!(body(&stream), body(&whole), "{enc:?} {key} chunk {chunk}");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_window_that_skips_lines_gives_the_numbers_of_the_whole_read() {
+    let text = sparse_text();
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("data.txt"), &text).unwrap();
+    for (key, match_case) in [("needle", false), ("needle", true), ("NEEDLE", true)] {
+        let mut file = info(&dir, key);
+        file.options.match_case = match_case;
+        let (whole, whole_outcome, _) = grep(&file, 4096);
+        let index = scan_blocks(
+            Arc::new(MemorySource::new(text.clone().into_bytes())),
+            Arc::new(EncodingCodec(Encoding::Utf8)),
+            scan_options(),
+            |_| ControlFlow::Continue(()),
+        )
+        .unwrap();
+        let document = Document::from_block_index(index).unwrap();
+        let mut info = window_info(key, window(document, "data.txt", None));
+        info.options.match_case = match_case;
+        let mut sink = Text(String::new());
+        let outcome = run(&info, &AtomicBool::new(false), &mut sink).unwrap();
+        assert_eq!(outcome.hits, whole_outcome.hits, "{key} {match_case}");
+        // The numbers of the lines are the same as in the file read whole: the lines of the
+        // window are the lines of the file.
+        let numbers = |s: &str| -> Vec<String> {
+            body(s)
+                .lines()
+                .filter_map(|l| l.rsplit_once('(').map(|(_, n)| n.to_owned()))
+                .collect()
+        };
+        assert_eq!(numbers(&sink.0), numbers(&whole), "{key} {match_case}");
+        assert!(!numbers(&whole).is_empty());
+    }
+}
+
+#[test]
+fn a_line_over_the_limit_that_has_no_text_to_find_is_told_too() {
+    // The bytes of the file are looked at for "hit" first; the long line has none, and is still not
+    // passed in silence.
+    let limit = 2 * SCAN_WINDOW;
+    let long = "x".repeat(3 * limit);
+    let text = format!("first hit\nshort\n{long}\nlast hit\n");
+    let expect = |result: &str, what: &str| {
+        assert!(result.contains("first hit"), "{what}: {result}");
+        assert!(result.contains("last hit"), "{what}: {result}");
+        assert!(
+            result.contains("3行目が長すぎる（6 MB。上限は 2 MB）"),
+            "{what}: {result}"
+        );
+        assert!(
+            result.contains("(4,"),
+            "{what}: the line after it is line 4: {result}"
+        );
+    };
+
+    // read in order
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("data.txt"), &text).unwrap();
+    let mut file = info(&dir, "hit");
+    file.huge_file_len = Some(1);
+    let (stream, outcome, _) = stream_probe::with_line_limit(limit, || grep(&file, 64 * 1024));
+    assert_eq!(outcome.hits, 2, "{}", body(&stream));
+    expect(body(&stream), "stream");
+
+    // a window of a huge file
+    let index = scan_blocks(
+        Arc::new(MemorySource::new(text.into_bytes())),
+        Arc::new(EncodingCodec(Encoding::Utf8)),
+        ScanOptions {
+            block_size: 64 * 1024,
+            window_blocks: 4,
+            long_line: 1 << 20,
+            ..ScanOptions::default()
+        },
+        |_| ControlFlow::Continue(()),
+    )
+    .unwrap();
+    let document = Document::from_block_index(index).unwrap();
+    let info = window_info("hit", window(document, ":HWND:[7]big", None));
+    let mut sink = Text(String::new());
+    let outcome = stream_probe::with_line_limit(limit, || {
+        run(&info, &AtomicBool::new(false), &mut sink).unwrap()
+    });
+    assert_eq!(outcome.hits, 2, "{}", body(&sink.0));
+    expect(body(&sink.0), "window");
 }

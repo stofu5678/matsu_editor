@@ -35,12 +35,12 @@ pub use block::{
 };
 pub(crate) use codec::find_eol;
 pub use codec::{Codec, EncodingCodec, Eol, INVALID_BYTE_BASE, Unmappable};
-#[cfg(test)]
-pub(crate) use document::with_chunk_len;
 pub use document::{
-    CHUNK_LEN, Chunk, Chunks, Document, Edit, LINE_PART, Line, LineSlice, Lines, largest_decode,
-    reset_largest_decode,
+    CHUNK_LEN, Chunk, Chunks, Document, Edit, LINE_PART, Line, LineScan, LineSlice, Lines, Probe,
+    SCAN_WINDOW, Scanned, largest_decode, reset_largest_decode,
 };
+#[cfg(test)]
+pub(crate) use document::{TEST_WINDOW, with_chunk_len};
 pub use error::{BufferError, Result};
 pub use position::{Pos, col_from_utf16, col_to_utf16, utf16_len};
 pub use storage::{MemorySource, Source};

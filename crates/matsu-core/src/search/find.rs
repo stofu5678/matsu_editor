@@ -15,7 +15,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::thread::JoinHandle;
 
-use crate::buffer::{BufferError, Document, Line, Pos};
+use crate::buffer::{BufferError, Document, Line, LineScan, Pos, Probe};
+use crate::encoding::ByteNeedle;
 
 use super::matcher::{Match, Matcher, MatcherError, ceil_boundary};
 
@@ -162,6 +163,19 @@ impl<'a> Control<'a> {
     }
 
     /// Called when the search has got to line `done` (a search that goes by lines of its own).
+    /// Counts `lines` that were passed without being read, as many steps; stops when cancelled.
+    pub(crate) fn skip(&mut self, lines: usize) -> Result<(), SearchError> {
+        if self.cancel.as_ref().is_some_and(CancelToken::is_cancelled) {
+            return Err(SearchError::Cancelled);
+        }
+        let before = self.done;
+        self.done += lines;
+        if self.done / self.interval > before / self.interval {
+            self.report();
+        }
+        Ok(())
+    }
+
     pub(crate) fn tick(&mut self, done: usize) -> Result<(), SearchError> {
         if self.cancel.as_ref().is_some_and(CancelToken::is_cancelled) {
             return Err(SearchError::Cancelled);
@@ -193,7 +207,7 @@ pub enum Direction {
 }
 
 /// A line as a matcher sees it: the text, followed by the line ending if the matcher wants it.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub(crate) struct Subject {
     /// The text and, for a matcher that sees the line ending, the line ending.
     pub text: String,
@@ -221,6 +235,26 @@ impl Subject {
             eol,
             sees_eol: with_eol,
         }
+    }
+
+    /// Reads the next line of `scan` into this subject, using its `String` again. `false` when
+    /// there are no more lines.
+    pub(crate) fn fill(
+        &mut self,
+        scan: &mut LineScan<'_>,
+        with_eol: bool,
+    ) -> Result<bool, BufferError> {
+        let Some(eol) = scan.read(&mut self.text)? else {
+            return Ok(false);
+        };
+        self.body = self.text.len();
+        self.eol = match eol {
+            Some(eol) if with_eol => eol.as_str(),
+            _ => "",
+        };
+        self.text.push_str(self.eol);
+        self.sees_eol = with_eol;
+        Ok(true)
     }
 
     /// Whether a search may start at byte `col`: not past the end of the text, and not at the end
@@ -345,7 +379,7 @@ pub fn find_in_line(
     Ok(match_line(matcher, line, l, col, wrapped)?)
 }
 
-fn match_line(
+pub(crate) fn match_line(
     matcher: &dyn Matcher,
     line: usize,
     l: Line,
@@ -353,6 +387,16 @@ fn match_line(
     wrapped: bool,
 ) -> Result<Option<Found>, MatcherError> {
     let subject = Subject::new(l, matcher.sees_line_ending());
+    match_subject(matcher, line, &subject, col, wrapped)
+}
+
+fn match_subject(
+    matcher: &dyn Matcher,
+    line: usize,
+    subject: &Subject,
+    col: usize,
+    wrapped: bool,
+) -> Result<Option<Found>, MatcherError> {
     if !subject.can_start_at(col) {
         return Ok(None);
     }
@@ -367,7 +411,7 @@ fn match_line(
     Ok(matcher
         .find_at(&subject.text, start)?
         .filter(|m| !(subject.sees_eol && subject.eol.is_empty() && m.start >= subject.text.len()))
-        .map(|m| Found::new(line, m, wrapped, &subject)))
+        .map(|m| Found::new(line, m, wrapped, subject)))
 }
 
 /// Finds the match after (or before) `from`.
@@ -427,6 +471,47 @@ pub fn find(
     Ok(result)
 }
 
+/// The bytes to look for in a document that is read by ranges before its lines are decoded, if
+/// the matcher has a text in every match and the encoding of the file can say its bytes. A
+/// document that is in memory is read line by line as before (it is small, and a search of it
+/// is not slow).
+pub(crate) fn candidate_needle(doc: &Document, matcher: &dyn Matcher) -> Option<ByteNeedle> {
+    if !doc.is_ranged() {
+        return None;
+    }
+    let literal = matcher.literal()?;
+    doc.byte_needle(literal.text, literal.fold_case)
+}
+
+/// Moves `scan` to the first line that may have a match, which is before `end_line`, and counts
+/// the lines it passes in `ctl` (the lines before the one the scan is at are counted already). `false` when there
+/// is none. Cancelling is looked at before each window of bytes.
+pub(crate) fn skip_to_candidate(
+    scan: &mut LineScan<'_>,
+    needle: &ByteNeedle,
+    end_line: usize,
+    ctl: &mut Control<'_>,
+) -> Result<bool, SearchError> {
+    let mut counted = scan.line();
+    loop {
+        let probe = scan.probe(needle)?;
+        let to = match probe {
+            Probe::Hit => scan.line(),
+            Probe::Clear { lines_before } => lines_before,
+            Probe::End => end_line,
+        }
+        .min(end_line);
+        ctl.skip(to.saturating_sub(counted))?;
+        counted = counted.max(to);
+        if to >= end_line || probe == Probe::End {
+            return Ok(false);
+        }
+        if probe == Probe::Hit {
+            return Ok(true);
+        }
+    }
+}
+
 /// The first match in lines `line..end_line`, beginning at `col` in the first of them.
 fn forward(
     doc: &Document,
@@ -437,13 +522,23 @@ fn forward(
     wrapped: bool,
     ctl: &mut Control<'_>,
 ) -> Result<Option<Found>, SearchError> {
-    for i in line..end_line {
-        ctl.step()?;
-        let Some(l) = doc.line(i)? else {
+    let mut scan = doc.line_scan(line)?;
+    let needle = candidate_needle(doc, matcher);
+    let with_eol = matcher.sees_line_ending();
+    let mut subject = Subject::default();
+    while scan.line() < end_line {
+        if let Some(needle) = &needle
+            && !skip_to_candidate(&mut scan, needle, end_line, ctl)?
+        {
             break;
-        };
+        }
+        ctl.step()?;
+        let i = scan.line();
+        if !subject.fill(&mut scan, with_eol)? {
+            break;
+        }
         let start = if i == line { col } else { 0 };
-        if let Some(found) = match_line(matcher, i, l, start, wrapped)? {
+        if let Some(found) = match_subject(matcher, i, &subject, start, wrapped)? {
             return Ok(Some(found));
         }
     }
@@ -521,6 +616,11 @@ pub struct FindAll<'a> {
     stop_line: Option<usize>,
     pending: VecDeque<Found>,
     done: bool,
+    /// The lines are read through this (made when the first line is needed).
+    scan: Option<LineScan<'a>>,
+    /// What every match has in the bytes of the file, if the document can be looked at that way.
+    needle: Option<ByteNeedle>,
+    subject: Subject,
 }
 
 /// Finds every match in `range` (the whole document for `None`), as an iterator.
@@ -560,20 +660,33 @@ pub fn find_all<'a>(
         stop_line,
         pending: VecDeque::new(),
         done: false,
+        scan: None,
+        needle: candidate_needle(doc, matcher),
+        subject: Subject::default(),
     }
 }
 
 impl FindAll<'_> {
     /// Reads the next line and queues its matches.
     fn load_line(&mut self) -> Result<(), SearchError> {
-        self.ctl.step()?;
-        let i = self.line;
-        self.line += 1;
-        let Some(l) = self.doc.line(i)? else {
+        let scan = match &mut self.scan {
+            Some(scan) => scan,
+            none => none.insert(self.doc.line_scan(self.line)?),
+        };
+        if let Some(needle) = &self.needle
+            && !skip_to_candidate(scan, needle, self.end_line, &mut self.ctl)?
+        {
             self.line = self.end_line;
             return Ok(());
-        };
-        let subject = Subject::new(l, self.matcher.sees_line_ending());
+        }
+        self.ctl.step()?;
+        let i = scan.line();
+        self.line = i + 1;
+        if !self.subject.fill(scan, self.matcher.sees_line_ending())? {
+            self.line = self.end_line;
+            return Ok(());
+        }
+        let subject = &self.subject;
         let start = if i == self.first_line {
             self.first_col
         } else {
@@ -594,7 +707,7 @@ impl FindAll<'_> {
             if i == self.first_line && m.start < start {
                 continue;
             }
-            let found = Found::new(i, m, false, &subject);
+            let found = Found::new(i, m, false, subject);
             // A match that covers the line ending ends on the next line: Sakura stops at a
             // match that ends at the line where the selection ends at column 0
             // (`ptColLineP.x == 0` in `Command_REPLACE_ALL`).
@@ -637,6 +750,41 @@ impl Iterator for FindAll<'_> {
             }
         }
     }
+}
+
+/// The numbers of the lines that have a match, in order: the lines for which
+/// [`find_in_line`] from column 0 finds something (Sakura's 該当行をマーク). A document read by
+/// ranges is looked at in its bytes first, as [`find`] does, so the lines that cannot have a
+/// match are not decoded.
+pub fn matching_lines(
+    doc: &Document,
+    matcher: &dyn Matcher,
+    ctl: &mut Control<'_>,
+) -> Result<Vec<usize>, SearchError> {
+    let count = doc.try_line_count()?;
+    ctl.begin(count);
+    let mut scan = doc.line_scan(0)?;
+    let needle = candidate_needle(doc, matcher);
+    let with_eol = matcher.sees_line_ending();
+    let mut subject = Subject::default();
+    let mut lines = Vec::new();
+    while scan.line() < count {
+        if let Some(needle) = &needle
+            && !skip_to_candidate(&mut scan, needle, count, ctl)?
+        {
+            break;
+        }
+        ctl.step()?;
+        let i = scan.line();
+        if !subject.fill(&mut scan, with_eol)? {
+            break;
+        }
+        if match_subject(matcher, i, &subject, 0, false)?.is_some() {
+            lines.push(i);
+        }
+    }
+    ctl.report();
+    Ok(lines)
 }
 
 /// A search running on its own thread. Give it a clone of the [`Document`] (cloning is cheap and

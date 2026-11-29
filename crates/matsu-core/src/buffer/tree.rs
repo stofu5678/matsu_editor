@@ -251,6 +251,12 @@ pub(crate) fn piece_at(t: &Tree, offset: usize) -> Option<(Piece, usize)> {
     }
 }
 
+/// The piece, if the tree is one piece and no more.
+pub(crate) fn only_piece(t: &Tree) -> Option<Piece> {
+    let n = t.as_ref()?;
+    (n.left.is_none() && n.right.is_none()).then_some(n.piece)
+}
+
 /// A line break as the pieces see it. A CR at the end of a piece may be the first half of a CRLF
 /// (`open_cr`); the caller looks at the next piece.
 #[derive(Clone, Copy, Debug)]

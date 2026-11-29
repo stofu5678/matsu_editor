@@ -107,6 +107,7 @@ mod euc;
 mod jis;
 mod latin1;
 mod mime;
+mod needle;
 mod utf16;
 mod utf32;
 mod utf7;
@@ -118,6 +119,7 @@ pub use char_code::{CharCodeOptions, char_code, sakura_utf16_len, try_char_code,
 pub use cp932::decode_cp932_strict;
 pub use detect::{Certainty, DETECT_SAMPLE_LEN, DetectOptions, Detection, detect};
 pub use mime::{base64_value, decode_base64_digits, mime_header_decode_jis};
+pub use needle::ByteNeedle;
 
 /// A line ending. Sakura: `EEolType` in sakura_core/basis/CEol.h.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -205,6 +207,12 @@ pub trait Codec: Send + Sync + std::fmt::Debug {
     /// cannot decode a range of those from the middle, so it converts the whole file at load time.
     fn is_stateless(&self) -> bool {
         true
+    }
+
+    /// The bytes that `text` takes in this encoding, for a search to look for in the file before
+    /// decoding it, or `None` when it cannot say (the default). See [`Encoding::byte_needle`].
+    fn byte_needle(&self, _text: &str, _fold_ascii_case: bool) -> Option<ByteNeedle> {
+        None
     }
 }
 

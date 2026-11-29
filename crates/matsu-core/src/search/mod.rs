@@ -28,14 +28,16 @@ mod matcher;
 mod replace;
 
 #[cfg(test)]
+mod scan_tests;
+#[cfg(test)]
 mod tests;
 
 pub use chars::fold_char;
 pub use find::{
     CancelToken, Control, Direction, FindAll, Found, Progress, SearchError, SearchJob, find,
-    find_all, find_in_line, start_after,
+    find_all, find_in_line, matching_lines, start_after,
 };
-pub use matcher::{Match, Matcher, MatcherError, PlainMatcher, PlainOptions};
+pub use matcher::{Literal, Match, Matcher, MatcherError, PlainMatcher, PlainOptions};
 pub use replace::{
     AppliedEdit, ReplaceAllResult, ReplaceStep, ReplaceTarget, Replacement, apply_replacements,
     apply_replacements_descending, replace_all, replace_and_find_next, replace_one,

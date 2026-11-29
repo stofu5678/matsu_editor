@@ -9,7 +9,7 @@
 
 use gpui::{Context, Window};
 use matsu_commands::context::BookmarkJump;
-use matsu_core::search::{Direction, find_in_line};
+use matsu_core::search::{Control, Direction, matching_lines};
 
 use super::state::{not_found_status, wrapped_message};
 use crate::view::EditorView;
@@ -64,25 +64,10 @@ impl EditorView {
         let Some(matcher) = self.search.matcher().cloned() else {
             return;
         };
-        let lines: Result<Vec<usize>, String> = {
-            let doc = self.document.read(cx).doc();
-            let mut lines = Vec::new();
-            let mut failure = None;
-            for i in 0..doc.line_count() {
-                // Sakura matches the line with its line ending (`CBookmarkManager::MarkSearchWord`
-                // gets `GetDocLineStrWithEOL`), so `\n` or `\s$` marks a line too.
-                let hit = find_in_line(doc, &*matcher, i, 0, false).map_err(|e| e.to_string());
-                match hit {
-                    Ok(Some(_)) => lines.push(i),
-                    Ok(None) => {}
-                    Err(e) => {
-                        failure = Some(e);
-                        break;
-                    }
-                }
-            }
-            failure.map_or(Ok(lines), Err)
-        };
+        // Sakura matches the line with its line ending (`CBookmarkManager::MarkSearchWord` gets
+        // `GetDocLineStrWithEOL`), so `\n` or `\s$` marks a line too.
+        let lines = matching_lines(self.document.read(cx).doc(), &*matcher, &mut Control::new())
+            .map_err(|e| e.to_string());
         match lines {
             Ok(lines) => {
                 self.run_with(cx, |c| c.add_bookmarks(lines));

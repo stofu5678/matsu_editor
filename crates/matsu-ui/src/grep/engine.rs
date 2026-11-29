@@ -72,7 +72,7 @@ use std::time::{Duration, Instant};
 
 use matsu_config::Profile;
 use matsu_config::settings::DocumentTypes;
-use matsu_core::buffer::{BlockIndex, Document};
+use matsu_core::buffer::{BlockIndex, Document, Line, Probe, SCAN_WINDOW, Scanned};
 use matsu_core::encoding::{DETECT_SAMPLE_LEN, DetectOptions, Encoding, detect};
 use matsu_core::file::{
     DEFAULT_STREAM_CHUNK, FileError, Limited, LineReader, LineStream, OpenOptions, TextFile,
@@ -80,7 +80,7 @@ use matsu_core::file::{
 };
 use matsu_core::model::eol_text;
 use matsu_core::search::ReplaceTarget;
-use matsu_core::search::{AppliedEdit, Match, Matcher};
+use matsu_core::search::{AppliedEdit, Literal, Match, Matcher};
 use matsu_regex::{
     PatternError, RegexMatcher, RegexReplacer, RegexSearchOptions, ReplacementError,
 };
@@ -910,28 +910,79 @@ impl Runner<'_> {
     ) -> Result<(), Stopped> {
         let count = doc.line_count();
         let limit = doc.is_ranged().then(line_limit);
-        let mut index = 0;
+        let cancel = self.cancel;
+        // A line over the limit must be told, not passed: the bytes are looked at a window at a time,
+        // and a line of more than two windows is seen twice from inside (below). With a limit
+        // that is smaller (the tests make it so) the lines are read.
+        let needle = self
+            .literal()
+            .filter(|_| doc.is_ranged() && limit.is_none_or(|l| l >= 2 * SCAN_WINDOW))
+            .and_then(|lit| doc.byte_needle(lit.text, lit.fold_case));
+        let Ok(mut scan) = doc.line_scan(0) else {
+            self.buffer.push_str(&format::file_read_error(paths.full));
+            return Ok(());
+        };
+        let mut text = String::new();
         self.search_lines(paths, code_name, state, &mut || {
-            if index >= count {
-                return Ok(None);
+            // The lines whose bytes cannot have the text are not read: they are no hit, and their
+            // number is given with the next line, for its number.
+            let before = scan.line();
+            if let Some(needle) = &needle {
+                let mut inside = None;
+                loop {
+                    if cancel.load(Ordering::Relaxed) {
+                        return Err(ReadStop::Cancelled);
+                    }
+                    match scan.probe(needle).map_err(|_| ReadStop::Failed)? {
+                        Probe::Hit => break,
+                        Probe::Clear { lines_before } => {
+                            // Two windows in the same line: it is a long one. When it is over the
+                            // limit it is not passed: it is read as a line that is too long.
+                            if inside == Some(lines_before)
+                                && let Some(max) = limit
+                                && doc.line_raw_len(lines_before).ok().flatten() > Some(max)
+                            {
+                                scan.seek(lines_before).map_err(|_| ReadStop::Failed)?;
+                                break;
+                            }
+                            inside = Some(lines_before);
+                        }
+                        Probe::End => {
+                            return Ok((count.saturating_sub(before) as u64, None));
+                        }
+                    }
+                }
             }
-            index += 1;
-            let too_long = limit
-                .and_then(|max| {
-                    let bytes = doc.line_raw_len(index - 1).ok().flatten()?;
-                    (bytes > max).then_some(bytes as u64)
-                })
-                .map(|bytes| Limited::TooLong {
-                    bytes,
-                    eol: doc.line_eol(index - 1).ok().flatten(),
-                });
-            if too_long.is_some() {
-                return Ok(too_long);
+            let skipped = (scan.line() - before) as u64;
+            match scan.read_limited(&mut text, limit.unwrap_or(usize::MAX)) {
+                Ok(None) => Ok((skipped, None)),
+                Ok(Some(Scanned::Line(eol))) => Ok((
+                    skipped,
+                    Some(Limited::Line(Line {
+                        text: std::mem::take(&mut text),
+                        eol,
+                    })),
+                )),
+                Ok(Some(Scanned::TooLong { bytes, eol })) => Ok((
+                    skipped,
+                    Some(Limited::TooLong {
+                        bytes: bytes as u64,
+                        eol,
+                    }),
+                )),
+                Err(_) => Err(ReadStop::Failed),
             }
-            doc.line(index - 1)
-                .map(|line| line.map(Limited::Line))
-                .map_err(|_| ReadStop::Failed)
         })
+    }
+
+    /// The text that every hit of the pattern has, if the search can look for it in the bytes of a
+    /// file before the lines are decoded: not for a search that writes the lines without a hit,
+    /// which is about the lines that have none.
+    fn literal(&self) -> Option<Literal<'_>> {
+        if self.info.layout.line_type == LineType::NoHitLine {
+            return None;
+        }
+        self.matcher.as_ref()?.literal()
     }
 
     /// The lines of a file that is read in order. The stop is looked at before each read, so that
@@ -946,9 +997,20 @@ impl Runner<'_> {
     ) -> Result<(), Stopped> {
         let cancel = self.cancel;
         let limit = line_limit();
+        let needle = self
+            .literal()
+            .and_then(|lit| reader.codec().byte_needle(lit.text, lit.fold_case));
         let result = self.search_lines(paths, code_name, state, &mut || {
+            // The lines of the bytes held that cannot have the text are skipped, and counted.
+            let skipped = match &needle {
+                Some(needle) => reader
+                    .skip_clear(needle, limit)
+                    .map_err(|_| ReadStop::Failed)?,
+                None => 0,
+            };
             reader
                 .next_line_limited(limit, &mut || cancel.load(Ordering::Relaxed))
+                .map(|line| (skipped, line))
                 .map_err(|e| {
                     if e.kind() == std::io::ErrorKind::Interrupted {
                         ReadStop::Cancelled
@@ -963,13 +1025,14 @@ impl Runner<'_> {
     }
 
     /// The loop over the lines that `next` gives. The number of a line is counted here, so that
-    /// a file that is read in order needs no index.
+    /// a file that is read in order needs no index. `next` may pass lines without giving them (they
+    /// cannot have a hit): it gives their number with the line it returns.
     fn search_lines(
         &mut self,
         paths: &FilePaths<'_>,
         code_name: &str,
         state: &mut PathInfoState,
-        next: &mut dyn FnMut() -> Result<Option<Limited>, ReadStop>,
+        next: &mut dyn FnMut() -> Result<(u64, Option<Limited>), ReadStop>,
     ) -> Result<(), Stopped> {
         let mut file_hits = 0usize;
         let mut index = 0usize;
@@ -977,7 +1040,16 @@ impl Runner<'_> {
             if index.is_multiple_of(CANCEL_CHECK_LINES) {
                 self.check_cancel()?;
             }
-            let line = match next() {
+            let read = next();
+            // The lines that `next` passed without reading are lines of the file: they count, and
+            // a long run of them is no reason not to look at the stop.
+            if let Ok((passed, _)) = &read
+                && *passed > 0
+            {
+                index += usize::try_from(*passed).unwrap_or(usize::MAX);
+                self.check_cancel()?;
+            }
+            let line = match read.map(|(_, line)| line) {
                 Ok(Some(Limited::Line(line))) => line,
                 Ok(Some(Limited::TooLong { bytes, .. })) => {
                     // Not searched, and not a hit: the result tells it, as it tells a file that

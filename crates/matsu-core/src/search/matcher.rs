@@ -91,6 +91,16 @@ impl fmt::Display for MatcherError {
 
 impl std::error::Error for MatcherError {}
 
+/// A text that every match of a matcher has inside it, found before the line is decoded: see
+/// [`Matcher::literal`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Literal<'a> {
+    pub text: &'a str,
+    /// The text is compared after [`fold_char`](super::fold_char), so its letters match in both
+    /// cases (and the chars that fold to them).
+    pub fold_case: bool,
+}
+
 /// Finds matches in one line of decoded text.
 ///
 /// Sakura matches line by line and never across lines (ADR-0006), so the document search only
@@ -130,6 +140,14 @@ pub trait Matcher: Send + Sync + fmt::Debug {
     /// as looking after each replacement. The default is `false`, which is always correct.
     fn is_context_free(&self) -> bool {
         false
+    }
+
+    /// A text that is inside every match (a match is at least this text, compared as `fold_case`
+    /// says), if the matcher knows one. A search of a file that is read by ranges looks for the
+    /// bytes of this text in the file first, and decodes and matches only the lines that have
+    /// them. The default is `None`, which is always correct.
+    fn literal(&self) -> Option<Literal<'_>> {
+        None
     }
 
     /// The last match of the left-to-right scan from the start of the line that begins before
@@ -425,6 +443,31 @@ impl PlainMatcher {
 impl Matcher for PlainMatcher {
     fn is_context_free(&self) -> bool {
         !self.options.whole_word
+    }
+
+    /// The pattern, or the one word of the pattern of a whole-word search: a search by word with
+    /// more than one word finds any of them, so there is no one text. (A match of a word is the
+    /// word, in both.)
+    ///
+    /// None for a text that has a line ending (LF, CR, NEL, LS, PS, whether the document ends its
+    /// lines at the last three or not). The editor's search sees one line without its ending, so
+    /// such a text never matches there; Grep matches the line with its ending, so it can. A text
+    /// of several lines would be compared whole at each place of the bytes and then refused by
+    /// the matcher, which looks at one line at a time; the lines are read as before instead.
+    fn literal(&self) -> Option<Literal<'_>> {
+        let text = if self.options.whole_word {
+            match self.words.as_slice() {
+                [word] => &word.text,
+                _ => return None,
+            }
+        } else {
+            &self.pattern.text
+        };
+        let has_ending = text.contains(['\n', '\r', '\u{85}', '\u{2028}', '\u{2029}']);
+        (!text.is_empty() && !has_ending).then(|| Literal {
+            text,
+            fold_case: !self.options.match_case,
+        })
     }
 
     fn find_at(&self, line: &str, start: usize) -> Result<Option<Match>, MatcherError> {
