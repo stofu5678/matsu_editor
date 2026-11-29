@@ -15,7 +15,7 @@
 //!   document refers to may be gone);
 //! * a longer file is an append: the bytes up to the length at open stay readable.
 //!
-//! Arc<Vec<u8>>s that are already cached are not checked again (no system call on a cache hit); the
+//! Blocks that are already cached are not checked again (no system call on a cache hit); the
 //! caller's file watcher finds a changed modification time and can call [`RangedFile::check`].
 //! The error is a plain [`io::Error`] (the `Source` trait returns one); [`is_changed_outside`]
 //! tells it from other errors.
@@ -46,7 +46,7 @@ pub const DEFAULT_CACHE_BLOCKS: usize = 256;
 pub struct RangedOptions {
     /// Bytes per block. Must not be 0.
     pub block_size: usize,
-    /// Arc<Vec<u8>>s the cache keeps. Must not be 0.
+    /// Blocks the cache keeps. Must not be 0.
     pub cache_blocks: usize,
 }
 
@@ -88,9 +88,9 @@ fn changed_outside() -> io::Error {
 /// How often the cache answered, for measuring.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct CacheStats {
-    /// Arc<Vec<u8>>s found in the cache.
+    /// Blocks found in the cache.
     pub hits: u64,
-    /// Arc<Vec<u8>>s read from the file.
+    /// Blocks read from the file.
     pub misses: u64,
 }
 
@@ -100,7 +100,7 @@ pub struct CacheStats {
 )]
 #[derive(Debug)]
 struct Cache {
-    /// Arc<Vec<u8>> number -> (bytes, time of the last use).
+    /// Block number -> (bytes, time of the last use).
     blocks: HashMap<u64, (Arc<Vec<u8>>, u64)>,
     tick: u64,
 }
