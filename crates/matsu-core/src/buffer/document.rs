@@ -758,6 +758,33 @@ impl Document {
         self.chunks_of(chunk_len())
     }
 
+    /// Like [`Document::chunks`], for a saver that only copies the original bytes: the original
+    /// is cut at `max_len` bytes without looking for a character boundary (finding it walks the
+    /// characters of the whole chunk, which cost more than the copy itself). With `utf8_lead`
+    /// the cut moves back to the start of a UTF-8 sequence, so that each chunk is valid UTF-8
+    /// when the text is. Added text is cut as in [`Document::chunks`].
+    pub fn chunks_raw(&self, utf8_lead: bool) -> Chunks<'_> {
+        self.chunks_raw_of(chunk_len(), utf8_lead)
+    }
+
+    /// Like [`Document::chunks`] without the original pieces, which are not read: only the added
+    /// text. For a check of what a save will encode.
+    pub fn chunks_added(&self) -> Chunks<'_> {
+        Chunks {
+            added_only: true,
+            ..self.chunks_of(chunk_len())
+        }
+    }
+
+    /// Like [`Document::chunks_raw`] with chunks of at most `max_len` bytes. Small sizes are for
+    /// tests.
+    pub fn chunks_raw_of(&self, max_len: usize, utf8_lead: bool) -> Chunks<'_> {
+        Chunks {
+            cut: if utf8_lead { Cut::Utf8Lead } else { Cut::Bytes },
+            ..self.chunks_of(max_len)
+        }
+    }
+
     /// Like [`Document::chunks`] with chunks of at most `max_len` bytes (a chunk always has at
     /// least one character). Small sizes are for tests.
     pub fn chunks_of(&self, max_len: usize) -> Chunks<'_> {
@@ -766,6 +793,8 @@ impl Document {
             pieces: tree::pieces(&self.root).into_iter(),
             rest: None,
             max_len: max_len.max(1),
+            cut: Cut::Chars,
+            added_only: false,
         }
     }
 
@@ -937,6 +966,20 @@ pub struct Chunks<'a> {
     /// What is left of the piece being cut into chunks.
     rest: Option<tree::Piece>,
     max_len: usize,
+    cut: Cut,
+    /// Skip the original pieces without reading them.
+    added_only: bool,
+}
+
+/// Where a chunk of the original ends when its piece is longer than the chunk.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Cut {
+    /// At a character boundary of the original's encoding.
+    Chars,
+    /// At exactly the chunk length.
+    Bytes,
+    /// At the start of the UTF-8 sequence that holds the chunk length.
+    Utf8Lead,
 }
 
 impl<'a> Chunks<'a> {
@@ -946,7 +989,12 @@ impl<'a> Chunks<'a> {
     pub(crate) fn next_with_ext_eol(&mut self) -> Option<Result<(Chunk<'a>, bool)>> {
         let p = match self.rest.take() {
             Some(p) => p,
-            None => self.pieces.next()?,
+            None => loop {
+                let p = self.pieces.next()?;
+                if !(self.added_only && p.store == Store::Original) {
+                    break p;
+                }
+            },
         };
         let doc: &'a Document = self.doc;
         let st = &doc.st;
@@ -959,12 +1007,34 @@ impl<'a> Chunks<'a> {
             p.end
                 .min(p.start.saturating_add(max).saturating_add(CUT_MARGIN))
         };
+        let cut_kind = self.cut;
         // Where this chunk ends, as an offset from the start of the piece.
         let cut = std::cell::Cell::new(0usize);
         let result = match p.store {
             Store::Original => st.read_original(p.start, end).map(|bytes| {
                 let n = if whole {
                     bytes.len()
+                } else if cut_kind == Cut::Bytes {
+                    max
+                } else if cut_kind == Cut::Utf8Lead {
+                    let is_tail = |i: usize| (bytes[i] & 0xC0) == 0x80;
+                    let mut n = max;
+                    while n > 0 && max - n < 3 && is_tail(n) {
+                        n -= 1;
+                    }
+                    if n == 0 || is_tail(n) {
+                        // A chunk shorter than a sequence: go on to the next sequence start.
+                        n = max;
+                        while n < bytes.len() && n - max < 3 && is_tail(n) {
+                            n += 1;
+                        }
+                        // Nothing like a sequence start near the cut: it is not UTF-8 text.
+                        // (The end of the bytes read is the end of the piece: a cut there is fine.)
+                        if n < bytes.len() && is_tail(n) {
+                            n = max;
+                        }
+                    }
+                    n
                 } else {
                     // A piece starts at a character boundary, so walking the characters from
                     // its start finds the boundary at or after `max` bytes.

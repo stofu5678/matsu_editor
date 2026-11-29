@@ -1164,3 +1164,134 @@ fn a_piece_larger_than_the_limit_is_never_one_chunk() {
     assert!(chunks.len() >= 40);
     assert_eq!(joined(&chunks).0, bytes);
 }
+
+// ---- chunks for a save that copies the original (cut without a walk over the characters) ----
+
+/// UTF-8 that counts how often the characters of the original are walked.
+#[derive(Debug)]
+struct Walked(std::sync::atomic::AtomicUsize);
+
+impl Codec for Walked {
+    fn decode(&self, bytes: &[u8], out: &mut String) {
+        UTF8.decode(bytes, out);
+    }
+    fn find_eol(&self, bytes: &[u8], from: usize) -> Option<(usize, Eol)> {
+        UTF8.find_eol(bytes, from)
+    }
+    fn eol_bytes(&self, eol: Eol) -> Option<&'static [u8]> {
+        UTF8.eol_bytes(eol)
+    }
+    fn char_len(&self, bytes: &[u8], i: usize) -> usize {
+        self.0.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        UTF8.char_len(bytes, i)
+    }
+    fn encode(&self, text: &str, out: &mut Vec<u8>) -> std::result::Result<(), Unmappable> {
+        UTF8.encode(text, out)
+    }
+}
+
+/// A document over `original` with an insert after its third byte (so it has three pieces).
+fn edited_document(codec: Arc<dyn Codec>, original: &[u8]) -> Document {
+    let mut d = Document::new(MemorySource::new(original.to_vec()), codec).unwrap();
+    d.insert(Pos::new(0, 3), "\u{e9}").unwrap();
+    d
+}
+
+#[test]
+fn raw_chunks_cover_the_same_bytes_without_walking_the_characters() {
+    let original = "ab\u{65e5}\u{672c}\u{8a9e}\u{1f600}c\r\ndef\u{e9}\n".repeat(40);
+    let codec = Arc::new(Walked(std::sync::atomic::AtomicUsize::new(0)));
+    let d = edited_document(codec.clone(), original.as_bytes());
+    let walked = || codec.0.load(std::sync::atomic::Ordering::Relaxed);
+    let reference: Vec<_> = d.chunks_of(1000).collect::<Result<_>>().unwrap();
+    let reference = joined(&reference);
+    for max in [1usize, 2, 3, 4, 5, 7, 16, 100, 1000, 100_000] {
+        for utf8_lead in [false, true] {
+            let before = walked();
+            let chunks: Vec<_> = d
+                .chunks_raw_of(max, utf8_lead)
+                .collect::<Result<_>>()
+                .unwrap();
+            assert_eq!(walked(), before, "the characters were walked, max {max}");
+            assert!(joined(&chunks) == reference, "max {max}");
+            for c in &chunks {
+                if let Chunk::Original(b) = c {
+                    assert!(!b.is_empty() && b.len() <= max + 3, "max {max}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn raw_chunks_cut_exactly_unless_they_start_a_utf8_sequence() {
+    let original = "\u{65e5}\u{672c}\u{8a9e}\u{1f600}".repeat(30);
+    let d = Document::new(
+        MemorySource::new(original.clone().into_bytes()),
+        Arc::new(UTF8),
+    )
+    .unwrap();
+    for max in [4usize, 5, 6, 7, 8, 11, 64] {
+        let exact: Vec<_> = d.chunks_raw_of(max, false).collect::<Result<_>>().unwrap();
+        for c in &exact[..exact.len() - 1] {
+            if let Chunk::Original(b) = c {
+                assert_eq!(b.len(), max);
+            }
+        }
+        let aligned: Vec<_> = d.chunks_raw_of(max, true).collect::<Result<_>>().unwrap();
+        for c in &aligned {
+            if let Chunk::Original(b) = c {
+                assert!(std::str::from_utf8(b).is_ok(), "max {max}: {b:?}");
+                assert!(b.len() <= max.max(4));
+            }
+        }
+        assert_eq!(joined(&aligned).0, original.as_bytes());
+    }
+    // Bytes that are not UTF-8 are still cut: at the length, when no sequence starts near it.
+    let junk = vec![0x80u8; 50];
+    let d = Document::new(MemorySource::new(junk.clone()), Arc::new(UTF8)).unwrap();
+    let chunks: Vec<_> = d.chunks_raw_of(8, true).collect::<Result<_>>().unwrap();
+    assert_eq!(joined(&chunks).0, junk);
+}
+
+#[test]
+fn added_chunks_do_not_read_the_original() {
+    /// A source that counts its reads.
+    #[derive(Debug)]
+    struct Reads(MemorySource, Arc<std::sync::atomic::AtomicUsize>);
+    impl Source for Reads {
+        fn len(&self) -> u64 {
+            self.0.len()
+        }
+        fn read(&self, start: u64, end: u64) -> io::Result<Cow<'_, [u8]>> {
+            self.1.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            self.0.read(start, end)
+        }
+    }
+    let reads = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let source = Reads(
+        MemorySource::new(b"abc\ndef\nghi\n".to_vec()),
+        reads.clone(),
+    );
+    let mut d = Document::new(source, Arc::new(UTF8)).unwrap();
+    d.insert(Pos::new(1, 1), "XY").unwrap();
+    d.insert(Pos::new(2, 0), "Z").unwrap();
+    let want: Vec<String> = d
+        .chunks()
+        .filter_map(|c| match c.unwrap() {
+            Chunk::Added(s) => Some(s),
+            Chunk::Original(_) => None,
+        })
+        .collect();
+    assert_eq!(want, ["XY", "Z"]);
+    let before = reads.load(std::sync::atomic::Ordering::Relaxed);
+    let got: Vec<String> = d
+        .chunks_added()
+        .map(|c| match c.unwrap() {
+            Chunk::Added(s) => s,
+            Chunk::Original(_) => panic!("an original chunk"),
+        })
+        .collect();
+    assert_eq!(got, want);
+    assert_eq!(reads.load(std::sync::atomic::Ordering::Relaxed), before);
+}
