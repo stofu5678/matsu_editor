@@ -40,12 +40,16 @@ const LONG_LINE: usize = 2048;
 #[derive(Default)]
 pub(crate) struct LineColorCache(RefCell<Option<CachedLine>>);
 
+#[expect(
+    clippy::rc_buffer,
+    reason = "the `Vec` of `line_runs` is moved into the `Arc`, which copies nothing; a slice would copy the runs of every painted line on every frame"
+)]
 struct CachedLine {
     version: u64,
     line: usize,
     state: ColorState,
     upto: usize,
-    runs: Runs,
+    runs: Arc<Vec<ColorRun>>,
     /// The state the next line starts in, once it was asked for.
     next: Option<ColorState>,
 }
@@ -122,11 +126,15 @@ pub(super) fn is_colored_by_row(doc: &matsu_core::buffer::Document, line: usize)
 /// string) is what the scanner has there, not the state meant for the next line. The first row
 /// on the screen starts in the state of the line start, so a comment that began before the
 /// screen is not seen.
+#[expect(
+    clippy::rc_buffer,
+    reason = "the `Vec` of `line_runs` is moved into the `Arc`, which copies nothing; a slice would copy the runs of every painted line on every frame"
+)]
 pub(super) fn colored_rows(
     rules: &ColorRules,
     rows: &[RowInfo],
     line_start: impl FnOnce() -> ColorState,
-) -> Runs {
+) -> Arc<Vec<ColorRun>> {
     let (Some(first), Some(last)) = (rows.first(), rows.last()) else {
         return Arc::default();
     };
@@ -142,18 +150,14 @@ pub(super) fn colored_rows(
     Arc::new(runs)
 }
 
-/// The runs of a line, shared by the cache and the painting. They are made as a `Vec` and moved
-/// into the `Arc`; an `Arc<[ColorRun]>` would copy them for every painted line on every frame.
+/// The colors of a line for the painting.
 #[expect(
     clippy::rc_buffer,
-    reason = "moving the `Vec` into the `Arc` copies nothing, which a slice would on every frame"
+    reason = "the `Vec` of `line_runs` is moved into the `Arc`, which copies nothing; a slice would copy the runs of every painted line on every frame"
 )]
-pub(super) type Runs = Arc<Vec<ColorRun>>;
-
-/// The colors of a line for the painting.
 pub(super) struct ColoredLine {
     /// The runs from the start of the line to the end of the last row on the screen.
-    pub runs: Runs,
+    pub runs: Arc<Vec<ColorRun>>,
     /// The state the next line starts in, if it was asked for.
     pub next: Option<ColorState>,
 }

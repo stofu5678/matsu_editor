@@ -12,7 +12,6 @@
     unsafe_code,
     reason = "calls the Windows API through FFI, which needs unsafe"
 )]
-
 #![expect(
     clippy::multiple_unsafe_ops_per_block,
     reason = "test helper: each block is one sequence of calls on one live UI Automation interface or window, with one SAFETY reason"

@@ -119,7 +119,14 @@ impl EditorView {
         .into_iter();
 
         let version = shared.version();
-        let mut line_colors: Option<(usize, super::colors::Runs)> = None;
+        #[expect(
+            clippy::rc_buffer,
+            reason = "the `Vec` of `line_runs` is moved into the `Arc`, which copies nothing; a slice would copy the runs of every painted line on every frame"
+        )]
+        let mut line_colors: Option<(
+            usize,
+            std::sync::Arc<Vec<matsu_coloring::ColorRun>>,
+        )> = None;
         let mut carried: Option<(usize, ColorState)> = None;
         let mut out = Vec::with_capacity(rows.len());
         for (row_index, row) in rows.iter().enumerate() {

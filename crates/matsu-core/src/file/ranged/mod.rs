@@ -15,7 +15,7 @@
 //!   document refers to may be gone);
 //! * a longer file is an append: the bytes up to the length at open stay readable.
 //!
-//! Blocks that are already cached are not checked again (no system call on a cache hit); the
+//! Arc<Vec<u8>>s that are already cached are not checked again (no system call on a cache hit); the
 //! caller's file watcher finds a changed modification time and can call [`RangedFile::check`].
 //! The error is a plain [`io::Error`] (the `Source` trait returns one); [`is_changed_outside`]
 //! tells it from other errors.
@@ -46,7 +46,7 @@ pub const DEFAULT_CACHE_BLOCKS: usize = 256;
 pub struct RangedOptions {
     /// Bytes per block. Must not be 0.
     pub block_size: usize,
-    /// Blocks the cache keeps. Must not be 0.
+    /// Arc<Vec<u8>>s the cache keeps. Must not be 0.
     pub cache_blocks: usize,
 }
 
@@ -88,30 +88,29 @@ fn changed_outside() -> io::Error {
 /// How often the cache answered, for measuring.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct CacheStats {
-    /// Blocks found in the cache.
+    /// Arc<Vec<u8>>s found in the cache.
     pub hits: u64,
-    /// Blocks read from the file.
+    /// Arc<Vec<u8>>s read from the file.
     pub misses: u64,
 }
 
-/// A block of the file, shared by the cache and the readers. The `Vec` is the one that
-/// `read_from_disk` filled (its allocation can fail with an error); an `Arc<[u8]>` would copy
-/// the whole block on every miss and allocate where a failure aborts.
 #[expect(
     clippy::rc_buffer,
-    reason = "moving the read `Vec` into the `Arc` copies nothing, and keeps the fallible allocation"
+    reason = "the `Vec` that `read_from_disk` filled is moved into the `Arc`, which copies nothing and keeps the fallible allocation; an `Arc<[u8]>` copies the whole block on every miss"
 )]
-type Block = Arc<Vec<u8>>;
-
 #[derive(Debug)]
 struct Cache {
-    /// Block number -> (bytes, time of the last use).
-    blocks: HashMap<u64, (Block, u64)>,
+    /// Arc<Vec<u8>> number -> (bytes, time of the last use).
+    blocks: HashMap<u64, (Arc<Vec<u8>>, u64)>,
     tick: u64,
 }
 
+#[expect(
+    clippy::rc_buffer,
+    reason = "the `Vec` that `read_from_disk` filled is moved into the `Arc`, which copies nothing and keeps the fallible allocation; an `Arc<[u8]>` copies the whole block on every miss"
+)]
 impl Cache {
-    fn get(&mut self, number: u64) -> Option<Block> {
+    fn get(&mut self, number: u64) -> Option<Arc<Vec<u8>>> {
         self.tick += 1;
         let tick = self.tick;
         let (bytes, used) = self.blocks.get_mut(&number)?;
@@ -119,7 +118,7 @@ impl Cache {
         Some(bytes.clone())
     }
 
-    fn insert(&mut self, number: u64, bytes: Block, capacity: usize) {
+    fn insert(&mut self, number: u64, bytes: Arc<Vec<u8>>, capacity: usize) {
         self.tick += 1;
         while self.blocks.len() >= capacity && !self.blocks.contains_key(&number) {
             // At most `cache_blocks` (256 by default) entries: a scan is cheap next to the read
@@ -250,7 +249,11 @@ impl RangedFile {
         Ok(buf)
     }
 
-    fn block(&self, number: u64) -> io::Result<Block> {
+    #[expect(
+        clippy::rc_buffer,
+        reason = "the `Vec` that `read_from_disk` filled is moved into the `Arc`, which copies nothing and keeps the fallible allocation; an `Arc<[u8]>` copies the whole block on every miss"
+    )]
+    fn block(&self, number: u64) -> io::Result<Arc<Vec<u8>>> {
         {
             let mut cache = self.cache.lock().unwrap_or_else(|e| e.into_inner());
             if let Some(bytes) = cache.get(number) {
