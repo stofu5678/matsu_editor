@@ -268,16 +268,13 @@ mod tests {
             ..PrintSetting::default()
         };
         let chars = ['i', 'W', 'm', 'a', '1', ' ', 'あ'];
-        let (measure, on_worker) = std::thread::spawn({
-            let setting = setting.clone();
-            move || {
-                let measure = measure_of(&setting).unwrap();
-                let widths: Vec<u32> = chars
-                    .iter()
-                    .map(|&c| measure.width(c, matsu_print::font_kind_of(c)).raw())
-                    .collect();
-                (measure, widths)
-            }
+        let (measure, on_worker) = std::thread::spawn(move || {
+            let measure = measure_of(&setting).unwrap();
+            let widths: Vec<u32> = chars
+                .iter()
+                .map(|&c| measure.width(c, matsu_print::font_kind_of(c)).raw())
+                .collect();
+            (measure, widths)
         })
         .join()
         .unwrap();
