@@ -64,7 +64,7 @@ use std::borrow::Cow;
 use std::ops::Range;
 
 use matsu_core::buffer::{Document, Pos};
-use matsu_core::file::{FileError, SaveOptions, TextFile};
+use matsu_core::file::{FileError, FileStamp, SaveOptions, TextFile};
 use matsu_core::search::{AppliedEdit, Matcher, Replacement, apply_replacements_descending};
 
 use super::{ReplaceInfo, Runner, Stopped, TextShift, WindowSource, next_hit, shown_path};
@@ -414,6 +414,8 @@ impl Runner<'_> {
         {
             return self.replace_file_stream(paths, state, from, replace);
         }
+        // Before the file is opened: what is read is no older than the stamp.
+        let stamp = matsu_core::file::FileStamp::of(Path::new(paths.full)).ok();
         let Some(mut file) = self.open(paths.full)? else {
             return Ok(());
         };
@@ -426,7 +428,7 @@ impl Runner<'_> {
             return Ok(());
         };
         file.document = doc;
-        if self.write_back(paths.full, &mut file, replace.backup)? {
+        if self.write_back(paths.full, &mut file, replace.backup, stamp)? {
             self.hits += replaced;
         }
         Ok(())
@@ -469,6 +471,7 @@ impl Runner<'_> {
         path: &str,
         file: &mut TextFile,
         backup: bool,
+        stamp: Option<FileStamp>,
     ) -> Result<bool, Stopped> {
         let staged = if backup {
             let Some(staged) = self.stage_backup(path)? else {
@@ -478,9 +481,22 @@ impl Runner<'_> {
         } else {
             None
         };
-        let options = SaveOptions::keep(file);
+        let mut options = SaveOptions::keep(file);
+        // The save looks at the file again right before the rename: a file that changed since it
+        // was read is left as it is.
+        options.unchanged_since = stamp;
+        #[cfg(test)]
+        crate::grep::engine::stream_probe::before_commit(path);
         let cancel = self.cancel;
-        let saved = file.save_as(path, &options, &mut |_, _| {
+        let saved = file.save_as(path, &options, &mut |done, total| {
+            // The calls after the last byte are made after the new file is written (the last one
+            // right before the check of the file and the rename).
+            #[cfg(test)]
+            if done == total {
+                crate::grep::engine::stream_probe::after_write(path);
+            }
+            #[cfg(not(test))]
+            let _ = (done, total);
             if cancel.load(Ordering::Relaxed) {
                 std::ops::ControlFlow::Break(())
             } else {
@@ -530,6 +546,8 @@ impl Runner<'_> {
         match error {
             // Sakura fails at `DeleteFile` of the old file when it cannot be changed.
             FileError::ReadOnly => self.buffer.push_str(&format::replace_delete_error(path)),
+            // Another program wrote to the file while it was read and the new one was made.
+            FileError::Changed => self.buffer.push_str(&format::replace_changed_error(path)),
             _ => self.buffer.push_str(&format::file_write_error(path)),
         }
     }
