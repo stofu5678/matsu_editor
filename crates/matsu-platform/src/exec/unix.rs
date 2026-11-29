@@ -55,28 +55,31 @@ fn passwd_shell() -> Option<std::path::PathBuf> {
     let mut entry = std::mem::MaybeUninit::<libc::passwd>::uninit();
     let mut buffer = vec![0 as libc::c_char; 4096];
     let mut found: *mut libc::passwd = std::ptr::null_mut();
-    // SAFETY: `getpwuid` and `getpwuid_r` take a user id and write into the buffers given, whose
-    // sizes are passed. `entry` is read only when the call succeeded and `found` points to it; the
-    // shell string it holds points into `buffer`, which lives until the copy below.
-    unsafe {
-        let uid = libc::getuid();
-        let status = libc::getpwuid_r(
+    // SAFETY: `getuid` takes nothing and always succeeds.
+    let uid = unsafe { libc::getuid() };
+    // SAFETY: `getpwuid_r` writes into the buffers given, whose sizes are passed. `entry` is read
+    // only when the call succeeded and `found` points to it.
+    let status = unsafe {
+        libc::getpwuid_r(
             uid,
             entry.as_mut_ptr(),
             buffer.as_mut_ptr(),
             buffer.len(),
             &mut found,
-        );
-        if status != 0 || found.is_null() {
-            return None;
-        }
-        let shell = (*found).pw_shell;
-        if shell.is_null() {
-            return None;
-        }
-        let bytes = CStr::from_ptr(shell).to_bytes();
-        (!bytes.is_empty()).then(|| std::path::PathBuf::from(OsStr::from_bytes(bytes)))
+        )
+    };
+    if status != 0 || found.is_null() {
+        return None;
     }
+    // SAFETY: the call succeeded and `found` is not null, so it points to the filled `entry`.
+    let shell = unsafe { (*found).pw_shell };
+    if shell.is_null() {
+        return None;
+    }
+    // SAFETY: the shell string is NUL-terminated and points into `buffer`, which lives until the
+    // copy below.
+    let bytes = unsafe { CStr::from_ptr(shell) }.to_bytes();
+    (!bytes.is_empty()).then(|| std::path::PathBuf::from(OsStr::from_bytes(bytes)))
 }
 
 /// The process leads a group of its own, which [`kill_tree`] ends.

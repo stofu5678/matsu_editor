@@ -32,6 +32,14 @@ implicit_clone = "warn"
 needless_collect = "warn"
 allow_attributes = "warn"
 allow_attributes_without_reason = "warn"
+undocumented_unsafe_blocks = "warn"
+multiple_unsafe_ops_per_block = "warn"
+wildcard_imports = "warn"
+rc_buffer = "warn"
+panic_in_result_fn = "warn"
+fn_params_excessive_bools = "warn"
+dbg_macro = "warn"
+todo = "warn"
 
 # Release binaries ship without symbols (about 30% smaller; see docs/release.md).
 # Panics still unwind. To keep symbols, see docs/release.md.

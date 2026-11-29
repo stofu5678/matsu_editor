@@ -145,20 +145,20 @@ fn list_key(key: &str, keys: &HelperPrefs) -> Option<ListKey> {
 struct WordFileCache {
     path: PathBuf,
     stamp: Option<(u64, SystemTime)>,
-    lines: Arc<Vec<String>>,
+    lines: Arc<[String]>,
 }
 
 impl WordFileCache {
     /// The lines of the file at `path`: the kept ones if the file is the same, else the file read
     /// again. A file that cannot be read has no lines.
-    fn lines(&mut self, path: &Path) -> Arc<Vec<String>> {
+    fn lines(&mut self, path: &Path) -> Arc<[String]> {
         let stamp = std::fs::metadata(path)
             .ok()
             .and_then(|meta| Some((meta.len(), meta.modified().ok()?)));
         if self.path != path || self.stamp != stamp || stamp.is_none() {
             self.path = path.to_owned();
             self.stamp = stamp;
-            self.lines = Arc::new(
+            self.lines = Arc::from(
                 std::fs::read(path)
                     .map(|bytes| complete::word_file_lines(&bytes))
                     .unwrap_or_default(),
@@ -217,7 +217,7 @@ impl Sources {
     /// The list is made again for every key typed while it is open, so the lines are kept until
     /// the file changes (its size or time), instead of reading and decoding it each time as
     /// Sakura does.
-    fn word_file_lines(&self) -> Arc<Vec<String>> {
+    fn word_file_lines(&self) -> Arc<[String]> {
         if self.word_file.is_empty() {
             return Arc::default();
         }

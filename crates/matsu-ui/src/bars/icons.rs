@@ -179,8 +179,8 @@ fn external() -> &'static RwLock<Option<Arc<Sheet>>> {
 }
 
 /// The 16x16 RGBA pixels of the icons of plugin commands, by function code.
-fn plugin_icons() -> &'static RwLock<HashMap<u16, Arc<Vec<u8>>>> {
-    static ICONS: OnceLock<RwLock<HashMap<u16, Arc<Vec<u8>>>>> = OnceLock::new();
+fn plugin_icons() -> &'static RwLock<HashMap<u16, Arc<[u8]>>> {
+    static ICONS: OnceLock<RwLock<HashMap<u16, Arc<[u8]>>>> = OnceLock::new();
     ICONS.get_or_init(Default::default)
 }
 
@@ -244,7 +244,7 @@ pub(crate) fn sync_plugin_icons(defined: &[(u16, std::path::PathBuf)], live: &[u
     for (code, path) in defined {
         match load_plugin_icon(path) {
             Some(pixels) => {
-                icons.insert(*code, Arc::new(pixels));
+                icons.insert(*code, Arc::from(pixels));
             }
             None => {
                 icons.remove(code);
@@ -261,7 +261,7 @@ pub(crate) fn set_plugin_icon(code: u16, path: &Path) {
         plugin_icons()
             .write()
             .unwrap_or_else(|e| e.into_inner())
-            .insert(code, Arc::new(pixels));
+            .insert(code, Arc::from(pixels));
         cache().lock().unwrap_or_else(|e| e.into_inner()).clear();
     }
 }
@@ -276,7 +276,7 @@ pub(crate) fn plugin_icon_index(code: u16) -> Option<usize> {
 }
 
 /// The pixels of icon `index` of the plugin commands, if the number is one of theirs.
-fn plugin_pixels_of(index: usize) -> Option<Arc<Vec<u8>>> {
+fn plugin_pixels_of(index: usize) -> Option<Arc<[u8]>> {
     let offset = u16::try_from(index.checked_sub(PLUGIN_ICON_BASE)?).ok()?;
     let code = matsu_commands::plugin_commands::FIRST.checked_add(offset)?;
     plugin_icons()

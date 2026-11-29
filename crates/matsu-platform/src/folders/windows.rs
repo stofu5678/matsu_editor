@@ -46,11 +46,11 @@ fn folder_id(name: &str) -> Option<GUID> {
 pub(super) fn known_folder(name: &str) -> Option<PathBuf> {
     let id = folder_id(name)?;
     // SAFETY: `id` outlives the call; on success the shell returns a NUL-terminated string that
-    // is copied and then freed with `CoTaskMemFree`, as the documentation of the function says.
-    unsafe {
-        let path = SHGetKnownFolderPath(&id, KF_FLAG_DEFAULT, None).ok()?;
-        let folder = OsString::from_wide(path.as_wide());
-        CoTaskMemFree(Some(path.0.cast_const().cast()));
-        Some(PathBuf::from(folder))
-    }
+    // is freed below.
+    let path = unsafe { SHGetKnownFolderPath(&id, KF_FLAG_DEFAULT, None) }.ok()?;
+    // SAFETY: the string from the call above is NUL-terminated and not freed yet.
+    let folder = OsString::from_wide(unsafe { path.as_wide() });
+    // SAFETY: the string belongs to us after the call and is freed once, after the copy.
+    unsafe { CoTaskMemFree(Some(path.0.cast_const().cast())) };
+    Some(PathBuf::from(folder))
 }

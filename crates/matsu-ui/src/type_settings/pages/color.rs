@@ -16,7 +16,12 @@
 
 use matsu_config::settings::ColorSet;
 
-use super::super::ids::*;
+use super::super::ids::{
+    BLOCK1_FROM, BLOCK1_TO, BLOCK2_FROM, BLOCK2_TO, COLOR_BACK, COLOR_BOLD, COLOR_DISP, COLOR_SEL,
+    COLOR_TEXT, COLOR_UNDERLINE, COLORS_EXPORT, COLORS_IMPORT, Field, KEYWORD_EDIT, KEYWORD_SELECT,
+    LINE_COMMENT, LINE_COMMENT_POS, LINE_COMMENT_POS_ON, SAME_BACK_COLOR, SAME_TEXT_COLOR,
+    STRING_END_LINE, STRING_LINE_ONLY, STRING_TYPE, VERT_LINES, item_key,
+};
 use super::keyword_select::first_set;
 use super::same_color::Which;
 use crate::common_settings::model::{Control, Item, Values};

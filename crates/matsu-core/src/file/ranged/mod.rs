@@ -94,6 +94,10 @@ pub struct CacheStats {
     pub misses: u64,
 }
 
+#[expect(
+    clippy::rc_buffer,
+    reason = "the `Vec` that `read_from_disk` filled is moved into the `Arc`, which copies nothing and keeps the fallible allocation; an `Arc<[u8]>` copies the whole block on every miss"
+)]
 #[derive(Debug)]
 struct Cache {
     /// Block number -> (bytes, time of the last use).
@@ -101,6 +105,10 @@ struct Cache {
     tick: u64,
 }
 
+#[expect(
+    clippy::rc_buffer,
+    reason = "the `Vec` that `read_from_disk` filled is moved into the `Arc`, which copies nothing and keeps the fallible allocation; an `Arc<[u8]>` copies the whole block on every miss"
+)]
 impl Cache {
     fn get(&mut self, number: u64) -> Option<Arc<Vec<u8>>> {
         self.tick += 1;
@@ -164,6 +172,10 @@ impl RangedFile {
     /// # Panics
     ///
     /// When a size in `options` is 0.
+    #[expect(
+        clippy::panic_in_result_fn,
+        reason = "a zero size is a caller bug that the `# Panics` section documents, not an input error"
+    )]
     pub fn from_file(file: File, options: RangedOptions) -> io::Result<Self> {
         assert!(options.block_size > 0 && options.cache_blocks > 0);
         let meta = file.metadata()?;
@@ -237,6 +249,10 @@ impl RangedFile {
         Ok(buf)
     }
 
+    #[expect(
+        clippy::rc_buffer,
+        reason = "the `Vec` that `read_from_disk` filled is moved into the `Arc`, which copies nothing and keeps the fallible allocation; an `Arc<[u8]>` copies the whole block on every miss"
+    )]
     fn block(&self, number: u64) -> io::Result<Arc<Vec<u8>>> {
         {
             let mut cache = self.cache.lock().unwrap_or_else(|e| e.into_inner());

@@ -40,6 +40,10 @@ const LONG_LINE: usize = 2048;
 #[derive(Default)]
 pub(crate) struct LineColorCache(RefCell<Option<CachedLine>>);
 
+#[expect(
+    clippy::rc_buffer,
+    reason = "the `Vec` of `line_runs` is moved into the `Arc`, which copies nothing; a slice would copy the runs of every painted line on every frame"
+)]
 struct CachedLine {
     version: u64,
     line: usize,
@@ -122,6 +126,10 @@ pub(super) fn is_colored_by_row(doc: &matsu_core::buffer::Document, line: usize)
 /// string) is what the scanner has there, not the state meant for the next line. The first row
 /// on the screen starts in the state of the line start, so a comment that began before the
 /// screen is not seen.
+#[expect(
+    clippy::rc_buffer,
+    reason = "the `Vec` of `line_runs` is moved into the `Arc`, which copies nothing; a slice would copy the runs of every painted line on every frame"
+)]
 pub(super) fn colored_rows(
     rules: &ColorRules,
     rows: &[RowInfo],
@@ -143,6 +151,10 @@ pub(super) fn colored_rows(
 }
 
 /// The colors of a line for the painting.
+#[expect(
+    clippy::rc_buffer,
+    reason = "the `Vec` of `line_runs` is moved into the `Arc`, which copies nothing; a slice would copy the runs of every painted line on every frame"
+)]
 pub(super) struct ColoredLine {
     /// The runs from the start of the line to the end of the last row on the screen.
     pub runs: Arc<Vec<ColorRun>>,
@@ -171,7 +183,7 @@ impl EditorView {
         // No colors for a line of a very long line (and so no scan of it).
         if raw_len.is_some_and(|n| n >= matsu_coloring::SKIP_LINE_BYTES) {
             return ColoredLine {
-                runs: Arc::new(Vec::new()),
+                runs: Arc::default(),
                 next: want_next.then(|| next_known.unwrap_or_else(|| state.clone())),
             };
         }

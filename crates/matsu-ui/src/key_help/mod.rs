@@ -94,7 +94,7 @@ type Stamp = Option<(u64, SystemTime)>;
 /// The dictionary files that were read, with what tells that a file has not changed.
 #[derive(Default)]
 struct DictCache {
-    files: HashMap<PathBuf, (Stamp, Arc<Vec<String>>)>,
+    files: HashMap<PathBuf, (Stamp, Arc<[String]>)>,
 }
 
 /// More files than a type can have (`MAX_KEYHELP_FILE`) for the types that are used in turn.
@@ -115,7 +115,7 @@ pub(crate) fn dict_path(path: &str, ini_dir: Option<&Path>) -> PathBuf {
 /// The lines of a dictionary, or `None` when the file cannot be read (`CDicMgr::Search` returns at
 /// once). A dictionary can be large and the lookup runs when the mouse rests, so the lines are
 /// kept until the file changes (its size or time), instead of reading and decoding it each time.
-pub(crate) fn dict_lines(path: &str, ini_dir: Option<&Path>) -> Option<Arc<Vec<String>>> {
+pub(crate) fn dict_lines(path: &str, ini_dir: Option<&Path>) -> Option<Arc<[String]>> {
     if path.is_empty() {
         return None;
     }
@@ -131,7 +131,7 @@ pub(crate) fn dict_lines(path: &str, ini_dir: Option<&Path>) -> Option<Arc<Vec<S
             return Some(Arc::clone(lines));
         }
         let bytes = std::fs::read(&full).ok()?;
-        let lines = Arc::new(complete::word_file_lines(&bytes));
+        let lines = Arc::from(complete::word_file_lines(&bytes));
         if cache.files.len() >= CACHE_LIMIT {
             cache.files.clear();
         }

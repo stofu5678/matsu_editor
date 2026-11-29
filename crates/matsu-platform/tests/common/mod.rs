@@ -12,6 +12,10 @@
     unsafe_code,
     reason = "calls the Windows API through FFI, which needs unsafe"
 )]
+#![expect(
+    clippy::multiple_unsafe_ops_per_block,
+    reason = "test helper: each block is one sequence of calls on one live UI Automation interface or window, with one SAFETY reason"
+)]
 
 use std::future::Future;
 use std::sync::Arc;
@@ -368,6 +372,7 @@ impl Element {
             self.describe(),
             // SAFETY: plain calls on a live interface.
             unsafe { self.0.CurrentNativeWindowHandle() }
+                // SAFETY: plain call with the window handle that UIA gave.
                 .map(|edit| unsafe { GetAncestor(edit, GA_ROOT) })
         );
     }

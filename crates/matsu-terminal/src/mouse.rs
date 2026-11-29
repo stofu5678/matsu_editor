@@ -142,18 +142,33 @@ mod tests {
 
     const NONE: Modifiers = Modifiers::NONE;
 
-    fn modes(click: bool, drag: bool, motion: bool, sgr: bool) -> Modes {
+    fn click_mode() -> Modes {
         Modes {
-            mouse_click: click,
-            mouse_drag: drag,
-            mouse_motion: motion,
-            sgr_mouse: sgr,
+            mouse_click: true,
             ..Modes::DEFAULT
         }
     }
 
-    fn click_mode() -> Modes {
-        modes(true, false, false, false)
+    fn drag_mode() -> Modes {
+        Modes {
+            mouse_drag: true,
+            ..Modes::DEFAULT
+        }
+    }
+
+    fn motion_mode() -> Modes {
+        Modes {
+            mouse_motion: true,
+            ..Modes::DEFAULT
+        }
+    }
+
+    /// `modes` with the SGR encoding (DECSET 1006) on.
+    fn with_sgr(modes: Modes) -> Modes {
+        Modes {
+            sgr_mouse: true,
+            ..modes
+        }
     }
 
     fn encode(action: MouseAction, row: usize, column: usize, modes: &Modes) -> Option<Vec<u8>> {
@@ -205,7 +220,7 @@ mod tests {
 
     #[test]
     fn the_sgr_encoding_has_the_numbers_from_1_and_ends_with_m_for_a_release() {
-        let m = modes(true, false, false, true);
+        let m = with_sgr(click_mode());
         assert_eq!(
             encode(MouseAction::Press(MouseButton::Left), 4, 9, &m),
             Some(b"\x1b[<0;10;5M".to_vec())
@@ -223,7 +238,7 @@ mod tests {
 
     #[test]
     fn the_wheel_is_button_64_to_67() {
-        let sgr = modes(true, false, false, true);
+        let sgr = with_sgr(click_mode());
         let old = click_mode();
         assert_eq!(
             encode(MouseAction::Wheel(WheelDirection::Up), 2, 3, &sgr),
@@ -251,9 +266,9 @@ mod tests {
     fn the_modes_choose_which_motion_is_reported() {
         let held = MouseAction::Move(Some(MouseButton::Left));
         let free = MouseAction::Move(None);
-        let click = modes(true, false, false, true);
-        let drag = modes(false, true, false, true);
-        let motion = modes(false, false, true, true);
+        let click = with_sgr(click_mode());
+        let drag = with_sgr(drag_mode());
+        let motion = with_sgr(motion_mode());
         // the click mode reports no motion
         assert_eq!(encode(held, 0, 0, &click), None);
         assert_eq!(encode(free, 0, 0, &click), None);
@@ -274,7 +289,7 @@ mod tests {
 
     #[test]
     fn the_modifiers_add_4_8_and_16_to_the_button() {
-        let sgr = modes(true, false, false, true);
+        let sgr = with_sgr(click_mode());
         let with = |shift, alt, ctrl| {
             encode_mouse(
                 MouseAction::Press(MouseButton::Left),
@@ -318,7 +333,7 @@ mod tests {
             Some(vec![0x1b, b'[', b'M', 32, 33, 255])
         );
         assert_eq!(encode(press, 223, 0, &old), None);
-        let sgr = modes(true, false, false, true);
+        let sgr = with_sgr(click_mode());
         assert_eq!(
             encode(press, 300, 400, &sgr),
             Some(b"\x1b[<0;401;301M".to_vec())

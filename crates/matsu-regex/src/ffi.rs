@@ -183,6 +183,7 @@ pub(crate) struct Compiled {
 // per-call `OnigRegion`), so one `regex_t` can be searched from many threads
 // at once. Freeing happens in `Drop`, which needs unique ownership.
 unsafe impl Send for Compiled {}
+// SAFETY: see the `Send` impl above: searching never writes to the `regex_t`.
 unsafe impl Sync for Compiled {}
 
 /// Where each capture group matched, as byte ranges. Index 0 is the whole match.

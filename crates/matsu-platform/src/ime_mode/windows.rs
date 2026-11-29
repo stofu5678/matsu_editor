@@ -26,6 +26,10 @@ pub(super) fn unsupported() -> Option<&'static str> {
     None
 }
 
+#[expect(
+    clippy::multiple_unsafe_ops_per_block,
+    reason = "one sequence on one input context that is taken at the start and released at the end"
+)]
 pub(super) fn apply(window: RawWindowHandle, steps: Steps) -> Result<(), Error> {
     let hwnd = hwnd(window)?;
     // SAFETY: `hwnd` is a window of this process. GPUI takes the context off a window while the

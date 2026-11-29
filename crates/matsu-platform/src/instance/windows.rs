@@ -63,8 +63,10 @@ fn wide(s: &str) -> Vec<u16> {
 /// The SID of the user of this process, as text (`S-1-5-21-...`).
 fn user_sid() -> io::Result<String> {
     let mut token: HANDLE = null_mut();
+    // SAFETY: takes no argument; the pseudo handle of this process needs no closing.
+    let process = unsafe { GetCurrentProcess() };
     // SAFETY: `token` is written by the call; it is closed below.
-    if unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) } == 0 {
+    if unsafe { OpenProcessToken(process, TOKEN_QUERY, &mut token) } == 0 {
         return Err(io::Error::last_os_error());
     }
     let result = sid_of_token(token);
@@ -102,16 +104,21 @@ fn sid_of_token(token: HANDLE) -> io::Result<String> {
     if unsafe { ConvertSidToStringSidW(sid, &mut text) } == 0 {
         return Err(io::Error::last_os_error());
     }
-    // SAFETY: `text` is a NUL-terminated UTF-16 string from the call above.
-    let string = unsafe {
-        let mut len = 0;
-        while *text.add(len) != 0 {
-            len += 1;
+    let mut len = 0;
+    loop {
+        // SAFETY: `text` is a NUL-terminated UTF-16 string from the call above, and the units
+        // before `len` are not the 0, so the address of the next one is inside it.
+        let at = unsafe { text.add(len) };
+        // SAFETY: the unit at `at` is inside the string, up to and including the 0.
+        if unsafe { *at } == 0 {
+            break;
         }
-        let s = String::from_utf16_lossy(std::slice::from_raw_parts(text, len));
-        LocalFree(text.cast());
-        s
-    };
+        len += 1;
+    }
+    // SAFETY: `len` units before the 0 are readable, and nothing writes them.
+    let string = String::from_utf16_lossy(unsafe { std::slice::from_raw_parts(text, len) });
+    // SAFETY: `text` was allocated by the call above and is freed once.
+    unsafe { LocalFree(text.cast()) };
     Ok(string)
 }
 
@@ -266,6 +273,7 @@ fn connect(name: &[u16], wait: Duration) -> Result<File, SendError> {
             // SAFETY: a valid handle that nothing else owns.
             return Ok(File::from(unsafe { OwnedHandle::from_raw_handle(handle) }));
         }
+        // SAFETY: takes no argument; reads the error of the call just made.
         let code = unsafe { GetLastError() };
         if start.elapsed() >= wait {
             return Err(match code {
@@ -275,8 +283,8 @@ fn connect(name: &[u16], wait: Duration) -> Result<File, SendError> {
             });
         }
         match code {
-            // SAFETY: `name` is NUL-terminated.
             ERROR_PIPE_BUSY => {
+                // SAFETY: `name` is NUL-terminated.
                 unsafe { WaitNamedPipeW(name.as_ptr(), 100) };
             }
             ERROR_FILE_NOT_FOUND => std::thread::sleep(Duration::from_millis(20)),

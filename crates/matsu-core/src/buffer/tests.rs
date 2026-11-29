@@ -686,6 +686,10 @@ impl Source for HugeSource {
         10 * GIB
     }
 
+    #[expect(
+        clippy::panic_in_result_fn,
+        reason = "test source: a huge read is a bug of the test, and must fail it loudly"
+    )]
     fn read(&self, start: u64, end: u64) -> io::Result<Cow<'_, [u8]>> {
         assert!(end - start < 1 << 20, "a test read a huge range");
         Ok(Cow::Owned((start..end).map(|p| self.byte(p)).collect()))

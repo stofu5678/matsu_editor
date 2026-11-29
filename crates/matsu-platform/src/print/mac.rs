@@ -338,6 +338,8 @@ fn cg_context(context: &NSGraphicsContext) -> Option<CFRetained<CGContext>> {
     let send = unsafe {
         std::mem::transmute::<unsafe extern "C-unwind" fn(), MsgSend>(objc2::ffi::objc_msgSend)
     };
+    // SAFETY: `send` is `objc_msgSend` with the signature of `CGContext`, and `context` is a live
+    // graphics context.
     let cg_context = NonNull::new(unsafe { send(context, sel!(CGContext)) })?;
     // SAFETY: a valid CGContext, which the graphics context owns; this retains it.
     Some(unsafe { CFRetained::retain(cg_context) })
@@ -412,27 +414,32 @@ fn draw_glyphs(context: &CGContext, text: &PlacedText, layout: &Layout, fonts: &
         let Some(line) = shape(&text.text, font) else {
             return;
         };
-        // SAFETY: the runs of a line are CTRuns.
+        // SAFETY: `line` is a CTLine, which `shape` made.
         let runs = unsafe { CTLine::glyph_runs(&line) };
+        // SAFETY: the runs of a line are CTRuns.
         let runs = unsafe { runs.cast_unchecked::<CTRun>() };
         for run in runs.iter() {
+            // SAFETY: `run` is a CTRun of the line.
             let count = unsafe { run.glyph_count() } as usize;
             if count == 0 {
                 continue;
             }
             let mut glyphs: Vec<CGGlyph> = vec![0; count];
             let mut indices: Vec<CFIndex> = vec![0; count];
-            // SAFETY: the buffers hold `count` items, and an empty range means all of them.
+            // SAFETY: the buffer holds `count` items, and an empty range means all of them.
             unsafe {
                 run.glyphs(
                     CFRange::new(0, 0),
-                    NonNull::new_unchecked(glyphs.as_mut_ptr()),
-                );
+                    NonNull::from(glyphs.as_mut_slice()).cast(),
+                )
+            };
+            // SAFETY: the buffer holds `count` items, and an empty range means all of them.
+            unsafe {
                 run.string_indices(
                     CFRange::new(0, 0),
-                    NonNull::new_unchecked(indices.as_mut_ptr()),
-                );
-            }
+                    NonNull::from(indices.as_mut_slice()).cast(),
+                )
+            };
             // The offsets that shaping gives each glyph (combining marks sit above the
             // baseline), in text space where y is up. On the grid only the x is replaced.
             let mut origins = vec![CGPoint::new(0., 0.); count];
@@ -440,9 +447,9 @@ fn draw_glyphs(context: &CGContext, text: &PlacedText, layout: &Layout, fonts: &
             unsafe {
                 run.positions(
                     CFRange::new(0, 0),
-                    NonNull::new_unchecked(origins.as_mut_ptr()),
-                );
-            }
+                    NonNull::from(origins.as_mut_slice()).cast(),
+                )
+            };
             let left = points(text.x);
             for (origin, &i) in origins.iter_mut().zip(&indices) {
                 origin.x = if grid {
@@ -468,12 +475,12 @@ fn draw_glyphs(context: &CGContext, text: &PlacedText, layout: &Layout, fonts: &
             // SAFETY: `glyphs` and `origins` hold `count` items each.
             unsafe {
                 run_font.draw_glyphs(
-                    NonNull::new_unchecked(glyphs.as_mut_ptr()),
-                    NonNull::new_unchecked(origins.as_mut_ptr()),
+                    NonNull::from(glyphs.as_mut_slice()).cast(),
+                    NonNull::from(origins.as_mut_slice()).cast(),
                     count,
                     context,
-                );
-            }
+                )
+            };
             CGContext::restore_g_state(Some(context));
         }
     }
@@ -482,9 +489,11 @@ fn draw_glyphs(context: &CGContext, text: &PlacedText, layout: &Layout, fonts: &
 /// Shapes text in a font, without ligatures, so that each character keeps its own glyph.
 fn shape(text: &str, font: &CTFont) -> Option<CFRetained<CTLine>> {
     let no_ligatures = CFNumber::new_i32(0);
-    let keys: [&CFString; 2] = [unsafe { kCTFontAttributeName }, unsafe {
-        kCTLigatureAttributeName
-    }];
+    // SAFETY: Core Text's constants, valid for the life of the process.
+    let font_key = unsafe { kCTFontAttributeName };
+    // SAFETY: the same.
+    let ligature_key = unsafe { kCTLigatureAttributeName };
+    let keys: [&CFString; 2] = [font_key, ligature_key];
     let values: [&CFType; 2] = [font, &no_ligatures];
     let attributes = CFDictionary::<CFString, CFType>::from_slices(&keys, &values);
     // SAFETY: the attributes are Core Text's, with values of the types it takes.
@@ -503,9 +512,9 @@ fn shape(text: &str, font: &CTFont) -> Option<CFRetained<CTLine>> {
 fn run_font(run: &CTRun) -> Option<CFRetained<CTFont>> {
     // SAFETY: a run's attributes map Core Text's attribute names to their values.
     let attributes = unsafe { run.attributes() };
+    // SAFETY: the same.
     let attributes = unsafe { attributes.cast_unchecked::<CFString, CFType>() };
-    attributes
-        .get(unsafe { kCTFontAttributeName })?
-        .downcast::<CTFont>()
-        .ok()
+    // SAFETY: Core Text's constant, valid for the life of the process.
+    let font_key = unsafe { kCTFontAttributeName };
+    attributes.get(font_key)?.downcast::<CTFont>().ok()
 }

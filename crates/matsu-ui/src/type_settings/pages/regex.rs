@@ -26,7 +26,7 @@ use matsu_config::Profile;
 use matsu_config::settings::ColorSet;
 use matsu_config::settings::type_rules::MAX_REGEX_KEYWORDS;
 
-use super::super::ids::*;
+use super::super::ids::{REGEX_EXPORT, REGEX_IMPORT, REGEX_LIST, USE_REGEX};
 use super::color::COLOR_ITEMS;
 use crate::common_settings::model::{Control, Item};
 use crate::common_settings::table::{Column, Op, Row, Storage, TableSpec};

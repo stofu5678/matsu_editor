@@ -13,7 +13,7 @@ use gpui::{Context, Window};
 use matsu_config::settings::ColorSet;
 use matsu_config::settings::type_file::{COLOR_WILDCARD, parse_colors, render_colors};
 
-use super::super::ids::*;
+use super::super::ids::{COLOR_SEL, Field, item_key};
 use super::super::values::{color_of, color_value};
 use super::color::sync;
 use crate::common_settings::CommonSettingsDialog;

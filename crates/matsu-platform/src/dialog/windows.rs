@@ -96,6 +96,10 @@ fn failed(error: windows::core::Error) -> Error {
     Error::Failed(error.to_string())
 }
 
+#[expect(
+    clippy::multiple_unsafe_ops_per_block,
+    reason = "the COM calls of one dialog on one thread; each call is a method of the same live interfaces, with the same SAFETY reason"
+)]
 fn run(owner: Owner, request: &Request) -> Result<Option<Chosen>, Error> {
     let _apartment = Apartment::enter()?;
     // SAFETY: the dialog objects are created and used on this thread only, inside the apartment
@@ -253,6 +257,10 @@ fn group_id(index: usize) -> u32 {
 /// # Safety
 ///
 /// Called from a thread in a COM apartment, before the dialog is shown.
+#[expect(
+    clippy::multiple_unsafe_ops_per_block,
+    reason = "the COM calls that fill one dialog, each a method of the same live interface with the same SAFETY reason"
+)]
 unsafe fn add_extras(
     dialog: &IFileDialog,
     request: &Request,
@@ -332,6 +340,10 @@ unsafe fn add_extras(
 /// # Safety
 ///
 /// Called from a thread in a COM apartment, with the dialog's `customize`.
+#[expect(
+    clippy::multiple_unsafe_ops_per_block,
+    reason = "the COM calls that read one dialog, each a method of the same live interface with the same SAFETY reason"
+)]
 unsafe fn read_extras(
     customize: &IFileDialogCustomize,
     extras: &[Extra],
@@ -427,6 +439,10 @@ impl IFileDialogEvents_Impl for Sink_Impl {
 }
 
 impl IFileDialogControlEvents_Impl for Sink_Impl {
+    #[expect(
+        clippy::multiple_unsafe_ops_per_block,
+        reason = "calls on the dialog's own interfaces, from the dialog's callback, with the same SAFETY reason"
+    )]
     fn OnItemSelected(
         &self,
         pfdc: Ref<IFileDialogCustomize>,
@@ -503,11 +519,11 @@ impl IFileDialogControlEvents_Impl for Sink_Impl {
 ///
 /// Called from a thread in a COM apartment, with a live item.
 unsafe fn path_of(item: &IShellItem) -> Result<PathBuf, Error> {
+    // SAFETY: as the caller promises (a COM apartment and a live item).
+    let name = unsafe { item.GetDisplayName(SIGDN_FILESYSPATH) }.map_err(failed)?;
+    // SAFETY: the string is NUL-terminated and not freed yet.
+    let path = PathBuf::from(OsString::from_wide(unsafe { name.as_wide() }));
     // SAFETY: the string belongs to us after `GetDisplayName` and is freed once, after the copy.
-    unsafe {
-        let name = item.GetDisplayName(SIGDN_FILESYSPATH).map_err(failed)?;
-        let path = PathBuf::from(OsString::from_wide(name.as_wide()));
-        CoTaskMemFree(Some(name.0.cast_const().cast()));
-        Ok(path)
-    }
+    unsafe { CoTaskMemFree(Some(name.0.cast_const().cast())) };
+    Ok(path)
 }

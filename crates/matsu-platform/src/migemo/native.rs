@@ -168,11 +168,10 @@ impl Migemo {
             // SAFETY: a live object, and a NUL-terminated path that lives until the call returns.
             unsafe { (self.api.load)(self.handle.as_ptr(), *id, file.as_ptr()) };
         }
-        // SAFETY: a live object, and functions with the signatures the library calls them with.
-        unsafe {
-            (self.api.setproc_char2int)(self.handle.as_ptr(), char2int_utf8);
-            (self.api.setproc_int2char)(self.handle.as_ptr(), int2char_utf8);
-        }
+        // SAFETY: a live object, and a function with the signature the library calls it with.
+        unsafe { (self.api.setproc_char2int)(self.handle.as_ptr(), char2int_utf8) };
+        // SAFETY: a live object, and a function with the signature the library calls it with.
+        unsafe { (self.api.setproc_int2char)(self.handle.as_ptr(), int2char_utf8) };
         Ok(self.is_enabled())
     }
 
@@ -216,8 +215,11 @@ unsafe extern "C" fn char2int_utf8(input: *const c_uchar, out: *mut c_uint) -> c
         _ => 1,
     };
     for (i, slot) in bytes.iter_mut().enumerate().take(wanted).skip(1) {
-        // SAFETY: the byte before was not the NUL (a tail byte is not 0), so the next is there.
-        let next = unsafe { *input.add(i) };
+        // SAFETY: the byte before was not the NUL (a tail byte is not 0), so the next is there,
+        // and so is the address of it.
+        let at = unsafe { input.add(i) };
+        // SAFETY: `at` is the byte after one that was not the NUL, see above.
+        let next = unsafe { *at };
         *slot = next;
         if next & 0xC0 != 0x80 {
             break;
