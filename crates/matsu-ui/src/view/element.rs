@@ -865,10 +865,6 @@ impl Element for EditorElement {
         let caret_row_index = caret_on_screen.map(|at| at.row);
         // The colors of the line the rows are in, and the state the next line starts in: lines
         // come one after the other, so the state of the first is asked for and the others follow.
-        #[expect(
-            clippy::rc_buffer,
-            reason = "the `Vec` of `line_runs` is moved into the `Arc`, which copies nothing; a slice would copy the runs of every painted line on every frame"
-        )]
         let mut line_colors: Option<(
             usize,
             std::sync::Arc<Vec<matsu_coloring::ColorRun>>,
