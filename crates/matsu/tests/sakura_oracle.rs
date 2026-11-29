@@ -60,7 +60,11 @@
 //! case tunes the code to them). `report.txt` puts these cases in their own section; for each
 //! difference it gives the case, the first differing byte offset, the lengths, the first differing
 //! line of both outputs (escaped, at most 200 bytes each) and whether the encoding, the BOM or the
-//! line endings differ. Fix the behavior, not the example in the report.
+//! line endings differ. Fix the behavior, not the example in the report. The outputs of a
+//! difference go to `<ORACLE_OUT>/extra/<name>/` as `sakura.out` and `matsu.out` only: the macro
+//! and the input of an extra case are not copied there (the cases are hidden on purpose, and
+//! `$ORACLE_OUT` may be readable by the people who change MATSU; the coordinator reads the source
+//! from the extra folder).
 //!
 //! `known_differences.txt` in the repository takes a new line only with a reason and the decision
 //! type of ADR-0018 (A: a Sakura bug fixed, B: the nearest form the OS allows or a MATSU-only
@@ -835,12 +839,17 @@ fn escape_limited(bytes: &[u8]) -> String {
     s
 }
 
-/// The line of `bytes` that holds the byte at `at` (without its line end).
+/// The line of `bytes` that holds the byte at `at` (without its line end). A line ends at `\n`,
+/// at `\r\n` or at a lone `\r`.
 fn line_at(bytes: &[u8], at: usize) -> &[u8] {
-    let at = at.min(bytes.len());
+    let mut at = at.min(bytes.len());
+    // On the `\n` of a `\r\n`: the line that the pair ends.
+    if at > 0 && bytes.get(at) == Some(&b'\n') && bytes[at - 1] == b'\r' {
+        at -= 1;
+    }
     let start = bytes[..at]
         .iter()
-        .rposition(|&b| b == b'\n')
+        .rposition(|&b| b == b'\r' || b == b'\n')
         .map_or(0, |i| i + 1);
     let end = bytes[at..]
         .iter()
@@ -962,6 +971,23 @@ fn extra_section(entries: &str) -> String {
     s
 }
 
+/// Writes the files of a case that differs (or that Sakura failed on) into `case_out`. The source
+/// of an extra case (its macro and its input) is not copied: the cases are hidden from the people
+/// who change MATSU, and `$ORACLE_OUT` may be a folder they can read.
+fn save_difference(case_out: &Path, case: &Case, sakura: &Outcome, matsu: &Outcome) {
+    let _ = fs::create_dir_all(case_out);
+    if !case.extra {
+        let _ = fs::write(case_out.join("case.mac"), &case.mac);
+        let _ = fs::copy(case.inputs_dir.join(&case.input), case_out.join("input"));
+    }
+    if let Outcome::Saved(b) = sakura {
+        let _ = fs::write(case_out.join("sakura.out"), b);
+    }
+    if let Outcome::Saved(b) = matsu {
+        let _ = fs::write(case_out.join("matsu.out"), b);
+    }
+}
+
 #[test]
 #[ignore = "starts Sakura Editor and MATSU Editor: needs Windows, SAKURA_DIR and a display (see the module comment)"]
 fn matsu_saves_the_same_bytes_as_sakura() {
@@ -1065,15 +1091,7 @@ fn matsu_saves_the_same_bytes_as_sakura() {
             } else {
                 out_dir.join(&case.name)
             };
-            let _ = fs::create_dir_all(&case_out);
-            let _ = fs::write(case_out.join("case.mac"), &case.mac);
-            let _ = fs::copy(case.inputs_dir.join(&case.input), case_out.join("input"));
-            if let Outcome::Saved(b) = &sakura {
-                let _ = fs::write(case_out.join("sakura.out"), b);
-            }
-            if let Outcome::Saved(b) = &matsu {
-                let _ = fs::write(case_out.join("matsu.out"), b);
-            }
+            save_difference(&case_out, case, &sakura, &matsu);
         }
         // Sakura fails on the first cases: a setup problem, not a result; do not wait for the rest.
         if !sakura_ran && sakura_failures.len() >= 3 {
@@ -1129,7 +1147,7 @@ fn matsu_saves_the_same_bytes_as_sakura() {
 /// The parts that need neither Sakura nor a display: they run in the normal test suite on every OS.
 /// The tests that touch paths are the ones that make a temporary folder (`extra_folder_*`,
 /// `a_case_name_in_both_sets_is_an_error`, `a_missing_input_is_an_error`,
-/// `the_repository_cases_are_parsed`).
+/// `the_repository_cases_are_parsed`, `an_extra_case_saves_no_source_into_the_output_folder`).
 #[cfg(test)]
 mod unit {
     use super::*;
@@ -1342,6 +1360,56 @@ mod unit {
         assert_eq!(shown, format!("{}...", "x".repeat(LINE_LIMIT)));
         // The bytes of a line are escaped.
         assert_eq!(escape_limited(b"a\tb\xff\r"), "a\\tb\\xff\\r");
+    }
+
+    #[test]
+    fn the_first_differing_line_is_found_with_lf_crlf_and_cr() {
+        for eol in ["\n", "\r\n", "\r"] {
+            let a = format!("one{eol}two{eol}three");
+            let b = format!("one{eol}Two{eol}three");
+            let text = describe_extra(a.as_bytes(), b.as_bytes());
+            assert!(text.contains("Sakura: two\n"), "{eol:?}: {text}");
+            assert!(text.contains("MATSU:  Two\n"), "{eol:?}: {text}");
+        }
+        // A difference in the line end itself shows the line it ends.
+        assert_eq!(line_at(b"one\r\ntwo", 3), b"one");
+        assert_eq!(line_at(b"one\r\ntwo", 4), b"one");
+        assert_eq!(line_at(b"one\rtwo", 3), b"one");
+        assert_eq!(line_at(b"one\rtwo", 4), b"two");
+        // Past 200 bytes the cut keeps the differing line, not the lines before it.
+        let long = format!("{}\rtwo", "x".repeat(300));
+        assert_eq!(line_at(long.as_bytes(), 301), b"two");
+    }
+
+    #[test]
+    fn an_extra_case_saves_no_source_into_the_output_folder() {
+        let scratch = Scratch::new("unit-save");
+        let dir = extra_folder(&scratch);
+        let extra = &load_set(&dir, true, "").unwrap()[0];
+        let out = scratch.0.join("out-extra");
+        save_difference(
+            &out,
+            extra,
+            &Outcome::Saved(b"s".to_vec()),
+            &Outcome::Saved(b"m".to_vec()),
+        );
+        let mut names: Vec<_> = fs::read_dir(&out)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        assert_eq!(names, ["matsu.out", "sakura.out"]);
+        // A repository case keeps its macro and input for the reader of the artifact.
+        let repo = parse_case("r", mac("one.txt", 4), &dir, false).unwrap();
+        let out = scratch.0.join("out-repo");
+        save_difference(
+            &out,
+            &repo,
+            &Outcome::Failed("x".into()),
+            &Outcome::Saved(vec![]),
+        );
+        assert!(out.join("case.mac").is_file() && out.join("input").is_file());
+        assert!(!out.join("sakura.out").exists());
     }
 
     #[test]
