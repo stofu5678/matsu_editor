@@ -1150,9 +1150,9 @@ impl EditorView {
             .unwrap_or_default();
         // `$M`: the macro that runs now (`CSMacroMgr::GetCurrentIdx`).
         ctx.macro_path = self.macros.running_path();
-        ctx.profile = matsu_config::location::Environment::from_process()
-            .profile_name
-            .unwrap_or_default();
+        ctx.profile = matsu_config::location::process_profile_name()
+            .unwrap_or_default()
+            .to_owned();
         ctx
     }
 

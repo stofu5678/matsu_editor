@@ -40,6 +40,7 @@ impl Sandbox {
             xdg_config_home: None,
             profile_name: None,
             profile_dir: None,
+            ..Environment::default()
         }
     }
 }
@@ -386,4 +387,151 @@ fn the_header_comment_names_the_new_file_and_keeps_its_other_bytes() {
         rename_own_section(b"; ume.ini \x83\x65\r\n[A]\r\n"),
         b"; matsu.ini \x83\x65\r\n[A]\r\n"
     );
+}
+
+/// The places that `matsu.exe.ini` (and its names) gives: the program's folder, or a folder it chose, may hold
+/// other things, so only the settings file is copied (never a scan of the folder).
+fn with_exe_ini(mut env: Environment, text: &str) -> Environment {
+    env.exe_ini = std::sync::Arc::new(crate::location::ExeIni::from_bytes(text.as_bytes()));
+    env
+}
+
+#[test]
+fn next_to_the_program_only_the_settings_file_is_copied_on_every_os() {
+    for os in [Os::Windows, Os::Linux, Os::MacOs] {
+        let sb = Sandbox::new();
+        sb.write("apps/ume.ini", "[Common]\nx=1\n");
+        // other things in the folder, among them an unrelated program's `ume.ini`
+        sb.write("apps/other/ume.ini", "[Common]\nx=2\n");
+        sb.write("apps/other/notes.txt", "keep");
+        sb.write("apps/readme.txt", "keep");
+        let mut env = with_exe_ini(sb.env(), "[Settings]\nMultiUser=0\n");
+        env.program_dir = Some(sb.path("apps"));
+        // macOS: the program is inside the bundle, which is in the folder `apps`
+        env.exe_dir = Some(if os == Os::MacOs {
+            sb.path("apps").join("MATSU Editor.app").join("MacOS")
+        } else {
+            sb.path("apps")
+        });
+        let outcome = migrate(os, &env);
+        assert!(
+            matches!(outcome, Outcome::Migrated { skipped: 0, .. }),
+            "{os:?} {outcome:?}"
+        );
+        assert_eq!(sb.read("apps/matsu.ini"), "[Common]\nx=1\n", "{os:?}");
+        // nothing else was copied or made
+        assert!(!sb.path("apps/other/matsu.ini").exists(), "{os:?}");
+        assert!(!sb.path("apps/other/notes.txt.bak").exists());
+        let mut names: Vec<_> = fs::read_dir(sb.path("apps"))
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        assert_eq!(
+            names,
+            ["matsu.ini", "other", "readme.txt", "ume.ini"],
+            "{os:?}"
+        );
+        // the old file is as it was
+        assert_eq!(sb.read("apps/ume.ini"), "[Common]\nx=1\n");
+    }
+}
+
+#[test]
+fn in_a_folder_that_matsu_exe_ini_chose_only_the_settings_file_is_copied() {
+    for os in [Os::Windows, Os::Linux, Os::MacOs] {
+        let sb = Sandbox::new();
+        // the user's folder (`UserRootFolder=1`), with the old folder and other things in it
+        sb.write("home/ume-editor/ume.ini", "[Common]\nx=1\n");
+        sb.write("home/ume-editor/extra/notes.txt", "keep");
+        sb.write("home/ume-editor/work/ume.ini", "[Common]\nx=2\n");
+        let env = with_exe_ini(sb.env(), "[Settings]\nMultiUser=1\nUserRootFolder=1\n");
+        let outcome = migrate(os, &env);
+        assert!(
+            matches!(outcome, Outcome::Migrated { skipped: 0, .. }),
+            "{os:?} {outcome:?}"
+        );
+        assert_eq!(
+            sb.read("home/matsu-editor/matsu.ini"),
+            "[Common]\nx=1\n",
+            "{os:?}"
+        );
+        // the sub folders and the other files were not copied
+        assert!(!sb.path("home/matsu-editor/extra").exists(), "{os:?}");
+        assert!(!sb.path("home/matsu-editor/work").exists(), "{os:?}");
+    }
+}
+
+#[test]
+fn a_program_folder_named_like_the_old_folder_is_not_copied_whole() {
+    // a portable UME unpacked into `ume-editor`, with `ume.ini` next to the program and no `matsu.exe.ini`
+    let sb = Sandbox::new();
+    sb.write("tools/ume-editor/ume.ini", "[Common]\nx=1\n");
+    sb.write("tools/ume-editor/ume.exe", "program");
+    sb.write("tools/ume-editor/plugins/ume.ini", "[Common]\nx=2\n");
+    let mut env = sb.env();
+    env.exe_dir = Some(sb.path("tools/ume-editor"));
+    let outcome = migrate(Os::Windows, &env);
+    assert!(
+        matches!(outcome, Outcome::Migrated { skipped: 0, .. }),
+        "{outcome:?}"
+    );
+    assert_eq!(sb.read("tools/ume-editor/matsu.ini"), "[Common]\nx=1\n");
+    assert!(!sb.path("tools/ume-editor/plugins/matsu.ini").exists());
+    // nothing was made elsewhere
+    assert!(!sb.path("appdata/matsu-editor").exists());
+}
+
+#[test]
+fn the_folder_that_holds_a_bundle_named_like_the_old_folder_is_not_copied_whole() {
+    let sb = Sandbox::new();
+    sb.write("ume-editor/ume.ini", "[Common]\nx=1\n");
+    sb.write("ume-editor/other/ume.ini", "[Common]\nx=2\n");
+    sb.write("ume-editor/notes.txt", "keep");
+    let mut env = with_exe_ini(sb.env(), "[Settings]\nMultiUser=0\n");
+    env.program_dir = Some(sb.path("ume-editor"));
+    env.exe_dir = Some(sb.path("ume-editor").join("MATSU Editor.app").join("MacOS"));
+    let outcome = migrate(Os::MacOs, &env);
+    assert!(
+        matches!(outcome, Outcome::Migrated { skipped: 0, .. }),
+        "{outcome:?}"
+    );
+    assert_eq!(sb.read("ume-editor/matsu.ini"), "[Common]\nx=1\n");
+    assert!(!sb.path("ume-editor/other/matsu.ini").exists());
+    assert!(!sb.path("home").exists());
+}
+
+#[test]
+fn the_real_old_folder_is_still_copied_whole_on_every_os() {
+    for (os, old, new) in [
+        (Os::Windows, "appdata/ume-editor", "appdata/matsu-editor"),
+        (
+            Os::Linux,
+            "home/.config/ume-editor",
+            "home/.config/matsu-editor",
+        ),
+        (
+            Os::MacOs,
+            "home/Library/Application Support/ume-editor",
+            "home/Library/Application Support/matsu-editor",
+        ),
+    ] {
+        let sb = Sandbox::new();
+        sb.write(&format!("{old}/ume.ini"), "[Common]\nx=1\n");
+        sb.write(&format!("{old}/extra/notes.txt"), "keep");
+        // the program's folder is named like the old folder too: it is not the one that is copied
+        let mut env = sb.env();
+        env.exe_dir = Some(sb.path("tools/ume-editor"));
+        let outcome = migrate(os, &env);
+        assert!(
+            matches!(outcome, Outcome::Migrated { skipped: 0, .. }),
+            "{os:?} {outcome:?}"
+        );
+        assert_eq!(
+            sb.read(&format!("{new}/matsu.ini")),
+            "[Common]\nx=1\n",
+            "{os:?}"
+        );
+        assert_eq!(sb.read(&format!("{new}/extra/notes.txt")), "keep", "{os:?}");
+    }
 }

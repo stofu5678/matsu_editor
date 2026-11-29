@@ -91,6 +91,12 @@ impl Store {
                     profile_dir: None,
                     ..env.clone()
                 };
+                // the portable `matsu.ini` of that profile goes to the per-user place first (`MultiUser=1`)
+                if let matsu_config::portable_copy::Outcome::Failed { error, .. } =
+                    matsu_config::portable_copy::copy_to_user_place(os, &profile)
+                {
+                    return Err(io::Error::other(error));
+                }
                 match migrate_old_name::migrate(os, &profile) {
                     migrate_old_name::Outcome::Failed { error, .. } => Err(io::Error::other(error)),
                     _ => Ok(()),

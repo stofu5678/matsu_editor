@@ -7,7 +7,8 @@ MATSU Editor は、サクラエディタの操作感を目指しています。�
 | 項目 | サクラエディタ | MATSU Editor |
 |---|---|---|
 | 設定ファイル | `sakura.ini` | `matsu.ini`。書式は同じで、置き場所は別です（[設定ファイル matsu.ini](settings-file.md)） |
-| 設定の置き場所 | 実行ファイルの隣が基本。`sakura.exe.ini` で利用者ごとの場所にもできる | OS ごとの決まった場所。`sakura.exe.ini` は読まない |
+| 設定の置き場所 | 実行ファイルの隣が基本。`sakura.exe.ini` で利用者ごとの場所にもできる | 既定は OS ごとの決まった場所。プログラムの隣の `matsu.exe.ini`（Windows）・`matsu.app.ini`（macOS）・`matsu.bin.ini`（Linux）で、サクラエディタと同じように、プログラムの隣か利用者ごとの場所かを選べる（[設定ファイル matsu.ini](settings-file.md)） |
+| `bIniReadOnly` | `[Other]` の `bIniReadOnly` が 1 のとき、設定ファイルを書かない | まだ読まない。1 でもふだんどおり書く |
 | 新しい文書の改行コード | 設定による | 既定は OS に合わせる（Windows は CRLF、macOS と Linux は LF）。タイプ別設定にあれば、それに従う |
 
 MATSU Editor は、サクラエディタの設定ファイルを読みも書きもしません。サクラエディタと同時に使っても、設定は混ざりません。
