@@ -17,7 +17,12 @@
 //! and the detection of the indentation style on loading (`CDocEditor::OnAfterLoad`,
 //! `file_ops/tests/indent_style.rs`).
 
-use super::super::ids::*;
+use super::super::ids::{
+    CHK_ENTER_AT_END, DETECT_INDENT, EXT_HELP, EXT_HELP_BROWSE, EXT_HTML_HELP,
+    EXT_HTML_HELP_BROWSE, HOKAN_BY_FILE, HOKAN_BY_KEYWORD, HOKAN_FILE, HOKAN_FILE_BROWSE,
+    HOKAN_LO_HI_CASE, HOKAN_TYPE, HTML_HELP_SINGLE, INDENT_CPP_COMMENT, INDENT_CPP_STRING,
+    INDENT_CPP_UNDO,
+};
 use crate::common_settings::CommonSettingsDialog;
 use crate::common_settings::model::{Control, Item};
 

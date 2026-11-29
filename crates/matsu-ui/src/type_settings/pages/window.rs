@@ -14,7 +14,12 @@ use std::sync::OnceLock;
 
 use matsu_core::encoding::Encoding;
 
-use super::super::ids::*;
+use super::super::ids::{
+    BG_BROWSE, BG_OFFSET_X, BG_OFFSET_Y, BG_PATH, BG_POS, BG_REPEAT_X, BG_REPEAT_Y, BG_SCROLL_X,
+    BG_SCROLL_Y, BG_TRANSPARENCY, CODE_PAGE, CODE_PAGE_NUMBER, DEFAULT_BOM, DEFAULT_CODE,
+    DEFAULT_EOL, IME_STATE, IME_SWITCH, LINE_NUM_MODE, LINE_NUM_WIDTH, LINE_TERM_CHAR,
+    LINE_TERM_TYPE, PRIOR_CESU8, USE_DOC_ICON,
+};
 use crate::common_settings::model::{Control, Item, Value, Values};
 
 /// `aszEolStr` and `aeEolType`: the line endings of a new document.

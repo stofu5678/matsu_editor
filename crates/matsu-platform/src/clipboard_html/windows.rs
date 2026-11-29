@@ -41,23 +41,26 @@ fn set_bytes(format: u32, data: &[u8]) -> bool {
     if block.is_null() {
         return false;
     }
-    // SAFETY: `block` is a moveable block of `data.len() + 1` bytes, locked while it is written.
-    unsafe {
-        let ptr = GlobalLock(block).cast::<u8>();
-        if ptr.is_null() {
-            GlobalFree(block);
-            return false;
-        }
-        copy_nonoverlapping(data.as_ptr(), ptr, data.len());
-        ptr.add(data.len()).write(0);
-        GlobalUnlock(block);
+    // SAFETY: `block` is a moveable block that is not null; it stays locked while it is written.
+    let ptr = unsafe { GlobalLock(block) }.cast::<u8>();
+    if ptr.is_null() {
+        // SAFETY: `block` is the block made above, not locked, and ours to free.
+        unsafe { GlobalFree(block) };
+        return false;
     }
+    // SAFETY: the locked block has `data.len() + 1` bytes, and `data` is another allocation.
+    unsafe { copy_nonoverlapping(data.as_ptr(), ptr, data.len()) };
+    // SAFETY: the byte after the data is inside the block (the block has one byte more).
+    let end = unsafe { ptr.add(data.len()) };
+    // SAFETY: `end` is that byte, inside the locked block.
+    unsafe { end.write(0) };
+    // SAFETY: `block` was locked above.
+    unsafe { GlobalUnlock(block) };
     // SAFETY: the clipboard is open. On success it owns the block; otherwise it is ours to free.
-    unsafe {
-        if SetClipboardData(format, block).is_null() {
-            GlobalFree(block);
-            return false;
-        }
+    if unsafe { SetClipboardData(format, block) }.is_null() {
+        // SAFETY: the clipboard did not take the block, so it is still ours, and not locked.
+        unsafe { GlobalFree(block) };
+        return false;
     }
     true
 }

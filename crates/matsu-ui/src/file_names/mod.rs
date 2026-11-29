@@ -91,7 +91,7 @@ pub(crate) struct FileNames {
     /// The most columns of a path (`nShortPathMaxWidth`).
     max_width: usize,
     /// The expanded text to look for and its replacement, in order.
-    replacements: Arc<Vec<(Vec<char>, String)>>,
+    replacements: Arc<[(Vec<char>, String)]>,
 }
 
 impl Global for FileNames {}
@@ -119,7 +119,7 @@ impl FileNames {
                 text.to_owned()
             }
         };
-        let replacements = rows
+        let replacements: Vec<(Vec<char>, String)> = rows
             .iter()
             .filter_map(|row| {
                 let from = row.first().filter(|from| !from.is_empty())?;
@@ -134,7 +134,7 @@ impl FileNames {
         Self {
             short_path,
             max_width,
-            replacements: Arc::new(replacements),
+            replacements: Arc::from(replacements),
         }
     }
 

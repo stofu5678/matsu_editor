@@ -27,7 +27,7 @@ use gpui_component::checkbox::Checkbox;
 use gpui_component::{h_flex, v_flex};
 use matsu_config::settings::ColorSet;
 
-use super::super::ids::*;
+use super::super::ids::{COLOR_SEL, Field, item_key};
 use super::super::values::{color_of, color_value};
 use super::child;
 use super::color::{COLOR_ITEMS, sync};

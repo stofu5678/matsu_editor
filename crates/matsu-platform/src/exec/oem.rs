@@ -37,10 +37,10 @@ fn encode_in(page: u32, text: &str) -> Option<Vec<u8>> {
     let wide: Vec<u16> = text.encode_utf16().collect();
     let len = i32::try_from(wide.len()).ok()?;
     let mut used_default = 0;
-    // SAFETY: the pointers are those of `wide` (with its length) and of `used_default`; the first
-    // call only measures (no output buffer), the second writes at most `size` bytes into `out`.
-    unsafe {
-        let size = WideCharToMultiByte(
+    // SAFETY: the pointers are those of `wide` (with its length) and of `used_default`; this call
+    // only measures (no output buffer).
+    let size = unsafe {
+        WideCharToMultiByte(
             page,
             WC_NO_BEST_FIT_CHARS,
             wide.as_ptr(),
@@ -49,12 +49,16 @@ fn encode_in(page: u32, text: &str) -> Option<Vec<u8>> {
             0,
             null(),
             &mut used_default,
-        );
-        if size <= 0 || used_default != 0 {
-            return None;
-        }
-        let mut out = vec![0u8; usize::try_from(size).ok()?];
-        let written = WideCharToMultiByte(
+        )
+    };
+    if size <= 0 || used_default != 0 {
+        return None;
+    }
+    let mut out = vec![0u8; usize::try_from(size).ok()?];
+    // SAFETY: the same pointers; this call writes at most `size` bytes into `out`, which has that
+    // many.
+    let written = unsafe {
+        WideCharToMultiByte(
             page,
             WC_NO_BEST_FIT_CHARS,
             wide.as_ptr(),
@@ -63,9 +67,9 @@ fn encode_in(page: u32, text: &str) -> Option<Vec<u8>> {
             size,
             null(),
             &mut used_default,
-        );
-        (written == size && used_default == 0).then_some(out)
-    }
+        )
+    };
+    (written == size && used_default == 0).then_some(out)
 }
 
 /// The text of `bytes`; bytes that are not valid in the code page become U+FFFD.
@@ -109,33 +113,37 @@ fn decode_in(page: u32, bytes: &[u8]) -> String {
 /// `None` when `bytes` is not valid in the code page.
 fn convert(page: u32, bytes: &[u8]) -> Option<String> {
     let len = i32::try_from(bytes.len()).ok()?;
-    // SAFETY: the pointers are those of `bytes` (with its length); the first call only measures,
-    // the second writes at most `size` units into `out`.
-    unsafe {
-        let size = MultiByteToWideChar(
+    // SAFETY: the pointers are those of `bytes` (with its length); this call only measures (no
+    // output buffer).
+    let size = unsafe {
+        MultiByteToWideChar(
             page,
             MB_ERR_INVALID_CHARS,
             bytes.as_ptr(),
             len,
             null_mut(),
             0,
-        );
-        if size <= 0 {
-            // 0: not valid in the code page (`ERROR_NO_UNICODE_TRANSLATION`) or no other reason
-            // that a retry would cure
-            return None;
-        }
-        let mut out = vec![0u16; usize::try_from(size).ok()?];
-        let written = MultiByteToWideChar(
+        )
+    };
+    if size <= 0 {
+        // 0: not valid in the code page (`ERROR_NO_UNICODE_TRANSLATION`) or no other reason
+        // that a retry would cure
+        return None;
+    }
+    let mut out = vec![0u16; usize::try_from(size).ok()?];
+    // SAFETY: the same pointers; this call writes at most `size` units into `out`, which has that
+    // many.
+    let written = unsafe {
+        MultiByteToWideChar(
             page,
             MB_ERR_INVALID_CHARS,
             bytes.as_ptr(),
             len,
             out.as_mut_ptr(),
             size,
-        );
-        (written == size).then(|| String::from_utf16_lossy(&out))
-    }
+        )
+    };
+    (written == size).then(|| String::from_utf16_lossy(&out))
 }
 
 fn is_lead_byte_in(page: u32, byte: u8) -> bool {

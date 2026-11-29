@@ -59,20 +59,24 @@ pub fn owner(handle: RawWindowHandle) -> isize {
 /// frees and may reallocate it); null when the memory is not there.
 fn global_devnames(block: &[u16]) -> *mut core::ffi::c_void {
     let bytes = std::mem::size_of_val(block);
-    unsafe {
-        let handle = GlobalAlloc(GMEM_MOVEABLE, bytes);
-        if handle.is_null() {
-            return handle;
-        }
-        let ptr = GlobalLock(handle).cast::<u16>();
-        if ptr.is_null() {
-            GlobalFree(handle);
-            return std::ptr::null_mut();
-        }
-        std::ptr::copy_nonoverlapping(block.as_ptr(), ptr, block.len());
-        GlobalUnlock(handle);
-        handle
+    // SAFETY: a plain allocation; checked for null below.
+    let handle = unsafe { GlobalAlloc(GMEM_MOVEABLE, bytes) };
+    if handle.is_null() {
+        return handle;
     }
+    // SAFETY: `handle` is a moveable block that is not null; it stays locked until the unlock below.
+    let ptr = unsafe { GlobalLock(handle) }.cast::<u16>();
+    if ptr.is_null() {
+        // SAFETY: `handle` is the block made above, which is not locked and is ours to free.
+        unsafe { GlobalFree(handle) };
+        return std::ptr::null_mut();
+    }
+    // SAFETY: `ptr` is the locked block of `bytes` bytes, which is `block.len()` units of 16 bits;
+    // `block` is another allocation, so the two do not overlap.
+    unsafe { std::ptr::copy_nonoverlapping(block.as_ptr(), ptr, block.len()) };
+    // SAFETY: `handle` was locked above.
+    unsafe { GlobalUnlock(handle) };
+    handle
 }
 
 /// The printer in a `DEVNAMES` the dialog returned, if it names one.
@@ -80,16 +84,19 @@ fn printer_of(hdevnames: *mut core::ffi::c_void) -> Option<Printer> {
     if hdevnames.is_null() {
         return None;
     }
-    unsafe {
-        let size = GlobalSize(hdevnames) / 2;
-        let ptr = GlobalLock(hdevnames).cast::<u16>();
-        if ptr.is_null() {
-            return None;
-        }
-        let printer = devnames::parse(std::slice::from_raw_parts(ptr, size));
-        GlobalUnlock(hdevnames);
-        printer
+    // SAFETY: `hdevnames` is the handle of the global block that the dialog returned, not null.
+    let size = unsafe { GlobalSize(hdevnames) } / 2;
+    // SAFETY: the same block; it stays locked until the unlock below.
+    let ptr = unsafe { GlobalLock(hdevnames) }.cast::<u16>();
+    if ptr.is_null() {
+        return None;
     }
+    // SAFETY: the locked block is `size` units of 16 bits (its size in bytes, halved) and nothing
+    // writes to it while `parse` reads it.
+    let printer = devnames::parse(unsafe { std::slice::from_raw_parts(ptr, size) });
+    // SAFETY: `hdevnames` was locked above.
+    unsafe { GlobalUnlock(hdevnames) };
+    printer
 }
 
 /// The flags of the print dialog. No page range; the printer driver makes the copies. Print to
@@ -116,6 +123,8 @@ pub fn print(owner: isize, job: &PrintJob) -> Result<Outcome, Error> {
     };
     let printer = printer_of(pd.hDevNames);
     let result = print_dc(pd.hDC, job, None);
+    // SAFETY: `pd.hDC` is the device context that the dialog made for the print (`PD_RETURNDC`);
+    // it is deleted once, here.
     unsafe { DeleteDC(pd.hDC) };
     free_handles(&pd);
     result.map(|_| Outcome::Printed(printer)).map_err(Error)
@@ -154,6 +163,7 @@ fn ask(owner: isize, setting: &PrintSetting, flags: u32) -> Result<Option<PRINTD
     let remembered = setting.printer.as_ref();
     let (mut pd, mut ok) = show_dialog(owner, setting, remembered, flags);
     if ok == 0 {
+        // SAFETY: takes no argument; reads the error of the dialog that just failed.
         let err = unsafe { CommDlgExtendedError() };
         // A printer that was removed or renamed can make `PrintDlg` fail instead of falling back
         // to the default printer: ask again without a printer, so the user can still choose one.
@@ -165,6 +175,7 @@ fn ask(owner: isize, setting: &PrintSetting, flags: u32) -> Result<Option<PRINTD
         }
     }
     if ok == 0 {
+        // SAFETY: takes no argument; reads the error of the dialog that just failed.
         let err = unsafe { CommDlgExtendedError() };
         return finish_failed(&pd, err).map(|()| None);
     }
@@ -182,13 +193,13 @@ fn finish_failed(pd: &PRINTDLGW, err: u32) -> Result<(), Error> {
 
 /// The dialog allocates the handles; the app owns them after it returns.
 fn free_handles(pd: &PRINTDLGW) {
-    unsafe {
-        if !pd.hDevMode.is_null() {
-            GlobalFree(pd.hDevMode);
-        }
-        if !pd.hDevNames.is_null() {
-            GlobalFree(pd.hDevNames);
-        }
+    if !pd.hDevMode.is_null() {
+        // SAFETY: the dialog allocated the block and gave it to the app, which frees it once.
+        unsafe { GlobalFree(pd.hDevMode) };
+    }
+    if !pd.hDevNames.is_null() {
+        // SAFETY: the dialog allocated the block and gave it to the app, which frees it once.
+        unsafe { GlobalFree(pd.hDevNames) };
     }
 }
 
@@ -200,6 +211,8 @@ fn show_dialog(
     printer: Option<&Printer>,
     flags: u32,
 ) -> (PRINTDLGW, i32) {
+    // SAFETY: `PRINTDLGW` is a C structure of integers and pointers, for which all zeros is the
+    // value that the API asks the caller to start from.
     let mut pd: PRINTDLGW = unsafe { std::mem::zeroed() };
     pd.lStructSize = std::mem::size_of::<PRINTDLGW>() as u32;
     pd.hwndOwner = owner as HWND;
@@ -211,6 +224,8 @@ fn show_dialog(
         pd.hDevNames = global_devnames(&block);
     }
     pd.hDevMode = global_devmode(setting, printer);
+    // SAFETY: `pd` is filled as the API asks (its size, the owner, the flags, and blocks from
+    // `GlobalAlloc` or null) and lives until the call returns.
     let ok = unsafe { PrintDlgW(&mut pd) };
     (pd, ok)
 }
@@ -222,11 +237,13 @@ fn start_printer_name(printer: Option<&Printer>) -> Option<Vec<u16>> {
         return Some(wide(&printer.device));
     }
     let mut len = 0u32;
+    // SAFETY: a null buffer asks for the length, which goes into `len`.
     unsafe { GetDefaultPrinterW(std::ptr::null_mut(), &mut len) };
     if len == 0 {
         return None;
     }
     let mut name = vec![0u16; len as usize];
+    // SAFETY: `name` has `len` units of 16 bits, which is the size that the call asked for.
     (unsafe { GetDefaultPrinterW(name.as_mut_ptr(), &mut len) } != 0).then_some(name)
 }
 
@@ -240,23 +257,31 @@ fn global_devmode(setting: &PrintSetting, printer: Option<&Printer>) -> *mut cor
     let Some(name) = start_printer_name(printer) else {
         return std::ptr::null_mut();
     };
-    unsafe {
-        let mut handle = PRINTER_HANDLE::default();
-        if OpenPrinterW(name.as_ptr(), &mut handle, std::ptr::null()) == 0 {
-            return std::ptr::null_mut();
-        }
-        let block = devmode_block(handle, &name, setting);
-        ClosePrinter(handle);
-        block
+    let mut handle = PRINTER_HANDLE::default();
+    // SAFETY: `name` ends with a 0; `handle` is a place for the printer handle; no defaults.
+    if unsafe { OpenPrinterW(name.as_ptr(), &mut handle, std::ptr::null()) } == 0 {
+        return std::ptr::null_mut();
     }
+    // SAFETY: `handle` is the printer opened above and `name` is its NUL-terminated name.
+    let block = unsafe { devmode_block(handle, &name, setting) };
+    // SAFETY: `handle` was opened above and is closed once.
+    unsafe { ClosePrinter(handle) };
+    block
 }
 
 /// The part of [`global_devmode`] that needs the printer open.
+#[expect(
+    clippy::multiple_unsafe_ops_per_block,
+    reason = "one sequence on one locked block (size, allocate, lock, fill, edit, unlock); a block for each call would repeat the same SAFETY text"
+)]
 unsafe fn devmode_block(
     printer: PRINTER_HANDLE,
     name: &[u16],
     setting: &PrintSetting,
 ) -> *mut core::ffi::c_void {
+    // SAFETY: as the caller promises: `printer` is open and `name` is its NUL-terminated name.
+    // The block is allocated, locked, written and unlocked here, and it is freed on every path
+    // that does not return it.
     unsafe {
         let size = DocumentPropertiesW(
             std::ptr::null_mut(),
@@ -315,27 +340,33 @@ fn paper_of(hdevmode: *mut core::ffi::c_void) -> Option<(u32, i16, i16)> {
     if hdevmode.is_null() {
         return None;
     }
-    unsafe {
-        let needed = std::mem::offset_of!(DEVMODEW, Anonymous1) + 2 * std::mem::size_of::<i16>();
-        if GlobalSize(hdevmode) < needed {
-            return None;
-        }
-        let ptr = GlobalLock(hdevmode).cast::<DEVMODEW>();
-        if ptr.is_null() {
-            return None;
-        }
-        let devmode = &*ptr;
-        let paper = devmode.Anonymous1.Anonymous1;
-        let fields = devmode.dmFields;
-        GlobalUnlock(hdevmode);
-        Some((fields, paper.dmPaperSize, paper.dmOrientation))
+    let needed = std::mem::offset_of!(DEVMODEW, Anonymous1) + 2 * std::mem::size_of::<i16>();
+    // SAFETY: `hdevmode` is the handle of the global block that the dialog returned, not null.
+    if unsafe { GlobalSize(hdevmode) } < needed {
+        return None;
     }
+    // SAFETY: the same block; it stays locked until the unlock below.
+    let ptr = unsafe { GlobalLock(hdevmode) }.cast::<DEVMODEW>();
+    if ptr.is_null() {
+        return None;
+    }
+    // SAFETY: the locked block is at least as long as the fields read here (checked above), and
+    // nothing writes to it meanwhile.
+    let devmode = unsafe { &*ptr };
+    // SAFETY: the union has the fields of the paper for a printer; the dialog wrote them.
+    let paper = unsafe { devmode.Anonymous1.Anonymous1 };
+    let fields = devmode.dmFields;
+    // SAFETY: `hdevmode` was locked above.
+    unsafe { GlobalUnlock(hdevmode) };
+    Some((fields, paper.dmPaperSize, paper.dmOrientation))
 }
 
 /// Prints without a dialog to `printer`, writing the job to `output` (the PDF file for
 /// "Microsoft Print to PDF"). Returns the number of pages. For `--print-test` and the self-check.
 pub fn print_to_file(printer: &str, output: &Path, job: &PrintJob) -> Result<usize, Error> {
     let device = wide(printer);
+    // SAFETY: `device` ends with a 0; the driver and the port are null (the name says which
+    // printer) and so is the initialization data.
     let hdc = unsafe {
         CreateDCW(
             std::ptr::null(),
@@ -348,6 +379,7 @@ pub fn print_to_file(printer: &str, output: &Path, job: &PrintJob) -> Result<usi
         return Err(Error(format!("プリンター {printer} を開けません")));
     }
     let result = print_dc(hdc, job, Some(output));
+    // SAFETY: `hdc` is the device context made above and is deleted once.
     unsafe { DeleteDC(hdc) };
     result.map_err(Error)
 }
@@ -369,6 +401,7 @@ struct Device {
 
 impl Device {
     fn of(hdc: HDC) -> Result<Self, String> {
+        // SAFETY: `hdc` is a device context of a printer, which the caller keeps open.
         let caps = |i| unsafe { GetDeviceCaps(hdc, i as i32) };
         let (dpi_x, dpi_y) = (caps(LOGPIXELSX), caps(LOGPIXELSY));
         if dpi_x <= 0 || dpi_y <= 0 {
@@ -443,6 +476,8 @@ impl Fonts {
         }
         let spec = font_spec(&self.setting, kind);
         let wide_face = wide(spec.face);
+        // SAFETY: `wide_face` ends with a 0 and lives until the call returns; the other arguments
+        // are numbers. A null result is checked below.
         let font = unsafe {
             CreateFontW(
                 -pixels(spec.height, self.dpi_y),
@@ -477,6 +512,8 @@ fn has_own(font: Option<&matsu_print::HeaderFooterFont>) -> bool {
 impl Drop for Fonts {
     fn drop(&mut self) {
         for font in self.made.get_mut().values().filter(|font| !font.is_null()) {
+            // SAFETY: the font was made by `CreateFontW` in `of`, is not selected into a device
+            // context now and is deleted once, here.
             unsafe { DeleteObject(*font) };
         }
     }
@@ -501,25 +538,33 @@ fn print_dc(hdc: HDC, job: &PrintJob, output: Option<&Path>) -> Result<usize, St
         lpszDatatype: std::ptr::null(),
         fwType: 0,
     };
+    // SAFETY: `info` and the strings it points to (`doc_name`, `output`) live until the call
+    // returns; `hdc` is a device context of the printer.
     if unsafe { StartDocW(hdc, &info) } <= 0 {
         return Err("印刷を始められません".into());
     }
     for page in job.pages(&layout, 0..pages) {
-        let printed = if unsafe { StartPage(hdc) } <= 0 {
+        // SAFETY: `hdc` is the device context of the document started above.
+        let started = unsafe { StartPage(hdc) } > 0;
+        let printed = if !started {
             Err("ページを始められません")
         } else if !draw_page(hdc, &page, &layout, &fonts, &device) {
             Err("文字を描けません")
+        // SAFETY: the page was started above.
         } else if unsafe { EndPage(hdc) } <= 0 {
             Err("ページを終えられません")
         } else {
             Ok(())
         };
         if let Err(err) = printed {
+            // SAFETY: the document was started above and is not ended.
             unsafe { AbortDoc(hdc) };
             return Err(err.into());
         }
     }
+    // SAFETY: the document was started above and every page of it is ended.
     if unsafe { EndDoc(hdc) } <= 0 {
+        // SAFETY: the document was started above and `EndDoc` failed, so it is still open.
         unsafe { AbortDoc(hdc) };
         return Err("印刷を終えられません".into());
     }
@@ -533,10 +578,10 @@ fn draw_page(hdc: HDC, page: &Page, layout: &Layout, fonts: &Fonts, device: &Dev
     let Ok(han) = fonts.of(FontKind::Han, false, false) else {
         return false;
     };
-    let old_font = unsafe {
-        SetBkMode(hdc, TRANSPARENT as i32);
-        SelectObject(hdc, han)
-    };
+    // SAFETY: `hdc` is the device context of the page being drawn.
+    unsafe { SetBkMode(hdc, TRANSPARENT as i32) };
+    // SAFETY: `han` is a font made by `fonts`, which outlives the page.
+    let old_font = unsafe { SelectObject(hdc, han) };
     let cell = layout.setting().print_font_width;
     let rule = layout.width_rule();
     let mut drawn = true;
@@ -584,10 +629,15 @@ fn draw_page(hdc: HDC, page: &Page, layout: &Layout, fonts: &Fonts, device: &Dev
         let color = style.map_or(0, |s| {
             ((s.color & 0xff) << 16) | (s.color & 0xff00) | ((s.color >> 16) & 0xff)
         });
+        // SAFETY: `hdc` is the device context of the page being drawn.
+        unsafe { SetTextAlign(hdc, TA_BASELINE | align) };
+        // SAFETY: the same device context.
+        unsafe { SetTextColor(hdc, color) };
+        // SAFETY: `font` is a font made by `fonts`, which outlives the page.
+        unsafe { SelectObject(hdc, font) };
+        // SAFETY: `units` is `units.len()` units of 16 bits; `dx` has one advance for each of
+        // them when it is passed (`on_grid`), else the advances are null.
         drawn &= unsafe {
-            SetTextAlign(hdc, TA_BASELINE | align);
-            SetTextColor(hdc, color);
-            SelectObject(hdc, font);
             ExtTextOutW(
                 hdc,
                 device.x(text.x),
@@ -601,30 +651,35 @@ fn draw_page(hdc: HDC, page: &Page, layout: &Layout, fonts: &Fonts, device: &Dev
                 } else {
                     std::ptr::null()
                 },
-            ) != 0
-        };
+            )
+        } != 0;
     }
     // The rules between the line numbers and the text (CPrintPreview::DrawPageText). Sakura
     // draws them in the DC's pen, a pixel wide; this pen is 0.5 pt wide, as on the Mac.
     if !page.rules.is_empty() {
+        // SAFETY: only numbers; the pen is deleted below.
         let pen = unsafe { CreatePen(PS_SOLID, (device.dpi_x / 144).max(1), 0) };
+        // SAFETY: `hdc` is the device context of the page and `pen` the pen made above.
         let old_pen = unsafe { SelectObject(hdc, pen) };
         for rule in &page.rules {
+            // SAFETY: `hdc` is the device context of the page; the old position is not wanted.
             unsafe {
                 MoveToEx(
                     hdc,
                     device.x(rule.from.0),
                     device.y(rule.from.1),
                     std::ptr::null_mut(),
-                );
-                LineTo(hdc, device.x(rule.to.0), device.y(rule.to.1));
-            }
+                )
+            };
+            // SAFETY: the same device context.
+            unsafe { LineTo(hdc, device.x(rule.to.0), device.y(rule.to.1)) };
         }
-        unsafe {
-            SelectObject(hdc, old_pen);
-            DeleteObject(pen);
-        }
+        // SAFETY: gives the pen of the device context back, so that the pen made above is free.
+        unsafe { SelectObject(hdc, old_pen) };
+        // SAFETY: `pen` is the pen made above and is not selected now.
+        unsafe { DeleteObject(pen) };
     }
+    // SAFETY: gives the font of the device context back.
     unsafe { SelectObject(hdc, old_font) };
     drawn
 }

@@ -25,7 +25,10 @@ use matsu_config::settings::KeyHelpDict;
 use matsu_config::settings::type_rules::{DICT_ABOUT_LEN, MAX_KEYHELP_FILES};
 use matsu_core::encoding::Encoding;
 
-use super::super::ids::*;
+use super::super::ids::{
+    KEYHELP_ALL_SEARCH, KEYHELP_EXPORT, KEYHELP_IMPORT, KEYHELP_KEY_DISP, KEYHELP_LIST,
+    KEYHELP_PREFIX, KEYHELP_RMENU, USE_KEYHELP,
+};
 use super::keyhelp_io;
 use crate::common_settings::CommonSettingsDialog;
 use crate::common_settings::model::{Control, Item, Values};

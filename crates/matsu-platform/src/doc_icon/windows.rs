@@ -42,20 +42,26 @@ pub(super) fn unsupported() -> Option<&'static str> {
 
 /// The icon of the shell for the file's extension in one size, or 0.
 fn shell_icon(path: &[u16], size: u32) -> isize {
+    // SAFETY: `SHFILEINFOW` is a C structure of integers, handles and arrays, for which all zeros
+    // is a value (the call writes into it).
+    let mut info: SHFILEINFOW = unsafe { std::mem::zeroed() };
     // SAFETY: `path` ends with a 0; `info` is a structure to write into, and the size says so.
-    unsafe {
-        let mut info: SHFILEINFOW = std::mem::zeroed();
-        let found = SHGetFileInfoW(
+    let found = unsafe {
+        SHGetFileInfoW(
             path.as_ptr(),
             FILE_ATTRIBUTE_NORMAL,
             &mut info,
             std::mem::size_of::<SHFILEINFOW>() as u32,
             SHGFI_ICON | SHGFI_USEFILEATTRIBUTES | size,
-        );
-        if found == 0 { 0 } else { info.hIcon as isize }
-    }
+        )
+    };
+    if found == 0 { 0 } else { info.hIcon as isize }
 }
 
+#[expect(
+    clippy::multiple_unsafe_ops_per_block,
+    reason = "one sequence on one window and the list of icons that is locked for all of it"
+)]
 pub(super) fn set(window: RawWindowHandle, file: Option<&Path>) -> Result<(), Error> {
     let hwnd = hwnd(window)?;
     let (big, small) = match file {

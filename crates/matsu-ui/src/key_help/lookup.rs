@@ -181,7 +181,7 @@ fn file_stem(path: &str) -> &str {
 pub(crate) fn key_search(
     options: &Options,
     word: &str,
-    mut lines_of: impl FnMut(&str) -> Option<Arc<Vec<String>>>,
+    mut lines_of: impl FnMut(&str) -> Option<Arc<[String]>>,
 ) -> Option<Found> {
     let mut text = String::new();
     // The first line of the tip: the word.
@@ -309,15 +309,13 @@ mod tests {
         assert_eq!(unescape("a\\nb\\x5Cn"), "a\nb\\n");
     }
 
-    fn files(
-        files: &[(&'static str, &'static str)],
-    ) -> impl FnMut(&str) -> Option<Arc<Vec<String>>> {
+    fn files(files: &[(&'static str, &'static str)]) -> impl FnMut(&str) -> Option<Arc<[String]>> {
         let files: Vec<_> = files.iter().map(|(p, t)| (*p, lines(t))).collect();
         move |path| {
             files
                 .iter()
                 .find(|(p, _)| *p == path)
-                .map(|(_, l)| Arc::new(l.clone()))
+                .map(|(_, l)| Arc::from(l.clone()))
         }
     }
 

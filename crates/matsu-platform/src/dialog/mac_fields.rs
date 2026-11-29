@@ -188,11 +188,10 @@ impl Fields {
             };
             let target = Follower::new(mtm, follow.clone(), list.clone(), check.clone());
             let any: &AnyObject = &target;
+            // SAFETY: the target is the `Follower`, which the dialog keeps for as long as the list.
+            unsafe { list.setTarget(Some(any)) };
             // SAFETY: `choose:` is defined by `Follower` with this one argument.
-            unsafe {
-                list.setTarget(Some(any));
-                list.setAction(Some(sel!(choose:)));
-            }
+            unsafe { list.setAction(Some(sel!(choose:))) };
             Some(target)
         });
         Some(Self {

@@ -1001,6 +1001,10 @@ mod tests {
         fn pos_at_x(&self, doc: &Document, row_pos: Pos, x: X) -> matsu_core::buffer::Result<Pos> {
             self.inner.pos_at_x(doc, row_pos, x)
         }
+        #[expect(
+            clippy::panic_in_result_fn,
+            reason = "test layout: the assert checks that the layout is not stale, and a failure must fail the test"
+        )]
         fn move_rows(
             &self,
             doc: &Document,

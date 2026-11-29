@@ -38,14 +38,14 @@ fn hwnd(window: RawWindowHandle) -> Result<HWND, Error> {
 /// `hwnd` is a window of this thread. The caller releases a context that is not null.
 unsafe fn context_of(hwnd: HWND) -> windows_sys::Win32::UI::Input::Ime::HIMC {
     // SAFETY: as the caller promises.
-    unsafe {
-        let context = ImmGetContext(hwnd);
-        if !context.is_null() {
-            return context;
-        }
-        ImmAssociateContextEx(hwnd, std::ptr::null_mut(), IACE_DEFAULT);
-        ImmGetContext(hwnd)
+    let context = unsafe { ImmGetContext(hwnd) };
+    if !context.is_null() {
+        return context;
     }
+    // SAFETY: as the caller promises.
+    unsafe { ImmAssociateContextEx(hwnd, std::ptr::null_mut(), IACE_DEFAULT) };
+    // SAFETY: as the caller promises.
+    unsafe { ImmGetContext(hwnd) }
 }
 
 /// `ImmSetCompositionString( hIMC, index, bytes, size, nullptr, 0 )` on the context of the window,
@@ -59,33 +59,37 @@ fn call(
 ) -> Result<(), Error> {
     let hwnd = hwnd(window)?;
     // SAFETY: it only reads the state of the calling thread's keyboard layout.
-    let capabilities = unsafe { ImmGetProperty(GetKeyboardLayout(0), IGP_SETCOMPSTR) };
+    let layout = unsafe { GetKeyboardLayout(0) };
+    // SAFETY: the same.
+    let capabilities = unsafe { ImmGetProperty(layout, IGP_SETCOMPSTR) };
     if capabilities & SCS_CAP_SETRECONVERTSTRING == 0 {
         return Err(Error::Unsupported(
             "使っている日本語入力は、再変換を受け付けない",
         ));
     }
     // SAFETY: `hwnd` is a window of this process (the caller's) and the context is released
-    // below. `bytes` points to `len` bytes that the caller owns for the whole call, and the
+    // below.
+    let context = unsafe { context_of(hwnd) };
+    if context.is_null() {
+        return Err(Error::Failed("入力コンテキストを取得できない"));
+    }
+    // SAFETY: `bytes` points to `len` bytes that the caller owns for the whole call, and the
     // structure in them says that size in `dwSize`; it is writable where the caller passes a
     // `&mut` (the query), and only read by the other index.
-    unsafe {
-        let context = context_of(hwnd);
-        if context.is_null() {
-            return Err(Error::Failed("入力コンテキストを取得できない"));
-        }
-        let ok = ImmSetCompositionStringW(
+    let ok = unsafe {
+        ImmSetCompositionStringW(
             context,
             index,
             bytes.cast(),
             len as u32,
             std::ptr::null(),
             0,
-        );
-        ImmReleaseContext(hwnd, context);
-        if ok == 0 {
-            return Err(Error::Failed("日本語入力が再変換を受け付けなかった"));
-        }
+        )
+    };
+    // SAFETY: `context` is the one taken above and is released once.
+    unsafe { ImmReleaseContext(hwnd, context) };
+    if ok == 0 {
+        return Err(Error::Failed("日本語入力が再変換を受け付けなかった"));
     }
     Ok(())
 }
@@ -140,6 +144,10 @@ mod tests {
     }
 
     #[test]
+    #[expect(
+        clippy::multiple_unsafe_ops_per_block,
+        reason = "one sequence on one window of the test, which is destroyed at the end of it"
+    )]
     fn a_window_that_lost_its_ime_context_gets_the_default_one_back() {
         let hwnd = window();
         assert!(!hwnd.is_null());

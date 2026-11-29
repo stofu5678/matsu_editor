@@ -25,7 +25,7 @@ use gpui_component::button::Button;
 use gpui_component::{Disableable as _, h_flex, v_flex};
 use matsu_config::settings::{ColorSet, DocumentTypes};
 
-use super::super::ids::*;
+use super::super::ids::{COLOR_SEL, Field, KEYWORD_NAMES, KEYWORD_SETS, item_key};
 use super::super::values::names_value;
 use super::child;
 use super::color::sync;

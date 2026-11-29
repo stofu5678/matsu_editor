@@ -35,6 +35,8 @@ pub(super) fn install(title: String) {
     if TITLE.set((title, wide)).is_err() {
         return;
     }
+    // SAFETY: takes no argument.
+    let process = unsafe { GetCurrentProcessId() };
     // SAFETY: `on_event` is a function with the signature `WINEVENTPROC` that lives for the whole
     // process. The hook is for the events of this process only (`idProcess`), from any thread of it. It
     // is never removed: it ends with the process.
@@ -44,7 +46,7 @@ pub(super) fn install(title: String) {
             EVENT_OBJECT_SHOW,
             std::ptr::null_mut(),
             Some(on_event),
-            GetCurrentProcessId(),
+            process,
             0,
             WINEVENT_OUTOFCONTEXT,
         );

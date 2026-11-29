@@ -45,7 +45,7 @@ struct CachedLine {
     line: usize,
     state: ColorState,
     upto: usize,
-    runs: Arc<Vec<ColorRun>>,
+    runs: Arc<[ColorRun]>,
     /// The state the next line starts in, once it was asked for.
     next: Option<ColorState>,
 }
@@ -126,7 +126,7 @@ pub(super) fn colored_rows(
     rules: &ColorRules,
     rows: &[RowInfo],
     line_start: impl FnOnce() -> ColorState,
-) -> Arc<Vec<ColorRun>> {
+) -> Arc<[ColorRun]> {
     let (Some(first), Some(last)) = (rows.first(), rows.last()) else {
         return Arc::default();
     };
@@ -139,13 +139,13 @@ pub(super) fn colored_rows(
         run.start += first.start.col;
         run.end += first.start.col;
     }
-    Arc::new(runs)
+    Arc::from(runs)
 }
 
 /// The colors of a line for the painting.
 pub(super) struct ColoredLine {
     /// The runs from the start of the line to the end of the last row on the screen.
-    pub runs: Arc<Vec<ColorRun>>,
+    pub runs: Arc<[ColorRun]>,
     /// The state the next line starts in, if it was asked for.
     pub next: Option<ColorState>,
 }
@@ -171,7 +171,7 @@ impl EditorView {
         // No colors for a line of a very long line (and so no scan of it).
         if raw_len.is_some_and(|n| n >= matsu_coloring::SKIP_LINE_BYTES) {
             return ColoredLine {
-                runs: Arc::new(Vec::new()),
+                runs: Arc::default(),
                 next: want_next.then(|| next_known.unwrap_or_else(|| state.clone())),
             };
         }
@@ -190,7 +190,7 @@ impl EditorView {
                 next: hit.next.clone(),
             };
         }
-        let runs = Arc::new(line_runs(rules, &ll.text, ll.eol, state, upto));
+        let runs: Arc<[ColorRun]> = Arc::from(line_runs(rules, &ll.text, ll.eol, state, upto));
         let next = want_next
             .then(|| next_known.unwrap_or_else(|| line_end_state(rules, &ll.text, ll.eol, state)));
         if long {

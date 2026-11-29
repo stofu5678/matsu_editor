@@ -134,15 +134,12 @@ unsafe extern "C" fn call_host(
     out: *mut *const c_char,
     out_len: *mut usize,
 ) -> c_int {
-    // SAFETY: `ctx` is the `Context` that `run` made and keeps alive; the strings are those
-    // of the VM, alive during this call.
-    let (ctx, name, args) = unsafe {
-        (
-            &mut *ctx.cast::<Context>(),
-            std::slice::from_raw_parts(name.cast::<u8>(), name_len),
-            std::slice::from_raw_parts(args.cast::<u8>(), args_len),
-        )
-    };
+    // SAFETY: `ctx` is the `Context` that `run` made and keeps alive.
+    let ctx = unsafe { &mut *ctx.cast::<Context>() };
+    // SAFETY: the string is the VM's, `name_len` bytes long and alive during this call.
+    let name = unsafe { std::slice::from_raw_parts(name.cast::<u8>(), name_len) };
+    // SAFETY: the string is the VM's, `args_len` bytes long and alive during this call.
+    let args = unsafe { std::slice::from_raw_parts(args.cast::<u8>(), args_len) };
     let (status, text) = match ctx.host.call(name, args) {
         CallOutcome::Ok(result) => (CALL_OK, result),
         CallOutcome::Text(text) => (CALL_TEXT, text),
@@ -154,11 +151,10 @@ unsafe extern "C" fn call_host(
         CallOutcome::Closed(message) => (CALL_CLOSED, message),
     };
     ctx.answer = text.into_bytes();
-    // SAFETY: valid out-pointers of the glue; the bytes live in `ctx` until the next call.
-    unsafe {
-        *out = ctx.answer.as_ptr().cast();
-        *out_len = ctx.answer.len();
-    }
+    // SAFETY: valid out-pointer of the glue; the bytes live in `ctx` until the next call.
+    unsafe { *out = ctx.answer.as_ptr().cast() };
+    // SAFETY: valid out-pointer of the glue.
+    unsafe { *out_len = ctx.answer.len() };
     status
 }
 

@@ -26,6 +26,10 @@ impl Source for Fake {
         self.lines * self.width
     }
 
+    #[expect(
+        clippy::panic_in_result_fn,
+        reason = "test source: an out-of-range read is a bug of the test, and must fail it loudly"
+    )]
     fn read(&self, start: u64, end: u64) -> io::Result<Cow<'_, [u8]>> {
         assert!(start <= end && end <= self.len(), "{start}..{end}");
         self.read_bytes.fetch_add(end - start, Ordering::Relaxed);

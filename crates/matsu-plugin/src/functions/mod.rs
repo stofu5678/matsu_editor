@@ -172,6 +172,10 @@ pub(crate) mod testing {
             clippy::needless_pass_by_value,
             reason = "test helper called with json!() temporaries at about 120 sites; taking &Value would add a & to each"
         )]
+        #[expect(
+            clippy::panic_in_result_fn,
+            reason = "test helper: a bad test input (not an array, not an editor function) must fail the test loudly, and the Result is the plugin's answer"
+        )]
         pub fn call(&mut self, name: &str, params: Value) -> Result<Value, RpcError> {
             let params = params.as_array().expect("params are an array").clone();
             let mut cx = CommandContext::new(

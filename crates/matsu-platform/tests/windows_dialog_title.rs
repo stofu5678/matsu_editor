@@ -51,6 +51,10 @@ fn title_of(hwnd: HWND) -> String {
 }
 
 /// Runs the message loop of this thread for a while: the hook is called from it.
+#[expect(
+    clippy::multiple_unsafe_ops_per_block,
+    reason = "one message loop step: the three calls work on the same `msg`"
+)]
 fn pump(until: impl Fn() -> bool) {
     let begun = Instant::now();
     while begun.elapsed() < Duration::from_secs(5) && !until() {

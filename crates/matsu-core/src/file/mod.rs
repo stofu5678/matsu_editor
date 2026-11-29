@@ -330,7 +330,7 @@ pub fn open_file_with(
     } else {
         None
     };
-    let source = FileBytes::new(Arc::new(bytes), bom_len);
+    let source = FileBytes::new(bytes, bom_len);
     let document =
         Document::with_ext_eol(source, Arc::new(EncodingCodec(encoding)), options.ext_eol)?;
 

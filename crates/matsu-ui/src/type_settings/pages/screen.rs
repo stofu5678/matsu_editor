@@ -10,7 +10,14 @@
 use matsu_config::settings::type_rules::outline_type;
 use matsu_config::settings::types::{COLUMN_SPACE_MAX, LINE_SPACE_MAX};
 
-use super::super::ids::*;
+use super::super::ids::{
+    AUTO_INDENT, AUTO_INDENT_ZENSPACE, COLUMN_SPACE, INDENT_CHARS, INDENT_LAYOUT, INS_SPACE,
+    KINSOKU_HEAD, KINSOKU_HEAD_CHARS, KINSOKU_HIDE, KINSOKU_KUTO, KINSOKU_KUTO_CHARS, KINSOKU_RET,
+    KINSOKU_TAIL, KINSOKU_TAIL_CHARS, LINE_SPACE, MAX_LINE_KETAS, OUTLINE, OUTLINE_MODE,
+    OUTLINE_RULE_BROWSE, OUTLINE_RULE_FILE, RTRIM_PREV_LINE, SMART_INDENT, TAB_ARROW, TAB_SPACE,
+    TAB_VIEW_STRING, TSV_MODE, TYPE_EXTS, TYPE_FONT, TYPE_FONT_BUTTON, TYPE_INDEX, TYPE_NAME,
+    USE_TYPE_FONT, WORD_WRAP, WRAP_METHOD,
+};
 use crate::common_settings::CommonSettingsDialog;
 use crate::common_settings::model::{Control, Item, Value, Values};
 

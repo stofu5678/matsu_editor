@@ -2,7 +2,6 @@
 
 use std::borrow::Cow;
 use std::io;
-use std::sync::Arc;
 
 use crate::buffer::Source;
 
@@ -41,12 +40,12 @@ impl Source for OffsetSource {
 /// The bytes of a file held in memory. The first `start` bytes (the BOM) are not part of the text.
 #[derive(Debug)]
 pub(crate) struct FileBytes {
-    data: Arc<Vec<u8>>,
+    data: Vec<u8>,
     start: usize,
 }
 
 impl FileBytes {
-    pub fn new(data: Arc<Vec<u8>>, start: usize) -> Self {
+    pub fn new(data: Vec<u8>, start: usize) -> Self {
         Self {
             start: start.min(data.len()),
             data,

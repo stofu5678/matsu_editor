@@ -39,17 +39,17 @@ pub(super) fn unsupported() -> Option<&'static str> {
 
 pub(super) fn work_area(window: RawWindowHandle) -> Result<Rect, Error> {
     let hwnd = hwnd(window)?;
-    // SAFETY: `info` is initialised with its size, as GetMonitorInfoW requires; `hwnd` is a window
-    // of this process, and the monitor is the nearest one if the window is gone.
-    unsafe {
-        let monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
-        let mut info: MONITORINFO = std::mem::zeroed();
-        info.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
-        if GetMonitorInfoW(monitor, &mut info) == 0 {
-            return Err(Error::Failed("作業領域の取得"));
-        }
-        Ok(rect(info.rcWork))
+    // SAFETY: `hwnd` is a window of this process, and the monitor is the nearest one if the
+    // window is gone.
+    let monitor = unsafe { MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST) };
+    // SAFETY: `MONITORINFO` is a C structure of integers, for which all zeros is a value.
+    let mut info: MONITORINFO = unsafe { std::mem::zeroed() };
+    info.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+    // SAFETY: `info` is initialised with its size, as GetMonitorInfoW requires.
+    if unsafe { GetMonitorInfoW(monitor, &mut info) } == 0 {
+        return Err(Error::Failed("作業領域の取得"));
     }
+    Ok(rect(info.rcWork))
 }
 
 pub(super) fn frame(window: RawWindowHandle) -> Result<Rect, Error> {
@@ -75,13 +75,18 @@ pub(super) fn is_minimized(window: RawWindowHandle) -> Result<bool, Error> {
 
 pub(super) fn place(window: RawWindowHandle, to: Rect) -> Result<(), Error> {
     let hwnd = hwnd(window)?;
-    // SAFETY: plain calls with a window of this process.
-    unsafe {
-        // A maximized window would keep its state and be moved as a maximized one.
-        if IsZoomed(hwnd) != 0 || IsIconic(hwnd) != 0 {
-            ShowWindow(hwnd, SW_RESTORE);
-        }
-        let ok = SetWindowPos(
+    // SAFETY: plain call with a window of this process.
+    let zoomed = unsafe { IsZoomed(hwnd) } != 0;
+    // SAFETY: plain call with a window of this process.
+    let iconic = unsafe { IsIconic(hwnd) } != 0;
+    // A maximized window would keep its state and be moved as a maximized one.
+    if zoomed || iconic {
+        // SAFETY: plain call with a window of this process.
+        unsafe { ShowWindow(hwnd, SW_RESTORE) };
+    }
+    // SAFETY: plain call with a window of this process.
+    let ok = unsafe {
+        SetWindowPos(
             hwnd,
             null_mut(),
             to.left,
@@ -89,22 +94,21 @@ pub(super) fn place(window: RawWindowHandle, to: Rect) -> Result<(), Error> {
             to.width(),
             to.height(),
             SWP_NOOWNERZORDER | SWP_NOZORDER | SWP_NOACTIVATE,
-        );
-        if ok == 0 {
-            return Err(Error::Failed("ウィンドウの移動"));
-        }
+        )
+    };
+    if ok == 0 {
+        return Err(Error::Failed("ウィンドウの移動"));
     }
     Ok(())
 }
 
 pub(super) fn cascade_step() -> (i32, i32) {
     // SAFETY: GetSystemMetrics has no requirements.
-    unsafe {
-        (
-            GetSystemMetrics(SM_CXSIZEFRAME) + GetSystemMetrics(SM_CXSIZE),
-            GetSystemMetrics(SM_CYSIZEFRAME) + GetSystemMetrics(SM_CYSIZE),
-        )
-    }
+    let metric = |index| unsafe { GetSystemMetrics(index) };
+    (
+        metric(SM_CXSIZEFRAME) + metric(SM_CXSIZE),
+        metric(SM_CYSIZEFRAME) + metric(SM_CYSIZE),
+    )
 }
 
 pub(super) fn is_topmost(window: RawWindowHandle) -> Result<bool, Error> {

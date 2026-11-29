@@ -9,6 +9,11 @@
     reason = "calls the Windows API through FFI, which needs unsafe"
 )]
 
+#![expect(
+    clippy::multiple_unsafe_ops_per_block,
+    reason = "one sequence on one module that is loaded and freed inside the test"
+)]
+
 use std::os::windows::ffi::OsStrExt;
 
 use windows::Win32::Foundation::{FreeLibrary, HMODULE};
