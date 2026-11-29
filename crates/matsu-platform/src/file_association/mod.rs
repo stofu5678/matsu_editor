@@ -508,6 +508,10 @@ pub struct TypeState {
     /// Linux: the `.desktop` file of MATSU is not installed, so nothing can be declared or made
     /// the default (a tar.gz that was only unpacked).
     pub not_installed: bool,
+    /// Linux: the files that win over the user's own `mimeapps.list` and name another application
+    /// as the default of the type, while the user's file names MATSU (the file of the desktop, or
+    /// one in `$XDG_CONFIG_DIRS`). MATSU does not write these files.
+    pub overriding: Vec<String>,
 }
 
 /// What one click on a check box asks for.

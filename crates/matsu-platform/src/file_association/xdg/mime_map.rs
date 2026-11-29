@@ -4,18 +4,25 @@
 //! A token of a type's extension list matches a file when it is the whole file name or the text
 //! after the last `.` (`is_file_name_match` in `matsu-config`); the globs below say the same.
 //!
-//! Three kinds of extension:
+//! Four kinds of extension:
 //!
 //! * [`Mime::Standard`]: shared-mime-info has the type and the glob is not shared with a type of
 //!   another kind of file (the table [`STANDARD`]; the types were checked against shared-mime-info
-//!   2.4 `freedesktop.org.xml`). The `.desktop` file names it, the XML does not.
-//! * [`Mime::Own`]: shared-mime-info has no type for the extension. MATSU declares one type per
-//!   extension, `text/x-matsu-ext-<ext>` (a file name that starts with a dot, such as `.bashrc`:
-//!   `text/x-matsu-file-<name>`), which is a kind of `text/plain`, with the XML below. One type per
-//!   extension, so that making MATSU the default for a type of the list never takes over an
-//!   extension of another type.
-//! * `None`: left out, see [`SKIPPED`].
+//!   2.4 `freedesktop.org.xml`). The `.desktop` file of the package names these types, and only
+//!   these: the package declares no type of its own (it must not change what opens a file).
+//! * [`Mime::Known`]: an extension that the user added to a type, which is not in the table, and
+//!   that the installed database (`globs2`) maps to one text type already (`csv`, `xml`).
+//! * [`Mime::Own`]: nobody has a type for the extension (the table of the default list was checked
+//!   against `globs2` of shared-mime-info 2.4, and a user's extension against the installed one).
+//!   MATSU declares one type per extension, `text/x-matsu-ext-<ext>` (a file name that starts with
+//!   a dot, such as `.bashrc`: `text/x-matsu-file-<name>`), which is a kind of `text/plain`, with
+//!   the XML below, **only for the user** (`$XDG_DATA_HOME/mime/packages`), when the user turns the
+//!   association on. One type per extension, so that making MATSU the default for a type of the
+//!   list never takes over an extension of another type.
+//! * `None`: left out, see [`SKIPPED`], or the installed database gives the extension more than
+//!   one type or a type that is not text.
 
+use std::collections::{BTreeSet, HashMap};
 use std::fmt::Write as _;
 
 use crate::file_association::Ext;
@@ -25,6 +32,8 @@ use crate::file_association::Ext;
 pub(crate) enum Mime {
     /// A type of shared-mime-info.
     Standard(&'static str),
+    /// The one text type that the installed database has for the extension.
+    Known(String),
     /// A type of MATSU, declared by [`packages_xml`].
     Own(OwnType),
 }
@@ -44,6 +53,7 @@ impl Mime {
     pub(crate) fn name(&self) -> &str {
         match self {
             Mime::Standard(name) => name,
+            Mime::Known(name) => name,
             Mime::Own(own) => &own.name,
         }
     }
@@ -129,9 +139,92 @@ fn plain_name(name: &str) -> bool {
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"_+.-".contains(&b))
 }
 
-/// The MIME type of `ext`, or `None` when it is left out ([`SKIPPED`]) or cannot be a type name
-/// (letters outside `a-z`, and the like).
+/// The types of the installed MIME databases (`globs2`): which types a glob has. Types of MATSU's
+/// own (`text/x-matsu-`) are left out: they are what MATSU itself wrote.
+#[derive(Debug, Default)]
+pub(crate) struct MimeDb {
+    /// Lower case pattern to the types.
+    by_glob: HashMap<String, BTreeSet<String>>,
+}
+
+impl MimeDb {
+    /// From the texts of the `globs2` files (`weight:type:pattern[:flags]` per line).
+    pub(crate) fn from_globs2<'a>(texts: impl IntoIterator<Item = &'a str>) -> Self {
+        let mut db = Self::default();
+        for text in texts {
+            for line in text.lines() {
+                let mut parts = line.splitn(4, ':');
+                let (Some(_weight), Some(mime), Some(pattern)) =
+                    (parts.next(), parts.next(), parts.next())
+                else {
+                    continue;
+                };
+                if line.starts_with('#') || mime.starts_with("text/x-matsu-") {
+                    continue;
+                }
+                db.by_glob
+                    .entry(pattern.to_lowercase())
+                    .or_default()
+                    .insert(mime.to_owned());
+            }
+        }
+        db
+    }
+
+    /// The types of the globs that the token of a type's extension list stands for: `*.<token>`
+    /// and the whole name `<token>` (for a name with a dot first, only the name).
+    fn types_of(&self, token: &str) -> BTreeSet<&str> {
+        let mut found = BTreeSet::new();
+        let star = format!("*.{token}");
+        let patterns = if token.starts_with('.') || token.contains('.') {
+            vec![token]
+        } else {
+            vec![star.as_str(), token]
+        };
+        for pattern in patterns {
+            if let Some(types) = self.by_glob.get(pattern) {
+                found.extend(types.iter().map(String::as_str));
+            }
+        }
+        found
+    }
+}
+
+/// Is the type one of text files (that MATSU may be offered for, and made the default of)?
+fn text_like(mime: &str) -> bool {
+    mime.starts_with("text/")
+        || mime.ends_with("+xml")
+        || mime.ends_with("+json")
+        || matches!(
+            mime,
+            "application/json"
+                | "application/xml"
+                | "application/yaml"
+                | "application/x-yaml"
+                | "application/toml"
+                | "application/sql"
+                | "application/javascript"
+                | "application/x-shellscript"
+                | "application/x-perl"
+                | "application/x-ruby"
+                | "application/x-awk"
+                | "application/x-bat"
+                | "application/x-php"
+        )
+}
+
+/// The MIME type of `ext` from the tables only (no installed database): what the package and
+/// the tar.gz can say without knowing the system.
 pub(crate) fn mime_of(ext: &Ext) -> Option<Mime> {
+    mime_of_in(ext, None)
+}
+
+/// The MIME type of `ext`, or `None` when it is left out ([`SKIPPED`]), cannot be a type name
+/// (letters outside `a-z`, and the like), or the installed database `db` gives it a type that is
+/// not text or more than one type. An extension that is not in the tables and that `db` has a
+/// text type for gets that type ([`Mime::Known`]); only an extension that `db` does not know gets a
+/// type of MATSU's own.
+pub(crate) fn mime_of_in(ext: &Ext, db: Option<&MimeDb>) -> Option<Mime> {
     let token = ext.as_str();
     if SKIPPED.contains(&token) {
         return None;
@@ -139,19 +232,33 @@ pub(crate) fn mime_of(ext: &Ext) -> Option<Mime> {
     if let Ok(i) = STANDARD.binary_search_by_key(&token, |&(e, _)| e) {
         return Some(Mime::Standard(STANDARD[i].1));
     }
+    if let Some(name) = token.strip_prefix('.')
+        && (!plain_name(name) || name.starts_with('.'))
+    {
+        return None;
+    }
+    if !token.starts_with('.') && !plain_name(token) {
+        return None;
+    }
+    if let Some(db) = db {
+        let types = db.types_of(token);
+        match types.len() {
+            0 => {}
+            1 => {
+                let only = types.into_iter().next()?;
+                return text_like(only).then(|| Mime::Known(only.to_owned()));
+            }
+            // Which one a file gets is up to the database: the same ambiguity as `ts`.
+            _ => return None,
+        }
+    }
     if let Some(name) = token.strip_prefix('.') {
         // A file name (`.bashrc`): the whole name matches, never `*.bashrc`.
-        if !plain_name(name) || name.starts_with('.') {
-            return None;
-        }
         return Some(Mime::Own(OwnType {
             name: format!("text/x-matsu-file-{name}"),
             comment: format!("{token} file"),
             globs: vec![token.to_owned()],
         }));
-    }
-    if !plain_name(token) {
-        return None;
     }
     // The token is the extension, or the whole file name (`Rakefile`): `is_file_name_match`. A token
     // with a dot inside (`foo.bar`) cannot be the text after the last dot, so it only matches the
@@ -175,7 +282,7 @@ pub(crate) fn packages_xml<'a>(mimes: impl IntoIterator<Item = &'a Mime>) -> Str
         .into_iter()
         .filter_map(|m| match m {
             Mime::Own(own) => Some(own),
-            Mime::Standard(_) => None,
+            Mime::Standard(_) | Mime::Known(_) => None,
         })
         .collect();
     own.sort();
@@ -221,10 +328,18 @@ pub(crate) fn own_type_by_name(name: &str) -> Option<Mime> {
     (mime.name() == name && matches!(mime, Mime::Own(_))).then_some(mime)
 }
 
-/// The extensions of a type of the list that have a MIME type, each once, with it.
+/// The extensions of a type of the list that have a MIME type from the tables, each once, with
+/// it (for the files of the packages; the tests make them from this).
+#[cfg(test)]
 pub(crate) fn mimes_of(type_exts: &str) -> Vec<(Ext, Mime)> {
+    mimes_of_in(type_exts, None)
+}
+
+/// The extensions of a type of the list that have a MIME type, each once, with it; the installed
+/// database `db` says what a user's extension already has.
+pub(crate) fn mimes_of_in(type_exts: &str, db: Option<&MimeDb>) -> Vec<(Ext, Mime)> {
     crate::file_association::extensions_of(type_exts)
         .into_iter()
-        .filter_map(|ext| mime_of(&ext).map(|mime| (ext, mime)))
+        .filter_map(|ext| mime_of_in(&ext, db).map(|mime| (ext, mime)))
         .collect()
 }

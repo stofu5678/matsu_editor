@@ -4,17 +4,21 @@
 //! shared-mime-info XML. Nothing outside the user's folders is written.
 //!
 //! * Making MATSU the default for a type of the list: for each extension of the type that has a
-//!   MIME type ([`mimes_of`]), `[Default Applications]` of `$XDG_CONFIG_HOME/mimeapps.list` gets
+//!   MIME type ([`mimes_of_in`]), `[Default Applications]` of `$XDG_CONFIG_HOME/mimeapps.list` gets
 //!   `<mime>=<desktop id>;<what was there>`: MATSU goes first, the other applications stay behind it
 //!   as fall backs, so turning it off gives the old list back. The default must be associated with
-//!   the type: the `.desktop` file says so in `MimeType=` (the package does for every extension of
-//!   the default type list); for a MIME type it does not name, `[Added Associations]` gets the
-//!   entry. A `[Removed Associations]` entry that names MATSU for the type is taken out.
-//! * An extension that has no MIME type of shared-mime-info (`Mime::Own`; for the default list the
-//!   XML of the package declares it, and then nothing is written): when no database of the system
-//!   has the type, it is written to `$XDG_DATA_HOME/mime/packages/<USER_XML>` and
-//!   `update-mime-database $XDG_DATA_HOME/mime` makes it known. Where that program is missing the XML is written but the type is not active;
-//!   [`state`] says so (`TypeState::inactive`).
+//!   the type: the `.desktop` file says so in `MimeType=` (the package names the standard types
+//!   of the default type list, and no other); for a MIME type it does not name,
+//!   `[Added Associations]` gets the entry. A `[Removed Associations]` entry that names MATSU for
+//!   the type is taken out.
+//! * An extension that nobody has a MIME type for (`Mime::Own`; a user's extension is looked up in
+//!   the installed databases first, `MimeDb`): the type is written to
+//!   `$XDG_DATA_HOME/mime/packages/<USER_XML>` and `update-mime-database $XDG_DATA_HOME/mime`
+//!   makes it known. The package installs no type of MATSU's own: such a type, advertised in the
+//!   `.desktop` file, would make MATSU the default for the files of the type without a click, and
+//!   a package must not change what the user's files open with (ADR-0032 decision 3). Where the
+//!   program is missing the XML is written but the type is not active; [`state`] says so
+//!   (`TypeState::inactive`) and does not show the type as on, so that the next click retries.
 //! * Turning it off removes the desktop id from the lists it is in (and a line that becomes empty),
 //!   the entry of `[Added Associations]` only for a type that the `.desktop` file does not name
 //!   (MATSU added it), and MATSU's types from the user XML (the file goes when it is empty). Any
@@ -40,7 +44,7 @@ use std::process::{Command, ExitStatus, Stdio};
 use std::time::{Duration, Instant};
 
 use super::super::{Change, TypeState};
-use super::mime_map::{Mime, mimes_of, own_type_by_name, own_type_names, packages_xml};
+use super::mime_map::{Mime, MimeDb, mimes_of_in, own_type_by_name, own_type_names, packages_xml};
 use super::mimeapps::{Edit, Section, edit, ids};
 
 /// The ID of the `.desktop` file: its file name (`packaging/linux/`).
@@ -58,6 +62,11 @@ pub(crate) struct Dirs {
     pub(crate) data_home: PathBuf,
     /// `$XDG_DATA_DIRS` (`/usr/local/share:/usr/share`).
     pub(crate) data_dirs: Vec<PathBuf>,
+    /// `$XDG_CONFIG_DIRS` (`/etc/xdg`).
+    pub(crate) config_dirs: Vec<PathBuf>,
+    /// The names in `$XDG_CURRENT_DESKTOP`, lower case (`gnome`, `unity`): each has its own
+    /// `<name>-mimeapps.list`, which wins over `mimeapps.list`.
+    pub(crate) desktops: Vec<String>,
 }
 
 impl Dirs {
@@ -93,10 +102,29 @@ impl Dirs {
             })
             .filter(|dirs| !dirs.is_empty())
             .unwrap_or_else(|| vec!["/usr/local/share".into(), "/usr/share".into()]);
+        let config_dirs = get("XDG_CONFIG_DIRS")
+            .map(|v| {
+                std::env::split_paths(&v)
+                    .filter(|path| path.is_absolute())
+                    .collect::<Vec<_>>()
+            })
+            .filter(|dirs| !dirs.is_empty())
+            .unwrap_or_else(|| vec!["/etc/xdg".into()]);
+        let desktops = get("XDG_CURRENT_DESKTOP")
+            .map(|v| {
+                v.to_string_lossy()
+                    .split(':')
+                    .map(str::to_lowercase)
+                    .filter(|name| !name.is_empty() && !name.contains('/'))
+                    .collect()
+            })
+            .unwrap_or_default();
         Ok(Self {
             config_home,
             data_home,
             data_dirs,
+            config_dirs,
+            desktops,
         })
     }
 
@@ -115,6 +143,93 @@ impl Dirs {
     fn user_xml(&self) -> PathBuf {
         self.user_mime_dir().join("packages").join(USER_XML)
     }
+
+    /// The files that say which application opens a type, from the one that wins to the one that
+    /// loses (the mime-apps specification, `mime-apps/latest/file.html`): in each folder the file of
+    /// each desktop in `$XDG_CURRENT_DESKTOP`, then `mimeapps.list`; the folders are
+    /// `$XDG_CONFIG_HOME`, `$XDG_CONFIG_DIRS`, `$XDG_DATA_HOME/applications` (deprecated) and
+    /// `$XDG_DATA_DIRS/applications`.
+    fn mimeapps_files(&self) -> Vec<PathBuf> {
+        let config = std::iter::once(&self.config_home).chain(&self.config_dirs);
+        let data = std::iter::once(&self.data_home)
+            .chain(&self.data_dirs)
+            .map(|dir| dir.join("applications"));
+        let mut files = Vec::new();
+        for dir in config.cloned().chain(data) {
+            for desktop in &self.desktops {
+                files.push(dir.join(format!("{desktop}-mimeapps.list")));
+            }
+            files.push(dir.join("mimeapps.list"));
+        }
+        files
+    }
+
+    /// The `globs2` files of the installed MIME databases: the user's, then the system's.
+    fn globs2_files(&self) -> Vec<PathBuf> {
+        std::iter::once(&self.data_home)
+            .chain(&self.data_dirs)
+            .map(|dir| dir.join("mime/globs2"))
+            .collect()
+    }
+
+    /// The installed MIME databases, to look up the extensions that the tables do not have.
+    fn mime_db(&self) -> io::Result<MimeDb> {
+        let texts = self
+            .globs2_files()
+            .iter()
+            .map(|path| read_text(path))
+            .collect::<io::Result<Vec<_>>>()?;
+        Ok(MimeDb::from_globs2(texts.iter().map(String::as_str)))
+    }
+
+    /// Is the application installed? (Its `.desktop` file is in a folder of applications.)
+    fn desktop_exists(&self, id: &str) -> bool {
+        std::iter::once(&self.data_home)
+            .chain(&self.data_dirs)
+            .any(|dir| dir.join("applications").join(id).is_file())
+    }
+}
+
+/// A file of the lookup that exists, with its text.
+struct MimeappsFile {
+    path: PathBuf,
+    text: String,
+}
+
+/// Reads the files of the lookup that exist, in the order of [`Dirs::mimeapps_files`].
+fn read_mimeapps_files(dirs: &Dirs) -> io::Result<Vec<MimeappsFile>> {
+    let mut files = Vec::new();
+    for path in dirs.mimeapps_files() {
+        match fs::read(&path) {
+            Ok(bytes) => files.push(MimeappsFile {
+                path,
+                // A file that is not UTF-8 is read as far as it goes: this is only for reading.
+                text: String::from_utf8_lossy(&bytes).into_owned(),
+            }),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+            // A folder that cannot be read (no permission) does not hide the others.
+            Err(e) if e.kind() == io::ErrorKind::PermissionDenied => {}
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(files)
+}
+
+/// The application that opens `mime` and the file that says so: the first file of the lookup that
+/// has a line for the type in `[Default Applications]`, and in it the first application that is
+/// installed (the specification skips the ones that are not).
+fn effective_default<'a>(
+    dirs: &Dirs,
+    files: &'a [MimeappsFile],
+    mime: &str,
+) -> Option<(String, &'a Path)> {
+    for file in files {
+        let listed = ids(&file.text, Section::Default, mime);
+        if let Some(id) = listed.into_iter().find(|id| dirs.desktop_exists(id)) {
+            return Some((id, &file.path));
+        }
+    }
+    None
 }
 
 /// The programs this module runs.
@@ -268,8 +383,15 @@ fn user_types(dirs: &Dirs) -> io::Result<Vec<Mime>> {
 }
 
 /// What the check boxes show for the type with the extension list `type_exts`.
+///
+/// "Default" is what the lookup order of the specification gives, not only what our own
+/// `mimeapps.list` says: if a file that wins over it (the one of the desktop, one in
+/// `$XDG_CONFIG_DIRS`) names another application, MATSU is not the default, and the file is in
+/// `TypeState::overriding` when our own file names MATSU. A type that is written but not active
+/// (`TypeState::inactive`) is not on.
 pub(crate) fn state(dirs: &Dirs, type_exts: &str) -> io::Result<TypeState> {
-    let mimes = mimes_of(type_exts);
+    let db = dirs.mime_db()?;
+    let mimes = mimes_of_in(type_exts, Some(&db));
     if mimes.is_empty() {
         return Ok(TypeState::default());
     }
@@ -279,6 +401,7 @@ pub(crate) fn state(dirs: &Dirs, type_exts: &str) -> io::Result<TypeState> {
         None => BTreeSet::new(),
     };
     let apps = read_text(&dirs.mimeapps())?;
+    let files = read_mimeapps_files(dirs)?;
     let user: BTreeSet<String> = user_types(dirs)?
         .iter()
         .map(|m| m.name().to_owned())
@@ -295,10 +418,10 @@ pub(crate) fn state(dirs: &Dirs, type_exts: &str) -> io::Result<TypeState> {
     for (ext, mime) in &mimes {
         let name = mime.name();
         let named_by_desktop = in_desktop.contains(name);
-        // A type of MATSU's own is known by the XML of the package (a database of the system has
-        // it) or by the user's XML once `update-mime-database` has made it active.
+        // A type of MATSU's own is known by a database of the system or by the user's XML once
+        // `update-mime-database` has made it active.
         let known = match mime {
-            Mime::Standard(_) => true,
+            Mime::Standard(_) | Mime::Known(_) => true,
             Mime::Own(_) if active_in_system(dirs, name)? => true,
             Mime::Own(_) if user.contains(name) => {
                 let ok = active(&globs2, name);
@@ -319,9 +442,23 @@ pub(crate) fn state(dirs: &Dirs, type_exts: &str) -> io::Result<TypeState> {
                     .iter()
                     .any(|id| id == DESKTOP_ID));
         state.menu &= desktop.is_some() && known && associated;
-        state.default &= ids(&apps, Section::Default, name)
-            .first()
+
+        let effective = effective_default(dirs, &files, name);
+        let ours = ids(&apps, Section::Default, name)
+            .into_iter()
+            .find(|id| dirs.desktop_exists(id))
             .is_some_and(|id| id == DESKTOP_ID);
+        let is_default = effective.as_ref().is_some_and(|(id, _)| id == DESKTOP_ID);
+        if ours
+            && let Some((id, path)) = &effective
+            && id != DESKTOP_ID
+        {
+            let shown = path.display().to_string();
+            if !state.overriding.contains(&shown) {
+                state.overriding.push(shown);
+            }
+        }
+        state.default &= is_default && known;
     }
     Ok(state)
 }
@@ -386,7 +523,7 @@ pub(crate) fn apply_with(
     lock_wait: Duration,
 ) -> io::Result<()> {
     let (Change::Menu(on) | Change::Default(on)) = change;
-    let mimes = mimes_of(type_exts);
+    let mimes = mimes_of_in(type_exts, Some(&dirs.mime_db()?));
     if mimes.is_empty() {
         return Ok(());
     }

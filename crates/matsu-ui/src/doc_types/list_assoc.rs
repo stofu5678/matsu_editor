@@ -100,14 +100,17 @@ impl Backend for System {
 /// Everything is made when it is read, so drawing only borrows it.
 pub(super) struct Shown {
     pub(super) menu: bool,
-    default: bool,
+    pub(super) default: bool,
     /// The type has an extension that can be associated.
     available: bool,
     /// 右クリックメニューに追加 can be changed (`Backend::menu_editable`).
     menu_editable: bool,
+    /// Linux: the files that win over the user's own `mimeapps.list` and name another application
+    /// (`TypeState::overriding`).
+    overriding: Vec<String>,
     /// What to tell the user under the check boxes: why the state is unknown, or that Windows
     /// opens another program (`overridden_note`).
-    note: Option<gpui::SharedString>,
+    pub(super) note: Option<gpui::SharedString>,
 }
 
 /// The height of a line of the note and the characters in one (12 px text in a 460 px column).
@@ -154,11 +157,13 @@ impl Shown {
                 default: s.default,
                 available: s.available,
                 menu_editable,
+                overriding: s.overriding.clone(),
                 note: [
                     overridden_note(&s.overridden),
                     chosen_note(&s.chosen),
                     inactive_note(&s.inactive),
                     not_installed_note(s.available && s.not_installed),
+                    overriding_note(&s.overriding),
                 ]
                 .into_iter()
                 .flatten()
@@ -170,6 +175,7 @@ impl Shown {
                 default: false,
                 available: false,
                 menu_editable,
+                overriding: Vec::new(),
                 note: Some(format!("{ERROR_READ}{e}").into()),
             },
         }
@@ -228,6 +234,19 @@ pub(super) fn inactive_note(extensions: &[String]) -> Option<String> {
     Some(format!(
         "{list} の種類は書きましたが、update-mime-database が見つからないため、まだ有効ではありません。\
          shared-mime-info を入れてから、もう一度押してください。"
+    ))
+}
+
+/// Linux: the files that name another application as the default of the type although the user's
+/// own file names MATSU. MATSU does not write them. `None` when there are none.
+pub(super) fn overriding_note(files: &[String]) -> Option<String> {
+    if files.is_empty() {
+        return None;
+    }
+    Some(format!(
+        "{} が別のアプリを既定にしているため、MATSU Editor を既定にする設定は効いていません。\
+         MATSU Editor は、このファイルを書き換えません。",
+        files.join(" と ")
     ))
 }
 
@@ -356,6 +375,7 @@ impl TypeList {
             let result = cx
                 .background_spawn(async move { backend.write(&exts, change) })
                 .await;
+            let result_ok = result.is_ok();
             this.update_in(cx, |this, window, cx| {
                 this.write_task = None;
                 if let Err(e) = result {
@@ -367,6 +387,16 @@ impl TypeList {
                     this.say(&format!("{head}{e}"), window, cx);
                 }
                 this.read_association(cx);
+                // A write that went through is not a success when a file that wins still names
+                // another application: say which one, once, instead of the silence of a success.
+                if result_ok
+                    && wanted
+                    && let Some(shown) = this.association.as_ref()
+                    && !shown.default
+                    && let Some(note) = overriding_note(&shown.overriding)
+                {
+                    this.say(&note, window, cx);
+                }
                 cx.notify();
             })
             .ok();

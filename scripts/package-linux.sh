@@ -13,9 +13,10 @@
 #                                                resolved path on Linux, so it works through the symlink)
 #   /usr/bin/matsu                              symlink to the above
 #   /usr/share/applications, metainfo, icons/hicolor
-#   /usr/share/mime/packages/<id>.xml           the MIME types that shared-mime-info does not have, for the
-#                                                extensions of the type list (the dpkg trigger of shared-mime-info
-#                                                and the file trigger of Fedora's run update-mime-database)
+#                                                (the .desktop file names the standard MIME types of the default type
+#                                                list only; the package installs no MIME type of its own, because a type
+#                                                that only MATSU handles would make MATSU the default for its files
+#                                                without a click: ADR-0032 decision 3)
 #   /usr/share/doc/matsu-editor/                licenses and notices
 #   /usr/share/matsu-editor/help/               the built help (ADR-0031); the editor looks for <exe dir>/help, and the exe
 #                                                dir is /usr/lib/matsu-editor, so /usr/lib/matsu-editor/help is a symlink
@@ -53,7 +54,6 @@ install -D -m 755 "$programs/matsu-script" "$root/usr/lib/matsu-editor/matsu-scr
 mkdir -p "$root/usr/bin"
 ln -s ../lib/matsu-editor/matsu "$root/usr/bin/matsu"
 install -D -m 644 "packaging/linux/$app_id.desktop" "$root/usr/share/applications/$app_id.desktop"
-install -D -m 644 "packaging/linux/$app_id.xml" "$root/usr/share/mime/packages/$app_id.xml"
 mkdir -p "$root/usr/share/metainfo"
 sed -e "s/@VERSION@/$version/" -e "s/@DATE@/$date/" "packaging/linux/$app_id.metainfo.xml.in" \
   > "$root/usr/share/metainfo/$app_id.metainfo.xml"
@@ -81,9 +81,6 @@ COPYRIGHT
 chmod 644 "$doc/copyright"
 
 # --- check the metadata ---
-if command -v xmllint >/dev/null; then
-  xmllint --noout "$root/usr/share/mime/packages/$app_id.xml"
-fi
 if command -v desktop-file-validate >/dev/null; then
   desktop-file-validate "$root/usr/share/applications/$app_id.desktop"
 fi
@@ -113,7 +110,7 @@ Architecture: $deb_arch
 Maintainer: stofu5678 <stofu5678@users.noreply.github.com>
 Installed-Size: $size
 Depends: $depends, libvulkan1
-Recommends: libwayland-client0, mesa-vulkan-drivers, fonts-noto-cjk, shared-mime-info
+Recommends: libwayland-client0, mesa-vulkan-drivers, fonts-noto-cjk
 Section: editors
 Priority: optional
 Homepage: https://github.com/stofu5678/matsu_editor

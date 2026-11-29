@@ -29,14 +29,14 @@ test -x /usr/lib/matsu-editor/matsu-script || fail "matsu-script is missing"
 test -L /usr/bin/matsu || fail "/usr/bin/matsu is not a symlink"
 test "$(readlink -f /usr/bin/matsu)" = /usr/lib/matsu-editor/matsu || fail "/usr/bin/matsu points elsewhere"
 test -f "/usr/share/applications/$app_id.desktop" || fail "the desktop file is missing"
-# The types of the default type list (the unit test of matsu-platform keeps the file and the code the same).
+# The standard types of the default type list (the unit test of matsu-platform keeps the file and the code the same),
+# and no type of MATSU's own: such a type would make MATSU the default for its files without a click.
 grep -q '^MimeType=.*text/plain;' "/usr/share/applications/$app_id.desktop" || fail "MimeType lacks text/plain"
 grep -q '^MimeType=.*text/x-csrc;' "/usr/share/applications/$app_id.desktop" || fail "MimeType lacks text/x-csrc"
-grep -q '^MimeType=.*text/x-matsu-ext-rc;' "/usr/share/applications/$app_id.desktop" || fail "MimeType lacks the own types"
-test -f "/usr/share/mime/packages/$app_id.xml" || fail "the MIME types file is missing"
-# The trigger of shared-mime-info (dpkg: interest in /usr/share/mime/packages) makes the types known.
-if command -v update-mime-database >/dev/null; then
-  grep -q ':text/x-matsu-ext-rc:' /usr/share/mime/globs2 || fail "the types are not in the MIME database"
+if grep -q 'x-matsu' "/usr/share/applications/$app_id.desktop"; then fail "MimeType names a type of MATSU's own"; fi
+test ! -e "/usr/share/mime/packages/$app_id.xml" || fail "the package installs a MIME types file"
+if [ -f /usr/share/mime/globs2 ] && grep -q 'x-matsu' /usr/share/mime/globs2; then
+  fail "the MIME database has a type of MATSU's own"
 fi
 test -f "/usr/share/metainfo/$app_id.metainfo.xml" || fail "the metainfo file is missing"
 # The help (ADR-0031): the files are in /usr/share/matsu-editor/help, and the editor finds them through the symlink
@@ -86,10 +86,6 @@ for p in /usr/lib/matsu-editor /usr/bin/matsu "/usr/share/applications/$app_id.d
   "/usr/share/metainfo/$app_id.metainfo.xml" /usr/share/doc/matsu-editor /usr/share/matsu-editor; do
   test ! -e "$p" && test ! -L "$p" || fail "$p is still there"
 done
-test ! -e "/usr/share/mime/packages/$app_id.xml" || fail "the MIME types file is still there"
-if command -v update-mime-database >/dev/null && grep -q ':text/x-matsu-ext-rc:' /usr/share/mime/globs2; then
-  fail "the types are still in the MIME database"
-fi
 if ls /usr/share/icons/hicolor/*/apps/"$app_id".* 2>/dev/null; then fail "an icon is still there"; fi
 after=$(cd "$config" && find . -type f -exec sha256sum {} + | sort)
 test "$before" = "$after" || fail "the user's files changed"
@@ -111,11 +107,11 @@ grep -q 'libc\.so\.6' <<<"$requires" || fail "the rpm has no automatic Requires"
 listing=$(rpm -qlp "$dist/matsu-$target.rpm")
 for p in /usr/bin/matsu /usr/lib/matsu-editor/matsu /usr/lib/matsu-editor/matsu-script \
   /usr/lib/matsu-editor/help /usr/share/matsu-editor/help/index.html \
-  "/usr/share/applications/$app_id.desktop" "/usr/share/metainfo/$app_id.metainfo.xml" \
-  "/usr/share/mime/packages/$app_id.xml"; do
+  "/usr/share/applications/$app_id.desktop" "/usr/share/metainfo/$app_id.metainfo.xml"; do
   grep -qx "$p" <<<"$listing" || fail "the rpm lacks $p"
 done
 if echo "$listing" | grep -E '/(matsu\.ini|unsaved|plugins)(/|$)'; then fail "the rpm carries a settings file"; fi
+if echo "$listing" | grep -E '^/usr/share/mime/'; then fail "the rpm installs a MIME types file"; fi
 
 # Install it in Fedora, where the library names are resolved for real.
 if command -v docker >/dev/null; then
