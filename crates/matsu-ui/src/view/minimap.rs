@@ -119,10 +119,7 @@ impl EditorView {
         .into_iter();
 
         let version = shared.version();
-        let mut line_colors: Option<(
-            usize,
-            std::sync::Arc<Vec<matsu_coloring::ColorRun>>,
-        )> = None;
+        let mut line_colors: Option<(usize, std::sync::Arc<Vec<matsu_coloring::ColorRun>>)> = None;
         let mut carried: Option<(usize, ColorState)> = None;
         let mut out = Vec::with_capacity(rows.len());
         for (row_index, row) in rows.iter().enumerate() {
