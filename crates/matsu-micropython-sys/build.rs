@@ -17,6 +17,12 @@ fn main() {
         .flag_if_supported("-fno-strict-aliasing")
         .define("_CRT_SECURE_NO_WARNINGS", None)
         .define("_USE_MATH_DEFINES", None);
+    // GCC 15 compiles C as C23 by default: `()` means `(void)` there, and `bool`, `true` and `false`
+    // are keywords. MicroPython was written for C99/C11 and breaks under C23, so ask for GNU C17 where the
+    // compiler takes the flag. MSVC has its own switch and needs none.
+    if !build.get_compiler().is_like_msvc() {
+        build.flag_if_supported("-std=gnu17");
+    }
     if build.get_compiler().is_like_msvc() {
         // A stand-in for <unistd.h>, which MicroPython includes for `ssize_t`.
         build.include("csrc/msvc");
