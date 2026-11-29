@@ -5,7 +5,7 @@
 
 pub use crate::encoding::{Codec, Eol, INVALID_BYTE_BASE, Unmappable};
 
-use crate::encoding::Encoding;
+use crate::encoding::{ByteNeedle, Encoding};
 
 /// An [`Encoding`] as an owned [`Codec`].
 #[derive(Clone, Copy, Debug)]
@@ -38,6 +38,10 @@ impl Codec for EncodingCodec {
 
     fn is_stateless(&self) -> bool {
         self.0.codec().is_stateless()
+    }
+
+    fn byte_needle(&self, text: &str, fold_ascii_case: bool) -> Option<ByteNeedle> {
+        self.0.byte_needle(text, fold_ascii_case)
     }
 }
 

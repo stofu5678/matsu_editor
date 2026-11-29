@@ -700,3 +700,90 @@ fn the_raw_bytes_of_the_last_call_are_empty_when_it_gave_no_line() {
     assert_eq!(error.kind(), io::ErrorKind::Interrupted);
     assert_eq!(r.last_raw(), b"");
 }
+
+// ---- lines that cannot have a text are skipped (ADR-0020, chapter 5) ----
+
+#[test]
+fn the_lines_that_are_skipped_are_counted_and_have_no_needle() {
+    let mut text = String::new();
+    for i in 0..300 {
+        match i % 41 {
+            5 => text.push_str("has the needle in it"),
+            6 => text.push_str("NEEDLE in capitals, 日本語 needle again"),
+            7 => text.push_str("nee"),
+            8 => text.push_str("dle split by an ending: nee"),
+            _ => text.push_str("plain text of a line あいう"),
+        }
+        text.push_str(if i % 3 == 0 { "\r\n" } else { "\n" });
+    }
+    text.push_str("the last line has a needle");
+    for enc in [
+        Encoding::Utf8,
+        Encoding::Utf16Le,
+        Encoding::Utf16Be,
+        Encoding::ShiftJis,
+        Encoding::EucJp,
+    ] {
+        let bytes = encode(enc, &text);
+        let want = document_lines(&bytes, enc, false);
+        for fold in [false, true] {
+            let needle = enc.byte_needle("needle", fold).unwrap();
+            for chunk in [4, 8, 20, 64, 1000, bytes.len() + 8] {
+                let mut r = reader(Counting::new(&bytes), enc, false, chunk);
+                let (mut number, mut seen) = (0u64, Vec::new());
+                loop {
+                    number += r.skip_clear(&needle, usize::MAX).unwrap();
+                    let Some(line) = r.next_line().unwrap() else {
+                        break;
+                    };
+                    seen.push((number as usize, line));
+                    number += 1;
+                }
+                // The lines that come are the lines of the document at their numbers.
+                for (n, line) in &seen {
+                    assert_eq!(line, &want[*n], "{enc:?} chunk {chunk} line {n}");
+                }
+                // Every line that has the text comes.
+                for (n, line) in want.iter().enumerate() {
+                    let has = if fold {
+                        line.text.to_ascii_lowercase().contains("needle")
+                    } else {
+                        line.text.contains("needle")
+                    };
+                    if has {
+                        assert!(
+                            seen.iter().any(|(m, _)| *m == n),
+                            "{enc:?} fold {fold} chunk {chunk}: line {n} was skipped"
+                        );
+                    }
+                }
+                // And the others mostly do not: the point is that they are not decoded.
+                if chunk >= 1000 {
+                    assert!(seen.len() < want.len() / 2, "{enc:?} chunk {chunk}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn skipping_lines_leaves_no_raw_bytes_of_an_earlier_line() {
+    // `last_raw` is the bytes of the line the last call gave; after a skip, which drains what was
+    // held, it is empty and must not point into the buffer.
+    let text = "a line\nanother line\n".repeat(50) + "the needle\n";
+    let needle = Encoding::Utf8.byte_needle("needle", false).unwrap();
+    let mut r = reader(Counting::new(text.as_bytes()), Encoding::Utf8, false, 64);
+    assert!(r.next_line().unwrap().is_some());
+    assert!(!r.last_raw().is_empty());
+    let mut skipped = 0;
+    while skipped == 0 {
+        skipped = r.skip_clear(&needle, usize::MAX).unwrap();
+        assert!(r.last_raw().is_empty());
+        if skipped == 0 {
+            assert!(r.next_line().unwrap().is_some());
+        }
+    }
+    assert!(r.last_raw().is_empty());
+    let line = r.next_line().unwrap().unwrap();
+    assert_eq!(r.last_raw(), format!("{}\n", line.text).as_bytes());
+}

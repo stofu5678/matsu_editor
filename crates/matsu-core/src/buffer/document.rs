@@ -13,6 +13,11 @@ use super::storage::{EolIndex, LineIndex, MemorySource, Original, Source, Storag
 use super::tree::{self, Store, Tree};
 use crate::encoding::Encoding;
 
+mod line_scan;
+#[cfg(test)]
+pub(crate) use line_scan::TEST_WINDOW;
+pub use line_scan::{LineScan, Probe, SCAN_WINDOW, Scanned};
+
 /// One line: its text without the line ending, and the line ending, if it has one.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Line {

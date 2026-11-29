@@ -22,7 +22,7 @@ use std::sync::Arc;
 use super::source::OffsetSource;
 use super::{FileError, OpenOptions, RangedFile, Result};
 use crate::buffer::{Codec, EncodingCodec, Eol, Line, Source, find_eol};
-use crate::encoding::{DETECT_SAMPLE_LEN, Encoding, detect};
+use crate::encoding::{ByteNeedle, DETECT_SAMPLE_LEN, Encoding, detect};
 
 /// The bytes one read of a [`LineReader`] asks the source for, by default.
 pub const DEFAULT_STREAM_CHUNK: usize = 1024 * 1024;
@@ -134,6 +134,58 @@ impl LineReader {
     /// For tests, and for a caller that wants to show how much memory a long line costs.
     pub fn peak_buffered(&self) -> usize {
         self.peak
+    }
+
+    /// The codec the lines are decoded with.
+    pub fn codec(&self) -> &Arc<dyn Codec> {
+        &self.codec
+    }
+
+    /// Skips the lines, from the next one on, that cannot have `needle` in their bytes, and says
+    /// how many it skipped: the lines in the bytes held, up to the first one that has the bytes
+    /// of the needle (which is not skipped) or, when there is none, all of them whose endings are
+    /// sure. The skipped lines are not decoded. Call it before
+    /// [`next_line`](Self::next_line) and its kin; it skips nothing while a line is being
+    /// dropped (its start is gone), and reads on from the source only when no line is held.
+    ///
+    /// A line of more than `max_line_bytes` bytes (its text, without the ending) is not skipped,
+    /// so that the caller sees it, as [`next_line_limited`](Self::next_line_limited) gives it.
+    /// Give a needle only when the bytes of every match of the pattern are in the bytes of the line
+    /// (see [`Encoding::byte_needle`](crate::encoding::Encoding::byte_needle)).
+    ///
+    /// # Errors
+    ///
+    /// When the source cannot be read.
+    pub fn skip_clear(&mut self, needle: &ByteNeedle, max_line_bytes: usize) -> io::Result<u64> {
+        // Nothing of an earlier line is kept for `last_raw`: the buffer may be drained below.
+        self.last = 0..0;
+        if self.dropped > 0 {
+            return Ok(0);
+        }
+        if self.start >= self.buf.len() && self.pos < self.source.len() {
+            self.fill()?;
+        }
+        let at_eof = self.pos >= self.source.len();
+        let hit = needle
+            .find(&self.buf[self.start..])
+            .map(|at| self.start + at);
+        let (mut from, mut skipped) = (self.start, 0u64);
+        while let Some((off, kind)) = find_eol(&*self.codec, &self.buf, from, self.ext_eol) {
+            let eol_len = self.codec.eol_bytes(kind).map_or(1, <[u8]>::len);
+            // The ending is sure only with a few bytes after it (a CR may be half of CR LF).
+            if !(at_eof || self.buf.len() - off >= LOOKAHEAD.max(eol_len)) {
+                break;
+            }
+            let end = (off + eol_len).min(self.buf.len());
+            if hit.is_some_and(|h| h < end) || off - from > max_line_bytes {
+                break;
+            }
+            skipped += 1;
+            from = end;
+        }
+        self.start = from;
+        self.scan_from = from;
+        Ok(skipped)
     }
 
     /// The next line, or `None` at the end.
