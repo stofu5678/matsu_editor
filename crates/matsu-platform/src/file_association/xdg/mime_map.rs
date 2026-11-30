@@ -134,7 +134,7 @@ pub(super) const STANDARD: &[(&str, &str)] = &[
 ///
 /// Every extension that gets a type of MATSU's own was checked against `globs2` of shared-mime-info
 /// 2.4 (the whole default type list): these three were the only ones with a type there.
-const SKIPPED: &[&str] = &[
+pub(crate) const SKIPPED: &[&str] = &[
     "ts", "vb", "pm", "ps", "rtf", "pls", "toc", "kwd", "mts", "tsx", "sqlite3",
 ];
 

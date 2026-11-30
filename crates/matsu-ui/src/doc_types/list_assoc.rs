@@ -7,8 +7,11 @@
 //! Linux has the same check boxes on the user's `mimeapps.list` (`file_association::xdg`): there
 //! 右クリックメニューに追加 only shows whether MATSU is declared for the type (the package does
 //! that; it is grey), and ダブルクリックで開く makes MATSU the default for it and declares what
-//! is missing. On macOS the check boxes are not shown (as before): which way they should work
-//! there is the user's decision.
+//! is missing. macOS has the same two boxes (`file_association::mac`): the app declares its types in
+//! `Info.plist`, so 右クリックメニューに追加 only shows that, and ダブルクリックで開く asks the
+//! system to make MATSU the default app of each type (the system may ask the user to confirm). macOS
+//! has no call that takes a default away, so that box cannot be turned off here: a click on it says
+//! how to choose another app in Finder.
 //!
 //! The state of the selected type is read from the registry when the dialog opens, when the
 //! selection changes and after every write (`LBN_SELCHANGE`), and kept only to draw the check
@@ -29,7 +32,7 @@ use gpui::{
     AnyElement, App, ClickEvent, Context, FocusHandle, InteractiveElement, IntoElement,
     KeyDownEvent, ParentElement, StatefulInteractiveElement, Styled, Window, div, px, rgb,
 };
-use matsu_platform::file_association::{self, Applied, Change, TypeState};
+use matsu_platform::file_association::{self, Applied, Change, TypeOutcome, TypeState};
 
 use super::list::TypeList;
 use super::with_user;
@@ -43,6 +46,15 @@ const ALERT: &str = "Windowsの関連付け設定を変更しようとしてい�
 const ALERT_LINUX: &str = "ファイルの関連付け設定（mimeapps.list）を変更しようとしています。\n\
     設定は MIME の種類ごとなので、同じ種類の他の拡張子や、他のソフトにも影響する可能性があります。\n\
     実施しますか？";
+/// The same question on macOS (not in Sakura): the setting is by type, and the system may ask too.
+const ALERT_MAC: &str = "ファイルの関連付け設定（既定のアプリ）を変更しようとしています。\n\
+    設定は種類ごとなので、同じ種類の他の拡張子や、他のソフトにも影響する可能性があります。\n\
+    macOS が、変更の確認を求めることがあります。\n\
+    実施しますか？";
+/// macOS cannot take a default application away again: said when the box is clicked while it is on.
+const NOT_OFF_MAC: &str = "macOS には、既定のアプリを外す操作がないため、ここでは外せません。\n\
+    別のアプリで開くようにするには、Finder でその拡張子のファイルを選び、\
+    「情報を見る」の「このアプリケーションで開く」でアプリを選んで、「すべてを変更…」を押してください。";
 /// `STR_DLGTYPELIST_ERR1`: the association failed.
 const ERROR_ASSOCIATE: &str = "関連付けに失敗しました\n";
 /// `STR_DLGTYPELIST_ERR2`: removing the association failed.
@@ -69,6 +81,14 @@ pub(super) trait Backend: Send + Sync {
     fn alert(&self) -> &'static str {
         ALERT
     }
+    /// Can ダブルクリックで開く be turned off again? Not on macOS.
+    fn can_turn_off(&self) -> bool {
+        true
+    }
+    /// What to tell the user who clicks ダブルクリックで開く while it is on and cannot be turned off.
+    fn cannot_turn_off(&self) -> &'static str {
+        NOT_OFF_MAC
+    }
 }
 
 /// The real thing (`matsu_platform::file_association`).
@@ -92,7 +112,17 @@ impl Backend for System {
     }
 
     fn alert(&self) -> &'static str {
-        if cfg!(windows) { ALERT } else { ALERT_LINUX }
+        if cfg!(windows) {
+            ALERT
+        } else if cfg!(target_os = "macos") {
+            ALERT_MAC
+        } else {
+            ALERT_LINUX
+        }
+    }
+
+    fn can_turn_off(&self) -> bool {
+        file_association::can_turn_off()
     }
 }
 
@@ -152,6 +182,7 @@ impl Shown {
                     overridden_note(&s.overridden),
                     chosen_note(&s.chosen),
                     inactive_note(&s.inactive),
+                    other_apps_note(&s.other_default),
                     not_installed_note(s.available && s.not_installed),
                 ]
                 .into_iter()
@@ -230,6 +261,67 @@ pub(super) fn inactive_note(extensions: &[String]) -> Option<String> {
     ))
 }
 
+/// macOS: the types whose default application is not MATSU, with the application that the system
+/// answers. `None` when there are none.
+pub(super) fn other_apps_note(types: &[(String, String)]) -> Option<String> {
+    if types.is_empty() {
+        return None;
+    }
+    let lines = types
+        .iter()
+        .map(|(id, app)| {
+            if app.is_empty() {
+                format!("{id}: 既定のアプリなし")
+            } else {
+                format!("{id}: {app}")
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    Some(format!(
+        "ダブルクリックで開くアプリが MATSU Editor でない種類:\n{lines}"
+    ))
+}
+
+/// macOS, after turning an association on: one message for the whole action, with the types that
+/// are MATSU's now, the types that are refused or failed with the system's own words, and the
+/// reminder that the system may ask for a confirmation. `None` when nothing was tried.
+pub(super) fn outcome_note(outcomes: &[TypeOutcome]) -> Option<String> {
+    if outcomes.is_empty() {
+        return None;
+    }
+    let names = |done: bool| {
+        outcomes
+            .iter()
+            .filter(|o| o.error.is_none() == done)
+            .map(|o| o.name.as_str())
+            .collect::<Vec<_>>()
+    };
+    let done = names(true);
+    let mut parts = Vec::new();
+    if !done.is_empty() {
+        parts.push(format!(
+            "MATSU Editor を既定のアプリにした種類:\n{}",
+            done.join("\n")
+        ));
+    }
+    let failed: Vec<String> = outcomes
+        .iter()
+        .filter_map(|o| o.error.as_ref().map(|e| format!("{}: {e}", o.name)))
+        .collect();
+    if !failed.is_empty() {
+        parts.push(format!(
+            "既定のアプリにできなかった種類（拒まれたか、失敗した）:\n{}",
+            failed.join("\n")
+        ));
+    }
+    parts.push(
+        "macOS は、変更の確認を求めることがあります。許可しなかった種類は、変わりません。"
+            .to_owned(),
+    );
+    Some(parts.join("\n\n"))
+}
+
 /// Linux, after turning an association on: what the desktop itself answers (`xdg-mime query
 /// default`) when it is not MATSU. Other settings that MATSU does not read or write (a file of the
 /// desktop, one of the system) win over the user's `mimeapps.list`. `None` when the desktop says
@@ -261,6 +353,11 @@ pub(super) fn other_default_note(applied: &Applied) -> Option<String> {
 /// be declared. `None` when it is.
 pub(super) fn not_installed_note(not_installed: bool) -> Option<String> {
     not_installed.then(|| {
+        if cfg!(target_os = "macos") {
+            return "MATSU Editor が「MATSU Editor.app」から起動していないため、macOS は MATSU Editor を\
+                 開けるアプリとして知りません。/Applications などに置いたアプリから起動してください。"
+                .to_owned();
+        }
         format!(
             "{} が見つかりません。.deb か .rpm で入れるか、tar.gz の README.txt のとおり、\
              このファイルを ~/.local/share/applications/ に置いてください。",
@@ -307,6 +404,12 @@ impl TypeList {
         // and 右クリック is grey where it cannot be changed.
         let editable = self.backend.menu_editable();
         if !shown.available || (menu && !editable) || (!menu && !shown.menu && editable) {
+            return;
+        }
+        // The box is on and cannot be turned off here: say what the user can do instead.
+        if !menu && shown.default && !self.backend.can_turn_off() {
+            let message = self.backend.cannot_turn_off();
+            self.say(message, window, cx);
             return;
         }
         let change = if menu {
@@ -392,7 +495,14 @@ impl TypeList {
                     // another application (a setting that MATSU does not touch wins): say so.
                     Ok(applied) => {
                         this.read_association(cx);
-                        if wanted && let Some(note) = other_default_note(&applied) {
+                        let note = [
+                            outcome_note(&applied.outcomes),
+                            other_default_note(&applied),
+                        ]
+                        .into_iter()
+                        .flatten()
+                        .reduce(|a, b| format!("{a}\n\n{b}"));
+                        if wanted && let Some(note) = note {
                             this.say(&note, window, cx);
                         }
                     }
@@ -547,5 +657,55 @@ mod tests {
         let note = overridden_note(&["c".to_owned(), "h".to_owned()]).unwrap();
         assert!(note.starts_with(".c .h は"), "{note}");
         assert!(note.contains("既定のアプリ"), "{note}");
+    }
+
+    fn outcome(name: &str, error: Option<&str>) -> TypeOutcome {
+        TypeOutcome {
+            name: name.to_owned(),
+            error: error.map(str::to_owned),
+        }
+    }
+
+    #[test]
+    fn one_message_names_the_types_done_the_ones_refused_and_the_confirmation() {
+        assert_eq!(outcome_note(&[]), None);
+        // All done: no list of failures.
+        let all = outcome_note(&[
+            outcome("public.plain-text", None),
+            outcome("public.log", None),
+        ])
+        .unwrap();
+        assert!(all.contains("public.plain-text\npublic.log"), "{all}");
+        assert!(!all.contains("できなかった"), "{all}");
+        assert!(all.contains("確認"), "{all}");
+        // Some refused: both lists, the error in the system's words.
+        let some = outcome_note(&[
+            outcome("public.plain-text", None),
+            outcome("public.log", Some("The user declined the change")),
+        ])
+        .unwrap();
+        assert!(some.contains("既定のアプリにした種類"), "{some}");
+        assert!(
+            some.contains("public.log: The user declined the change"),
+            "{some}"
+        );
+        assert!(some.contains("確認"), "{some}");
+        // All failed: no list of what was done.
+        let none = outcome_note(&[outcome(".zzz", Some("no text type"))]).unwrap();
+        assert!(!none.contains("既定のアプリにした種類"), "{none}");
+        assert!(none.contains(".zzz: no text type"), "{none}");
+        assert!(none.contains("確認"), "{none}");
+    }
+
+    #[test]
+    fn the_types_that_another_app_opens_are_named_with_the_app() {
+        assert_eq!(other_apps_note(&[]), None);
+        let note = other_apps_note(&[
+            ("public.plain-text".to_owned(), "TextEdit".to_owned()),
+            ("public.log".to_owned(), String::new()),
+        ])
+        .unwrap();
+        assert!(note.contains("public.plain-text: TextEdit"), "{note}");
+        assert!(note.contains("public.log: 既定のアプリなし"), "{note}");
     }
 }

@@ -57,6 +57,12 @@ cp "${mac}_1024.png" "$iconset/icon_512x512@2x.png"
 iconutil -c icns "$iconset" -o "$app/Contents/Resources/matsu_editor.icns"
 rm -rf "$(dirname "$iconset")"
 
+# The types the app opens (CFBundleDocumentTypes) and the ones it declares for extensions the system has
+# no type for (UTImportedTypeDeclarations) come from one file, made from the default type list of the
+# editor by a test (crates/matsu-platform/src/file_association/mac/tests.rs; ADR-0032, addendum for macOS).
+# They only declare: LSHandlerRank is Alternate, and nothing becomes the default by installing.
+document_types=$(cat packaging/macos/document-types.plist)
+
 # LSMinimumSystemVersion 11.0: the oldest macOS that runs arm64 programs, and the default deployment
 # target of rustc for aarch64-apple-darwin.
 cat > "$app/Contents/Info.plist" <<PLIST
@@ -74,16 +80,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
   <key>CFBundleVersion</key><string>${version}</string>
   <key>LSMinimumSystemVersion</key><string>11.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>
-  <key>CFBundleDocumentTypes</key>
-  <array>
-    <dict>
-      <key>CFBundleTypeName</key><string>Text</string>
-      <key>CFBundleTypeRole</key><string>Editor</string>
-      <key>LSHandlerRank</key><string>Alternate</string>
-      <key>LSItemContentTypes</key>
-      <array><string>public.plain-text</string><string>public.source-code</string></array>
-    </dict>
-  </array>
+${document_types}
   <key>NSHighResolutionCapable</key><true/>
   <key>NSHumanReadableCopyright</key><string>MIT OR Apache-2.0</string>
 </dict>

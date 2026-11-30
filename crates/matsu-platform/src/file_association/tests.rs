@@ -552,11 +552,14 @@ fn a_failure_stops_at_that_extension_and_the_state_tells_the_truth() {
 }
 
 #[test]
-fn windows_and_linux_associate() {
-    assert_eq!(supported(), cfg!(any(windows, target_os = "linux")));
+fn windows_linux_and_macos_associate() {
+    assert!(supported() == cfg!(any(windows, target_os = "linux", target_os = "macos")));
     assert_eq!(menu_editable(), cfg!(windows));
-    // The real system is not touched here: Linux has its own tests in folders of a test (`xdg`).
-    #[cfg(not(any(windows, target_os = "linux")))]
+    // Only macOS cannot take the default application away again.
+    assert_eq!(can_turn_off(), !cfg!(target_os = "macos"));
+    // The real system is not touched here: Linux has its own tests in folders of a test (`xdg`),
+    // macOS in `mac` (a fake workspace).
+    #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
     {
         assert!(current_type_state("txt").is_err());
         assert!(apply_to_system("txt", Change::Menu(true)).is_err());

@@ -50,7 +50,8 @@
 //! ([`register`], [`unregister`], [`check`]) work on a [`Registry`], which the tests fake. Only
 //! Windows has the real one (`windows`). On Linux the same check boxes work on the user's
 //! `mimeapps.list` and a user XML of MIME types (`xdg`, `xdg::system` has the details); on macOS
-//! [`supported`] is false and nothing is read or written (the user decides that OS later).
+//! the app declares its types in `Info.plist` and ダブルクリックで開く asks `NSWorkspace` to make
+//! MATSU the default app of each type (`mac`).
 
 #[cfg(windows)]
 mod windows;
@@ -59,6 +60,11 @@ mod windows;
 // every OS; the part that reads and writes the user's files only where there are Unix paths.
 #[cfg(any(target_os = "linux", test))]
 mod xdg;
+
+// macOS: the types of `Info.plist` and the default application through `NSWorkspace`. The plain
+// logic is built for the tests of every OS; the real calls only on macOS.
+#[cfg(any(target_os = "macos", test))]
+mod mac;
 
 #[cfg(test)]
 mod tests;
@@ -506,8 +512,12 @@ pub struct TypeState {
     /// system yet, because `update-mime-database` is not installed.
     pub inactive: Vec<String>,
     /// Linux: the `.desktop` file of MATSU is not installed, so nothing can be declared or made
-    /// the default (a tar.gz that was only unpacked).
+    /// the default (a tar.gz that was only unpacked). macOS: the program does not run from an app
+    /// bundle (`….app`), which is what macOS registers.
     pub not_installed: bool,
+    /// macOS: the types of the extensions whose default application is not MATSU, each with the
+    /// name of the application the system answers (empty: no application).
+    pub other_default: Vec<(String, String)>,
 }
 
 /// What a write of the association tells besides "it went through".
@@ -518,6 +528,37 @@ pub struct Applied {
     /// that MATSU does not read or write (a file of the desktop, one of the system) may win over the
     /// user's `mimeapps.list`. Empty where `xdg-mime` is not there.
     pub other_default: Vec<(String, String)>,
+    /// macOS, after turning an association on: one entry for each type, whether the system made MATSU
+    /// its default application or why not. Shown as one message for the whole action.
+    pub outcomes: Vec<TypeOutcome>,
+}
+
+/// What happened to one type (or extension) when MATSU was made its default application on macOS.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TypeOutcome {
+    /// The type's identifier (`public.plain-text`), or `.ext` when the system has no text type for
+    /// the extension.
+    pub name: String,
+    /// `None` when MATSU is the default now; else what the system (or this program) said.
+    pub error: Option<String>,
+}
+
+// Made by the macOS flows (`mac::logic`) only.
+#[cfg(any(target_os = "macos", test))]
+impl TypeOutcome {
+    fn done(name: &str) -> Self {
+        Self {
+            name: name.to_owned(),
+            error: None,
+        }
+    }
+
+    fn failed(name: &str, error: String) -> Self {
+        Self {
+            name: name.to_owned(),
+            error: Some(error),
+        }
+    }
 }
 
 /// What one click on a check box asks for.
@@ -593,15 +634,21 @@ fn apply_each(
     Ok(())
 }
 
-/// Can this OS associate file types from the type list? Windows (the registry) and Linux (the
-/// user's `mimeapps.list`); macOS waits for the user's decision.
+/// Can this OS associate file types from the type list? Windows (the registry), Linux (the user's
+/// `mimeapps.list`) and macOS (`NSWorkspace`).
 pub const fn supported() -> bool {
-    cfg!(any(windows, target_os = "linux"))
+    cfg!(any(windows, target_os = "linux", target_os = "macos"))
+}
+
+/// Can ダブルクリックで開く be turned off again from here? Not on macOS, which has no call that
+/// removes a default application: the user chooses another one in Finder.
+pub const fn can_turn_off() -> bool {
+    !cfg!(target_os = "macos")
 }
 
 /// Can the user change 右クリックメニューに追加 here? On Windows it is its own setting. On Linux
-/// it only shows whether MATSU is declared for the type (the package does that, or the other check
-/// box, which declares what is missing at the same time).
+/// and macOS it only shows whether MATSU is declared for the type (the package does that; on Linux
+/// the other check box declares what is missing at the same time).
 pub const fn menu_editable() -> bool {
     cfg!(windows)
 }
@@ -637,18 +684,22 @@ pub fn current_type_state(type_exts: &str) -> io::Result<TypeState> {
     {
         xdg::system::state(&xdg::system::Dirs::from_env()?, type_exts)
     }
-    #[cfg(not(any(windows, target_os = "linux")))]
+    #[cfg(target_os = "macos")]
+    {
+        mac::logic::state(&mac::real::Real, type_exts)
+    }
+    #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
     {
         let _ = type_exts;
         Err(io::Error::new(
             io::ErrorKind::Unsupported,
-            "file associations are read on Windows and Linux only",
+            "file associations are read on Windows, Linux and macOS only",
         ))
     }
 }
 
 /// [`apply`] to the real registry of Windows; on Linux the user's `mimeapps.list` and XML (see
-/// the module `xdg::system`).
+/// the module `xdg::system`); on macOS the default application through `NSWorkspace` (`mac`).
 pub fn apply_to_system(type_exts: &str, change: Change) -> io::Result<Applied> {
     #[cfg(windows)]
     {
@@ -665,12 +716,21 @@ pub fn apply_to_system(type_exts: &str, change: Change) -> io::Result<Applied> {
             change,
         )
     }
-    #[cfg(not(any(windows, target_os = "linux")))]
+    #[cfg(target_os = "macos")]
+    {
+        mac::logic::apply(
+            &mac::real::Real,
+            type_exts,
+            change,
+            mac::logic::ANSWER_LIMIT,
+        )
+    }
+    #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
     {
         let _ = (type_exts, change);
         Err(io::Error::new(
             io::ErrorKind::Unsupported,
-            "file associations are written on Windows and Linux only",
+            "file associations are written on Windows, Linux and macOS only",
         ))
     }
 }
