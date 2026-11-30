@@ -509,15 +509,13 @@ pub fn replace_changed_error(path: &str) -> String {
     format!("置換中にファイルが変更されたため、置換しませんでした。[{path}]{EOL}")
 }
 
-/// A huge file in a folder that takes no temporary file is not replaced: it is never written into
-/// (MATSU only, ADR-0005 of 2026-11-30; type F).
-pub fn replace_huge_no_temp_error(path: &str) -> String {
-    format!(
-        "巨大なファイルで、フォルダーに一時ファイルを作れないため、置換しませんでした。[{path}]{EOL}"
-    )
+/// A file in a folder that takes no temporary file is not replaced: the replacement never writes
+/// into the file (MATSU only, ADR-0005 of 2026-11-30; type F).
+pub fn replace_no_temp_error(path: &str) -> String {
+    format!("フォルダーに一時ファイルを作れないため、置換しませんでした。[{path}]{EOL}")
 }
 
-/// A huge file with hard links is replaced, and the other names keep the old content (MATSU only;
+/// A file with hard links is replaced, and the other names keep the old content (MATSU only;
 /// type F).
 pub fn replace_links_note(path: &str) -> String {
     format!("ハードリンクの別の名前のファイルは、古い内容のままです。[{path}]{EOL}")

@@ -39,7 +39,7 @@ use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
 use super::error::{FileError, Restore, Result};
-use super::save::{FileStamp, TempFile, create_named, ensure_unchanged};
+use super::save::{FileStamp, TempFile, create_named, ensure_unchanged, sync_dir};
 use super::space::{self, FreeSpaceProbe, MARGIN};
 use super::{identity, sync_file};
 
@@ -56,8 +56,8 @@ pub(super) enum Why {
 pub(super) fn has_other_names(real: &Path) -> bool {
     File::open(real)
         .ok()
-        .and_then(|file| identity::of(&file))
-        .is_some_and(|id| id.links >= 2)
+        .and_then(|file| identity::links(&file))
+        .is_some_and(|links| links >= 2)
 }
 
 /// Whether the error of making a temporary file in a folder is the one of a folder that does not
@@ -150,6 +150,10 @@ pub(super) fn begin(plan: &Plan<'_>, stop: &mut dyn FnMut(u64) -> bool) -> Resul
     file.flush()?;
     sync_file(&file)?;
     drop(file);
+    // The name of the copy must survive a power loss too, before anything is written into the
+    // target: on Unix the folder is flushed (the name is in the folder). Windows has no such
+    // call for a folder, and NTFS journals its metadata, so nothing is done there.
+    sync_dir(&copy_dir);
     // The file was read to its end; it must be the file the caller saw, with nothing added or cut
     // meanwhile.
     if copied != len || fs::metadata(plan.real).map(|m| m.len()).ok() != Some(len) {

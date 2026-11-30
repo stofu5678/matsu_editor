@@ -1,26 +1,18 @@
-//! Which file an open handle is, and how many names it has: what a save needs to know before it
-//! chooses between replacing the file and writing into it (ADR-0005, the addendum of 2026-11-29).
+//! How many names a file has, and which volume a folder is on: what a save needs to know before
+//! it chooses between replacing the file and writing into it (ADR-0005, the addendum of
+//! 2026-11-29).
 //!
-//! * Unix: the device, the inode and `nlink`, from the metadata of the standard library.
-//! * Windows: the serial number of the volume, the index of the file and `nNumberOfLinks` of
+//! * Unix: `nlink` and the device, from the metadata of the standard library.
+//! * Windows: `nNumberOfLinks` and the serial number of the volume of
 //!   `GetFileInformationByHandle`. The standard library has them only as unstable items, so the
 //!   function is declared here by hand (it is in `kernel32`, which every program links). It is the
 //!   call that `matsu-platform`'s `file_id` makes; the core does not depend on that crate.
 
 use std::fs::File;
 
-/// What the OS says about the file behind a handle.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct Identity {
-    /// The volume (Unix: the device) and the index of the file on it (Unix: the inode).
-    pub id: (u64, u64),
-    /// How many names (hard links) the file has.
-    pub links: u64,
-}
-
-/// The identity of the file `file` is open on. `None` when the OS cannot say.
-pub(crate) fn of(file: &File) -> Option<Identity> {
-    imp::of(file)
+/// How many names (hard links) the file `file` is open on has. `None` when the OS cannot say.
+pub(crate) fn links(file: &File) -> Option<u64> {
+    imp::links(file)
 }
 
 /// The volume (Unix: the device) a folder is on, to tell which free space a folder shares with
@@ -31,7 +23,6 @@ pub(crate) fn volume(dir: &std::path::Path) -> Option<u64> {
 
 #[cfg(unix)]
 mod imp {
-    use super::Identity;
     use std::fs::File;
     use std::os::unix::fs::MetadataExt;
 
@@ -39,12 +30,8 @@ mod imp {
         Some(std::fs::metadata(dir).ok()?.dev())
     }
 
-    pub(super) fn of(file: &File) -> Option<Identity> {
-        let meta = file.metadata().ok()?;
-        Some(Identity {
-            id: (meta.dev(), meta.ino()),
-            links: meta.nlink(),
-        })
+    pub(super) fn links(file: &File) -> Option<u64> {
+        Some(file.metadata().ok()?.nlink())
     }
 }
 
@@ -54,7 +41,6 @@ mod imp {
     reason = "GetFileInformationByHandle is declared here by hand: the standard library has the link count only as an unstable item"
 )]
 mod imp {
-    use super::Identity;
     use std::ffi::c_void;
     use std::fs::File;
     use std::os::windows::io::AsRawHandle;
@@ -90,6 +76,14 @@ mod imp {
         ) -> i32;
     }
 
+    fn information(file: &File) -> Option<ByHandleFileInformation> {
+        let mut info = ByHandleFileInformation::default();
+        // SAFETY: the handle is open for as long as `file` is borrowed, and `info` has the layout
+        // of the structure the function fills.
+        let ok = unsafe { GetFileInformationByHandle(file.as_raw_handle().cast(), &mut info) };
+        (ok != 0).then_some(info)
+    }
+
     /// A folder is opened with `FILE_FLAG_BACKUP_SEMANTICS`, which Windows wants for a directory.
     pub(super) fn volume(dir: &std::path::Path) -> Option<u64> {
         use std::os::windows::fs::OpenOptionsExt;
@@ -99,34 +93,23 @@ mod imp {
             .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
             .open(dir)
             .ok()?;
-        of(&folder).map(|id| id.id.0)
+        information(&folder).map(|info| u64::from(info.volume_serial_number))
     }
 
-    pub(super) fn of(file: &File) -> Option<Identity> {
-        let mut info = ByHandleFileInformation::default();
-        // SAFETY: the handle is open for as long as `file` is borrowed, and `info` has the layout
-        // of the structure the function fills.
-        let ok = unsafe { GetFileInformationByHandle(file.as_raw_handle().cast(), &mut info) };
-        (ok != 0).then(|| Identity {
-            id: (
-                u64::from(info.volume_serial_number),
-                (u64::from(info.file_index_high) << 32) | u64::from(info.file_index_low),
-            ),
-            links: u64::from(info.number_of_links),
-        })
+    pub(super) fn links(file: &File) -> Option<u64> {
+        information(file).map(|info| u64::from(info.number_of_links))
     }
 }
 
 #[cfg(not(any(unix, windows)))]
 mod imp {
-    use super::Identity;
     use std::fs::File;
 
     pub(super) fn volume(_dir: &std::path::Path) -> Option<u64> {
         None
     }
 
-    pub(super) fn of(_file: &File) -> Option<Identity> {
+    pub(super) fn links(_file: &File) -> Option<u64> {
         None
     }
 }
@@ -136,22 +119,24 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_hard_link_is_the_same_file_and_counts_as_a_name() {
+    fn a_hard_link_counts_as_a_name() {
         let dir = tempfile::tempdir().unwrap();
         let a = dir.path().join("a.txt");
         std::fs::write(&a, "abc").unwrap();
-        let b = dir.path().join("b.txt");
-        std::fs::hard_link(&a, &b).unwrap();
+        std::fs::hard_link(&a, dir.path().join("b.txt")).unwrap();
         let other = dir.path().join("other.txt");
         std::fs::write(&other, "abc").unwrap();
-        let (fa, fb, fo) = (
-            File::open(&a).unwrap(),
-            File::open(&b).unwrap(),
-            File::open(&other).unwrap(),
-        );
-        assert_eq!(of(&fa).unwrap().links, 2);
-        assert_eq!(of(&fo).unwrap().links, 1);
-        assert_eq!(of(&fa).unwrap().id, of(&fb).unwrap().id);
-        assert_ne!(of(&fa).unwrap().id, of(&fo).unwrap().id);
+        assert_eq!(links(&File::open(&a).unwrap()), Some(2));
+        assert_eq!(links(&File::open(&other).unwrap()), Some(1));
+    }
+
+    #[test]
+    fn two_folders_of_one_place_are_on_one_volume() {
+        let dir = tempfile::tempdir().unwrap();
+        let inner = dir.path().join("inner");
+        std::fs::create_dir(&inner).unwrap();
+        let volume = volume(dir.path());
+        assert!(volume.is_some());
+        assert_eq!(volume, super::volume(&inner));
     }
 }
