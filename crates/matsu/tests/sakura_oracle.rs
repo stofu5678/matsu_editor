@@ -884,19 +884,64 @@ fn encoding_of(bytes: &[u8]) -> &'static str {
     }
 }
 
-/// How many `\r\n`, lone `\n` and lone `\r` `bytes` has (counted on the bytes, so the numbers of a
-/// UTF-16 output are rough).
-fn line_endings_of(bytes: &[u8]) -> (usize, usize, usize) {
+/// The byte order of a UTF-16 output.
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Utf16 {
+    Le,
+    Be,
+}
+
+/// The UTF-16 byte order that the case's `// code:` names (3 is UTF-16 LE, 6 is UTF-16 BE).
+fn utf16_hint(code: &str) -> Option<Utf16> {
+    match code {
+        "3" => Some(Utf16::Le),
+        "6" => Some(Utf16::Be),
+        _ => None,
+    }
+}
+
+/// Whether `bytes` is UTF-16: by its BOM, or else by the case's code when the bytes hold a NUL
+/// byte (a UTF-16 text of ASCII and Japanese does; an output saved in another encoding does not
+/// become UTF-16 just because the input was).
+fn utf16_of(bytes: &[u8], hint: Option<Utf16>) -> Option<Utf16> {
+    if bytes.starts_with(&[0xff, 0xfe]) {
+        Some(Utf16::Le)
+    } else if bytes.starts_with(&[0xfe, 0xff]) {
+        Some(Utf16::Be)
+    } else if bytes.contains(&0) {
+        hint
+    } else {
+        None
+    }
+}
+
+/// The code units of `bytes` (a last odd byte is not a unit).
+fn units_of(bytes: &[u8], order: Utf16) -> Vec<u16> {
+    bytes
+        .chunks_exact(2)
+        .map(|c| match order {
+            Utf16::Le => u16::from_le_bytes([c[0], c[1]]),
+            Utf16::Be => u16::from_be_bytes([c[0], c[1]]),
+        })
+        .collect()
+}
+
+/// How many `\r\n`, lone `\n` and lone `\r` `bytes` has (counted on the code units for UTF-16).
+fn line_endings_of(bytes: &[u8], utf16: Option<Utf16>) -> (usize, usize, usize) {
+    let units: Vec<u32> = match utf16 {
+        Some(order) => units_of(bytes, order).into_iter().map(u32::from).collect(),
+        None => bytes.iter().map(|&b| u32::from(b)).collect(),
+    };
     let (mut crlf, mut lf, mut cr) = (0, 0, 0);
     let mut i = 0;
-    while i < bytes.len() {
-        match bytes[i] {
-            b'\r' if bytes.get(i + 1) == Some(&b'\n') => {
+    while i < units.len() {
+        match units[i] {
+            0x0d if units.get(i + 1) == Some(&0x0a) => {
                 crlf += 1;
                 i += 1;
             }
-            b'\r' => cr += 1,
-            b'\n' => lf += 1,
+            0x0d => cr += 1,
+            0x0a => lf += 1,
             _ => {}
         }
         i += 1;
@@ -904,9 +949,62 @@ fn line_endings_of(bytes: &[u8]) -> (usize, usize, usize) {
     (crlf, lf, cr)
 }
 
+/// The line that holds the byte at `at`, for a UTF-16 output: found by code units (a byte of
+/// `\r` or `\n` can be half of another character, such as U+300D), decoded and escaped. A line
+/// shows at most `LINE_LIMIT / 2` units; an odd last byte shows as `\xNN`.
+fn utf16_line(bytes: &[u8], at: usize, order: Utf16) -> String {
+    let units = units_of(bytes, order);
+    let mut at = (at / 2).min(units.len());
+    // On the `\n` of a `\r\n`: the line that the pair ends.
+    if at > 0 && units.get(at) == Some(&0x0a) && units[at - 1] == 0x0d {
+        at -= 1;
+    }
+    let is_end = |u: &u16| *u == 0x0d || *u == 0x0a;
+    let start = units[..at].iter().rposition(is_end).map_or(0, |i| i + 1);
+    let end = units[at..]
+        .iter()
+        .position(is_end)
+        .map_or(units.len(), |i| at + i)
+        .max(start);
+    let line = &units[start..end];
+    let mut s = String::new();
+    for decoded in char::decode_utf16(line.iter().copied().take(LINE_LIMIT / 2)) {
+        match decoded {
+            Ok('\t') => s.push_str("\\t"),
+            Ok(c) if c.is_control() || c == '\u{feff}' => {
+                let _ = write!(s, "\\u{{{:04x}}}", u32::from(c));
+            }
+            Ok(c) => s.push(c),
+            Err(e) => {
+                let _ = write!(s, "\\u{{{:04x}}}", e.unpaired_surrogate());
+            }
+        }
+    }
+    if line.len() > LINE_LIMIT / 2 {
+        s.push_str("...");
+    }
+    if end == units.len() && bytes.len() % 2 == 1 {
+        let _ = write!(s, "\\x{:02x}", bytes[bytes.len() - 1]);
+    }
+    s
+}
+
+/// The line that holds the byte at `at`, escaped for the report.
+fn first_line(bytes: &[u8], at: usize, utf16: Option<Utf16>) -> String {
+    match utf16 {
+        Some(order) => utf16_line(bytes, at, order),
+        None => escape_limited(line_at(bytes, at)),
+    }
+}
+
 /// The report of a difference in an extra case: what the coordinator reads and passes on (only
 /// the kind of the failure, not the case).
-fn describe_extra(sakura: &[u8], matsu: &[u8]) -> String {
+///
+/// `code` is the `// code:` of the case: it says which byte order an output without a BOM has,
+/// when the output is UTF-16. The byte offset in the report is always the offset in the bytes.
+fn describe_extra(sakura: &[u8], matsu: &[u8], code: &str) -> String {
+    let hint = utf16_hint(code);
+    let (s16, m16) = (utf16_of(sakura, hint), utf16_of(matsu, hint));
     let at = sakura
         .iter()
         .zip(matsu)
@@ -920,12 +1018,12 @@ fn describe_extra(sakura: &[u8], matsu: &[u8]) -> String {
     let _ = writeln!(
         s,
         "first differing line, Sakura: {}",
-        escape_limited(line_at(sakura, at))
+        first_line(sakura, at, s16)
     );
     let _ = writeln!(
         s,
         "first differing line, MATSU:  {}",
-        escape_limited(line_at(matsu, at))
+        first_line(matsu, at, m16)
     );
     let (se, me) = (encoding_of(sakura), encoding_of(matsu));
     // ASCII is also UTF-8.
@@ -942,7 +1040,7 @@ fn describe_extra(sakura: &[u8], matsu: &[u8]) -> String {
         "BOM: {} (Sakura {sb}, MATSU {mb})",
         if sb == mb { "same" } else { "DIFFERS" }
     );
-    let (sl, ml) = (line_endings_of(sakura), line_endings_of(matsu));
+    let (sl, ml) = (line_endings_of(sakura, s16), line_endings_of(matsu, m16));
     let kinds = |(crlf, lf, cr): (usize, usize, usize)| (crlf > 0, lf > 0, cr > 0);
     let fmt = |(crlf, lf, cr): (usize, usize, usize)| format!("CRLF {crlf}, LF {lf}, CR {cr}");
     let _ = write!(
@@ -1038,7 +1136,9 @@ fn matsu_saves_the_same_bytes_as_sakura() {
                 ("SAKURA-FAILED", why.clone())
             }
             (Outcome::Saved(s), Outcome::Saved(u)) if s == u => ("same", String::new()),
-            (Outcome::Saved(s), Outcome::Saved(u)) if case.extra => ("DIFF", describe_extra(s, u)),
+            (Outcome::Saved(s), Outcome::Saved(u)) if case.extra => {
+                ("DIFF", describe_extra(s, u, &case.code))
+            }
             (Outcome::Saved(s), Outcome::Saved(u)) => ("DIFF", describe(s, u)),
             (Outcome::Saved(s), Outcome::Failed(why)) => (
                 "DIFF",
@@ -1290,7 +1390,7 @@ mod unit {
     fn the_report_names_the_offset_the_lines_and_the_kind() {
         let sakura = b"one\r\ntwo\r\nthree\r\n";
         let matsu = b"one\r\ntwo\nthree\r\n";
-        let text = describe_extra(sakura, matsu);
+        let text = describe_extra(sakura, matsu, "4");
         assert!(
             text.starts_with("first difference at byte 8 (Sakura 17 bytes, MATSU 16 bytes)\n"),
             "{text}"
@@ -1315,14 +1415,14 @@ mod unit {
 
     #[test]
     fn the_report_tells_the_bom_and_the_encoding() {
-        let text = describe_extra(b"\xef\xbb\xbf\xe3\x81\x82\n", "\u{3042}\n".as_bytes());
+        let text = describe_extra(b"\xef\xbb\xbf\xe3\x81\x82\n", "\u{3042}\n".as_bytes(), "4");
         assert!(text.starts_with("first difference at byte 0 "), "{text}");
         assert!(
             text.contains("BOM: DIFFERS (Sakura UTF-8 BOM, MATSU no BOM)"),
             "{text}"
         );
         assert!(text.contains("encoding: same (Sakura UTF-8, MATSU UTF-8)"));
-        let text = describe_extra(b"\x82\xa0\r\n", "\u{3042}\r\n".as_bytes());
+        let text = describe_extra(b"\x82\xa0\r\n", "\u{3042}\r\n".as_bytes(), "4");
         assert!(
             text.contains(
                 "encoding: DIFFERS (Sakura not UTF-8 (Shift_JIS or EUC-JP?), MATSU UTF-8)"
@@ -1333,7 +1433,7 @@ mod unit {
             text.contains("first differing line, Sakura: \\x82\\xa0\n"),
             "{text}"
         );
-        let text = describe_extra(b"\xff\xfea\0\n\0", b"a\n");
+        let text = describe_extra(b"\xff\xfea\0\n\0", b"a\n", "4");
         assert!(
             text.contains("encoding: DIFFERS (Sakura UTF-16, MATSU ASCII)"),
             "{text}"
@@ -1344,7 +1444,7 @@ mod unit {
     #[test]
     fn a_prefix_and_a_long_line_are_reported_without_a_panic() {
         // One output ends where the other goes on.
-        let text = describe_extra(b"abc", b"abc\ndef");
+        let text = describe_extra(b"abc", b"abc\ndef", "4");
         assert!(text.starts_with("first difference at byte 3 (Sakura 3 bytes, MATSU 7 bytes)"));
         assert!(
             text.contains("first differing line, Sakura: abc\n"),
@@ -1352,7 +1452,7 @@ mod unit {
         );
         // A line of 250 bytes is cut at 200 bytes.
         let long = vec![b'x'; 250];
-        let text = describe_extra(&long, b"y");
+        let text = describe_extra(&long, b"y", "4");
         let shown = text
             .lines()
             .find_map(|l| l.strip_prefix("first differing line, Sakura: "))
@@ -1367,7 +1467,7 @@ mod unit {
         for eol in ["\n", "\r\n", "\r"] {
             let a = format!("one{eol}two{eol}three");
             let b = format!("one{eol}Two{eol}three");
-            let text = describe_extra(a.as_bytes(), b.as_bytes());
+            let text = describe_extra(a.as_bytes(), b.as_bytes(), "4");
             assert!(text.contains("Sakura: two\n"), "{eol:?}: {text}");
             assert!(text.contains("MATSU:  Two\n"), "{eol:?}: {text}");
         }
@@ -1410,6 +1510,97 @@ mod unit {
         );
         assert!(out.join("case.mac").is_file() && out.join("input").is_file());
         assert!(!out.join("sakura.out").exists());
+    }
+
+    /// `text` in UTF-16, with a BOM or without.
+    fn utf16_bytes(text: &str, order: Utf16, bom: bool) -> Vec<u8> {
+        let mut units: Vec<u16> = Vec::new();
+        if bom {
+            units.push(0xfeff);
+        }
+        units.extend(text.encode_utf16());
+        units
+            .into_iter()
+            .flat_map(|u| match order {
+                Utf16::Le => u.to_le_bytes(),
+                Utf16::Be => u.to_be_bytes(),
+            })
+            .collect()
+    }
+
+    fn line_of<'a>(text: &'a str, who: &str) -> &'a str {
+        let prefix = format!("first differing line, {who}");
+        text.lines()
+            .find(|l| l.starts_with(&prefix))
+            .and_then(|l| l.split_once(": "))
+            .map(|(_, line)| line.trim_start())
+            .unwrap_or_else(|| panic!("no line for {who}: {text}"))
+    }
+
+    #[test]
+    fn utf16_lines_are_found_by_code_unit_not_by_byte() {
+        // U+300D is the bytes 0d 30 in UTF-16LE: the 0x0d is not a CR.
+        for (order, code, bom) in [
+            (Utf16::Le, "3", false),
+            (Utf16::Le, "4", true),
+            (Utf16::Be, "6", false),
+            (Utf16::Be, "4", true),
+        ] {
+            let enc = |t: &str| utf16_bytes(t, order, bom);
+            let a = enc("A\u{300d}\r\n\u{300d}B\r\nlast");
+            let b = enc("A\u{300d}\r\n\u{300d}C\r\nlast");
+            let text = describe_extra(&a, &b, code);
+            assert_eq!(line_of(&text, "Sakura"), "\u{300d}B", "{order:?} {text}");
+            assert_eq!(line_of(&text, "MATSU"), "\u{300d}C", "{order:?} {text}");
+            // The offset is still the offset in the bytes.
+            let offset = a.iter().zip(&b).position(|(x, y)| x != y).unwrap();
+            assert!(
+                text.starts_with(&format!("first difference at byte {offset} ")),
+                "{text}"
+            );
+            // CRLF line ends are counted as units: 2 pairs, no lone CR or LF.
+            assert!(
+                text.contains("(Sakura CRLF 2, LF 0, CR 0, MATSU CRLF 2, LF 0, CR 0)"),
+                "{text}"
+            );
+            // A difference inside a character (0d 30 against 0d 31) shows the whole line.
+            let c = enc("x\r\n\u{300d}");
+            let d = enc("x\r\n\u{310d}");
+            let text = describe_extra(&c, &d, code);
+            assert_eq!(line_of(&text, "Sakura"), "\u{300d}", "{order:?} {text}");
+            assert_eq!(line_of(&text, "MATSU"), "\u{310d}", "{order:?} {text}");
+        }
+    }
+
+    #[test]
+    fn utf16_with_an_odd_tail_and_a_long_line() {
+        // A last odd byte is shown as it is; nothing panics.
+        let mut a = utf16_bytes("ab", Utf16::Le, false);
+        let mut b = a.clone();
+        a.push(0x41);
+        b.push(0x42);
+        let text = describe_extra(&a, &b, "3");
+        assert!(text.starts_with("first difference at byte 4 "), "{text}");
+        assert_eq!(line_of(&text, "Sakura"), "ab\\x41", "{text}");
+        assert_eq!(line_of(&text, "MATSU"), "ab\\x42", "{text}");
+        let mut be = utf16_bytes("\r\nab", Utf16::Be, true);
+        be.push(0x7f);
+        let text = describe_extra(&be, &be[..be.len() - 1], "6");
+        assert_eq!(line_of(&text, "Sakura"), "ab\\x7f", "{text}");
+        // A line is cut at 100 units (200 bytes).
+        let long = utf16_bytes(&"x".repeat(150), Utf16::Le, true);
+        let text = describe_extra(&long, &utf16_bytes("y", Utf16::Le, true), "3");
+        assert_eq!(
+            line_of(&text, "Sakura"),
+            format!("\\u{{feff}}{}...", "x".repeat(99)),
+            "{text}"
+        );
+        // An output with a NUL byte but no BOM and no UTF-16 code is read as bytes.
+        let text = describe_extra(b"a\0b\nc", b"a\0b\nd", "4");
+        assert_eq!(line_of(&text, "Sakura"), "c");
+        // So is a UTF-8 output of a UTF-16 case (no NUL byte).
+        let text = describe_extra(b"a\nb", b"a\nc", "3");
+        assert_eq!(line_of(&text, "MATSU"), "c");
     }
 
     #[test]
