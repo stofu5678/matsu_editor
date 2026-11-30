@@ -552,9 +552,11 @@ fn a_failure_stops_at_that_extension_and_the_state_tells_the_truth() {
 }
 
 #[test]
-fn only_windows_associates() {
-    assert_eq!(supported(), cfg!(windows));
-    #[cfg(not(windows))]
+fn windows_and_linux_associate() {
+    assert_eq!(supported(), cfg!(any(windows, target_os = "linux")));
+    assert_eq!(menu_editable(), cfg!(windows));
+    // The real system is not touched here: Linux has its own tests in folders of a test (`xdg`).
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         assert!(current_type_state("txt").is_err());
         assert!(apply_to_system("txt", Change::Menu(true)).is_err());

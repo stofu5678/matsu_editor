@@ -3,9 +3,12 @@
 //! the first change (`CDlgTypeList::AlertFileAssociation`, `STR_DLGTYPELIST_ACC`).
 //!
 //! Sakura: `CDlgTypeList::DispatchEvent` (`LBN_SELCHANGE` and the two `BN_CLICKED`) in
-//! `sakura_core/typeprop/CDlgTypeList.cpp`. The registry is in `matsu_platform::file_association`;
-//! only Windows has it. On macOS and Linux the check boxes are not shown (as before): which way
-//! they should work there is the user's decision.
+//! `sakura_core/typeprop/CDlgTypeList.cpp`. The registry is in `matsu_platform::file_association`.
+//! Linux has the same check boxes on the user's `mimeapps.list` (`file_association::xdg`): there
+//! 右クリックメニューに追加 only shows whether MATSU is declared for the type (the package does
+//! that; it is grey), and ダブルクリックで開く makes MATSU the default for it and declares what
+//! is missing. On macOS the check boxes are not shown (as before): which way they should work
+//! there is the user's decision.
 //!
 //! The state of the selected type is read from the registry when the dialog opens, when the
 //! selection changes and after every write (`LBN_SELCHANGE`), and kept only to draw the check
@@ -21,11 +24,12 @@
 
 use std::io;
 
+use gpui::AppContext as _;
 use gpui::{
     AnyElement, App, ClickEvent, Context, FocusHandle, InteractiveElement, IntoElement,
     KeyDownEvent, ParentElement, StatefulInteractiveElement, Styled, Window, div, px, rgb,
 };
-use matsu_platform::file_association::{self, Change, TypeState};
+use matsu_platform::file_association::{self, Applied, Change, TypeState};
 
 use super::list::TypeList;
 use super::with_user;
@@ -33,6 +37,11 @@ use super::with_user;
 /// `STR_DLGTYPELIST_ACC`: asked before the first change in the dialog.
 const ALERT: &str = "Windowsの関連付け設定を変更しようとしています。\n\
     この操作は同じ設定を利用する他のソフトにも影響を与える可能性があります。\n\
+    実施しますか？";
+/// The same question on Linux (not in Sakura): the setting is by MIME type, so it also reaches the
+/// extensions that share the type (`.txt` and `.conf` are both `text/plain`).
+const ALERT_LINUX: &str = "ファイルの関連付け設定（mimeapps.list）を変更しようとしています。\n\
+    設定は MIME の種類ごとなので、同じ種類の他の拡張子や、他のソフトにも影響する可能性があります。\n\
     実施しますか？";
 /// `STR_DLGTYPELIST_ERR1`: the association failed.
 const ERROR_ASSOCIATE: &str = "関連付けに失敗しました\n";
@@ -46,11 +55,20 @@ const MENU_LABEL: &str = "右クリックメニューに追加";
 const DEFAULT_LABEL: &str = "ダブルクリックで開く";
 
 /// Where the association is read and written: the registry of Windows, or a fake in the tests.
-pub(super) trait Backend {
+pub(super) trait Backend: Send + Sync {
     /// Does this OS have the association at all?
     fn supported(&self) -> bool;
     fn read(&self, exts: &str) -> io::Result<TypeState>;
-    fn write(&self, exts: &str, change: Change) -> io::Result<()>;
+    fn write(&self, exts: &str, change: Change) -> io::Result<Applied>;
+    /// Can 右クリックメニューに追加 be changed (and is ダブルクリックで開く grey without it)? Not
+    /// on Linux, where it only shows what is declared.
+    fn menu_editable(&self) -> bool {
+        true
+    }
+    /// The question before the first change.
+    fn alert(&self) -> &'static str {
+        ALERT
+    }
 }
 
 /// The real thing (`matsu_platform::file_association`).
@@ -65,21 +83,29 @@ impl Backend for System {
         file_association::current_type_state(exts)
     }
 
-    fn write(&self, exts: &str, change: Change) -> io::Result<()> {
+    fn write(&self, exts: &str, change: Change) -> io::Result<Applied> {
         file_association::apply_to_system(exts, change)
+    }
+
+    fn menu_editable(&self) -> bool {
+        file_association::menu_editable()
+    }
+
+    fn alert(&self) -> &'static str {
+        if cfg!(windows) { ALERT } else { ALERT_LINUX }
     }
 }
 
 /// What the check boxes show: the state read for the selected type, or why it could not be read.
 /// Everything is made when it is read, so drawing only borrows it.
 pub(super) struct Shown {
-    menu: bool,
-    default: bool,
+    pub(super) menu: bool,
+    pub(super) default: bool,
     /// The type has an extension that can be associated.
     available: bool,
     /// What to tell the user under the check boxes: why the state is unknown, or that Windows
     /// opens another program (`overridden_note`).
-    note: Option<gpui::SharedString>,
+    pub(super) note: Option<gpui::SharedString>,
 }
 
 /// The height of a line of the note and the characters in one (12 px text in a 460 px column).
@@ -121,16 +147,24 @@ impl TypeList {
 impl Shown {
     fn of(read: io::Result<TypeState>) -> Self {
         match read {
-            Ok(s) => Self {
-                menu: s.menu,
-                default: s.default,
-                available: s.available,
-                note: [overridden_note(&s.overridden), chosen_note(&s.chosen)]
-                    .into_iter()
-                    .flatten()
-                    .reduce(|a, b| format!("{a}\n{b}"))
-                    .map(Into::into),
-            },
+            Ok(s) => {
+                let note = [
+                    overridden_note(&s.overridden),
+                    chosen_note(&s.chosen),
+                    inactive_note(&s.inactive),
+                    not_installed_note(s.available && s.not_installed),
+                ]
+                .into_iter()
+                .flatten()
+                .reduce(|a, b| format!("{a}\n{b}"))
+                .map(Into::into);
+                Self {
+                    menu: s.menu,
+                    default: s.default,
+                    available: s.available,
+                    note,
+                }
+            }
             Err(e) => Self {
                 menu: false,
                 default: false,
@@ -179,6 +213,62 @@ pub(super) fn overridden_note(extensions: &[String]) -> Option<String> {
     ))
 }
 
+/// Linux: the extensions whose own MIME type is written but not active, because
+/// `update-mime-database` is not installed. `None` when there are none.
+pub(super) fn inactive_note(extensions: &[String]) -> Option<String> {
+    if extensions.is_empty() {
+        return None;
+    }
+    let list = extensions
+        .iter()
+        .map(|e| format!(".{e}"))
+        .collect::<Vec<_>>()
+        .join(" ");
+    Some(format!(
+        "{list} の種類は書きましたが、update-mime-database が見つからないため、まだ有効ではありません。\
+         shared-mime-info を入れてから、もう一度押してください。"
+    ))
+}
+
+/// Linux, after turning an association on: what the desktop itself answers (`xdg-mime query
+/// default`) when it is not MATSU. Other settings that MATSU does not read or write (a file of the
+/// desktop, one of the system) win over the user's `mimeapps.list`. `None` when the desktop says
+/// MATSU, or when `xdg-mime` is not there (nothing is then known).
+pub(super) fn other_default_note(applied: &Applied) -> Option<String> {
+    if applied.other_default.is_empty() {
+        return None;
+    }
+    let lines = applied
+        .other_default
+        .iter()
+        .map(|(mime, answer)| {
+            if answer.is_empty() {
+                format!("{mime}: 既定のアプリなし")
+            } else {
+                format!("{mime}: {answer}")
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    Some(format!(
+        "設定は書きましたが、デスクトップのほかの設定が優先されていて、既定は MATSU Editor に\
+         なっていません（デスクトップの答え）。\n{lines}\n\
+         MATSU Editor は、デスクトップごとの設定やシステムの設定のファイルを書き換えません。"
+    ))
+}
+
+/// Linux: MATSU's `.desktop` file is not installed (a tar.gz that was only unpacked), so no type can
+/// be declared. `None` when it is.
+pub(super) fn not_installed_note(not_installed: bool) -> Option<String> {
+    not_installed.then(|| {
+        format!(
+            "{} が見つかりません。.deb か .rpm で入れるか、tar.gz の README.txt のとおり、\
+             このファイルを ~/.local/share/applications/ に置いてください。",
+            file_association::LINUX_DESKTOP_ID
+        )
+    })
+}
+
 impl TypeList {
     /// The extension list of the selected type.
     fn selected_exts(&self, cx: &App) -> String {
@@ -201,13 +291,62 @@ impl TypeList {
         };
     }
 
-    /// The click on a check box, or Space on it. The warning comes first, once for the dialog.
+    /// The click on a check box, or Space on it. The wanted state is the turned round state that
+    /// the box shows (not a toggle of what the registry holds later). The warning comes first,
+    /// once for the dialog; what the registry holds is read again after it (`apply_association`),
+    /// because another program may have changed it while the question was open.
     fn change_association(&mut self, menu: bool, window: &mut Window, cx: &mut Context<Self>) {
-        if !self.backend.supported() {
+        // One write at a time; a second click while it runs does nothing.
+        if !self.backend.supported() || self.write_task.is_some() {
             return;
         }
+        let Some(shown) = self.association.as_ref() else {
+            return;
+        };
+        // ダブルクリック is grey while 右クリック is off (`EnableWindow(hwndDblClick, m_bExtRMenu)`),
+        // and 右クリック is grey where it cannot be changed.
+        let editable = self.backend.menu_editable();
+        if !shown.available || (menu && !editable) || (!menu && !shown.menu && editable) {
+            return;
+        }
+        let change = if menu {
+            Change::Menu(!shown.menu)
+        } else {
+            Change::Default(!shown.default)
+        };
         let exts = self.selected_exts(cx);
-        // From the registry as it is now, not from what was drawn.
+        if self.alerted {
+            self.apply_association(exts, change, window, cx);
+        } else {
+            self.confirm(self.backend.alert(), window, cx, move |this, window, cx| {
+                this.alerted = true;
+                this.apply_association(exts, change, window, cx);
+            });
+        }
+    }
+
+    /// Does what `change` asks for the type with the extension list `exts`: reads the state now,
+    /// writes only when it is not that already, says why when it fails, and reads the state again
+    /// either way.
+    ///
+    /// The write runs on a background task that this list owns (`write_task`): it may run
+    /// `update-mime-database`, which reads files on a disk that can be slow, and it must not freeze
+    /// the window. Closing the list drops the task, so nothing waits for it any more; a step that
+    /// has begun ends by itself (the tool has a time limit of its own). The reads of the state stay
+    /// on the UI thread: they are a few small files, as the reads of the registry on Windows, and
+    /// the check boxes need the answer when the selection changes (a task would have to draw an
+    /// unknown state in between and order the answers).
+    ///
+    /// A write can leave things half done (see `file_association::xdg::system`): a failed run of
+    /// `update-mime-database` leaves the XML of the user behind, and the state then says that the
+    /// types are "inactive".
+    fn apply_association(
+        &mut self,
+        exts: String,
+        change: Change,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let state = match self.backend.read(&exts) {
             Ok(state) => state,
             Err(e) => {
@@ -217,51 +356,68 @@ impl TypeList {
                 return;
             }
         };
-        // ダブルクリック is grey while 右クリック is off (`EnableWindow(hwndDblClick, m_bExtRMenu)`).
-        if !state.available || (!menu && !state.menu) {
+        // Two questions can have been answered one after the other: only one write at a time.
+        if self.write_task.is_some() {
+            self.read_association(cx);
+            cx.notify();
             return;
         }
-        let change = if menu {
-            Change::Menu(!state.menu)
-        } else {
-            Change::Default(!state.default)
+        let (Change::Menu(wanted) | Change::Default(wanted)) = change;
+        let current = match change {
+            Change::Menu(_) => state.menu,
+            Change::Default(_) => state.default,
         };
-        if self.alerted {
-            self.write_association(&exts, change, window, cx);
-        } else {
-            self.confirm(ALERT, window, cx, move |this, window, cx| {
-                this.alerted = true;
-                this.write_association(&exts, change, window, cx);
-            });
-        }
-    }
-
-    /// Writes the registry for the type with the extension list `exts`, says why when it fails, and
-    /// reads the state again either way.
-    fn write_association(
-        &mut self,
-        exts: &str,
-        change: Change,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        if let Err(e) = self.backend.write(exts, change) {
-            let head = if change == Change::Menu(false) {
-                ERROR_UNASSOCIATE
-            } else {
-                ERROR_ASSOCIATE
+        let editable = self.backend.menu_editable();
+        let allowed = state.available
+            && match change {
+                Change::Menu(_) => editable,
+                // Grey while 右クリック is off, where that can be changed.
+                Change::Default(_) => state.menu || !editable,
             };
-            self.say(&format!("{head}{e}"), window, cx);
+        if current == wanted || (!allowed && wanted) {
+            // Somebody else did it already, or the state changed so that the box is grey now.
+            self.read_association(cx);
+            cx.notify();
+            return;
         }
-        self.read_association(cx);
-        cx.notify();
+        let backend = self.backend.clone();
+        self.write_task = Some(cx.spawn_in(window, async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { backend.write(&exts, change) })
+                .await;
+            this.update_in(cx, |this, window, cx| {
+                this.write_task = None;
+                match result {
+                    // A write that went through is not a success when the desktop's own answer is
+                    // another application (a setting that MATSU does not touch wins): say so.
+                    Ok(applied) => {
+                        this.read_association(cx);
+                        if wanted && let Some(note) = other_default_note(&applied) {
+                            this.say(&note, window, cx);
+                        }
+                    }
+                    Err(e) => {
+                        let head = if change == Change::Menu(false) {
+                            ERROR_UNASSOCIATE
+                        } else {
+                            ERROR_ASSOCIATE
+                        };
+                        this.say(&format!("{head}{e}"), window, cx);
+                        this.read_association(cx);
+                    }
+                }
+                cx.notify();
+            })
+            .ok();
+        }));
     }
 
     /// The check boxes under the list; nothing where this OS has no association.
     pub(super) fn render_association(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let shown = self.association.as_ref()?;
-        let available = shown.available;
-        let can_default = shown.available && shown.menu;
+        let editable = self.backend.menu_editable();
+        let available = shown.available && editable;
+        let can_default = shown.available && (shown.menu || !editable);
         let menu = crate::a11y::disabled(
             check_box(
                 "type-list-ext-menu",

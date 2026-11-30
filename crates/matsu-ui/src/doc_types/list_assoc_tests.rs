@@ -1,12 +1,11 @@
 //! The association check boxes of the type list, with a fake in place of the registry (the real
 //! one is Windows only). Nothing here touches the registry or the file system's paths.
 
-use std::cell::RefCell;
 use std::io;
-use std::rc::Rc;
+use std::sync::{Arc, Mutex};
 
 use gpui::{Entity, TestAppContext, VisualTestContext};
-use matsu_platform::file_association::{Change, TypeState};
+use matsu_platform::file_association::{Applied, Change, TypeState};
 
 use super::list::TypeList;
 use super::list_assoc::Backend;
@@ -22,7 +21,7 @@ struct Registry {
     fail_read: bool,
 }
 
-struct Fake(Rc<RefCell<Registry>>);
+struct Fake(Arc<Mutex<Registry>>);
 
 impl Backend for Fake {
     fn supported(&self) -> bool {
@@ -30,7 +29,7 @@ impl Backend for Fake {
     }
 
     fn read(&self, exts: &str) -> io::Result<TypeState> {
-        let r = self.0.borrow();
+        let r = self.0.lock().unwrap();
         if r.fail_read {
             return Err(io::Error::other("no program path"));
         }
@@ -38,13 +37,12 @@ impl Backend for Fake {
             available: !exts.is_empty(),
             menu: r.menu,
             default: r.default,
-            overridden: Vec::new(),
-            chosen: Vec::new(),
+            ..TypeState::default()
         })
     }
 
-    fn write(&self, exts: &str, change: Change) -> io::Result<()> {
-        let mut r = self.0.borrow_mut();
+    fn write(&self, exts: &str, change: Change) -> io::Result<Applied> {
+        let mut r = self.0.lock().unwrap();
         r.writes.push((exts.to_owned(), change));
         match change {
             Change::Menu(on) => {
@@ -53,7 +51,7 @@ impl Backend for Fake {
             }
             Change::Default(on) => r.default = on,
         }
-        Ok(())
+        Ok(Applied::default())
     }
 }
 
@@ -61,13 +59,13 @@ impl Backend for Fake {
 fn list_with_fake(
     cx: &mut VisualTestContext,
     index: usize,
-) -> (Entity<TypeList>, Rc<RefCell<Registry>>) {
+) -> (Entity<TypeList>, Arc<Mutex<Registry>>) {
     let view = view_of(cx);
     let list = open_list(&view, cx);
-    let registry = Rc::new(RefCell::new(Registry::default()));
+    let registry = Arc::new(Mutex::new(Registry::default()));
     select(&list, cx, index);
     list.update(cx, |l, lcx| {
-        l.backend = Box::new(Fake(registry.clone()));
+        l.backend = Arc::new(Fake(registry.clone()));
         l.read_association(lcx);
         lcx.notify();
     });
@@ -94,12 +92,12 @@ fn space_on_the_check_boxes_changes_the_association_and_asks_once(cx: &mut TestA
     cx.run_until_parked();
     // The warning comes first, and nothing is written before the answer.
     assert!(cx.has_pending_prompt());
-    assert!(registry.borrow().writes.is_empty());
+    assert!(registry.lock().unwrap().writes.is_empty());
     cx.simulate_prompt_answer("はい(Y)");
     cx.run_until_parked();
     let exts = "txt,log,1st,err,ps";
     assert_eq!(
-        registry.borrow().writes,
+        registry.lock().unwrap().writes,
         [(exts.to_owned(), Change::Menu(true))]
     );
     // The double click is now a tab stop; Space turns it off, without asking again.
@@ -108,35 +106,38 @@ fn space_on_the_check_boxes_changes_the_association_and_asks_once(cx: &mut TestA
     cx.run_until_parked();
     assert!(!cx.has_pending_prompt());
     assert_eq!(
-        registry.borrow().writes[1],
+        registry.lock().unwrap().writes[1],
         (exts.to_owned(), Change::Default(false))
     );
-    assert!(registry.borrow().menu);
+    assert!(registry.lock().unwrap().menu);
 }
 
 #[gpui::test]
-fn a_click_reads_the_registry_again_instead_of_trusting_what_was_drawn(cx: &mut TestAppContext) {
+fn a_click_asks_for_the_state_the_box_shows_and_reads_the_registry_after_the_question(
+    cx: &mut TestAppContext,
+) {
     let (_ini, handle) = setup(cx, "");
     let cx = &mut VisualTestContext::from_window(handle, cx);
     let (list, registry) = list_with_fake(cx, 1);
-    // Drawn as "not associated" ...
+    // Drawn as "not associated": the click wants "associated" ...
     focus_menu(&list, cx);
-    // ... but another type (or program) associated the extensions meanwhile.
+    cx.simulate_keystrokes("space");
+    cx.run_until_parked();
+    assert!(cx.has_pending_prompt());
+    // ... but another program did it while the question was open: nothing is written, and the
+    // box is drawn again from the registry. (A toggle of the state read later would have turned it
+    // off.)
     {
-        let mut r = registry.borrow_mut();
+        let mut r = registry.lock().unwrap();
         r.menu = true;
         r.default = true;
     }
-    cx.simulate_keystrokes("space");
-    cx.run_until_parked();
     cx.simulate_prompt_answer("はい(Y)");
     cx.run_until_parked();
-    // The click removes it; it does not "add" a second time.
-    assert_eq!(
-        registry.borrow().writes.last().unwrap().1,
-        Change::Menu(false)
-    );
-    assert!(!registry.borrow().menu);
+    assert!(registry.lock().unwrap().writes.is_empty());
+    assert!(registry.lock().unwrap().menu);
+    let drawn = list.read_with(cx, |l, _| l.association.as_ref().map(|s| s.menu));
+    assert_eq!(drawn, Some(true));
 }
 
 #[gpui::test]
@@ -149,7 +150,7 @@ fn a_type_without_extensions_has_grey_check_boxes_that_do_nothing(cx: &mut TestA
     cx.simulate_keystrokes("space");
     cx.run_until_parked();
     assert!(!cx.has_pending_prompt());
-    assert!(registry.borrow().writes.is_empty());
+    assert!(registry.lock().unwrap().writes.is_empty());
 }
 
 #[gpui::test]
@@ -157,7 +158,7 @@ fn a_check_box_that_turns_grey_does_not_take_the_keys_of_the_dialog(cx: &mut Tes
     let (_ini, handle) = setup(cx, "");
     let cx = &mut VisualTestContext::from_window(handle, cx);
     let (list, registry) = list_with_fake(cx, 1);
-    registry.borrow_mut().menu = true;
+    registry.lock().unwrap().menu = true;
     list.update(cx, |l, lcx| {
         l.read_association(lcx);
         lcx.notify();
@@ -187,7 +188,7 @@ fn the_double_click_is_grey_until_the_menu_item_is_on(cx: &mut TestAppContext) {
     cx.simulate_keystrokes("space");
     cx.run_until_parked();
     assert!(!cx.has_pending_prompt());
-    assert!(registry.borrow().writes.is_empty());
+    assert!(registry.lock().unwrap().writes.is_empty());
 }
 
 #[gpui::test]
@@ -195,7 +196,7 @@ fn a_failure_to_read_is_not_taken_for_not_associated(cx: &mut TestAppContext) {
     let (_ini, handle) = setup(cx, "");
     let cx = &mut VisualTestContext::from_window(handle, cx);
     let (list, registry) = list_with_fake(cx, 1);
-    registry.borrow_mut().fail_read = true;
+    registry.lock().unwrap().fail_read = true;
     list.update(cx, |l, lcx| {
         l.read_association(lcx);
         lcx.notify();
@@ -205,5 +206,154 @@ fn a_failure_to_read_is_not_taken_for_not_associated(cx: &mut TestAppContext) {
     cx.simulate_keystrokes("space");
     cx.run_until_parked();
     // Nothing is written; the user is told (a box), not asked.
-    assert!(registry.borrow().writes.is_empty());
+    assert!(registry.lock().unwrap().writes.is_empty());
+}
+
+/// Linux: the menu check box cannot be changed, and the double click works without it.
+struct Declared(Arc<Mutex<Registry>>);
+
+impl Backend for Declared {
+    fn supported(&self) -> bool {
+        true
+    }
+
+    fn read(&self, exts: &str) -> io::Result<TypeState> {
+        let r = self.0.lock().unwrap();
+        Ok(TypeState {
+            available: !exts.is_empty(),
+            menu: false,
+            default: r.default,
+            ..TypeState::default()
+        })
+    }
+
+    fn write(&self, exts: &str, change: Change) -> io::Result<Applied> {
+        let mut r = self.0.lock().unwrap();
+        r.writes.push((exts.to_owned(), change));
+        if let Change::Default(on) = change {
+            r.default = on;
+        }
+        Ok(Applied::default())
+    }
+
+    fn menu_editable(&self) -> bool {
+        false
+    }
+
+    fn alert(&self) -> &'static str {
+        "linux alert"
+    }
+}
+
+#[gpui::test]
+fn where_the_menu_item_cannot_be_changed_the_double_click_still_works(cx: &mut TestAppContext) {
+    let (_ini, handle) = setup(cx, "");
+    let cx = &mut VisualTestContext::from_window(handle, cx);
+    let view = view_of(cx);
+    let list = open_list(&view, cx);
+    let registry = Arc::new(Mutex::new(Registry::default()));
+    select(&list, cx, 1);
+    list.update(cx, |l, lcx| {
+        l.backend = Arc::new(Declared(registry.clone()));
+        l.read_association(lcx);
+        lcx.notify();
+    });
+    cx.run_until_parked();
+    // The menu check box does nothing.
+    focus_menu(&list, cx);
+    cx.simulate_keystrokes("space");
+    cx.run_until_parked();
+    assert!(!cx.has_pending_prompt());
+    assert!(registry.lock().unwrap().writes.is_empty());
+    // The double click asks (with the question of this backend), then writes.
+    focus_default(&list, cx);
+    cx.simulate_keystrokes("space");
+    cx.run_until_parked();
+    assert!(cx.has_pending_prompt());
+    cx.simulate_prompt_answer("はい(Y)");
+    cx.run_until_parked();
+    assert_eq!(
+        registry.lock().unwrap().writes,
+        [("txt,log,1st,err,ps".to_owned(), Change::Default(true))]
+    );
+    assert!(registry.lock().unwrap().default);
+}
+
+/// Linux where the desktop answers another application after the write.
+struct OtherDefault(Arc<Mutex<Registry>>);
+
+impl Backend for OtherDefault {
+    fn supported(&self) -> bool {
+        true
+    }
+
+    fn read(&self, exts: &str) -> io::Result<TypeState> {
+        let r = self.0.lock().unwrap();
+        Ok(TypeState {
+            available: !exts.is_empty(),
+            menu: true,
+            default: r.default,
+            ..TypeState::default()
+        })
+    }
+
+    fn write(&self, _exts: &str, change: Change) -> io::Result<Applied> {
+        let mut r = self.0.lock().unwrap();
+        if let Change::Default(on) = change {
+            r.default = on;
+        }
+        Ok(Applied {
+            other_default: vec![("text/plain".to_owned(), "other.desktop".to_owned())],
+        })
+    }
+
+    fn menu_editable(&self) -> bool {
+        false
+    }
+}
+
+#[gpui::test]
+fn a_write_that_the_desktop_does_not_follow_is_told_with_its_answer(cx: &mut TestAppContext) {
+    let (_ini, handle) = setup(cx, "");
+    let cx = &mut VisualTestContext::from_window(handle, cx);
+    let view = view_of(cx);
+    let list = open_list(&view, cx);
+    let registry = Arc::new(Mutex::new(Registry::default()));
+    select(&list, cx, 1);
+    list.update(cx, |l, lcx| {
+        l.backend = Arc::new(OtherDefault(registry.clone()));
+        l.read_association(lcx);
+        lcx.notify();
+    });
+    cx.run_until_parked();
+    focus_default(&list, cx);
+    cx.simulate_keystrokes("space");
+    cx.run_until_parked();
+    cx.simulate_prompt_answer("はい(Y)");
+    cx.run_until_parked();
+    // The write was made, and the user is told (a box) what the desktop answers.
+    assert!(registry.lock().unwrap().default);
+    assert!(cx.has_pending_prompt());
+}
+
+#[gpui::test]
+fn two_questions_answered_in_turn_make_one_write(cx: &mut TestAppContext) {
+    let (_ini, handle) = setup(cx, "");
+    let cx = &mut VisualTestContext::from_window(handle, cx);
+    let (list, registry) = list_with_fake(cx, 1);
+    focus_menu(&list, cx);
+    cx.simulate_keystrokes("space");
+    cx.run_until_parked();
+    // A second click while the first question is open.
+    cx.simulate_keystrokes("space");
+    cx.run_until_parked();
+    cx.simulate_prompt_answer("はい(Y)");
+    // Whether the second question was opened (it is, when the first one does not block the keys):
+    // answer it too, before the first write has had its turn.
+    if cx.has_pending_prompt() {
+        cx.simulate_prompt_answer("はい(Y)");
+    }
+    cx.run_until_parked();
+    assert_eq!(registry.lock().unwrap().writes.len(), 1);
+    assert!(list.read_with(cx, |l, _| l.write_task.is_none()));
 }

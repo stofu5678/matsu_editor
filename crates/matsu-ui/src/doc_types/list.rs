@@ -93,7 +93,9 @@ pub(crate) struct TypeList {
     /// `m_bExtDblClick`); `None` where this OS has no association. See `list_assoc`.
     pub(super) association: Option<super::list_assoc::Shown>,
     /// Where the association is read and written.
-    pub(super) backend: Box<dyn super::list_assoc::Backend>,
+    pub(super) backend: std::sync::Arc<dyn super::list_assoc::Backend>,
+    /// The write of an association that runs in the background; dropping the list drops it.
+    pub(super) write_task: Option<gpui::Task<()>>,
     /// The focus of the two check boxes (tab stops while they are not grey).
     pub(super) menu_focus: FocusHandle,
     pub(super) default_focus: FocusHandle,
@@ -117,7 +119,8 @@ impl TypeList {
             scroll: ScrollHandle::new(),
             ascertain: None,
             association: None,
-            backend: Box::new(super::list_assoc::System),
+            backend: std::sync::Arc::new(super::list_assoc::System),
+            write_task: None,
             menu_focus: cx.focus_handle().tab_stop(true),
             default_focus: cx.focus_handle().tab_stop(true),
             alerted: false,

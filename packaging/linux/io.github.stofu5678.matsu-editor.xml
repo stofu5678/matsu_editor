@@ -1,0 +1,283 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="text/x-matsu-ext-1st">
+    <comment>.1st file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.1st"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-asm">
+    <comment>.asm file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.asm"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-aux">
+    <comment>.aux file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.aux"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-bash">
+    <comment>.bash file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.bash"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-bbl">
+    <comment>.bbl file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.bbl"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-blg">
+    <comment>.blg file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.blg"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-bq">
+    <comment>.bq file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.bq"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-bqsql">
+    <comment>.bqsql file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.bqsql"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-cgi">
+    <comment>.cgi file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.cgi"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-cjs">
+    <comment>.cjs file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.cjs"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-cnf">
+    <comment>.cnf file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.cnf"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-col">
+    <comment>.col file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.col"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-cp">
+    <comment>.cp file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.cp"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-cpy">
+    <comment>.cpy file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.cpy"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-ctl">
+    <comment>.ctl file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.ctl"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-cts">
+    <comment>.cts file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.cts"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-ddl">
+    <comment>.ddl file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.ddl"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-dml">
+    <comment>.dml file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.dml"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-dob">
+    <comment>.dob file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.dob"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-dpr">
+    <comment>.dpr file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.dpr"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-dsr">
+    <comment>.dsr file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.dsr"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-err">
+    <comment>.err file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.err"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-frm">
+    <comment>.frm file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.frm"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-gemfile">
+    <comment>.gemfile file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.gemfile"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-gemspec">
+    <comment>.gemspec file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.gemspec"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-glo">
+    <comment>.glo file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.glo"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-guardfile">
+    <comment>.guardfile file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.guardfile"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-hm">
+    <comment>.hm file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.hm"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-idx">
+    <comment>.idx file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.idx"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-ind">
+    <comment>.ind file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.ind"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-inf">
+    <comment>.inf file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.inf"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-ini">
+    <comment>.ini file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.ini"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-jav">
+    <comment>.jav file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.jav"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-jsonc">
+    <comment>.jsonc file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.jsonc"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-jsx">
+    <comment>.jsx file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.jsx"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-lof">
+    <comment>.lof file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.lof"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-lot">
+    <comment>.lot file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.lot"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-mariadb">
+    <comment>.mariadb file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.mariadb"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-mysql">
+    <comment>.mysql file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.mysql"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-pag">
+    <comment>.pag file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.pag"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-pck">
+    <comment>.pck file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.pck"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-pco">
+    <comment>.pco file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.pco"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-pgsql">
+    <comment>.pgsql file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.pgsql"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-pkb">
+    <comment>.pkb file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.pkb"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-pks">
+    <comment>.pks file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.pks"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-plb">
+    <comment>.plb file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.plb"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-plg">
+    <comment>.plg file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.plg"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-plsql">
+    <comment>.plsql file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.plsql"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-psql">
+    <comment>.psql file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.psql"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-rake">
+    <comment>.rake file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.rake"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-rakefile">
+    <comment>.rakefile file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.rakefile"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-rc">
+    <comment>.rc file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.rc"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-shtml">
+    <comment>.shtml file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.shtml"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-tsql">
+    <comment>.tsql file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.tsql"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-vagrantfile">
+    <comment>.vagrantfile file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.vagrantfile"/>
+  </mime-type>
+  <mime-type type="text/x-matsu-ext-zsh">
+    <comment>.zsh file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.zsh"/>
+  </mime-type>
+</mime-info>

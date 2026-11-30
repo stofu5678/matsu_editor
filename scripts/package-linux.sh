@@ -13,6 +13,10 @@
 #                                                resolved path on Linux, so it works through the symlink)
 #   /usr/bin/matsu                              symlink to the above
 #   /usr/share/applications, metainfo, icons/hicolor
+#                                                (the .desktop file names the standard MIME types of the default type
+#                                                list only; the package installs no MIME type of its own, because a type
+#                                                that only MATSU handles would make MATSU the default for its files
+#                                                without a click: ADR-0032 decision 3)
 #   /usr/share/doc/matsu-editor/                licenses and notices
 #   /usr/share/matsu-editor/help/               the built help (ADR-0031); the editor looks for <exe dir>/help, and the exe
 #                                                dir is /usr/lib/matsu-editor, so /usr/lib/matsu-editor/help is a symlink

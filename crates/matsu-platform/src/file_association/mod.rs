@@ -48,17 +48,25 @@
 //!
 //! The keys and values are made by plain functions ([`Ext`] and the names below), and the flows
 //! ([`register`], [`unregister`], [`check`]) work on a [`Registry`], which the tests fake. Only
-//! Windows has the real one (`windows`); on macOS and Linux [`supported`] is false and nothing
-//! is read or written (the user decides those OSes later).
+//! Windows has the real one (`windows`). On Linux the same check boxes work on the user's
+//! `mimeapps.list` and a user XML of MIME types (`xdg`, `xdg::system` has the details); on macOS
+//! [`supported`] is false and nothing is read or written (the user decides that OS later).
 
 #[cfg(windows)]
 mod windows;
+
+// The freedesktop.org side (Linux). The parts that are plain text work are built for the tests of
+// every OS; the part that reads and writes the user's files only where there are Unix paths.
+#[cfg(any(target_os = "linux", test))]
+mod xdg;
 
 #[cfg(test)]
 mod tests;
 
 use std::io;
 
+/// Linux: the file name (the ID) of MATSU's `.desktop` file, in `packaging/linux/`.
+pub const LINUX_DESKTOP_ID: &str = "io.github.stofu5678.matsu-editor.desktop";
 /// The verb under `shell` (`ACTION_NAME`).
 pub const ACTION_NAME: &str = "MatsuEditor";
 /// The text of the menu item (`Sakura &Editor`).
@@ -494,6 +502,22 @@ pub struct TypeState {
     /// MATSU (this one's ProgID, the installer's, or the program), so Windows still opens MATSU:
     /// turning the check box off cannot change that.
     pub chosen: Vec<String>,
+    /// Linux: the extensions whose own MIME type is written to the user's XML but not known to the
+    /// system yet, because `update-mime-database` is not installed.
+    pub inactive: Vec<String>,
+    /// Linux: the `.desktop` file of MATSU is not installed, so nothing can be declared or made
+    /// the default (a tar.gz that was only unpacked).
+    pub not_installed: bool,
+}
+
+/// What a write of the association tells besides "it went through".
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Applied {
+    /// Linux, after turning an association on: the MIME types for which the desktop's own answer
+    /// (`xdg-mime query default`) is not MATSU, with that answer (empty: no application). Settings
+    /// that MATSU does not read or write (a file of the desktop, one of the system) may win over the
+    /// user's `mimeapps.list`. Empty where `xdg-mime` is not there.
+    pub other_default: Vec<(String, String)>,
 }
 
 /// What one click on a check box asks for.
@@ -515,8 +539,7 @@ pub fn type_state(registry: &impl Registry, type_exts: &str, exe_name: &str) -> 
         available: true,
         menu: true,
         default: true,
-        overridden: Vec::new(),
-        chosen: Vec::new(),
+        ..TypeState::default()
     };
     for ext in &exts {
         let status = check(registry, ext);
@@ -570,9 +593,16 @@ fn apply_each(
     Ok(())
 }
 
-/// Can this OS associate file types from the type list? Only Windows can for now; macOS and Linux
-/// wait for the user's decision.
+/// Can this OS associate file types from the type list? Windows (the registry) and Linux (the
+/// user's `mimeapps.list`); macOS waits for the user's decision.
 pub const fn supported() -> bool {
+    cfg!(any(windows, target_os = "linux"))
+}
+
+/// Can the user change 右クリックメニューに追加 here? On Windows it is its own setting. On Linux
+/// it only shows whether MATSU is declared for the type (the package does that, or the other check
+/// box, which declares what is missing at the same time).
+pub const fn menu_editable() -> bool {
     cfg!(windows)
 }
 
@@ -603,30 +633,44 @@ pub fn current_type_state(type_exts: &str) -> io::Result<TypeState> {
         let registry = windows::Real::current_user();
         Ok(type_state(&registry, type_exts, &name))
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    {
+        xdg::system::state(&xdg::system::Dirs::from_env()?, type_exts)
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         let _ = type_exts;
         Err(io::Error::new(
             io::ErrorKind::Unsupported,
-            "file associations are read on Windows only",
+            "file associations are read on Windows and Linux only",
         ))
     }
 }
 
-/// [`apply`] to the real registry of Windows.
-pub fn apply_to_system(type_exts: &str, change: Change) -> io::Result<()> {
+/// [`apply`] to the real registry of Windows; on Linux the user's `mimeapps.list` and XML (see
+/// the module `xdg::system`).
+pub fn apply_to_system(type_exts: &str, change: Change) -> io::Result<Applied> {
     #[cfg(windows)]
     {
         let (exe, _) = this_program()?;
         let mut registry = windows::Real::current_user();
-        apply(&mut registry, type_exts, &exe, change)
+        apply(&mut registry, type_exts, &exe, change).map(|()| Applied::default())
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    {
+        xdg::system::apply(
+            &xdg::system::Dirs::from_env()?,
+            &xdg::system::Real,
+            type_exts,
+            change,
+        )
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         let _ = (type_exts, change);
         Err(io::Error::new(
             io::ErrorKind::Unsupported,
-            "file associations are written on Windows only",
+            "file associations are written on Windows and Linux only",
         ))
     }
 }

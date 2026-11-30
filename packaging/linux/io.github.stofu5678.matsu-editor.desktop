@@ -8,5 +8,5 @@ Icon=io.github.stofu5678.matsu-editor
 Terminal=false
 Categories=Utility;TextEditor;
 # Only offers MATSU Editor in "Open with"; it is not made the default for text files.
-MimeType=text/plain;
+MimeType=application/json;application/sql;application/x-awk;application/x-bat;application/x-perl;application/x-ruby;application/x-shellscript;application/yaml;text/css;text/html;text/javascript;text/markdown;text/plain;text/rust;text/x-basic;text/x-bibtex;text/x-c++hdr;text/x-c++src;text/x-chdr;text/x-cobol;text/x-csrc;text/x-go;text/x-java;text/x-log;text/x-pascal;text/x-python;text/x-tex;
 Keywords=text;editor;sakura;
