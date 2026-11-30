@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.30.0](https://github.com/stofu5678/matsu_editor/compare/v0.29.2...v0.30.0) (2026-11-30)
+
+
+### Features
+
+* **associations:** declare the types on Linux and make MATSU the default from the type list ([#628](https://github.com/stofu5678/matsu_editor/issues/628)) ([f504a01](https://github.com/stofu5678/matsu_editor/commit/f504a019ffa5e4fc23419ff2b7a0b8e57e46b681))
+* **associations:** declare the types on macOS and make MATSU the default from the type list ([#638](https://github.com/stofu5678/matsu_editor/issues/638)) ([025122e](https://github.com/stofu5678/matsu_editor/commit/025122eda05ade3c9a1b2f0884eacd1113f2fbd5))
+* **config:** read matsu.exe.ini next to the program ([#629](https://github.com/stofu5678/matsu_editor/issues/629)) ([a56740c](https://github.com/stofu5678/matsu_editor/commit/a56740c280580ed7e325e379599a034e32cbe329))
+* **drive:** tell removable drives on Linux from /sys ([#640](https://github.com/stofu5678/matsu_editor/issues/640)) ([8e5611d](https://github.com/stofu5678/matsu_editor/commit/8e5611dcfb7f8ce2516851bb460bf108f90ef208))
+* **file:** keep extended attributes and, on Windows, the creation time, streams and ACL when a save replaces a file ([#637](https://github.com/stofu5678/matsu_editor/issues/637)) ([a72d7d0](https://github.com/stofu5678/matsu_editor/commit/a72d7d0e13a58a8cdcd9c1a266a6ad7831bab2c2))
+* **file:** treat two names of one file as one open file ([#641](https://github.com/stofu5678/matsu_editor/issues/641)) ([8317a05](https://github.com/stofu5678/matsu_editor/commit/8317a05656c0222561f5324f53257ae06a126b83))
+* **file:** write in place, after a copy, when a file has hard links or its folder is read-only ([#631](https://github.com/stofu5678/matsu_editor/issues/631)) ([f1f9e69](https://github.com/stofu5678/matsu_editor/commit/f1f9e695791668a9e868eb1ccafc590cdee57984))
+* **print:** measure the print font on macOS and in the PDF, and centre headers and footers ([#639](https://github.com/stofu5678/matsu_editor/issues/639)) ([b300c1f](https://github.com/stofu5678/matsu_editor/commit/b300c1fbc2bf19cee1b834adc779d3f839176e6c))
+* **print:** place characters by their measured width in the print font ([#634](https://github.com/stofu5678/matsu_editor/issues/634)) ([282b22f](https://github.com/stofu5678/matsu_editor/commit/282b22f07747582255f234d2ca0042e1132c569b))
+
+
+### Bug Fixes
+
+* **build:** build the C sources with GCC 15 ([#627](https://github.com/stofu5678/matsu_editor/issues/627)) ([b582a5c](https://github.com/stofu5678/matsu_editor/commit/b582a5c7ce79c4499b9b4cc3e644052d8fd2ad63))
+
 ## [0.29.2](https://github.com/stofu5678/matsu_editor/compare/v0.29.1...v0.29.2) (2026-11-29)
 
 
