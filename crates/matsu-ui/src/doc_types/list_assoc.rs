@@ -32,7 +32,9 @@ use gpui::{
     AnyElement, App, ClickEvent, Context, FocusHandle, InteractiveElement, IntoElement,
     KeyDownEvent, ParentElement, StatefulInteractiveElement, Styled, Window, div, px, rgb,
 };
-use matsu_platform::file_association::{self, Applied, Change, TypeOutcome, TypeState};
+use matsu_platform::file_association::{
+    self, Applied, CancelFlag, CancelOnDrop, Change, TypeOutcome, TypeState,
+};
 
 use super::list::TypeList;
 use super::with_user;
@@ -71,7 +73,8 @@ pub(super) trait Backend: Send + Sync {
     /// Does this OS have the association at all?
     fn supported(&self) -> bool;
     fn read(&self, exts: &str) -> io::Result<TypeState>;
-    fn write(&self, exts: &str, change: Change) -> io::Result<Applied>;
+    /// `cancel` turns on when the list is closed while the write runs: a long wait must end then.
+    fn write(&self, exts: &str, change: Change, cancel: &CancelFlag) -> io::Result<Applied>;
     /// Can 右クリックメニューに追加 be changed (and is ダブルクリックで開く grey without it)? Not
     /// on Linux, where it only shows what is declared.
     fn menu_editable(&self) -> bool {
@@ -103,8 +106,8 @@ impl Backend for System {
         file_association::current_type_state(exts)
     }
 
-    fn write(&self, exts: &str, change: Change) -> io::Result<Applied> {
-        file_association::apply_to_system(exts, change)
+    fn write(&self, exts: &str, change: Change, cancel: &CancelFlag) -> io::Result<Applied> {
+        file_association::apply_to_system(exts, change, cancel)
     }
 
     fn menu_editable(&self) -> bool {
@@ -183,7 +186,7 @@ impl Shown {
                     chosen_note(&s.chosen),
                     inactive_note(&s.inactive),
                     other_apps_note(&s.other_default),
-                    not_installed_note(s.available && s.not_installed),
+                    not_installed_note(s.not_installed),
                 ]
                 .into_iter()
                 .flatten()
@@ -434,8 +437,10 @@ impl TypeList {
     ///
     /// The write runs on a background task that this list owns (`write_task`): it may run
     /// `update-mime-database`, which reads files on a disk that can be slow, and it must not freeze
-    /// the window. Closing the list drops the task, so nothing waits for it any more; a step that
-    /// has begun ends by itself (the tool has a time limit of its own). The reads of the state stay
+    /// the window. Closing the list drops the task and with it a [`CancelOnDrop`]: the writer sees the
+    /// flag and ends a long wait (macOS waits up to two minutes for the user to confirm) within a
+    /// fraction of a second. A short step that has begun on Linux ends by itself (the tool has a
+    /// time limit of its own). The reads of the state stay
     /// on the UI thread: they are a few small files, as the reads of the registry on Windows, and
     /// the check boxes need the answer when the selection changes (a task would have to draw an
     /// unknown state in between and order the answers).
@@ -485,9 +490,14 @@ impl TypeList {
         }
         let backend = self.backend.clone();
         self.write_task = Some(cx.spawn_in(window, async move |this, cx| {
+            // The task owns the end that cancels: dropping the task (the list closes) drops this
+            // with the future and tells the writer to stop waiting.
+            let cancel = CancelOnDrop::new();
+            let flag = cancel.flag();
             let result = cx
-                .background_spawn(async move { backend.write(&exts, change) })
+                .background_spawn(async move { backend.write(&exts, change, &flag) })
                 .await;
+            drop(cancel);
             this.update_in(cx, |this, window, cx| {
                 this.write_task = None;
                 match result {

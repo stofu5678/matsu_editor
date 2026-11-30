@@ -5,7 +5,7 @@ use std::io;
 use std::sync::{Arc, Mutex};
 
 use gpui::{Entity, TestAppContext, VisualTestContext};
-use matsu_platform::file_association::{Applied, Change, TypeOutcome, TypeState};
+use matsu_platform::file_association::{Applied, CancelFlag, Change, TypeOutcome, TypeState};
 
 use super::list::TypeList;
 use super::list_assoc::Backend;
@@ -41,7 +41,7 @@ impl Backend for Fake {
         })
     }
 
-    fn write(&self, exts: &str, change: Change) -> io::Result<Applied> {
+    fn write(&self, exts: &str, change: Change, _cancel: &CancelFlag) -> io::Result<Applied> {
         let mut r = self.0.lock().unwrap();
         r.writes.push((exts.to_owned(), change));
         match change {
@@ -227,7 +227,7 @@ impl Backend for Declared {
         })
     }
 
-    fn write(&self, exts: &str, change: Change) -> io::Result<Applied> {
+    fn write(&self, exts: &str, change: Change, _cancel: &CancelFlag) -> io::Result<Applied> {
         let mut r = self.0.lock().unwrap();
         r.writes.push((exts.to_owned(), change));
         if let Change::Default(on) = change {
@@ -297,7 +297,7 @@ impl Backend for OtherDefault {
         })
     }
 
-    fn write(&self, _exts: &str, change: Change) -> io::Result<Applied> {
+    fn write(&self, _exts: &str, change: Change, _cancel: &CancelFlag) -> io::Result<Applied> {
         let mut r = self.0.lock().unwrap();
         if let Change::Default(on) = change {
             r.default = on;
@@ -377,7 +377,7 @@ impl Backend for NoRemoval {
         })
     }
 
-    fn write(&self, exts: &str, change: Change) -> io::Result<Applied> {
+    fn write(&self, exts: &str, change: Change, _cancel: &CancelFlag) -> io::Result<Applied> {
         let mut r = self.0.lock().unwrap();
         r.writes.push((exts.to_owned(), change));
         if let Change::Default(on) = change {

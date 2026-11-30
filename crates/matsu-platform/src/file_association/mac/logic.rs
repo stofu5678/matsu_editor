@@ -20,7 +20,9 @@ use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
 use super::uti_map::is_candidate;
-use crate::file_association::{Applied, Change, Ext, TypeOutcome, TypeState, extensions_of};
+use crate::file_association::{
+    Applied, CancelFlag, Change, Ext, TypeOutcome, TypeState, extensions_of,
+};
 
 /// How long the answers of `setDefaultApplication` are waited for. The system may be waiting for the
 /// user to confirm, and asks once for each call, so this is long; what has not answered by then is
@@ -116,8 +118,10 @@ pub(crate) fn state(ws: &dyn Workspace, type_exts: &str) -> io::Result<TypeState
         return Ok(TypeState::default());
     }
     let Some(bundle) = ws.bundle() else {
+        // Not run from an app: macOS does not know MATSU, so nothing can be done. The box is
+        // grey and the note says to start MATSU from its `.app` (ADR-0032).
         return Ok(TypeState {
-            available: true,
+            available: false,
             not_installed: true,
             ..TypeState::default()
         });
@@ -153,6 +157,7 @@ pub(crate) fn apply(
     type_exts: &str,
     change: Change,
     limit: Duration,
+    cancel: &CancelFlag,
 ) -> io::Result<Applied> {
     match change {
         Change::Menu(_) => Err(io::Error::new(
@@ -163,11 +168,19 @@ pub(crate) fn apply(
             io::ErrorKind::Unsupported,
             "macOS has no call that removes a default application",
         )),
-        Change::Default(true) => make_default(ws, type_exts, limit),
+        Change::Default(true) => make_default(ws, type_exts, limit, cancel),
     }
 }
 
-fn make_default(ws: &dyn Workspace, type_exts: &str, limit: Duration) -> io::Result<Applied> {
+/// How often the wait for the answers looks at the cancel flag.
+const SLICE: Duration = Duration::from_millis(100);
+
+fn make_default(
+    ws: &dyn Workspace,
+    type_exts: &str,
+    limit: Duration,
+    cancel: &CancelFlag,
+) -> io::Result<Applied> {
     ws.check()?;
     let bundle = ws.bundle().ok_or_else(not_a_bundle)?;
     let (types, refused) = types_of(ws, type_exts);
@@ -203,7 +216,16 @@ fn make_default(ws: &dyn Workspace, type_exts: &str, limit: Duration) -> io::Res
     let deadline = Instant::now() + limit;
     let mut waiting = asked.len();
     while waiting > 0 {
-        match rx.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
+        // The owner may give up (the dialog closes): look at the flag between short waits, so that
+        // this thread does not stay blocked for the whole limit.
+        if cancel.is_cancelled() {
+            return Err(io::Error::new(
+                io::ErrorKind::Interrupted,
+                "cancelled: the dialog was closed",
+            ));
+        }
+        let left = deadline.saturating_duration_since(Instant::now());
+        match rx.recv_timeout(left.min(SLICE)) {
             Ok((index, result)) => {
                 if let Some(slot) = answers.get_mut(index)
                     && slot.is_none()
@@ -212,8 +234,13 @@ fn make_default(ws: &dyn Workspace, type_exts: &str, limit: Duration) -> io::Res
                     waiting -= 1;
                 }
             }
-            // The time is over, or every call has dropped its way to answer without answering.
-            Err(_) => break,
+            Err(mpsc::RecvTimeoutError::Timeout) => {
+                if Instant::now() >= deadline {
+                    break;
+                }
+            }
+            // Every call has dropped its way to answer without answering.
+            Err(mpsc::RecvTimeoutError::Disconnected) => break,
         }
     }
     for (ct, answer) in asked.into_iter().zip(answers) {

@@ -70,6 +70,8 @@ mod mac;
 mod tests;
 
 use std::io;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 /// Linux: the file name (the ID) of MATSU's `.desktop` file, in `packaging/linux/`.
 pub const LINUX_DESKTOP_ID: &str = "io.github.stofu5678.matsu-editor.desktop";
@@ -561,6 +563,41 @@ impl TypeOutcome {
     }
 }
 
+/// Asks a write that is running on another thread to stop. The owner of the write holds a
+/// [`CancelOnDrop`] and hands the writer this flag; when the owner is dropped (the dialog closes), the
+/// flag turns on. Only a wait that can be long (macOS waits for the user to confirm) looks at it;
+/// the writes of Windows and Linux are short and end by themselves.
+#[derive(Clone, Debug, Default)]
+pub struct CancelFlag(Arc<AtomicBool>);
+
+impl CancelFlag {
+    /// Has the owner given up on the write?
+    pub fn is_cancelled(&self) -> bool {
+        self.0.load(Ordering::Acquire)
+    }
+}
+
+/// The owner's end of a [`CancelFlag`]: dropping it cancels.
+#[derive(Debug, Default)]
+pub struct CancelOnDrop(CancelFlag);
+
+impl CancelOnDrop {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// The flag for the writer.
+    pub fn flag(&self) -> CancelFlag {
+        self.0.clone()
+    }
+}
+
+impl Drop for CancelOnDrop {
+    fn drop(&mut self) {
+        (self.0).0.store(true, Ordering::Release);
+    }
+}
+
 /// What one click on a check box asks for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Change {
@@ -700,7 +737,14 @@ pub fn current_type_state(type_exts: &str) -> io::Result<TypeState> {
 
 /// [`apply`] to the real registry of Windows; on Linux the user's `mimeapps.list` and XML (see
 /// the module `xdg::system`); on macOS the default application through `NSWorkspace` (`mac`).
-pub fn apply_to_system(type_exts: &str, change: Change) -> io::Result<Applied> {
+pub fn apply_to_system(
+    type_exts: &str,
+    change: Change,
+    cancel: &CancelFlag,
+) -> io::Result<Applied> {
+    // Only the wait of macOS is long enough to be cancelled.
+    #[cfg(not(target_os = "macos"))]
+    let _ = cancel;
     #[cfg(windows)]
     {
         let (exe, _) = this_program()?;
@@ -723,6 +767,7 @@ pub fn apply_to_system(type_exts: &str, change: Change) -> io::Result<Applied> {
             type_exts,
             change,
             mac::logic::ANSWER_LIMIT,
+            cancel,
         )
     }
     #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]

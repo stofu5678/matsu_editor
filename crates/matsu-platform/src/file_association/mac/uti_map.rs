@@ -34,12 +34,16 @@ use std::fmt::Write as _;
 
 use crate::file_association::Ext;
 
-/// The identifier of the app (`CFBundleIdentifier`, `scripts/package-mac-app.sh`).
-#[cfg(test)]
-pub(crate) const BUNDLE_ID: &str = "io.github.stofu5678.matsu-editor";
-
-/// The start of the identifier of a type of MATSU's own.
+/// The start of the identifier of a type of MATSU's own: the identifier of the app
+/// (`CFBundleIdentifier` in `scripts/package-mac-app.sh`), `.ext.` and the extension. The one
+/// place the identifier is written; the tests derive the app's identifier from it.
 const OWN_PREFIX: &str = "io.github.stofu5678.matsu-editor.ext.";
+
+/// The identifier of the app, which the own types are named after.
+#[cfg(test)]
+pub(crate) fn bundle_id() -> &'static str {
+    OWN_PREFIX.strip_suffix(".ext.").unwrap_or(OWN_PREFIX)
+}
 
 /// The types that the `Info.plist` always lists (what it has listed since the bundle was first
 /// made): all plain text, and all source code.

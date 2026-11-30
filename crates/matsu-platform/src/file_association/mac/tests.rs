@@ -11,8 +11,8 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use super::logic::{ContentType, Done, Workspace, app_bundle_of, apply, state};
-use super::uti_map::{BASE_TYPES, BUNDLE_ID, SKIPPED, STANDARD, Uti, plist_fragment, uti_of};
-use crate::file_association::{Change, Ext, TypeOutcome, extensions_of};
+use super::uti_map::{BASE_TYPES, SKIPPED, STANDARD, Uti, bundle_id, plist_fragment, uti_of};
+use crate::file_association::{CancelFlag, CancelOnDrop, Change, Ext, TypeOutcome, extensions_of};
 
 fn ext(token: &str) -> Ext {
     Ext::from_token(token).unwrap()
@@ -127,7 +127,7 @@ fn the_default_list_has_every_extension_in_one_of_three_places() {
             Some(Uti::System(id)) => assert!(SYSTEM_IDENTIFIERS.contains(&id), "{e:?}"),
             Some(Uti::Own(id)) => {
                 own += 1;
-                assert!(id.starts_with(BUNDLE_ID), "{id}");
+                assert!(id.starts_with(bundle_id()), "{id}");
                 assert!(
                     id.chars()
                         .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '.'),
@@ -318,7 +318,8 @@ fn the_script_takes_the_declaration_from_the_file() {
     );
     // The identifier of the app is the one the own types are named after.
     assert!(script.contains(&format!(
-        "<key>CFBundleIdentifier</key><string>{BUNDLE_ID}</string>"
+        "<key>CFBundleIdentifier</key><string>{}</string>",
+        bundle_id()
     )));
 }
 
@@ -337,6 +338,8 @@ enum Answer {
     DoneButUnchanged,
     /// Never calls back.
     Silent,
+    /// Keeps the way to answer alive and never answers (a user who does not decide).
+    Hold,
 }
 
 struct Fake {
@@ -347,6 +350,8 @@ struct Fake {
     can_open: Vec<&'static str>,
     answer: Answer,
     asked: Mutex<Vec<String>>,
+    /// The ways to answer that were kept (`Answer::Hold`).
+    held: Mutex<Vec<Done>>,
     new_enough: bool,
 }
 
@@ -397,6 +402,7 @@ impl Fake {
             ],
             answer,
             asked: Mutex::new(Vec::new()),
+            held: Mutex::new(Vec::new()),
             new_enough: true,
         }
     }
@@ -448,6 +454,7 @@ impl Workspace for Fake {
             Answer::Refuse => done(Err("The user declined the change".to_owned())),
             Answer::DoneButUnchanged => done(Ok(())),
             Answer::Silent => drop(done),
+            Answer::Hold => self.held.lock().unwrap().push(done),
         }
     }
 }
@@ -455,12 +462,18 @@ impl Workspace for Fake {
 const SHORT: Duration = Duration::from_millis(200);
 
 fn outcomes(fake: &Fake, exts: &str) -> Vec<(String, Option<String>)> {
-    apply(fake, exts, Change::Default(true), SHORT)
-        .unwrap()
-        .outcomes
-        .into_iter()
-        .map(|TypeOutcome { name, error }| (name, error))
-        .collect()
+    apply(
+        fake,
+        exts,
+        Change::Default(true),
+        SHORT,
+        &CancelFlag::default(),
+    )
+    .unwrap()
+    .outcomes
+    .into_iter()
+    .map(|TypeOutcome { name, error }| (name, error))
+    .collect()
 }
 
 #[test]
@@ -593,7 +606,7 @@ fn off_and_the_menu_item_are_not_things_this_os_does() {
         Change::Menu(true),
         Change::Menu(false),
     ] {
-        let error = apply(&fake, "txt", change, SHORT).unwrap_err();
+        let error = apply(&fake, "txt", change, SHORT, &CancelFlag::default()).unwrap_err();
         assert_eq!(error.kind(), io::ErrorKind::Unsupported);
     }
     assert!(fake.asked().is_empty());
@@ -604,13 +617,57 @@ fn without_an_app_bundle_or_a_new_enough_macos_nothing_is_written() {
     let mut fake = Fake::new(Answer::Accept);
     fake.bundle = None;
     let s = state(&fake, "txt").unwrap();
-    assert!(s.available && s.not_installed && !s.default && !s.menu);
-    assert!(apply(&fake, "txt", Change::Default(true), SHORT).is_err());
+    // Not an app: grey (nothing can be done), with the note that says to start the `.app`.
+    assert!(!s.available && s.not_installed && !s.default && !s.menu);
+    assert!(
+        apply(
+            &fake,
+            "txt",
+            Change::Default(true),
+            SHORT,
+            &CancelFlag::default()
+        )
+        .is_err()
+    );
     assert!(fake.asked().is_empty());
     let mut old = Fake::new(Answer::Accept);
     old.new_enough = false;
     assert!(state(&old, "txt").is_err());
-    assert!(apply(&old, "txt", Change::Default(true), SHORT).is_err());
+    assert!(
+        apply(
+            &old,
+            "txt",
+            Change::Default(true),
+            SHORT,
+            &CancelFlag::default()
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn the_owner_ending_the_wait_frees_the_worker_long_before_the_time_limit() {
+    // A system that never answers, a limit of an hour, and an owner that goes away at once.
+    let fake = Fake::new(Answer::Hold);
+    let owner = CancelOnDrop::new();
+    let flag = owner.flag();
+    let worker = std::thread::spawn(move || {
+        let started = std::time::Instant::now();
+        let result = apply(
+            &fake,
+            "txt",
+            Change::Default(true),
+            Duration::from_secs(3600),
+            &flag,
+        );
+        (result, started.elapsed())
+    });
+    // Let the worker reach its wait first.
+    std::thread::sleep(Duration::from_millis(300));
+    drop(owner);
+    let (result, elapsed) = worker.join().unwrap();
+    assert_eq!(result.unwrap_err().kind(), io::ErrorKind::Interrupted);
+    assert!(elapsed < Duration::from_secs(30), "{elapsed:?}");
 }
 
 #[test]
@@ -648,16 +705,18 @@ fn the_real_system_answers_for_plain_text() {
     assert!(!Real.apps_for("public.plain-text").is_empty());
     assert_eq!(Real.bundle(), None, "a test binary is not an app");
     let s = state(&Real, "txt").unwrap();
-    assert!(s.available && s.not_installed);
+    assert!(!s.available && s.not_installed);
 }
 
-/// For a person with a Mac: the table says what the system says. Run with
-/// `cargo test -p matsu-platform --lib -- --ignored the_system_agrees`; it prints the extensions
-/// where the system disagrees, and the extensions of the default list for which it already has a type
-/// that is not MATSU's (those get a type of MATSU's own in the plist and may clash).
+/// The table says what the system says (it only asks, and changes nothing, so CI runs it on every
+/// push). Two things are checked, and the failure lists every case:
+///
+/// * each extension of [`STANDARD`] has, on this macOS, the type the table names;
+/// * each extension of the default list that the table does not have (so that MATSU declares a
+///   type of its own for it) has no type of the system: a type that macOS already has must be
+///   listed in `STANDARD` instead (`system id, conforms to public.text` is printed for it).
 #[cfg(target_os = "macos")]
 #[test]
-#[ignore = "asks the system what it has for each extension; run by hand on a Mac"]
 fn the_system_agrees_with_the_table() {
     use super::real::Real;
     let mut wrong = Vec::new();
@@ -671,16 +730,18 @@ fn the_system_agrees_with_the_table() {
     for e in default_extensions() {
         if let Some(Uti::Own(own)) = uti_of(&e)
             && let Some(t) = Real.content_type(&e)
-            && t.identifier != own
             && !t.identifier.starts_with("dyn.")
         {
             clash.push(format!(
-                "{}: system has {}, MATSU declares {own}",
+                "{}: system has {} (text: {}), MATSU would declare {own}",
                 e.as_str(),
-                t.identifier
+                t.identifier,
+                t.is_text
             ));
         }
     }
-    println!("clashes: {clash:#?}");
-    assert!(wrong.is_empty(), "{wrong:#?}");
+    assert!(
+        wrong.is_empty() && clash.is_empty(),
+        "table disagrees with the system: {wrong:#?}\nown types that clash: {clash:#?}"
+    );
 }

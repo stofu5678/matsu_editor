@@ -562,7 +562,7 @@ fn windows_linux_and_macos_associate() {
     #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
     {
         assert!(current_type_state("txt").is_err());
-        assert!(apply_to_system("txt", Change::Menu(true)).is_err());
+        assert!(apply_to_system("txt", Change::Menu(true), &CancelFlag::default()).is_err());
     }
 }
 
