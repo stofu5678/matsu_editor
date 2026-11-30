@@ -22,8 +22,8 @@ use gpui_component::{Disableable as _, Sizable as _, h_flex};
 use matsu_platform::print::PrintJob;
 use matsu_platform::print::draw::{DrawOp, cell_positions, font_spec, on_grid, underline_of};
 use matsu_print::{
-    FontKind, Layout, LayoutControl, Orientation, Paper, PlacedText, PrintError, PrintSetting, Rgb,
-    find_paper_info, line_number_cells,
+    FontKind, HAlign, Layout, LayoutControl, Orientation, Paper, PlacedText, PrintError,
+    PrintSetting, Rgb, find_paper_info, line_number_cells,
 };
 
 /// What the preview asks of whoever shows it.
@@ -137,10 +137,10 @@ struct PrintEms {
 }
 
 impl PrintEms {
-    fn of(setting: &PrintSetting) -> Self {
+    fn of(job: &PrintJob) -> Self {
         let em = |kind| {
-            let spec = font_spec(setting, kind);
-            matsu_platform::print::drawn_em_height(spec.face, spec.height)
+            let spec = font_spec(&job.setting, kind);
+            job.drawn_em_height(spec.face, spec.height)
         };
         Self {
             han: em(FontKind::Han),
@@ -182,7 +182,7 @@ impl PrintPreview {
     /// (`CPrintPreview::OnChangePrintSetting`). A big document is laid out on its own thread
     /// ([`BACKGROUND_LINES`]); the layout that was running is cancelled.
     fn relayout(&mut self, cx: &mut Context<Self>) {
-        self.ems = PrintEms::of(&self.job.setting);
+        self.ems = PrintEms::of(&self.job);
         let paper = self.job.setting_paper();
         if self.job.source.line_count() <= BACKGROUND_LINES {
             self.layout = Pages::Ready(self.job.layout(paper).map(Box::new));
@@ -690,8 +690,8 @@ fn print_font(face: &str, bold: bool) -> Font {
 
 /// Paints text: GPUI shapes it, picking fallback fonts for characters that the font lacks. On
 /// the grid, each glyph goes to the cell of its character; a header or a footer in a font of its
-/// own goes from its `x` with the advances of the font, from the left (centering needs its
-/// width, a follow-up).
+/// own goes with the advances of the font, from its `x`, centered on it or ending at it, by the
+/// width of the shaped line (Windows: `TA_CENTER`, `TA_RIGHT`).
 fn paint_text(
     text: &PlacedText,
     layout: &Layout,
@@ -722,6 +722,12 @@ fn paint_text(
         .text_system()
         .layout_line(&text.text, font_size, &runs, None);
     let grid = on_grid(text.font);
+    // Where the line starts, left of its `x` by half or all of its width.
+    let line_left = match text.align {
+        HAlign::Left => px(0.),
+        HAlign::Center => line.width / 2.,
+        HAlign::Right => line.width,
+    };
     let xs: Vec<(usize, i32)> = if grid {
         cell_positions(text, layout)
             .map(|(i, _, x)| (i, x))
@@ -738,7 +744,7 @@ fn paint_text(
                 };
                 at(x, text.baseline)
             } else {
-                at(text.x, text.baseline) + point(glyph.position.x, px(0.))
+                at(text.x, text.baseline) + point(glyph.position.x - line_left, px(0.))
             };
             // The vertical offset of shaping (combining marks), as GPUI's text painter adds it.
             let origin = origin + point(px(0.), glyph.position.y);
@@ -775,6 +781,7 @@ mod tests {
             header: HeaderContext::default(),
             title: "t".into(),
             styler: None,
+            fonts: matsu_platform::print::PrintFonts::default(),
         }
     }
 

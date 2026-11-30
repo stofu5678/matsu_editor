@@ -33,7 +33,7 @@ use objc2_core_graphics::{CGContext, CGGlyph, CGTextDrawingMode};
 use objc2_core_text::{CTFont, CTLine, CTRun, kCTFontAttributeName, kCTLigatureAttributeName};
 use objc2_foundation::{NSCopying, NSInteger, NSPoint, NSRange, NSRect, NSSize, NSString};
 
-use matsu_print::{FontKind, Layout, Page, Paper, PlacedText};
+use matsu_print::{FontKind, HAlign, Layout, Page, Paper, PlacedText};
 use raw_window_handle::RawWindowHandle;
 
 use super::PrintJob;
@@ -205,7 +205,7 @@ define_class!(
             let height = points(layout.paper().height);
             let first = (dirty.origin.y / height).floor().max(0.) as usize;
             let last = ((dirty.origin.y + dirty.size.height) / height).ceil() as usize;
-            let fonts = Fonts::new(layout);
+            let fonts = Fonts::new(layout, &state.job.fonts.mac);
             for index in first..last.min(layout.page_count()) {
                 let Some(page) = state.job.page(layout, index) else {
                     continue;
@@ -292,19 +292,27 @@ struct Fonts {
 }
 
 impl Fonts {
-    fn new(layout: &Layout) -> Self {
+    fn new(layout: &Layout, store: &super::mac_measure::FaceStore) -> Self {
         let setting = layout.setting();
         let font = |kind| {
             let spec = font_spec(setting, kind);
-            // Sakura gives the height as the font's height in GDI. For Japanese fonts it is about
-            // the size of their em square, which Core Text takes.
-            // SAFETY: no transform; Core Text finds the font by name, or a fallback.
-            unsafe {
-                CTFont::with_name(
-                    &CFString::from_str(spec.face),
-                    points(spec.height),
-                    std::ptr::null(),
-                )
+            match kind {
+                // Sakura gives the print font's height as the height of a cell (GDI's positive
+                // `lfHeight`); the font is drawn at the em that makes its cell that high. It is
+                // the very face that the layout measured (`mac_measure`), from the store of
+                // the job.
+                FontKind::Han | FontKind::Zen => store.face(spec.face, spec.height).drawn(),
+                // The header's and the footer's own fonts are sized by the em.
+                FontKind::Header | FontKind::Footer => {
+                    // SAFETY: no transform; Core Text finds the font by name, or a fallback.
+                    unsafe {
+                        CTFont::with_name(
+                            &CFString::from_str(spec.face),
+                            points(spec.height),
+                            std::ptr::null(),
+                        )
+                    }
+                }
             }
         };
         let own = |f: &Option<matsu_print::HeaderFooterFont>| {
@@ -398,8 +406,9 @@ fn draw_text(context: &CGContext, text: &PlacedText, layout: &Layout, fonts: &Fo
 /// Draws text on its grid: Core Text shapes it, picking fallback fonts for characters that the
 /// font lacks, and each glyph goes to the cell of its character.
 ///
-/// A header or a footer in a font of its own is not on the grid: it goes from its `x` with the
-/// advances of the font, always from the left (centering needs its width; a follow-up).
+/// A header or a footer in a font of its own is not on the grid: it goes with the advances of the
+/// font, from its `x` or centered on it or ending at it, by the width of the shaped line (Windows:
+/// `TA_CENTER`, `TA_RIGHT`).
 fn draw_glyphs(context: &CGContext, text: &PlacedText, layout: &Layout, fonts: &Fonts) {
     // The x of each UTF-16 unit of the text, which is how Core Text counts the characters.
     let grid = on_grid(text.font);
@@ -413,6 +422,11 @@ fn draw_glyphs(context: &CGContext, text: &PlacedText, layout: &Layout, fonts: &
         let font = fonts.of(text.font);
         let Some(line) = shape(&text.text, font) else {
             return;
+        };
+        let line_left = match text.align {
+            HAlign::Left => 0.0,
+            HAlign::Center => super::mac_measure::line_width(&line) / 2.0,
+            HAlign::Right => super::mac_measure::line_width(&line),
         };
         // SAFETY: `line` is a CTLine, which `shape` made.
         let runs = unsafe { CTLine::glyph_runs(&line) };
@@ -450,7 +464,7 @@ fn draw_glyphs(context: &CGContext, text: &PlacedText, layout: &Layout, fonts: &
                     NonNull::from(origins.as_mut_slice()).cast(),
                 )
             };
-            let left = points(text.x);
+            let left = points(text.x) - line_left;
             for (origin, &i) in origins.iter_mut().zip(&indices) {
                 origin.x = if grid {
                     xs.get(i as usize).copied().unwrap_or_default()
@@ -487,7 +501,13 @@ fn draw_glyphs(context: &CGContext, text: &PlacedText, layout: &Layout, fonts: &
 }
 
 /// Shapes text in a font, without ligatures, so that each character keeps its own glyph.
-fn shape(text: &str, font: &CTFont) -> Option<CFRetained<CTLine>> {
+pub(super) fn shape(text: &str, font: &CTFont) -> Option<CFRetained<CTLine>> {
+    shape_with(text, &attributes(font))
+}
+
+/// The attributes of text in `font` without ligatures; made once for a font that shapes many
+/// pieces of text ([`shape_with`]).
+pub(super) fn attributes(font: &CTFont) -> CFRetained<CFDictionary<CFString, CFType>> {
     let no_ligatures = CFNumber::new_i32(0);
     // SAFETY: Core Text's constants, valid for the life of the process.
     let font_key = unsafe { kCTFontAttributeName };
@@ -495,7 +515,14 @@ fn shape(text: &str, font: &CTFont) -> Option<CFRetained<CTLine>> {
     let ligature_key = unsafe { kCTLigatureAttributeName };
     let keys: [&CFString; 2] = [font_key, ligature_key];
     let values: [&CFType; 2] = [font, &no_ligatures];
-    let attributes = CFDictionary::<CFString, CFType>::from_slices(&keys, &values);
+    CFDictionary::<CFString, CFType>::from_slices(&keys, &values)
+}
+
+/// [`shape`] with the attributes of [`attributes`].
+pub(super) fn shape_with(
+    text: &str,
+    attributes: &CFDictionary<CFString, CFType>,
+) -> Option<CFRetained<CTLine>> {
     // SAFETY: the attributes are Core Text's, with values of the types it takes.
     let string = unsafe {
         CFAttributedString::new(
