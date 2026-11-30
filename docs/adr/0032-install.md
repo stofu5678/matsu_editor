@@ -265,3 +265,17 @@
 4. **対象にしない拡張子**: `ts`、`vb`、`pm`（shared-mime-info が同じ重みで 2 つの型を割り当てる）、`ps`、`rtf`（他のアプリが見る書類）、`pls`、`toc`、`kwd`（テキストでない型）、`mts`、`tsx`、`sqlite3`（すでに非テキストの型がある）。**タイプの語は、Linux でも拡張子としてだけ扱う**（Windows の `RegistExt` が `.<語>` を作るのと同じ。ファイル名まるごとは、Windows でも関連付けない）。`*.<語>` の glob だけを書き、ファイル名そのままの glob は、書かず、調べない。`tar.gz` のように中に `.` がある語は、複数の部分の拡張子（`*.tar.gz`）。先頭が `.` の語（`.bashrc`）と、glob にできない語は、対象にしない。理由: ファイル名まるごとの glob は、データベースのパターン（`readme*`、`*.png`）を MATSU が自分で突き合わせないと安全かどうか言えず、見落としが続いたため。拡張子の調べ方は、探り用の名前（`matsu-probe.<語>`）を、データベースの全パターン（`cs` フラグを含む）に当てる。
 5. **同じ MIME の種類は、まとめて効く。** 設定は種類ごとなので、`text/plain` は `.txt` のほか `.conf` などにも、`tex` と `cls` は同じ `text/x-tex` として、一緒に変わる（1 つのタイプを外すと、同じ種類の他のタイプにも効く）。確認の文言に書く。
 6. **書いたあとに、デスクトップ自身の答えを聞く。** 押したあと、書いた種類ごとに `xdg-mime query default` で聞き、答えが MATSU Editor でなければ、その答えを伝える（デスクトップごとの設定などが優先されている）。`xdg-mime` がなければ何も言わない。チェックの状態は、MATSU Editor 自身の `mimeapps.list` だけで決める（デスクトップの仕様の順を、自分では解かない）。
+
+## 追記（2026-11-30）: macOS のファイルの関連付け
+
+2026-11-29 にユーザーが、macOS のファイルの関連付けを、`Info.plist` での宣言（M1）と、タイプ一覧から既定にすること（M2）にすると決めた（`.claude/handoff/answers/signing-and-association.md` の C-1）。この ADR の「macOS」（案 3）と「決めたこと」の 3、8 を、macOS について次のとおりに補う。Linux の追記と同じ形にした。
+
+1. **アプリが宣言するのは、既定のタイプ一覧の拡張子の種類だけ。** `MATSU Editor.app` の `Info.plist` は、`CFBundleDocumentTypes` の `LSItemContentTypes` に、macOS が定義している種類（`public.plain-text`、`public.c-source`、`public.json` など。表は `crates/matsu-platform/src/file_association/mac/uti_map.rs` の `STANDARD`）と、MATSU Editor の種類（下の 2）を挙げる。`LSHandlerRank` は `Alternate` で、宣言は何も既定にしない（決めたこと 3 のとおり）。この部分は `packaging/macos/document-types.plist` に置き、`scripts/package-mac-app.sh` が `Info.plist` に入れる。ファイルは、既定のタイプ一覧から試験が作り、試験が食い違いを見つける（Linux の `.desktop` の `MimeType=` と同じ）。
+2. **macOS に種類がない拡張子だけ、MATSU Editor の種類を宣言する。** `UTImportedTypeDeclarations` に、`io.github.stofu5678.matsu-editor.ext.<拡張子>` を、プレーンテキスト（`public.plain-text`）の一種として、拡張子 1 つにつき 1 つ宣言する（`rc`、`hm`、`1st` など）。Linux と違い、宣言はアプリの中にあるので、押したときに書くものはない。UTI の名前に使える文字は英数字・`-`・`.` だけなので、`_` や `+` を含む拡張子と、複数の部分の拡張子（`tar.gz`）は、macOS に種類がなければ対象にしない。
+3. **対象にしない拡張子は、Linux と同じ。** `ts`、`vb`、`pm`、`ps`、`rtf`、`pls`、`toc`、`kwd`、`mts`、`tsx`、`sqlite3`（理由は Linux の追記の 4。試験が 2 つの表の一致を確かめる）。タイプの語は、拡張子としてだけ扱う。
+4. **タイプ一覧の「ダブルクリックで開く」は、種類ごとに `NSWorkspace` へ頼む。** 各拡張子の種類を `UTType(filenameExtension:conformingTo: .data)` で macOS に聞き、`public.text` に適合する種類（動画や書類でない）だけに、`setDefaultApplication(at:toOpenContentType:completionHandler:)` を MATSU Editor のアプリ自身（`.app` の場所）で呼ぶ。同じ種類は 1 回。すでに MATSU Editor が既定の種類は、頼まない。呼びは全部先に出し、答え（macOS が利用者に確認を出すので、あとで来る）を集めて、最長 120 秒待つ。結果は 1 つのメッセージで、既定にできた種類、拒まれたか失敗した種類（macOS の言葉のまま）、確認が出ることがあることを伝える。macOS が「できた」と答えても、聞き直して MATSU Editor でなければ、失敗として伝える。macOS 12 より前（`LSMinimumSystemVersion` は 11.0）では、この操作はできない（押すとエラー）。
+5. **状態は、macOS の答えだけで決める。** 「右クリックメニューに追加」は、`urlsForApplications(toOpen:)` に MATSU Editor が入っているか（Linux と同じく押せない）、「ダブルクリックで開く」は、`urlForApplication(toOpen:)` が MATSU Editor か。別のアプリなら、その名前を一覧の下に出す。`.app` から起動していないとき（`cargo run`）は、macOS が知らないので、押せずにそう伝える。
+6. **外す操作はない（型 B）。** macOS には、既定のアプリを外す呼びがない（既定は利用者の設定で、LaunchServices が持つ）。いちばん近い形として、チェックが入っているときに押すと、外せないことと、Finder で別のアプリを選ぶやり方（「情報を見る」の「このアプリケーションで開く」で「すべてを変更…」。案 M3 の手順）を出す。何も書き換えない。
+7. **MATSU Editor が書くのは、アプリの `Info.plist` だけ。** 利用者の設定（LaunchServices の既定）を書くのは、利用者がチェックを押して、確認に答えたときだけ。アンインストール（アプリを捨てる）では、macOS の既定を戻さない（アプリを捨てたあとの既定は macOS が決める。確かめていない）。
+
+追記した「決めたこと」は、ユーザーが選んだ M1 + M2 の範囲で、新しい問いはない。

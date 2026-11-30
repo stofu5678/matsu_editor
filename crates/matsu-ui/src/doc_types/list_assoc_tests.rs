@@ -5,7 +5,7 @@ use std::io;
 use std::sync::{Arc, Mutex};
 
 use gpui::{Entity, TestAppContext, VisualTestContext};
-use matsu_platform::file_association::{Applied, Change, TypeState};
+use matsu_platform::file_association::{Applied, CancelFlag, Change, TypeOutcome, TypeState};
 
 use super::list::TypeList;
 use super::list_assoc::Backend;
@@ -41,7 +41,7 @@ impl Backend for Fake {
         })
     }
 
-    fn write(&self, exts: &str, change: Change) -> io::Result<Applied> {
+    fn write(&self, exts: &str, change: Change, _cancel: &CancelFlag) -> io::Result<Applied> {
         let mut r = self.0.lock().unwrap();
         r.writes.push((exts.to_owned(), change));
         match change {
@@ -227,7 +227,7 @@ impl Backend for Declared {
         })
     }
 
-    fn write(&self, exts: &str, change: Change) -> io::Result<Applied> {
+    fn write(&self, exts: &str, change: Change, _cancel: &CancelFlag) -> io::Result<Applied> {
         let mut r = self.0.lock().unwrap();
         r.writes.push((exts.to_owned(), change));
         if let Change::Default(on) = change {
@@ -297,13 +297,14 @@ impl Backend for OtherDefault {
         })
     }
 
-    fn write(&self, _exts: &str, change: Change) -> io::Result<Applied> {
+    fn write(&self, _exts: &str, change: Change, _cancel: &CancelFlag) -> io::Result<Applied> {
         let mut r = self.0.lock().unwrap();
         if let Change::Default(on) = change {
             r.default = on;
         }
         Ok(Applied {
             other_default: vec![("text/plain".to_owned(), "other.desktop".to_owned())],
+            ..Applied::default()
         })
     }
 
@@ -356,4 +357,94 @@ fn two_questions_answered_in_turn_make_one_write(cx: &mut TestAppContext) {
     cx.run_until_parked();
     assert_eq!(registry.lock().unwrap().writes.len(), 1);
     assert!(list.read_with(cx, |l, _| l.write_task.is_none()));
+}
+
+/// macOS: the double click can be turned on, but there is no way to turn it off again.
+struct NoRemoval(Arc<Mutex<Registry>>);
+
+impl Backend for NoRemoval {
+    fn supported(&self) -> bool {
+        true
+    }
+
+    fn read(&self, exts: &str) -> io::Result<TypeState> {
+        let r = self.0.lock().unwrap();
+        Ok(TypeState {
+            available: !exts.is_empty(),
+            menu: true,
+            default: r.default,
+            ..TypeState::default()
+        })
+    }
+
+    fn write(&self, exts: &str, change: Change, _cancel: &CancelFlag) -> io::Result<Applied> {
+        let mut r = self.0.lock().unwrap();
+        r.writes.push((exts.to_owned(), change));
+        if let Change::Default(on) = change {
+            r.default = on;
+        }
+        Ok(Applied {
+            outcomes: vec![
+                TypeOutcome {
+                    name: "public.plain-text".to_owned(),
+                    error: None,
+                },
+                TypeOutcome {
+                    name: "public.log".to_owned(),
+                    error: Some("The user declined the change".to_owned()),
+                },
+            ],
+            ..Applied::default()
+        })
+    }
+
+    fn menu_editable(&self) -> bool {
+        false
+    }
+
+    fn can_turn_off(&self) -> bool {
+        false
+    }
+}
+
+#[gpui::test]
+fn where_the_default_cannot_be_taken_away_the_box_says_how_and_writes_nothing(
+    cx: &mut TestAppContext,
+) {
+    let (_ini, handle) = setup(cx, "");
+    let cx = &mut VisualTestContext::from_window(handle, cx);
+    let view = view_of(cx);
+    let list = open_list(&view, cx);
+    let registry = Arc::new(Mutex::new(Registry::default()));
+    select(&list, cx, 1);
+    list.update(cx, |l, lcx| {
+        l.backend = Arc::new(NoRemoval(registry.clone()));
+        l.read_association(lcx);
+        lcx.notify();
+    });
+    cx.run_until_parked();
+    // Turning it on asks once, writes, and tells what happened to each type in one box.
+    focus_default(&list, cx);
+    cx.simulate_keystrokes("space");
+    cx.run_until_parked();
+    assert!(cx.has_pending_prompt());
+    cx.simulate_prompt_answer("はい(Y)");
+    cx.run_until_parked();
+    assert_eq!(
+        registry.lock().unwrap().writes,
+        [("txt,log,1st,err,ps".to_owned(), Change::Default(true))]
+    );
+    // The result box is open (one box for the whole action); close it.
+    assert!(cx.has_pending_prompt());
+    cx.simulate_prompt_answer("OK");
+    cx.run_until_parked();
+    // The box is on now; pressing it again explains and writes nothing (and does not ask).
+    focus_default(&list, cx);
+    cx.simulate_keystrokes("space");
+    cx.run_until_parked();
+    assert!(cx.has_pending_prompt());
+    cx.simulate_prompt_answer("OK");
+    cx.run_until_parked();
+    assert_eq!(registry.lock().unwrap().writes.len(), 1);
+    assert!(registry.lock().unwrap().default);
 }
