@@ -1575,7 +1575,17 @@ fn carry_over(new: &Path, old: &Path, meta: &fs::Metadata, preserve: Preserve) -
         copy_owner_and_group(new, meta);
     }
     #[cfg(unix)]
-    let copied = preserve.extended_attributes && super::xattr::copy(new, old) > 0;
+    let copied = preserve.extended_attributes && {
+        // Setting a `user.*` attribute needs write permission to the file, and the new file has
+        // the mode of the old one (0o464 has no owner write bit): for the time of the copy the
+        // owner may write, and the exact mode is set below.
+        use std::os::unix::fs::PermissionsExt;
+        let mode = meta.permissions().mode();
+        if mode & 0o200 == 0 {
+            let _ = fs::set_permissions(new, fs::Permissions::from_mode(mode | 0o200));
+        }
+        super::xattr::copy(new, old) > 0
+    };
     #[cfg(not(unix))]
     let copied = {
         let _ = (old, preserve.extended_attributes);
