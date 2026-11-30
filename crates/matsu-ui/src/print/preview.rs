@@ -125,7 +125,8 @@ pub struct PrintPreview {
     /// What became of the last print, for the bar.
     pub notice: Option<SharedString>,
     /// The size of the characters of the two print fonts, made once for the setting of the last
-    /// layout (the preview paints every piece of text on every frame).
+    /// layout (the preview paints every piece of text on every frame). A big document's layout
+    /// brings them from its own thread; they are the old ones until then.
     ems: PrintEms,
 }
 
@@ -182,9 +183,9 @@ impl PrintPreview {
     /// (`CPrintPreview::OnChangePrintSetting`). A big document is laid out on its own thread
     /// ([`BACKGROUND_LINES`]); the layout that was running is cancelled.
     fn relayout(&mut self, cx: &mut Context<Self>) {
-        self.ems = PrintEms::of(&self.job);
         let paper = self.job.setting_paper();
         if self.job.source.line_count() <= BACKGROUND_LINES {
+            self.ems = PrintEms::of(&self.job);
             self.layout = Pages::Ready(self.job.layout(paper).map(Box::new));
             self.page = self.page.min(self.page_count().saturating_sub(1));
             return;
@@ -196,8 +197,11 @@ impl PrintPreview {
         let laying = cx.background_spawn(async move {
             let (control, done) = worker;
             let layout = job.layout_controlled(paper, &control);
+            // The ems come with the layout, from this thread: the first use of a face reads the
+            // font file (`fc-match` and the whole file), which the UI thread must not wait for.
+            let ems = PrintEms::of(&job);
             done.store(true, std::sync::atomic::Ordering::Release);
-            layout
+            (layout, ems)
         });
         let flag = done;
         let task = cx.spawn(async move |this, cx| {
@@ -207,8 +211,10 @@ impl PrintPreview {
                     return;
                 }
             }
-            let layout = laying.await;
+            let (layout, ems) = laying.await;
             this.update(cx, |this, cx| {
+                // Until now the preview kept the old ems (nothing is painted while laying out).
+                this.ems = ems;
                 this.layout = Pages::Ready(layout.map(Box::new));
                 this.page = this.page.min(this.page_count().saturating_sub(1));
                 cx.emit(PreviewEvent::Laid);

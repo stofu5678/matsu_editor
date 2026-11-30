@@ -223,7 +223,7 @@ fn a_token_with_a_dot_inside_is_an_extension_of_several_parts() {
     let xml = packages_xml([&mime]);
     assert!(xml.contains("<glob pattern=\"*.foo.bar\"/>"), "{xml}");
     assert!(!xml.contains("<glob pattern=\"foo.bar\"/>"), "{xml}");
-    assert_eq!(own_type_by_name(mime.name()), Some(mime));
+    assert_eq!(own_type_by_name(&mime.name()), Some(mime));
 }
 
 #[test]
@@ -254,7 +254,7 @@ fn the_xml_is_sorted_and_has_each_type_once() {
 fn an_own_type_is_found_again_by_its_name() {
     for token in ["rc", "rakefile", "c++x", "tar.gz"] {
         let mime = mime_of(&ext(token)).unwrap();
-        assert_eq!(own_type_by_name(mime.name()), Some(mime), "{token}");
+        assert_eq!(own_type_by_name(&mime.name()), Some(mime), "{token}");
     }
     assert_eq!(own_type_by_name("text/plain"), None);
     assert_eq!(own_type_by_name("text/x-matsu-ext-"), None);
@@ -265,7 +265,7 @@ fn an_own_type_is_found_again_by_its_name() {
 #[test]
 fn a_type_of_the_list_maps_each_extension_once() {
     let mimes = mimes_of("c,cpp,ts,h,C,日本語");
-    let names: Vec<&str> = mimes.iter().map(|(_, m)| m.name()).collect();
+    let names: Vec<String> = mimes.iter().map(|(_, m)| m.name().into_owned()).collect();
     assert_eq!(names, ["text/x-csrc", "text/x-c++src", "text/x-chdr"]);
     assert!(mimes_of("ts,rtf").is_empty());
     assert!(mimes_of("").is_empty());
@@ -294,7 +294,7 @@ fn expected_packaging() -> (String, String) {
     for t in types.iter() {
         for (_, mime) in mimes_of(&t.type_exts) {
             if matches!(mime, Mime::Standard(_)) {
-                names.insert(mime.name().to_owned());
+                names.insert(mime.name().into_owned());
             }
             mimes.push(mime);
         }
@@ -343,7 +343,7 @@ fn the_default_list_has_no_name_that_is_declared_twice_or_clashes() {
     for t in types.iter() {
         for (e, mime) in mimes_of(&t.type_exts) {
             if let Mime::Own(_) = mime {
-                let was = own.insert(mime.name().to_owned(), e.as_str().to_owned());
+                let was = own.insert(mime.name().into_owned(), e.as_str().to_owned());
                 assert!(was.is_none_or(|w| w == e.as_str()), "{}", mime.name());
             }
         }
@@ -1559,5 +1559,45 @@ mod system_tests {
         .unwrap();
         let s = state(&env.dirs, "txt").unwrap();
         assert!(s.default && s.menu, "{s:?}");
+    }
+
+    /// How many times each `globs2` file was read by `f` (on this thread).
+    fn globs2_reads(f: impl FnOnce()) -> Vec<(PathBuf, usize)> {
+        use super::super::system::READS;
+        READS.with_borrow_mut(Vec::clear);
+        f();
+        let mut counts: Vec<(PathBuf, usize)> = Vec::new();
+        for path in READS.with_borrow(Clone::clone) {
+            if path.file_name().is_some_and(|n| n == "globs2") {
+                match counts.iter_mut().find(|(p, _)| *p == path) {
+                    Some((_, n)) => *n += 1,
+                    None => counts.push((path, 1)),
+                }
+            }
+        }
+        counts
+    }
+
+    #[test]
+    fn one_call_reads_each_mime_file_once() {
+        let env = Env::new();
+        env.install("text/plain;");
+        let tools = Fake::new(false);
+        // Several own types (none is in a database), so that a read per type would show.
+        let exts = "rc,xyz1,xyz2,xyz3";
+        let reads = globs2_reads(|| {
+            apply(&env.dirs, &tools, exts, Change::Default(true)).unwrap();
+        });
+        assert!(!reads.is_empty());
+        assert!(reads.iter().all(|(_, n)| *n == 1), "{reads:?}");
+        let reads = globs2_reads(|| {
+            state(&env.dirs, exts).unwrap();
+        });
+        assert!(!reads.is_empty());
+        assert!(reads.iter().all(|(_, n)| *n == 1), "{reads:?}");
+        let reads = globs2_reads(|| {
+            apply(&env.dirs, &tools, exts, Change::Default(false)).unwrap();
+        });
+        assert!(reads.iter().all(|(_, n)| *n == 1), "{reads:?}");
     }
 }

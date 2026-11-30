@@ -132,22 +132,20 @@ impl Dirs {
         self.user_mime_dir().join("packages").join(USER_XML)
     }
 
-    /// The `globs2` files of the installed MIME databases: the user's, then the system's.
-    fn globs2_files(&self) -> Vec<PathBuf> {
-        std::iter::once(&self.data_home)
-            .chain(&self.data_dirs)
-            .map(|dir| dir.join("mime/globs2"))
-            .collect()
-    }
-
-    /// The installed MIME databases, to look up the extensions that the tables do not have.
+    /// The installed MIME databases (`globs2`: the user's, then the system's), to look up the
+    /// extensions that the tables do not have and to tell which types are active. Each file is
+    /// read once, whatever the number of types asked about.
     fn mime_db(&self) -> io::Result<MimeDb> {
-        let texts = self
-            .globs2_files()
+        let user = read_text(&self.user_mime_dir().join("globs2"))?;
+        let system = self
+            .data_dirs
             .iter()
-            .map(|path| read_text(path))
+            .map(|dir| read_text(&dir.join("mime/globs2")))
             .collect::<io::Result<Vec<_>>>()?;
-        Ok(MimeDb::from_globs2(texts.iter().map(String::as_str)))
+        Ok(MimeDb::from_globs2_files(
+            &user,
+            system.iter().map(String::as_str),
+        ))
     }
 }
 
@@ -364,9 +362,18 @@ fn desktop_mimes(path: &Path) -> io::Result<BTreeSet<String>> {
     Ok(BTreeSet::new())
 }
 
+// The paths that [`read_text`] opened on this thread, in order (a test hook: it counts the reads of
+// one call).
+#[cfg(test)]
+thread_local! {
+    pub(super) static READS: std::cell::RefCell<Vec<PathBuf>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
 /// A text file; a missing file is an empty one. A file that is not UTF-8 is an error: it would
 /// not come back unchanged.
 fn read_text(path: &Path) -> io::Result<String> {
+    #[cfg(test)]
+    READS.with_borrow_mut(|reads| reads.push(path.to_path_buf()));
     match fs::read(path) {
         Ok(bytes) => String::from_utf8(bytes).map_err(|_| {
             io::Error::new(
@@ -377,24 +384,6 @@ fn read_text(path: &Path) -> io::Result<String> {
         Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(String::new()),
         Err(e) => Err(e),
     }
-}
-
-/// Is the type in the compiled database of the user (`globs2`)?
-fn active(globs2: &str, mime: &str) -> bool {
-    globs2
-        .lines()
-        .any(|line| line.split(':').nth(1) == Some(mime))
-}
-
-/// Does a database of the system (`<data dir>/mime/globs2`, which the package's XML and
-/// `update-mime-database` make) know the type?
-fn active_in_system(dirs: &Dirs, mime: &str) -> io::Result<bool> {
-    for dir in &dirs.data_dirs {
-        if active(&read_text(&dir.join("mime/globs2"))?, mime) {
-            return Ok(true);
-        }
-    }
-    Ok(false)
 }
 
 /// The types of the user XML.
@@ -425,9 +414,8 @@ pub(crate) fn state(dirs: &Dirs, type_exts: &str) -> io::Result<TypeState> {
     let apps = read_text(&dirs.mimeapps())?;
     let user: BTreeSet<String> = user_types(dirs)?
         .iter()
-        .map(|m| m.name().to_owned())
+        .map(|m| m.name().into_owned())
         .collect();
-    let globs2 = read_text(&dirs.user_mime_dir().join("globs2"))?;
 
     let mut state = TypeState {
         available: true,
@@ -437,15 +425,15 @@ pub(crate) fn state(dirs: &Dirs, type_exts: &str) -> io::Result<TypeState> {
         ..TypeState::default()
     };
     for (ext, mime) in &mimes {
-        let name = mime.name();
+        let name = &*mime.name();
         let named_by_desktop = in_desktop.contains(name);
         // A type of MATSU's own is known by a database of the system or by the user's XML once
         // `update-mime-database` has made it active.
         let known = match mime {
             Mime::Standard(_) | Mime::Known(_) => true,
-            Mime::Own(_) if active_in_system(dirs, name)? => true,
+            Mime::Own(_) if db.in_system(name) => true,
             Mime::Own(_) if user.contains(name) => {
-                let ok = active(&globs2, name);
+                let ok = db.in_user(name);
                 if !ok {
                     state.inactive.push(ext.as_str().to_owned());
                 }
@@ -536,7 +524,8 @@ pub(crate) fn apply_with(
     let (Change::Menu(on) | Change::Default(on)) = change;
     let _lock = lock(dirs, lock_wait)?;
     // After the lock: what the databases hold may be changed by the run that held it.
-    let mimes = mimes_of_in(type_exts, Some(&dirs.mime_db()?));
+    let db = dirs.mime_db()?;
+    let mimes = mimes_of_in(type_exts, Some(&db));
     if mimes.is_empty() {
         return Ok(Applied::default());
     }
@@ -560,17 +549,17 @@ pub(crate) fn apply_with(
         // not processed): the user's XML.
         let mut missing = Vec::new();
         for mime in own {
-            if !active_in_system(dirs, mime.name())? {
+            if !db.in_system(&mime.name()) {
                 missing.push(mime);
             }
         }
         if !missing.is_empty() {
-            declare_types(dirs, tools, &missing)?;
+            declare_types(dirs, tools, &db, &missing)?;
         }
         update_file(&dirs.mimeapps(), |text| {
             let mut text = text.to_owned();
             for (_, mime) in &mimes {
-                let name = mime.name();
+                let name = &*mime.name();
                 text = edit(&text, Section::Removed, name, DESKTOP_ID, Edit::Remove);
                 if !in_desktop.contains(name) {
                     text = edit(&text, Section::Added, name, DESKTOP_ID, Edit::Add);
@@ -584,7 +573,7 @@ pub(crate) fn apply_with(
         update_file(&dirs.mimeapps(), |text| {
             let mut text = text.to_owned();
             for (_, mime) in &mimes {
-                let name = mime.name();
+                let name = &*mime.name();
                 text = edit(&text, Section::Default, name, DESKTOP_ID, Edit::Remove);
                 if !in_desktop.contains(name) {
                     text = edit(&text, Section::Added, name, DESKTOP_ID, Edit::Remove);
@@ -593,6 +582,10 @@ pub(crate) fn apply_with(
             text
         })?;
         // Only what is in the user's XML is MATSU's to take out; the package's XML stays.
+        // The types come from `type_exts` as it is now. A type that MATSU declared for an extension
+        // that has left the list since it was turned on stays in the user's XML. Windows has the
+        // same limit (`RegistExt` / `UnregistExt` work on the extensions of the list), and so does
+        // Sakura: nothing to fix.
         if !own.is_empty() {
             forget_types(dirs, tools, &own)?;
         }
@@ -606,13 +599,13 @@ fn other_defaults(tools: &dyn Tools, mimes: &[(crate::file_association::Ext, Mim
     let mut applied = Applied::default();
     let mut asked = BTreeSet::new();
     for (_, mime) in mimes {
-        if !asked.insert(mime.name()) {
+        if !asked.insert(mime.name().into_owned()) {
             continue;
         }
-        match tools.query_default(mime.name()) {
-            Ok(Some(answer)) if answer != DESKTOP_ID => {
-                applied.other_default.push((mime.name().to_owned(), answer))
-            }
+        match tools.query_default(&mime.name()) {
+            Ok(Some(answer)) if answer != DESKTOP_ID => applied
+                .other_default
+                .push((mime.name().into_owned(), answer)),
             Ok(Some(_)) => {}
             Ok(None) | Err(_) => break,
         }
@@ -629,7 +622,7 @@ fn types_of(xml: &str) -> Vec<Mime> {
 }
 
 /// Adds the types to the user XML and makes the database know them.
-fn declare_types(dirs: &Dirs, tools: &dyn Tools, add: &[&Mime]) -> io::Result<()> {
+fn declare_types(dirs: &Dirs, tools: &dyn Tools, db: &MimeDb, add: &[&Mime]) -> io::Result<()> {
     let written = update_file(&dirs.user_xml(), |old| {
         let mut all = types_of(old);
         let before = all.len();
@@ -644,9 +637,9 @@ fn declare_types(dirs: &Dirs, tools: &dyn Tools, add: &[&Mime]) -> io::Result<()
             packages_xml(&all)
         }
     })?;
+    // `db` was read before the XML was written, which does not change `globs2`.
     // Also when the XML did not change: an earlier run may have had no program to update with.
-    let globs2 = read_text(&dirs.user_mime_dir().join("globs2"))?;
-    if written || add.iter().any(|m| !active(&globs2, m.name())) {
+    if written || add.iter().any(|m| !db.in_user(&m.name())) {
         tools.update_mime_database(&dirs.user_mime_dir())?;
     }
     Ok(())
