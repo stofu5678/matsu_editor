@@ -5,7 +5,7 @@
 //! krilla neither shapes the text nor falls back to other fonts: each character is drawn on its
 //! own in the print font, so a character that the font lacks prints as the font's empty glyph
 //! (ADR-0011, "残っている確認"). So the widths of the characters, which the layout is made from,
-//! are read from the same font file ([`measure_of`], [`super::sfnt`]), and a header or a footer in
+//! are read from the same font file ([`measure_of`], `super::sfnt`), and a header or a footer in
 //! a font of its own is centered or right-aligned by the width of its text in that font.
 
 use std::collections::HashMap;
