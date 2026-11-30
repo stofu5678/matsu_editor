@@ -22,8 +22,8 @@ use gpui_component::{Disableable as _, Sizable as _, h_flex};
 use matsu_platform::print::PrintJob;
 use matsu_platform::print::draw::{DrawOp, cell_positions, font_spec, on_grid, underline_of};
 use matsu_print::{
-    FontKind, Layout, LayoutControl, Orientation, Paper, PlacedText, PrintError, PrintSetting, Rgb,
-    find_paper_info, line_number_cells,
+    FontKind, HAlign, Layout, LayoutControl, Orientation, Paper, PlacedText, PrintError,
+    PrintSetting, Rgb, find_paper_info, line_number_cells,
 };
 
 /// What the preview asks of whoever shows it.
@@ -690,8 +690,8 @@ fn print_font(face: &str, bold: bool) -> Font {
 
 /// Paints text: GPUI shapes it, picking fallback fonts for characters that the font lacks. On
 /// the grid, each glyph goes to the cell of its character; a header or a footer in a font of its
-/// own goes from its `x` with the advances of the font, from the left (centering needs its
-/// width, a follow-up).
+/// own goes with the advances of the font, from its `x`, centered on it or ending at it, by the
+/// width of the shaped line (Windows: `TA_CENTER`, `TA_RIGHT`).
 fn paint_text(
     text: &PlacedText,
     layout: &Layout,
@@ -722,6 +722,12 @@ fn paint_text(
         .text_system()
         .layout_line(&text.text, font_size, &runs, None);
     let grid = on_grid(text.font);
+    // Where the line starts, left of its `x` by half or all of its width.
+    let line_left = match text.align {
+        HAlign::Left => px(0.),
+        HAlign::Center => line.width / 2.,
+        HAlign::Right => line.width,
+    };
     let xs: Vec<(usize, i32)> = if grid {
         cell_positions(text, layout)
             .map(|(i, _, x)| (i, x))
@@ -738,7 +744,7 @@ fn paint_text(
                 };
                 at(x, text.baseline)
             } else {
-                at(text.x, text.baseline) + point(glyph.position.x, px(0.))
+                at(text.x, text.baseline) + point(glyph.position.x - line_left, px(0.))
             };
             // The vertical offset of shaping (combining marks), as GPUI's text painter adds it.
             let origin = origin + point(px(0.), glyph.position.y);

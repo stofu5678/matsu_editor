@@ -2,8 +2,9 @@
 //! paper, each in the way of its OS:
 //!
 //! * [`draw`]: what every drawer draws, as a list of characters and lines per page. No OS.
-//! * `gdi_measure` (Windows): the widths of the characters in the print fonts, which the layout
-//!   puts the characters by (ADR-0034, stage 6). The other OSes keep the grid of cells for now.
+//! * the widths of the characters in the print fonts, which the layout puts the characters by
+//!   (ADR-0034, stage 6): `gdi_measure` (Windows: GDI, as Sakura measures), `mac_measure` (macOS:
+//!   Core Text) and `sfnt` (the PDF of Linux: the advances in the font file that is embedded).
 //! * [`devmode`]: the paper and its direction in the `DEVMODE` of the Windows dialogs. No OS.
 //! * [`papers`]: the layouts of a job for the papers a print panel asks about, with the next one
 //!   laid out ahead on a worker. No OS (`mac` uses it).
@@ -22,9 +23,13 @@ mod gdi_measure;
 pub mod linux;
 #[cfg(target_os = "macos")]
 pub mod mac;
+#[cfg(target_os = "macos")]
+mod mac_measure;
 pub mod papers;
 #[cfg(not(target_os = "macos"))]
 pub mod pdf;
+#[cfg(not(target_os = "macos"))]
+mod sfnt;
 #[cfg(windows)]
 pub mod windows;
 
@@ -63,18 +68,23 @@ impl fmt::Debug for PrintJob {
 }
 
 impl PrintJob {
-    /// The measure of the print fonts of this job's setting, where this OS has one (Windows: GDI,
-    /// as Sakura measures). It is made from the setting each time, so it cannot be out of date
-    /// with the print font. The other OSes have none and keep the grid of cells, which is what a
-    /// monospaced print font gives (ADR-0034, stage 6, part 2).
+    /// The measure of the print fonts of this job's setting (Windows: GDI, as Sakura measures;
+    /// macOS: Core Text; Linux: the font file that the PDF embeds), or `None` when the font
+    /// cannot be measured and the layout keeps the grid of cells, which is what a monospaced print
+    /// font gives. It is made from the setting each time, so it cannot be out of date with the
+    /// print font (ADR-0034, stage 6).
     fn measure(&self) -> Option<matsu_print::CharMeasure> {
         #[cfg(windows)]
         {
             gdi_measure::measure_of(&self.setting)
         }
-        #[cfg(not(windows))]
+        #[cfg(target_os = "macos")]
         {
-            None
+            mac_measure::measure_of(&self.setting)
+        }
+        #[cfg(not(any(windows, target_os = "macos")))]
+        {
+            pdf::measure_of(&self.setting)
         }
     }
 
@@ -137,17 +147,22 @@ impl PrintJob {
 /// setting and keeps it. On Windows `height` is the height of a cell (ascent plus descent), as
 /// in Sakura (`lfHeight` positive: `CPrintPreview::SetPreviewFontHan`), so the em is
 /// `height * (tmHeight - tmInternalLeading) / tmHeight` of the font; for ＭＳ 明朝 and ＭＳ
-/// ゴシック (no internal leading) it is `height`. The other OSes draw `height` as the em
-/// until their measuring is done (ADR-0034, stage 6, part 2).
+/// ゴシック (no internal leading) it is `height`. macOS and the PDF of Linux do the same with
+/// the cell of their font (Core Text's ascent plus descent; `usWinAscent` plus `usWinDescent`),
+/// so that one setting gives the same layout on the three OSes as far as the fonts allow
+/// (ADR-0034, stage 6, part 2).
 pub fn drawn_em_height(face: &str, height: i32) -> f32 {
     #[cfg(windows)]
     {
         gdi_measure::em_height(face, height)
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
     {
-        let _ = face;
-        height as f32
+        mac_measure::em_height(face, height)
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
+    {
+        pdf::em_height(face, height)
     }
 }
 

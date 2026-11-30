@@ -33,7 +33,7 @@ use objc2_core_graphics::{CGContext, CGGlyph, CGTextDrawingMode};
 use objc2_core_text::{CTFont, CTLine, CTRun, kCTFontAttributeName, kCTLigatureAttributeName};
 use objc2_foundation::{NSCopying, NSInteger, NSPoint, NSRange, NSRect, NSSize, NSString};
 
-use matsu_print::{FontKind, Layout, Page, Paper, PlacedText};
+use matsu_print::{FontKind, HAlign, Layout, Page, Paper, PlacedText};
 use raw_window_handle::RawWindowHandle;
 
 use super::PrintJob;
@@ -43,6 +43,11 @@ use super::papers::PaperLayouts;
 /// 0.1 mm in points (1/72 inch), the unit of Core Graphics.
 fn points(tenth_mm: i32) -> CGFloat {
     CGFloat::from(super::draw::points(tenth_mm))
+}
+
+/// [`points`] of a length that is not a whole 0.1 mm.
+fn points_f(tenth_mm: f32) -> CGFloat {
+    CGFloat::from(tenth_mm) * 72.0 / 254.0
 }
 
 fn tenth_mm(points: CGFloat) -> i32 {
@@ -296,16 +301,18 @@ impl Fonts {
         let setting = layout.setting();
         let font = |kind| {
             let spec = font_spec(setting, kind);
-            // Sakura gives the height as the font's height in GDI. For Japanese fonts it is about
-            // the size of their em square, which Core Text takes.
+            // Sakura gives the print font's height as the height of a cell (GDI's positive
+            // `lfHeight`); the font is drawn at the em that makes its cell that high, the size
+            // that the layout measured it at (`mac_measure`). The header's and the footer's own
+            // fonts are sized by the em.
+            let size = match kind {
+                FontKind::Han | FontKind::Zen => {
+                    points_f(super::mac_measure::em_height(spec.face, spec.height))
+                }
+                FontKind::Header | FontKind::Footer => points(spec.height),
+            };
             // SAFETY: no transform; Core Text finds the font by name, or a fallback.
-            unsafe {
-                CTFont::with_name(
-                    &CFString::from_str(spec.face),
-                    points(spec.height),
-                    std::ptr::null(),
-                )
-            }
+            unsafe { CTFont::with_name(&CFString::from_str(spec.face), size, std::ptr::null()) }
         };
         let own = |f: &Option<matsu_print::HeaderFooterFont>| {
             f.as_ref().is_some_and(|f| !f.face.is_empty())
@@ -398,8 +405,9 @@ fn draw_text(context: &CGContext, text: &PlacedText, layout: &Layout, fonts: &Fo
 /// Draws text on its grid: Core Text shapes it, picking fallback fonts for characters that the
 /// font lacks, and each glyph goes to the cell of its character.
 ///
-/// A header or a footer in a font of its own is not on the grid: it goes from its `x` with the
-/// advances of the font, always from the left (centering needs its width; a follow-up).
+/// A header or a footer in a font of its own is not on the grid: it goes with the advances of the
+/// font, from its `x` or centered on it or ending at it, by the width of the shaped line (Windows:
+/// `TA_CENTER`, `TA_RIGHT`).
 fn draw_glyphs(context: &CGContext, text: &PlacedText, layout: &Layout, fonts: &Fonts) {
     // The x of each UTF-16 unit of the text, which is how Core Text counts the characters.
     let grid = on_grid(text.font);
@@ -413,6 +421,11 @@ fn draw_glyphs(context: &CGContext, text: &PlacedText, layout: &Layout, fonts: &
         let font = fonts.of(text.font);
         let Some(line) = shape(&text.text, font) else {
             return;
+        };
+        let line_left = match text.align {
+            HAlign::Left => 0.0,
+            HAlign::Center => super::mac_measure::line_width(&line) / 2.0,
+            HAlign::Right => super::mac_measure::line_width(&line),
         };
         // SAFETY: `line` is a CTLine, which `shape` made.
         let runs = unsafe { CTLine::glyph_runs(&line) };
@@ -450,7 +463,7 @@ fn draw_glyphs(context: &CGContext, text: &PlacedText, layout: &Layout, fonts: &
                     NonNull::from(origins.as_mut_slice()).cast(),
                 )
             };
-            let left = points(text.x);
+            let left = points(text.x) - line_left;
             for (origin, &i) in origins.iter_mut().zip(&indices) {
                 origin.x = if grid {
                     xs.get(i as usize).copied().unwrap_or_default()
@@ -487,7 +500,7 @@ fn draw_glyphs(context: &CGContext, text: &PlacedText, layout: &Layout, fonts: &
 }
 
 /// Shapes text in a font, without ligatures, so that each character keeps its own glyph.
-fn shape(text: &str, font: &CTFont) -> Option<CFRetained<CTLine>> {
+pub(super) fn shape(text: &str, font: &CTFont) -> Option<CFRetained<CTLine>> {
     let no_ligatures = CFNumber::new_i32(0);
     // SAFETY: Core Text's constants, valid for the life of the process.
     let font_key = unsafe { kCTFontAttributeName };

@@ -4,8 +4,9 @@
 //!
 //! krilla neither shapes the text nor falls back to other fonts: each character is drawn on its
 //! own in the print font, so a character that the font lacks prints as the font's empty glyph
-//! (ADR-0011, "残っている確認"). A header or a footer in a font of its own is drawn from its left
-//! edge: centering needs the width of the text, which is a follow-up.
+//! (ADR-0011, "残っている確認"). So the widths of the characters, which the layout is made from,
+//! are read from the same font file ([`measure_of`], [`super::sfnt`]), and a header or a footer in
+//! a font of its own is centered or right-aligned by the width of its text in that font.
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -17,9 +18,10 @@ use krilla::geom::{PathBuilder, Point};
 use krilla::page::PageSettings;
 use krilla::paint::{Fill, Stroke};
 use krilla::text::{Font, TextDirection};
-use matsu_print::{Paper, Rgb, TextStyle};
+use matsu_print::{CharMeasure, FontKind, HAlign, Paper, PrintSetting, Rgb, TextStyle};
 
 use super::draw::{DrawOp, font_spec, page_ops, points};
+use super::sfnt::Sfnt;
 use super::{Error, PrintJob};
 
 /// Lays the document out on `paper` and writes the pages to a PDF. Returns the PDF and the
@@ -54,7 +56,9 @@ pub fn render(job: &PrintJob, paper: Paper) -> Result<(Vec<u8>, usize), Error> {
                 } => {
                     let spec = font_spec(setting, *font);
                     set_text_color(&mut surface, *style);
-                    let font = fonts.get(spec.face)?;
+                    let loaded = fonts.get(spec.face)?;
+                    let size = loaded.size(*font, spec.height);
+                    let font = &loaded.font;
                     let text = ch.encode_utf8(&mut buf);
                     // krilla has no bold: the glyph is drawn again a little to the right, which
                     // thickens its vertical strokes (a pen-width of the line numbers' rules).
@@ -67,7 +71,7 @@ pub fn render(job: &PrintJob, paper: Paper) -> Result<(Vec<u8>, usize), Error> {
                         surface.draw_text(
                             Point::from_xy(points(*x + shift), points(*baseline)),
                             font.clone(),
-                            points(spec.height),
+                            size,
                             text,
                             false,
                             TextDirection::Auto,
@@ -79,14 +83,22 @@ pub fn render(job: &PrintJob, paper: Paper) -> Result<(Vec<u8>, usize), Error> {
                     x,
                     baseline,
                     font,
+                    align,
                     style,
-                    ..
                 } => {
                     let spec = font_spec(setting, *font);
                     set_text_color(&mut surface, *style);
+                    let loaded = fonts.get(spec.face)?;
+                    // The width of the whole text in its own font, to center or right-align it
+                    // (Windows: `TA_CENTER`, `TA_RIGHT`).
+                    let width = loaded
+                        .sfnt
+                        .as_ref()
+                        .map_or(0, |sfnt| sfnt.text_width(text, spec.height));
+                    let x = aligned_x(*x, *align, width);
                     surface.draw_text(
-                        Point::from_xy(points(*x), points(*baseline)),
-                        fonts.get(spec.face)?,
+                        Point::from_xy(points(x), points(*baseline)),
+                        loaded.font.clone(),
                         points(spec.height),
                         text,
                         false,
@@ -148,26 +160,90 @@ fn set_text_color(surface: &mut krilla::surface::Surface<'_>, style: Option<Text
     }));
 }
 
-/// The fonts of the families used, each loaded once.
-#[derive(Default)]
-struct Fonts(HashMap<String, Font>);
+/// A font family that is loaded: for krilla to embed, and for measuring.
+struct Loaded {
+    font: Font,
+    /// The same file read for its metrics; `None` when it has none that can be read (the text
+    /// is then drawn at the height as the size and aligned from its left edge).
+    sfnt: Option<Sfnt>,
+}
 
-impl Fonts {
-    fn get(&mut self, family: &str) -> Result<Font, Error> {
-        if let Some(font) = self.0.get(family) {
-            return Ok(font.clone());
+impl Loaded {
+    /// The size, in points, in which text of `kind` is drawn when the setting gives `height`
+    /// (0.1 mm). The print fonts are made for a cell of that height, as on Windows, so their em is
+    /// smaller by the internal leading of the font; the header's and the footer's own fonts are
+    /// sized by the em already.
+    fn size(&self, kind: FontKind, height: i32) -> f32 {
+        match (&self.sfnt, kind) {
+            (Some(sfnt), FontKind::Han | FontKind::Zen) => sfnt.em(height) * 72.0 / 254.0,
+            _ => points(height),
         }
-        let font = load_font(family)?;
-        self.0.insert(family.to_owned(), font.clone());
-        Ok(font)
     }
 }
 
-fn load_font(family: &str) -> Result<Font, Error> {
+/// The `x` at which text `width` wide starts, when `x` is its left edge, its middle or its right
+/// edge (`align`).
+fn aligned_x(x: i32, align: HAlign, width: i32) -> i32 {
+    match align {
+        HAlign::Left => x,
+        HAlign::Center => x - width / 2,
+        HAlign::Right => x - width,
+    }
+}
+
+/// The fonts of the families used, each loaded once.
+#[derive(Default)]
+struct Fonts(HashMap<String, Loaded>);
+
+impl Fonts {
+    fn get(&mut self, family: &str) -> Result<&Loaded, Error> {
+        if !self.0.contains_key(family) {
+            let loaded = load_font(family)?;
+            self.0.insert(family.to_owned(), loaded);
+        }
+        Ok(&self.0[family])
+    }
+}
+
+fn load_font(family: &str) -> Result<Loaded, Error> {
+    let (data, index) = read_font(family)?;
+    let font = Font::new(Arc::clone(&data).into(), index)
+        .ok_or_else(|| Error(format!("フォントを読めません: {family}")))?;
+    Ok(Loaded {
+        font,
+        sfnt: Sfnt::new(data, index),
+    })
+}
+
+/// The bytes of the font file of `family` and the index of the font in it.
+fn read_font(family: &str) -> Result<(Arc<Vec<u8>>, u32), Error> {
     let (path, index) = find_font(family)?;
     let data = std::fs::read(&path).map_err(|err| Error(format!("{}: {err}", path.display())))?;
-    Font::new(Arc::new(data).into(), index)
-        .ok_or_else(|| Error(format!("フォントを読めません: {}", path.display())))
+    Ok((Arc::new(data), index))
+}
+
+/// The measure of the print fonts of `setting`, read from the font files that [`render`] embeds,
+/// or `None` when a font cannot be found or read (the layout is then the grid of cells, and
+/// [`render`] reports the font).
+pub fn measure_of(setting: &PrintSetting) -> Option<CharMeasure> {
+    let han = load_sfnt(&setting.print_font_face_han)?;
+    let zen = if setting.print_font_face_zen == setting.print_font_face_han {
+        han.clone()
+    } else {
+        load_sfnt(&setting.print_font_face_zen)?
+    };
+    Some(super::sfnt::measure_of(setting, han, zen))
+}
+
+/// The em, in 0.1 mm, in which the print font `face` is drawn for a cell `height` high; `height`
+/// itself when the font cannot be read.
+pub fn em_height(face: &str, height: i32) -> f32 {
+    load_sfnt(face).map_or(height as f32, |sfnt| sfnt.em(height))
+}
+
+fn load_sfnt(family: &str) -> Option<Sfnt> {
+    let (data, index) = read_font(family).ok()?;
+    Sfnt::new(data, index)
 }
 
 /// The environment variable that names a font file (`<path>` or `<path>:<index>`) to use for
@@ -236,6 +312,19 @@ mod tests {
             title: "test".into(),
             styler: None,
         }
+    }
+
+    /// A header or a footer in a font of its own is placed by the width of its text in the font:
+    /// from its left edge, centered on `x`, or ending at `x`.
+    #[test]
+    fn a_header_in_its_own_font_is_centered_and_right_aligned_by_its_width() {
+        let font = crate::print::sfnt::tests::test_font(false);
+        // "Wi" at an em of 20 (0.1 mm): 950 + 250 units of 1000 to the em.
+        let width = font.text_width("Wi", 20);
+        assert_eq!(width, 24);
+        assert_eq!(aligned_x(1000, HAlign::Left, width), 1000);
+        assert_eq!(aligned_x(1000, HAlign::Center, width), 988);
+        assert_eq!(aligned_x(1000, HAlign::Right, width), 976);
     }
 
     #[test]
