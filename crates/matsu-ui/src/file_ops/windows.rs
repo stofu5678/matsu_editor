@@ -622,6 +622,8 @@ pub(crate) fn find_open_except(
     path: &Path,
     skip: Option<gpui::EntityId>,
 ) -> Option<(AnyWindowHandle, Entity<EditorView>)> {
+    // The searched path is resolved once for the whole search, not once for each window.
+    let searched = matsu_platform::file_id::SameFileAs::new(path);
     let found = editors(cx).into_iter().find(|(_, view)| {
         Some(view.entity_id()) != skip
             && view
@@ -629,14 +631,14 @@ pub(crate) fn find_open_except(
                 .document()
                 .read(cx)
                 .path()
-                .is_some_and(|open| same_file(open, path))
+                .is_some_and(|open| searched.is(open))
     });
     found.or_else(|| {
         let pending = cx
             .default_global::<EditorWindows>()
             .pending
             .iter()
-            .find(|(_, _, _, open)| same_file(open, path))
+            .find(|(_, _, _, open)| searched.is(open))
             .map(|(_, view, _, _)| view.clone())?;
         find_tab_of(cx, &pending)
     })
@@ -647,25 +649,11 @@ pub(crate) fn find_open_except(
 /// the path strings, so a hard link is another file there; here it is one open file, so that a
 /// later save cannot silently overwrite the earlier one (a MATSU improvement, 2026-11-29).
 ///
-/// The ids are asked on demand, only when the paths differ: a save by rename gives a file a new
-/// id, so none is kept.
+/// This is `matsu_platform::file_id::same_file`, the one rule of MATSU Editor. The ids are asked
+/// on demand, only when the paths differ: a save by rename gives a file a new id, so none is kept.
+/// To compare one path with many, use `SameFileAs`.
 pub(crate) fn same_file(a: &Path, b: &Path) -> bool {
-    same_file_by(a, b, matsu_platform::file_id::file_id)
-}
-
-/// [`same_file`] with the way to get an id as a parameter, so that a test can fake the ids. A file
-/// whose id is unknown (`None`) is not the same file as one with a different real path.
-fn same_file_by(
-    a: &Path,
-    b: &Path,
-    id: impl Fn(&Path) -> Option<matsu_platform::file_id::FileId>,
-) -> bool {
-    if let (Ok(a), Ok(b)) = (a.canonicalize(), b.canonicalize())
-        && a == b
-    {
-        return true;
-    }
-    a == b || matches!((id(a), id(b)), (Some(a), Some(b)) if a == b)
+    matsu_platform::file_id::same_file(a, b)
 }
 
 /// Brings a window to the front.
@@ -858,54 +846,6 @@ pub(crate) fn is_pending_document(cx: &mut App, document: gpui::EntityId) -> boo
 #[cfg(test)]
 mod same_file_tests {
     use super::*;
-    use matsu_platform::file_id::FileId;
-
-    fn ids(path: &Path) -> Option<FileId> {
-        // the faked ids: two names of one file, one other file, and one that the OS gave no id
-        match path.file_name()?.to_str()? {
-            "a.txt" | "b.txt" => FileId::new(1, 10),
-            "c.txt" => FileId::new(1, 11),
-            _ => FileId::new(1, 0),
-        }
-    }
-
-    #[test]
-    fn two_names_with_one_id_are_one_file() {
-        assert!(same_file_by(
-            Path::new("/no/a.txt"),
-            Path::new("/no/b.txt"),
-            ids
-        ));
-    }
-
-    #[test]
-    fn two_files_with_two_ids_are_two_files() {
-        assert!(!same_file_by(
-            Path::new("/no/a.txt"),
-            Path::new("/no/c.txt"),
-            ids
-        ));
-    }
-
-    #[test]
-    fn files_without_an_id_are_never_one_file() {
-        assert!(!same_file_by(
-            Path::new("/no/x.txt"),
-            Path::new("/no/y.txt"),
-            ids
-        ));
-        assert!(!same_file_by(
-            Path::new("/no/x.txt"),
-            Path::new("/no/a.txt"),
-            ids
-        ));
-        // the same path is the same file, id or not
-        assert!(same_file_by(
-            Path::new("/no/x.txt"),
-            Path::new("/no/x.txt"),
-            ids
-        ));
-    }
 
     #[test]
     fn a_real_hard_link_is_one_file_and_a_copy_is_another() {
