@@ -51,27 +51,34 @@ fn extensions_that_shared_mime_info_gives_to_other_kinds_of_files_are_left_out()
 fn an_extension_without_a_type_gets_one_of_its_own() {
     let rc = mime_of(&ext("rc")).unwrap();
     assert_eq!(rc.name(), "text/x-matsu-ext-rc");
-    // A token is the extension or the whole file name, as `is_file_name_match` has it.
+    // A token is an extension, as on Windows: the glob is `*.rc`, never the whole name `rc`.
     let xml = packages_xml([&rc]);
     assert!(xml.contains("<glob pattern=\"*.rc\"/>"), "{xml}");
-    assert!(xml.contains("<glob pattern=\"rc\"/>"), "{xml}");
+    assert!(!xml.contains("<glob pattern=\"rc\"/>"), "{xml}");
     assert!(xml.contains("<sub-class-of type=\"text/plain\"/>"), "{xml}");
     // The case does not matter (the default of shared-mime-info, and `Ext` is lower case).
-    assert_eq!(
-        mime_of(&ext("Rakefile")).unwrap().name(),
-        "text/x-matsu-ext-rakefile"
-    );
+    let rakefile = mime_of(&ext("Rakefile")).unwrap();
+    assert_eq!(rakefile.name(), "text/x-matsu-ext-rakefile");
+    let xml = packages_xml([&rakefile]);
+    assert!(xml.contains("<glob pattern=\"*.rakefile\"/>"), "{xml}");
+    assert!(!xml.contains("<glob pattern=\"rakefile\"/>"), "{xml}");
 }
 
 #[test]
-fn a_file_name_with_a_dot_is_matched_whole() {
-    let bashrc = mime_of(&ext(".bashrc")).unwrap();
-    assert_eq!(bashrc.name(), "text/x-matsu-file-bashrc");
-    let xml = packages_xml([&bashrc]);
-    assert!(xml.contains("<glob pattern=\".bashrc\"/>"), "{xml}");
-    assert!(!xml.contains("*.bashrc"), "{xml}");
-    assert_eq!(mime_of(&ext("..x")), None);
-    assert_eq!(mime_of(&ext(".")), None);
+fn a_token_that_is_not_an_extension_is_skipped() {
+    // Whole file names that start with a dot are not associated (Windows never does either).
+    for token in [".bashrc", ".bash_profile", ".zshrc", ".profile"] {
+        assert_eq!(mime_of(&ext(token)), None, "{token}");
+    }
+    // Tokens that cannot form the glob `*.<token>`.
+    for token in ["..x", ".", "a.", "a..b", "a b", "日本語"] {
+        if let Some(e) = Ext::from_token(token) {
+            assert_eq!(mime_of(&e), None, "{token}");
+        }
+    }
+    // No type of MATSU's own is ever a whole name.
+    assert_eq!(own_type_by_name("text/x-matsu-file-bashrc"), None);
+    assert_eq!(own_type_by_name("text/x-matsu-ext-.bashrc"), None);
 }
 
 #[test]
@@ -129,12 +136,11 @@ fn only_an_extension_that_nobody_has_gets_a_type_of_matsus_own() {
     let foo = mime_of_in(&ext("foo"), Some(&db)).unwrap();
     assert_eq!(foo.name(), "text/x-matsu-ext-foo");
     assert!(matches!(foo, Mime::Own(_)));
-    // A file name token is looked up by its whole name too.
+    // The whole name `Makefile` of the database is not looked up: the token is the extension
+    // `.makefile`, which no pattern names.
     let named = MimeDb::from_globs2(["50:text/x-makefile:Makefile\n"]);
-    assert_eq!(
-        mime_of_in(&ext("Makefile"), Some(&named)).unwrap().name(),
-        "text/x-makefile"
-    );
+    let makefile = mime_of_in(&ext("Makefile"), Some(&named)).unwrap();
+    assert_eq!(makefile.name(), "text/x-matsu-ext-makefile");
     assert!(matches!(
         mime_of_in(&ext("Gemfile"), Some(&named)),
         Some(Mime::Own(_))
@@ -148,26 +154,50 @@ fn only_an_extension_that_nobody_has_gets_a_type_of_matsus_own() {
 }
 
 #[test]
-fn a_whole_file_name_is_matched_against_every_pattern_of_the_database() {
+fn the_extension_is_matched_as_a_probe_name_against_every_pattern_of_the_database() {
     let db = db(
-        "50:image/png:*.png\n50:text/x-readme:readme*\n50:text/plain:*.txt\n\
-                 50:text/x-set:file[0-9].dat\n",
+        "50:image/png:*.png\n50:text/x-readme:readme*\n50:text/x-set:*.[qr]\n\
+                 50:text/x-k:*.k\n50:text/x-bigk:*.K:cs\n50:text/x-csrc:*.c\n50:text/x-c++src:*.C:cs\n",
     );
-    // `*.png` matches `photo.png`; a literal key lookup would have missed it.
-    assert_eq!(mime_of_in(&ext("photo.png"), Some(&db)), None);
-    assert_eq!(mime_of_in(&ext("README.md"), Some(&db)), None);
-    // Also a text type: the whole name must not become the default of all `*.txt` files.
-    assert_eq!(mime_of_in(&ext("notes.txt"), Some(&db)), None);
-    assert_eq!(mime_of_in(&ext("file7.dat"), Some(&db)), None);
-    // A whole name that no pattern matches is safe: a type of MATSU's own with the literal glob.
-    let safe = mime_of_in(&ext("foo.bar"), Some(&db)).unwrap();
-    assert!(matches!(safe, Mime::Own(_)), "{safe:?}");
+    // `README` is the extension `.readme`: `readme*` names no file `x.readme`, so it is free, and
+    // only `*.readme` is written, never the whole name.
+    let readme = mime_of_in(&ext("README"), Some(&db)).unwrap();
+    assert!(matches!(readme, Mime::Own(_)), "{readme:?}");
+    let xml = packages_xml([&readme]);
+    assert!(xml.contains("<glob pattern=\"*.readme\"/>"), "{xml}");
+    assert!(!xml.contains("<glob pattern=\"readme\"/>"), "{xml}");
+    // A set pattern counts: `*.[qr]` is the type of `.q` and `.r`.
+    assert_eq!(
+        mime_of_in(&ext("q"), Some(&db)).unwrap().name(),
+        "text/x-set"
+    );
+    assert_eq!(
+        mime_of_in(&ext("r"), Some(&db)).unwrap().name(),
+        "text/x-set"
+    );
     assert!(matches!(
-        mime_of_in(&ext("file.dat"), Some(&db)),
+        mime_of_in(&ext("s"), Some(&db)),
         Some(Mime::Own(_))
     ));
-    // The plain token (the extension) keeps the lookup by `*.<token>` and the name.
+    // The flag `cs` is honoured: `*.K` does not name `.k`, so `k` is not made ambiguous.
+    assert_eq!(mime_of_in(&ext("k"), Some(&db)).unwrap().name(), "text/x-k");
+    // `c` stays the C type, not made ambiguous by the capital `*.C`.
+    assert_eq!(
+        mime_of_in(&ext("c"), Some(&db)),
+        Some(Mime::Standard("text/x-csrc"))
+    );
+    // A non-text type of the pattern leaves the extension out.
     assert_eq!(mime_of_in(&ext("png"), Some(&db)), None);
+    // An extension of several parts is free when no pattern names a file `x.foo.bar`; `*.png`
+    // names `x.photo.png`, so `photo.png` is not.
+    let multi = mime_of_in(&ext("foo.bar"), Some(&db)).unwrap();
+    assert!(matches!(multi, Mime::Own(_)), "{multi:?}");
+    assert_eq!(mime_of_in(&ext("photo.png"), Some(&db)), None);
+    // Without a database, the multi-part extension is `*.tar.gz`, and with `*.gz` it is left out.
+    let tar = mime_of(&ext("tar.gz")).unwrap();
+    assert!(packages_xml([&tar]).contains("<glob pattern=\"*.tar.gz\"/>"));
+    let gz = MimeDb::from_globs2(["50:application/gzip:*.gz\n"]);
+    assert_eq!(mime_of_in(&ext("tar.gz"), Some(&gz)), None);
 }
 
 #[test]
@@ -186,21 +216,14 @@ fn the_glob_of_shared_mime_info_is_matched_as_a_whole() {
 }
 
 #[test]
-fn a_token_with_a_dot_inside_matches_only_the_whole_file_name() {
-    // `is_file_name_match`: `foo.bar` is the whole name, or the text after the last dot (never
-    // here). `*.foo.bar` would also match `other.foo.bar`.
+fn a_token_with_a_dot_inside_is_an_extension_of_several_parts() {
+    // `.tar.gz`, as Windows writes it: the glob is `*.foo.bar`, never the whole name `foo.bar`.
     let mime = mime_of(&ext("foo.bar")).unwrap();
     assert_eq!(mime.name(), "text/x-matsu-ext-foo.bar");
     let xml = packages_xml([&mime]);
-    assert!(xml.contains("<glob pattern=\"foo.bar\"/>"), "{xml}");
-    assert!(!xml.contains("*.foo.bar"), "{xml}");
+    assert!(xml.contains("<glob pattern=\"*.foo.bar\"/>"), "{xml}");
+    assert!(!xml.contains("<glob pattern=\"foo.bar\"/>"), "{xml}");
     assert_eq!(own_type_by_name(mime.name()), Some(mime));
-    // A token without a dot keeps both.
-    let plain = packages_xml([&mime_of(&ext("bar")).unwrap()]);
-    assert!(
-        plain.contains("*.bar") && plain.contains("<glob pattern=\"bar\"/>"),
-        "{plain}"
-    );
 }
 
 #[test]
@@ -229,7 +252,7 @@ fn the_xml_is_sorted_and_has_each_type_once() {
 
 #[test]
 fn an_own_type_is_found_again_by_its_name() {
-    for token in ["rc", "rakefile", ".bashrc", "c++x"] {
+    for token in ["rc", "rakefile", "c++x", "tar.gz"] {
         let mime = mime_of(&ext(token)).unwrap();
         assert_eq!(own_type_by_name(mime.name()), Some(mime), "{token}");
     }
@@ -792,12 +815,12 @@ mod system_tests {
         let original = "[Default Applications]\ntext/html=firefox.desktop;\n";
         env.write_mimeapps(original);
 
-        apply(&env.dirs, &tools, "rc,hm,.zshrc", Change::Default(true)).unwrap();
+        apply(&env.dirs, &tools, "rc,hm,tar.gz", Change::Default(true)).unwrap();
         let xml = fs::read_to_string(env.user_xml()).unwrap();
         for name in [
             "text/x-matsu-ext-rc",
             "text/x-matsu-ext-hm",
-            "text/x-matsu-file-zshrc",
+            "text/x-matsu-ext-tar.gz",
         ] {
             assert!(
                 xml.contains(&format!("<mime-type type=\"{name}\">")),
@@ -806,7 +829,7 @@ mod system_tests {
         }
         assert_eq!(tools.calls.get(), 1);
         assert_eq!(*tools.dirs.borrow(), [env.dirs.data_home.join("mime")]);
-        let s = state(&env.dirs, "rc,hm,.zshrc").unwrap();
+        let s = state(&env.dirs, "rc,hm,tar.gz").unwrap();
         assert!(s.menu && s.default && s.inactive.is_empty(), "{s:?}");
         let text = env.read_mimeapps();
         assert_eq!(
@@ -823,7 +846,7 @@ mod system_tests {
         );
 
         // Turning on again changes nothing and does not run the tool again.
-        apply(&env.dirs, &tools, "rc,hm,.zshrc", Change::Default(true)).unwrap();
+        apply(&env.dirs, &tools, "rc,hm,tar.gz", Change::Default(true)).unwrap();
         assert_eq!(tools.calls.get(), 1);
         assert_eq!(env.read_mimeapps(), text);
 
@@ -835,7 +858,7 @@ mod system_tests {
         assert!(!state(&env.dirs, "rc").unwrap().default);
         assert!(state(&env.dirs, "hm").unwrap().default);
 
-        apply(&env.dirs, &tools, "hm,.zshrc", Change::Default(false)).unwrap();
+        apply(&env.dirs, &tools, "hm,tar.gz", Change::Default(false)).unwrap();
         // The file stays, with no type in it, and the database was told.
         assert!(
             !fs::read_to_string(env.user_xml())
@@ -1079,22 +1102,22 @@ mod system_tests {
         apply(
             &env.dirs,
             &Real,
-            "rc,.zshrc,rakefile",
+            "rc,tar.gz,rakefile",
             Change::Default(true),
         )
         .unwrap();
-        let s = state(&env.dirs, "rc,.zshrc,rakefile").unwrap();
+        let s = state(&env.dirs, "rc,tar.gz,rakefile").unwrap();
         assert!(s.menu && s.default && s.inactive.is_empty(), "{s:?}");
         let globs2 = fs::read_to_string(env.dirs.data_home.join("mime/globs2")).unwrap();
         assert!(globs2.contains(":text/x-matsu-ext-rc:*.rc"), "{globs2}");
         assert!(
-            globs2.contains(":text/x-matsu-file-zshrc:.zshrc"),
+            globs2.contains(":text/x-matsu-ext-tar.gz:*.tar.gz"),
             "{globs2}"
         );
         apply(
             &env.dirs,
             &Real,
-            "rc,.zshrc,rakefile",
+            "rc,tar.gz,rakefile",
             Change::Default(false),
         )
         .unwrap();
@@ -1305,6 +1328,8 @@ mod system_tests {
         let out = run_with_deadline(command, std::time::Duration::from_secs(20)).unwrap();
         assert!(out.status.success());
         assert_eq!(out.stderr, "");
+        // The reader did not deliver in time: the output is missing, not empty.
+        assert_eq!(out.stdout, None);
         assert!(started.elapsed() < std::time::Duration::from_millis(2500));
     }
 
@@ -1318,7 +1343,7 @@ mod system_tests {
         let mut talk = std::process::Command::new("sh");
         talk.args(["-c", "echo answer"]);
         let out = run_with_deadline(talk, std::time::Duration::from_secs(10)).unwrap();
-        assert_eq!(out.stdout.trim(), "answer");
+        assert_eq!(out.stdout.as_deref().map(str::trim), Some("answer"));
         let missing = std::process::Command::new("matsu-no-such-program-here");
         let error = run_with_deadline(missing, std::time::Duration::from_secs(1)).unwrap_err();
         assert_eq!(error.kind(), io::ErrorKind::NotFound);
@@ -1365,6 +1390,31 @@ mod system_tests {
         );
         let failing = fake_xdg_mime(&env.root, "x", 1);
         assert_eq!(query_default_with(&failing, "text/plain"), None);
+    }
+
+    #[test]
+    fn an_answer_that_did_not_arrive_is_not_an_empty_answer() {
+        let env = Env::new();
+        // The program ends at once, a grandchild keeps the pipe of its output open: no answer.
+        let path = env.root.join("slow-xdg-mime");
+        fs::write(&path, "#!/bin/sh\nsleep 3 &\nexit 0\n").unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
+        let started = std::time::Instant::now();
+        assert_eq!(query_default_with(&path, "text/plain"), None);
+        assert!(started.elapsed() < std::time::Duration::from_millis(2500));
+        // A real empty answer (no application) stays `Some("")`.
+        let none = fake_xdg_mime(&env.root, "", 0);
+        assert_eq!(query_default_with(&none, "text/plain"), Some(String::new()));
+        // Nothing is told for an answer that is missing.
+        struct Missing;
+        impl Tools for Missing {
+            fn update_mime_database(&self, _dir: &Path) -> io::Result<bool> {
+                Ok(true)
+            }
+        }
+        env.install(PLAIN);
+        let applied = apply(&env.dirs, &Missing, "txt", Change::Default(true)).unwrap();
+        assert!(applied.other_default.is_empty());
     }
 
     #[test]

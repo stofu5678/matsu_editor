@@ -82,6 +82,7 @@
 チェックの状態は、タイプを選ぶときにレジストリから読みます。拡張子が複数あるタイプは、すべての拡張子がそうなっているときだけ、チェックが入ります。最初に変えるとき、「他のソフトにも影響するかもしれません」という確認が出ます。
 
 - 書くのは、現在のユーザーの `HKEY_CURRENT_USER\Software\Classes` だけです。管理者権限は要りません。拡張子 `.ext` の既定値を `MatsuEditor_ext` にし、前の値は `MatsuEditorBackup` に取っておきます。ダブルクリックの項目は `MatsuEditor_ext\shell\MatsuEditor` です。右クリックメニューの項目は、既定のアプリが別のプログラムでも出るように、`SystemFileAssociations\.ext\shell\MatsuEditor` にも書きます。ファイルのアイコンは、`MatsuEditor_ext\DefaultIcon` に MATSU Editor のアイコンを書きます。変更のあとは、エクスプローラーに知らせます（`SHChangeNotify`）。
+- タイプの拡張子は、Windows と同じく、拡張子として扱います（`*.<拡張子>`）。ファイル名まるごと（`Makefile`、`.bashrc` のように、先頭が `.` のもの）は、関連付けません。タイプ別設定の一覧自体は、これまでどおり、そうしたファイルを開くときにタイプを選びます。`tar.gz` のように中に `.` がある語は、複数の部分でできた拡張子（`*.tar.gz`）です。先頭が `.` の語、`*.<語>` の形にできない語（半角英数字・`_`・`+`・`-`・`.` のほか、空白、日本語、40 文字を超えるもの、`a..b`、最後が `.`）は、対象にしません（上の「対象にしない種類」と同じ扱いです）。拡張子が既存の種類のパターン（`*.gz` など）に当たる複数の部分の拡張子も、対象にしません。
 - 外すときに消すのは、MATSU Editor が書いたものだけです。ほかのプログラムのキーには触りません。`.ext` の前の既定値は、`.ext` がまだ MATSU Editor のものであるときだけ戻します。
 - Windows は、利用者が「既定のアプリ」で選んだものを優先します。プログラムからは、これを書き換えられません。ダブルクリックにチェックが入っていても別のアプリが開くときは、その拡張子を一覧の下に出します。Windows の設定の「アプリ」の「既定のアプリ」で、拡張子ごとに MATSU Editor を選んでください。
 
@@ -97,7 +98,7 @@ Windows と同じ 2 つのチェックボックスが、一覧の下にありま
 押すと、最初に確認が出ます。確認のあとで状態を読み直し、すでにそうなっていれば、何も書きません（確認が開いている間に、ほかのプログラムが変えたときも、押したとおりの状態にします）。書き込みは、裏で走ります（`update-mime-database` は 30 秒で打ち切ります）。同じファイルを変える MATSU Editor が 2 つあるときは、ロックで順番に待ちます。設定は種類ごとなので、同じ種類の別の拡張子にも効きます（たとえば `text/plain` は、`.txt` のほか `.conf` などにも当たります。TeX の `tex` と Visual Basic の `cls` は、同じ `text/x-tex` です）。
 
 - 書くのは、自分用の `$XDG_CONFIG_HOME/mimeapps.list`（なければ `~/.config/mimeapps.list`）の `[Default Applications]` です。`MATSU` の ID（`io.github.stofu5678.matsu-editor.desktop`）を、その種類の並びの先頭に足します。ほかの行、コメント、順番、同じ並びにあるほかのアプリは、そのままです。`.desktop` が `MimeType=` に挙げていない種類は、`[Added Associations]` にも足します。`[Removed Associations]` に MATSU があれば、取り除きます。シンボリックリンクはそのままたどり、ファイルの権限を保ちます。
-- shared-mime-info に種類がない拡張子（`rc`、`hm`、`.bashrc` など）は、押したときに、自分用の `$XDG_DATA_HOME/mime/packages/io.github.stofu5678.matsu-editor-user.xml` に MATSU Editor の種類として書き、`update-mime-database` を実行します（パッケージは、そうした種類を入れません）。タイプに足した拡張子（`xml`、`csv` など）は、まず入っている MIME のデータベース（`$XDG_DATA_HOME/mime/globs2` と `$XDG_DATA_DIRS/*/mime/globs2`）で調べます。テキストの種類が 1 つあればそれを使い、テキストでない種類や 2 つ以上の種類があれば対象にしません。MATSU Editor の種類を作るのは、だれも種類を持たない拡張子だけです。`update-mime-database` がないときは、種類を書いただけで、まだ有効ではないと一覧の下に出して、チェックは付けません。インストールしたあとにもう一度押すと、有効にします。
+- shared-mime-info に種類がない拡張子（`rc`、`hm` など）は、押したときに、自分用の `$XDG_DATA_HOME/mime/packages/io.github.stofu5678.matsu-editor-user.xml` に MATSU Editor の種類として書き、`update-mime-database` を実行します（パッケージは、そうした種類を入れません）。タイプに足した拡張子（`xml`、`csv` など）は、まず入っている MIME のデータベース（`$XDG_DATA_HOME/mime/globs2` と `$XDG_DATA_DIRS/*/mime/globs2`）で調べます。テキストの種類が 1 つあればそれを使い、テキストでない種類や 2 つ以上の種類があれば対象にしません。MATSU Editor の種類を作るのは、だれも種類を持たない拡張子だけです。`update-mime-database` がないときは、種類を書いただけで、まだ有効ではないと一覧の下に出して、チェックは付けません。インストールしたあとにもう一度押すと、有効にします。
 - 外すときに消すのは、MATSU Editor が書いたものだけです。並びから MATSU の ID を取り除き（ほかのアプリを書いた行は、そのアプリのまま残ります）、自分用の XML から MATSU の種類を取り除きます。
 - 一覧を開いたときと、タイプを選ぶたびに、状態を読みます。拡張子が複数あるタイプは、すべての拡張子がそうなっているときだけ、チェックが入ります。
 - `.desktop` が見つからないとき（tar.gz を展開しただけ）は、押してもエラーになり、入れ方が出ます。[インストール](../intro/install.md)の tar.gz の手順で、`.desktop` を入れてください。

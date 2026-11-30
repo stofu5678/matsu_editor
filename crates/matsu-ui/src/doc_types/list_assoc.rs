@@ -103,8 +103,6 @@ pub(super) struct Shown {
     pub(super) default: bool,
     /// The type has an extension that can be associated.
     available: bool,
-    /// 右クリックメニューに追加 can be changed (`Backend::menu_editable`).
-    menu_editable: bool,
     /// What to tell the user under the check boxes: why the state is unknown, or that Windows
     /// opens another program (`overridden_note`).
     pub(super) note: Option<gpui::SharedString>,
@@ -147,7 +145,7 @@ impl TypeList {
 }
 
 impl Shown {
-    fn of(read: io::Result<TypeState>, menu_editable: bool) -> Self {
+    fn of(read: io::Result<TypeState>) -> Self {
         match read {
             Ok(s) => {
                 let note = [
@@ -164,7 +162,6 @@ impl Shown {
                     menu: s.menu,
                     default: s.default,
                     available: s.available,
-                    menu_editable,
                     note,
                 }
             }
@@ -172,7 +169,6 @@ impl Shown {
                 menu: false,
                 default: false,
                 available: false,
-                menu_editable,
                 note: Some(format!("{ERROR_READ}{e}").into()),
             },
         }
@@ -289,10 +285,7 @@ impl TypeList {
     pub(super) fn read_association(&mut self, cx: &App) {
         self.association = if self.backend.supported() {
             let exts = self.selected_exts(cx);
-            Some(Shown::of(
-                self.backend.read(&exts),
-                self.backend.menu_editable(),
-            ))
+            Some(Shown::of(self.backend.read(&exts)))
         } else {
             None
         };
@@ -422,8 +415,9 @@ impl TypeList {
     /// The check boxes under the list; nothing where this OS has no association.
     pub(super) fn render_association(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let shown = self.association.as_ref()?;
-        let available = shown.available && shown.menu_editable;
-        let can_default = shown.available && (shown.menu || !shown.menu_editable);
+        let editable = self.backend.menu_editable();
+        let available = shown.available && editable;
+        let can_default = shown.available && (shown.menu || !editable);
         let menu = crate::a11y::disabled(
             check_box(
                 "type-list-ext-menu",

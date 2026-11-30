@@ -211,15 +211,21 @@ pub(crate) fn query_default_with(program: &Path, mime: &str) -> Option<String> {
     let mut command = Command::new(program);
     command.args(["query", "default", mime]);
     let out = run_with_deadline(command, QUERY_TIMEOUT).ok()?;
-    out.status.success().then(|| out.stdout.trim().to_owned())
+    if !out.status.success() {
+        return None;
+    }
+    // A real empty answer is `Some("")` (no application); an answer that did not arrive is `None`.
+    Some(out.stdout?.trim().to_owned())
 }
 
 /// What a program wrote and how it ended.
 #[derive(Debug)]
 pub(crate) struct RunOutput {
     pub(crate) status: ExitStatus,
-    /// At most `STDERR_LIMIT` bytes of what it wrote to its output.
-    pub(crate) stdout: String,
+    /// At most `STDERR_LIMIT` bytes of what it wrote to its output. `None` when the reader did not
+    /// deliver within the grace period after the program ended (a grandchild holds the pipe): an
+    /// answer that is missing is not an answer that is empty.
+    pub(crate) stdout: Option<String>,
     /// At most `STDERR_LIMIT` bytes of what it wrote to its error output.
     pub(crate) stderr: String,
 }
@@ -247,6 +253,15 @@ fn read_pipe(mut pipe: impl Read + Send + 'static) -> std::sync::mpsc::Receiver<
 /// Runs `command` (no input; what it writes is kept), and kills it when it has not ended after
 /// `limit` (the same loop as `tags_make.rs` of `matsu-core`: `try_wait` and a short sleep, then
 /// `kill` and `wait`). `NotFound` when the program is not installed, `TimedOut` after the kill.
+///
+/// Only the child is killed (a process group would need `unsafe` code, which this crate keeps
+/// out of this module). A grandchild that the child started and that holds the pipes stays alive
+/// as long as it lives, and with it the two reader threads, which own nothing but the pipe ends
+/// and a sender (see `read_pipe`). That is bounded: it is at most two small threads (64 KiB at
+/// most each) per run of a program, the runs are one at a time (the lock of [`apply`] and the
+/// `write_task` of the list), and a program that does not end is killed after `limit`; the
+/// threads end when the grandchild does. Nothing waits for them: what the readers have not
+/// delivered after `STDERR_GRACE` is reported as missing (`None`).
 pub(crate) fn run_with_deadline(mut command: Command, limit: Duration) -> io::Result<RunOutput> {
     let mut child = command
         .stdin(Stdio::null())
@@ -280,14 +295,12 @@ pub(crate) fn run_with_deadline(mut command: Command, limit: Duration) -> io::Re
         }
     };
     let take = |receiver: Option<std::sync::mpsc::Receiver<String>>| {
-        receiver
-            .and_then(|r| r.recv_timeout(STDERR_GRACE).ok())
-            .unwrap_or_default()
+        receiver.and_then(|r| r.recv_timeout(STDERR_GRACE).ok())
     };
     Ok(RunOutput {
         status,
         stdout: take(stdout),
-        stderr: take(stderr),
+        stderr: take(stderr).unwrap_or_default(),
     })
 }
 
