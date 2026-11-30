@@ -62,25 +62,10 @@ pub fn em_height(face: &str, height: i32) -> f32 {
 
 /// `tmHeight` and `tmInternalLeading` of `face` made with the cell `height`.
 fn cell_metrics(face: &str, height: i32) -> Option<(i32, i32)> {
-    let dc = memory_dc()?;
-    let font = font(face, height);
-    let metrics = font.and_then(|font| {
-        let mut metrics = unsafe { std::mem::zeroed::<TEXTMETRICW>() };
-        let known = unsafe {
-            let old = SelectObject(dc, font);
-            let known = GetTextMetricsW(dc, &mut metrics);
-            SelectObject(dc, old);
-            known
-        };
-        (known != 0).then_some((metrics.tmHeight, metrics.tmInternalLeading))
-    });
-    unsafe {
-        if let Some(font) = font {
-            DeleteObject(font);
-        }
-        DeleteDC(dc);
-    }
-    metrics
+    let dc = Dc(memory_dc()?);
+    let font = Font(font(face, height)?);
+    let metrics = text_metrics(dc.0, font.0)?;
+    Some((metrics.tmHeight, metrics.tmInternalLeading))
 }
 
 /// A memory DC compatible with the screen, the way Sakura makes the DC it measures on
@@ -92,23 +77,76 @@ fn cell_metrics(face: &str, height: i32) -> Option<(i32, i32)> {
 /// longer valid when that thread is destroyed, and the preview lays out on a worker thread.
 /// The screen DC is released at once, on the thread that got it.
 fn memory_dc() -> Option<HDC> {
-    unsafe {
-        let screen = GetDC(std::ptr::null_mut());
-        if screen.is_null() {
-            return None;
-        }
-        let dc = CreateCompatibleDC(screen);
-        ReleaseDC(std::ptr::null_mut(), screen);
-        (!dc.is_null()).then_some(dc)
+    // SAFETY: a null window is the screen; the result is checked.
+    let screen = unsafe { GetDC(std::ptr::null_mut()) };
+    if screen.is_null() {
+        return None;
     }
+    // SAFETY: `screen` is the live DC just got.
+    let dc = unsafe { CreateCompatibleDC(screen) };
+    // SAFETY: `screen` was got from `GetDC(NULL)` on this thread and is released once.
+    unsafe { ReleaseDC(std::ptr::null_mut(), screen) };
+    (!dc.is_null()).then_some(dc)
+}
+
+/// A DC that is deleted when dropped.
+struct Dc(HDC);
+
+impl Drop for Dc {
+    fn drop(&mut self) {
+        // SAFETY: the DC was made by `memory_dc` and nothing else deletes it.
+        unsafe { DeleteDC(self.0) };
+    }
+}
+
+/// A font that is deleted when dropped.
+struct Font(HFONT);
+
+impl Drop for Font {
+    fn drop(&mut self) {
+        // SAFETY: the font was made by `font` and nothing else deletes it; it is not selected
+        // into a DC any more (`with_font` selects the old object back).
+        unsafe { DeleteObject(self.0) };
+    }
+}
+
+/// Selects `font` into `dc`, runs `f`, and selects what was there back.
+fn with_font<T>(dc: HDC, font: HFONT, f: impl FnOnce() -> T) -> T {
+    // SAFETY: `dc` and `font` are live handles of the caller.
+    let old = unsafe { SelectObject(dc, font) };
+    let out = f();
+    // SAFETY: `old` is the object `dc` had selected.
+    unsafe { SelectObject(dc, old) };
+    out
+}
+
+/// The advance of `units` (UTF-16) in `font`, in pixels; 0 when GDI fails.
+fn text_extent(dc: HDC, font: HFONT, units: &[u16]) -> u32 {
+    let mut size = SIZE { cx: 0, cy: 0 };
+    let ok = with_font(dc, font, || {
+        // SAFETY: `units` is a slice of the length given and `size` is a place for the result.
+        unsafe { GetTextExtentPoint32W(dc, units.as_ptr(), units.len() as i32, &mut size) }
+    });
+    if ok == 0 { 0 } else { size.cx.max(0) as u32 }
+}
+
+/// The metrics of `font`, or `None` when GDI cannot say.
+fn text_metrics(dc: HDC, font: HFONT) -> Option<TEXTMETRICW> {
+    // SAFETY: `TEXTMETRICW` is plain numbers, for which all zero is a value.
+    let mut metrics = unsafe { std::mem::zeroed::<TEXTMETRICW>() };
+    let known = with_font(dc, font, || {
+        // SAFETY: `metrics` is a place for the result.
+        unsafe { GetTextMetricsW(dc, &mut metrics) }
+    });
+    (known != 0).then_some(metrics)
 }
 
 /// A memory DC with the half-width and the full-width print font in it.
 struct Gdi {
-    dc: HDC,
-    han: HFONT,
+    dc: Dc,
+    han: Font,
     /// `None` when both print fonts are the same (Sakura then has one font, `m_bMultiFont`).
-    zen: Option<HFONT>,
+    zen: Option<Font>,
 }
 
 // SAFETY: the DC is made from the screen's DC (`memory_dc`) and not from `NULL`. The documentation
@@ -124,24 +162,20 @@ unsafe impl Send for Gdi {}
 impl Gdi {
     /// `height` is the height of the cell in 0.1 mm, taken as pixels (see the module).
     fn new(face_han: &str, face_zen: &str, height: i32) -> Option<Self> {
-        let dc = memory_dc()?;
-        // Dropped (and cleaned up) on every early return from here on.
-        let mut gdi = Self {
-            dc,
-            han: std::ptr::null_mut(),
-            zen: None,
+        let dc = Dc(memory_dc()?);
+        let han = Font(font(face_han, height)?);
+        let zen = if face_zen == face_han {
+            None
+        } else {
+            Some(Font(font(face_zen, height)?))
         };
-        gdi.han = font(face_han, height)?;
-        if face_zen != face_han {
-            gdi.zen = Some(font(face_zen, height)?);
-        }
-        Some(gdi)
+        Some(Self { dc, han, zen })
     }
 
     fn font_of(&self, full_width: bool) -> HFONT {
-        match self.zen {
-            Some(zen) if full_width => zen,
-            _ => self.han,
+        match &self.zen {
+            Some(zen) if full_width => zen.0,
+            _ => self.han.0,
         }
     }
 
@@ -149,38 +183,23 @@ impl Gdi {
     fn advance(&self, c: char, full_width: bool) -> u32 {
         let mut buf = [0u16; 2];
         let units = c.encode_utf16(&mut buf);
-        self.extent(self.font_of(full_width), units)
-    }
-
-    fn extent(&self, font: HFONT, units: &[u16]) -> u32 {
-        let mut size = SIZE { cx: 0, cy: 0 };
-        let ok = unsafe {
-            let old = SelectObject(self.dc, font);
-            let ok = GetTextExtentPoint32W(self.dc, units.as_ptr(), units.len() as i32, &mut size);
-            SelectObject(self.dc, old);
-            ok
-        };
-        if ok == 0 { 0 } else { size.cx.max(0) as u32 }
+        text_extent(self.dc.0, self.font_of(full_width), units)
     }
 
     /// `m_han_size.cx` (the larger of the two fonts') and whether the half-width font has a
     /// fixed pitch (`TMPF_FIXED_PITCH` is set for a font that is *not* fixed).
     fn facts(&self) -> FontFacts {
         let letters: Vec<u16> = LETTERS.encode_utf16().collect();
-        let mut half = half_width_of_letters(self.extent(self.han, &letters));
-        if let Some(zen) = self.zen {
-            half = half.max(half_width_of_letters(self.extent(zen, &letters)));
+        let mut half = half_width_of_letters(text_extent(self.dc.0, self.han.0, &letters));
+        if let Some(zen) = &self.zen {
+            half = half.max(half_width_of_letters(text_extent(
+                self.dc.0, zen.0, &letters,
+            )));
         }
-        let mut metrics = unsafe { std::mem::zeroed::<TEXTMETRICW>() };
-        let known = unsafe {
-            let old = SelectObject(self.dc, self.han);
-            let known = GetTextMetricsW(self.dc, &mut metrics);
-            SelectObject(self.dc, old);
-            known
-        };
+        let metrics = text_metrics(self.dc.0, self.han.0);
         FontFacts {
             half_width: half,
-            fixed_pitch: known != 0 && metrics.tmPitchAndFamily & TMPF_FIXED_PITCH == 0,
+            fixed_pitch: metrics.is_some_and(|m| m.tmPitchAndFamily & TMPF_FIXED_PITCH == 0),
         }
     }
 
@@ -189,27 +208,12 @@ impl Gdi {
     fn face(&self) -> String {
         use windows_sys::Win32::Graphics::Gdi::GetTextFaceW;
         let mut name = [0u16; 64];
-        let len = unsafe {
-            let old = SelectObject(self.dc, self.han);
-            let len = GetTextFaceW(self.dc, name.len() as i32, name.as_mut_ptr());
-            SelectObject(self.dc, old);
-            len
-        };
+        let len = with_font(self.dc.0, self.han.0, || {
+            // SAFETY: `name` holds the number of units given.
+            unsafe { GetTextFaceW(self.dc.0, name.len() as i32, name.as_mut_ptr()) }
+        });
         let len = (len.max(1) as usize - 1).min(name.len());
         String::from_utf16_lossy(&name[..len])
-    }
-}
-
-impl Drop for Gdi {
-    fn drop(&mut self) {
-        unsafe {
-            for font in [Some(self.han), self.zen].into_iter().flatten() {
-                if !font.is_null() {
-                    DeleteObject(font);
-                }
-            }
-            DeleteDC(self.dc);
-        }
     }
 }
 
@@ -217,6 +221,8 @@ impl Drop for Gdi {
 /// negative for the em.
 fn font(face: &str, height: i32) -> Option<HFONT> {
     let face: Vec<u16> = face.encode_utf16().chain(Some(0)).collect();
+    // SAFETY: `face` ends with a 0 and lives until the call returns; the other arguments are
+    // numbers. A null result is checked below.
     let font = unsafe {
         CreateFontW(
             height,
