@@ -159,13 +159,18 @@ pub fn migrate(os: Os, env: &Environment) -> Outcome {
     let (Some(from), Some(to)) = (old_root.parent(), new_root.parent()) else {
         return Outcome::NothingToMigrate;
     };
-    // Next to the executable only the settings file is copied: the folder holds the program.
-    let portable = env.exe_dir.as_deref() == Some(from);
-    let result = if portable {
+    // A whole folder is copied only when it is UME Editor's own settings folder (`ume-editor` in the OS's folder
+    // for the settings of programs, `location::own_settings_dir`): it holds nothing but the settings. Any other
+    // folder may hold more: the folder of the program (a portable UME in a folder that happens to be named
+    // `ume-editor` too), the folder that holds the macOS bundle (it may be `/Applications`), a folder that
+    // `matsu.exe.ini` chose (the user's folder, Documents, ...). There only the settings file is copied, and
+    // nothing else in the folder is read.
+    let own_folder = location::own_settings_dir(os, env, OLD_APP_DIR).as_deref() == Some(from);
+    let result = if own_folder {
+        copy_folder(from, to, old_file)
+    } else {
         let target = with_new_name(old_file, from, to);
         copy_settings_file(old_file, &target).map(|()| 0)
-    } else {
-        copy_folder(from, to, old_file)
     };
     match result {
         Ok(skipped) => Outcome::Migrated {

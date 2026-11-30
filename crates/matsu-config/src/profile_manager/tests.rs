@@ -273,6 +273,7 @@ fn env() -> Environment {
         xdg_config_home: None,
         profile_name: None,
         profile_dir: None,
+        ..Environment::default()
     }
 }
 

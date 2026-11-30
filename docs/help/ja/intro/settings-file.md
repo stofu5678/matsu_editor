@@ -14,6 +14,37 @@ MATSU Editor は、次の場所を上から順に探し、最初に見つかっ�
 
 Windows では、実行ファイルの隣に `matsu.ini` を置くと、それが使われます。ファイルごと持ち運べます。ただし、インストーラは、インストール先に `matsu.ini` を作りません。作ると、持ち運び用の動きに固定されるためです。
 
+### プログラムの隣の設定ファイル（置き場所を選ぶ）
+
+サクラエディタの `sakura.exe.ini` にあたるファイルを、プログラムの隣に置くと、`matsu.ini` の置き場所を選べます。名前は OS ごとに違います。
+
+| OS | ファイルの名前と場所 |
+|---|---|
+| Windows | `matsu.exe` と同じフォルダーの `matsu.exe.ini` |
+| macOS | `MATSU Editor.app` を入れたフォルダー（`.app` の中ではありません。中に置くと署名が壊れます）の `matsu.app.ini` |
+| Linux | `matsu` の実行ファイルと同じフォルダーの `matsu.bin.ini`（`matsu.ini` だと設定ファイルとぶつかります） |
+
+このファイルがなければ、上の表のとおりです。あるときは、次の `[Settings]` の値で決まります。読めないファイルは、ないものとして扱います。
+
+```ini
+[Settings]
+MultiUser=1
+UserRootFolder=0
+UserSubFolder=matsu-editor
+```
+
+- `MultiUser`: 0（既定）なら、`matsu.ini` はプログラムの隣（macOS ではプログラムを入れたフォルダー）です。持ち運び用の置き方です。0 以外なら、利用者ごとの場所 `<ルート>/<UserSubFolder>/matsu.ini` です
+- `UserRootFolder`: ルートです。0（既定。範囲外の値も 0 として扱います）は、Windows では `%APPDATA%`、macOS と Linux では上の表の設定のフォルダー（`~/Library/Application Support`、`$XDG_CONFIG_HOME` か `~/.config`）です。1 は利用者のフォルダー、2 は利用者の Documents（`Documents` という名前のフォルダーを、利用者のフォルダーの下で探します）、3 は利用者のフォルダーの下の `Desktop` です
+- `UserSubFolder`: ルートの下のフォルダーの名前です。ないか空なら `matsu-editor` です
+
+`MultiUser=1` で、利用者ごとの `matsu.ini` がまだなく、プログラムの隣に `matsu.ini` があるときは、最初の起動で、それを利用者ごとの場所へ一度だけコピーします（サクラエディタは、隣のファイルを読んで、保存は利用者ごとの方へ書くので、設定が引き継がれます。同じ結果になります）。元のファイルは残り、利用者ごとのファイルがすでにあれば、上書きしません。コピーは、ハードリンクで作ります（作りかけのファイルを、ほかの起動が読むことがないように、また、先に作られたファイルを上書きしないためです）。ハードリンクが使えないファイルシステム（exFAT など）や、ほかの理由でコピーできなかったときは、何もコピーせず、どちらのファイルも変えずに、初期の設定で始め、プログラムの隣の設定を引き継げなかったことを、両方の場所と一緒にステータスバーに知らせます。必要なら、手でコピーしてください。そのあとの書き込みは、ふだんどおりです（コピーを繰り返し試すことはしません。利用者ごとの `matsu.ini` ができたあとは、コピーしません）。コピーするのは `matsu.ini` だけです（プロファイルのときは、そのサブフォルダーの `matsu.ini`）。
+
+このファイルは、MATSU Editor を起動したときに一度だけ読みます。書き換えたときは、MATSU Editor を終えて、起動し直すと効きます。キーと節の名前は、大文字と小文字を区別せず、`MultiUser = 1` のように前後に空白があっても読めます（Windows の `GetPrivateProfileString` と同じ規則です）。
+
+### bIniReadOnly（まだ読みません）
+
+サクラエディタは、`[Other]` の `bIniReadOnly=1` のとき、設定ファイルを書きません。MATSU Editor は、まだこれを読みません。`bIniReadOnly=1` があっても、ふだんどおり `matsu.ini` を書きます。
+
 ### プロファイル
 
 起動のときに `-PROF=名前` を付けると、上の場所のフォルダーの下に「名前」のサブフォルダーを作り、その中の `matsu.ini` を使います。
@@ -22,7 +53,9 @@ Windows では、実行ファイルの隣に `matsu.ini` を置くと、それ�
 matsu -PROF=work
 ```
 
-Windows では、探す順がプロファイルでも変わりません。実行ファイルのフォルダーの下の `work\matsu.ini` を先に探し、あればそれを使います。なければ `%APPDATA%\matsu-editor\work\matsu.ini` を使います。持ち運び用のプロファイルを使っているときは、`%APPDATA%` 側のファイルを間違えて編集しないようにしてください。保存するときも、見つかったファイルへ書きます。
+プログラムの隣の設定ファイルがあるときも、プロファイルは同じようにサブフォルダーになります（`MultiUser=1` では `<ルート>/<UserSubFolder>/名前/matsu.ini`）。
+
+Windows では、プログラムの隣の設定ファイルがないとき、探す順がプロファイルでも変わりません。実行ファイルのフォルダーの下の `work\matsu.ini` を先に探し、あればそれを使います。なければ `%APPDATA%\matsu-editor\work\matsu.ini` を使います。持ち運び用のプロファイルを使っているときは、`%APPDATA%` 側のファイルを間違えて編集しないようにしてください。保存するときも、見つかったファイルへ書きます。
 
 macOS と Linux では、上の表のフォルダーの下の `work/matsu.ini` です。プロファイルが違えば、設定も、動くプロセスも別になります。
 
@@ -87,6 +120,7 @@ MATSU Editor は、読んだだけで使わなかった行（コメント、知�
 - 置き場所: `crates/matsu-config/src/location.rs`（`candidate_paths_named`、`write_path`）、試験は同じファイルの `tests`
 - 書式と文字コード、改行コード: `crates/matsu-config/src/profile.rs` の先頭の説明、`docs/adr/0010-sakura-compatible-settings.md`
 - サクラエディタの `sakura.ini` の置き場所と書式: `sakura_core/_main/CControlProcess.cpp`、`sakura_core/env/CProfile.cpp`
+- プログラムの隣の設定ファイル: `crates/matsu-config/src/location.rs`（`ExeIni`、`exe_ini_path`）、サクラエディタの `sakura_core/_main/CControlProcess.cpp`（`GetIniFileName`、`GetPrivateIniFileName`）と `sakura_core/env/CShareData_IO.cpp`（`GetIniFileNameForIO`）
 - `-PROF=`: `crates/matsu-config/src/location.rs`（`with_profile`）
 - 同じフォルダーのもの: `crates/matsu-config/src/unsaved/store.rs`（`unsaved_dir`）、`crates/matsu-config/src/plugins.rs`、`crates/matsu-config/src/databases.rs`
 - MATSU だけの項目: `crates/matsu-ui/src/settings/mac_key_layout.rs`、`crates/matsu-ui/src/unsaved/prefs.rs`、`crates/matsu-config/src/terminal.rs`、`docs/adr/0010-sakura-compatible-settings.md` の「メニューの MATSU の版」

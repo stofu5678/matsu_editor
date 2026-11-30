@@ -124,6 +124,16 @@ const STARTUP_NOTICE_TIME: std::time::Duration = std::time::Duration::from_secs(
 /// (`matsu_config::migrate_old_name`; ADR-0021). Call it once at the start, after `-PROF=`, before the
 /// settings file is read. TEMPORARY: delete at version 1.0.
 pub(crate) fn migrate_old_settings() {
+    // With `MultiUser=1` next to the program: the `matsu.ini` there goes to the per-user place first
+    // (`matsu_config::portable_copy`), so that it counts as a current file for the migration below.
+    let copied = matsu_config::portable_copy::copy_to_user_place(
+        Os::current(),
+        &Environment::from_process(),
+    );
+    if let Some(notice) = copied.notice() {
+        eprintln!("matsu: {notice}");
+        set_startup_notice(&notice);
+    }
     let outcome =
         matsu_config::migrate_old_name::migrate(Os::current(), &Environment::from_process());
     if let Some(notice) = outcome.notice() {
