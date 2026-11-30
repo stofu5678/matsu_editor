@@ -28,7 +28,24 @@ pub(super) fn is_local(path: &Path) -> bool {
     }
     // SAFETY: `statfs` filled it when it returned 0.
     let stat = unsafe { stat.assume_init() };
-    local_by(&stat)
+    local_by(&stat) && !removable(probe)
+}
+
+/// Linux: the disk is removable (the kernel's sysfs, `removable.rs`). Not known: no.
+#[cfg(target_os = "linux")]
+fn removable(probe: &Path) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    let Ok(metadata) = probe.metadata() else {
+        return false;
+    };
+    let (major, minor) = super::removable::major_minor(metadata.dev());
+    super::removable::is_removable(Path::new("/sys"), major, minor)
+}
+
+/// macOS would need IOKit: removable disks are not told (ADR-0018 type D).
+#[cfg(not(target_os = "linux"))]
+fn removable(_probe: &Path) -> bool {
+    false
 }
 
 #[cfg(target_os = "macos")]
