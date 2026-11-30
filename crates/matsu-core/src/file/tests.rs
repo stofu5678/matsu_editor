@@ -2817,6 +2817,29 @@ mod carried_attributes {
         }
     }
 
+    /// A mode without the owner's write bit: the file is synced again after the attributes, and
+    /// that must not need to open it for writing.
+    #[test]
+    fn a_mode_without_the_owner_write_bit_still_saves_and_keeps_them() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = TempDir::new();
+        let Some(path) = with_attribute(&dir, b"mode") else {
+            return;
+        };
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o464)).unwrap();
+        let mut file = open_as(&path, Encoding::Utf8);
+        file.document.insert(Pos::new(0, 3), "two").unwrap();
+        save_keep(&mut file);
+        assert_eq!(
+            fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+            0o464
+        );
+        // The file cannot be read by its owner for a check as root would; read it by mode.
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
+        assert_eq!(fs::read(&path).unwrap(), b"onetwo");
+        assert_eq!(kept(&path).as_deref(), Some(&b"mode"[..]));
+    }
+
     /// A POSIX ACL is the attribute `system.posix_acl_access`, copied as it is; the mode of the
     /// file stays what it was.
     #[cfg(target_os = "linux")]
@@ -2930,9 +2953,9 @@ mod kept_by_replace {
     }
 
     /// The limit of a file read by ranges (type D, replace.rs): the document holds the old file
-    /// open, so the save is the plain rename, and the creation time is the time of the save. The
-    /// content is saved, nothing is left in the folder, and the report does not call it a loss
-    /// (the help says it).
+    /// open, so the save is the plain rename, which loses the streams and the ACL (the creation
+    /// time may be kept by NTFS tunneling, so it is not asserted). The content is saved, nothing is
+    /// left in the folder, and the report does not call it a loss (the help says it).
     #[test]
     fn a_save_of_a_file_read_by_ranges_is_the_plain_rename() {
         let dir = TempDir::new();
@@ -2945,7 +2968,6 @@ mod kept_by_replace {
         assert!(report.rebased);
         assert_eq!(report.replace, ReplaceReport::default());
         assert!(fs::read_to_string(&path).unwrap().contains("Xbeta"));
-        assert_ne!(fs::metadata(&path).unwrap().created().unwrap(), year_2020());
         assert_eq!(dir.names(), ["a.txt"]);
     }
 

@@ -1568,8 +1568,8 @@ impl Write for StreamWrite {
 /// attributes come next (a POSIX ACL changes the mode); the exact permissions are last.
 ///
 /// The attributes can be large (a resource fork) and are written after the sync of the content, so
-/// the file is synced again when any was copied: an error is returned here, while the old file is
-/// still the target.
+/// the file is synced again when any was copied (before the permissions are set): an error is
+/// returned here, while the old file is still the target.
 fn carry_over(new: &Path, old: &Path, meta: &fs::Metadata, preserve: Preserve) -> io::Result<()> {
     if preserve.owner_and_group {
         copy_owner_and_group(new, meta);
@@ -1581,10 +1581,20 @@ fn carry_over(new: &Path, old: &Path, meta: &fs::Metadata, preserve: Preserve) -
         let _ = (old, preserve.extended_attributes);
         false
     };
-    fs::set_permissions(new, meta.permissions())?;
     if copied {
-        super::sync_file(&File::options().write(true).open(new)?)?;
+        // Before the permissions: the file is still what the save made it, and a mode without the
+        // owner's write bit (0o464) would refuse the open. A file that cannot be opened again is
+        // not synced and the save goes on (the sync is for the durability of the attributes; the
+        // content was synced already); an error of the sync itself is returned.
+        let reopened = File::options()
+            .write(true)
+            .open(new)
+            .or_else(|_| File::open(new));
+        if let Ok(file) = reopened {
+            super::sync_file(&file)?;
+        }
     }
+    fs::set_permissions(new, meta.permissions())?;
     Ok(())
 }
 

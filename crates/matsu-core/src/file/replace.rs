@@ -13,7 +13,9 @@
 //!   file open (without sharing the delete) while it is saved, and `ReplaceFileW` fails on it
 //!   (seen on the Windows host and CI of #637); to let go of it first, the document would have to
 //!   switch to the new file before the replace, with every failure path undone. A huge file on
-//!   Windows therefore keeps the creation time, streams and ACL no better than before (type D).
+//!   Windows therefore keeps the streams and the ACL no better than before (type D). (The creation
+//!   time may survive by chance: NTFS gives a file that is created under the name of one that was
+//!   removed a moment ago the old creation time, "tunneling". Nothing here relies on it.)
 //!   This is the one case that is not reported ([`ReplaceReport::attributes_lost`]); the help says it.
 //!
 //! Whatever happens, the target is either as it was or the new file as a whole, never missing: the
@@ -81,13 +83,45 @@ fn extended(path: &str) -> String {
     }
 }
 
+/// A name for the old file to take while `ReplaceFileW` runs, that no file has: next to the
+/// temporary file (the same folder and volume), the temporary name with `.old`, or with a few
+/// other suffixes when a file is there already (a backup that an earlier save left, after the
+/// process id was used again and the counter began again). `None` when none of them is free.
+/// Looked at right before the call; `ReplaceFileW` would overwrite what is at the name.
+#[cfg(any(windows, test))]
+fn free_backup_name(temp: &Path) -> Option<PathBuf> {
+    use std::ffi::OsString;
+    let taken = |path: &Path| std::fs::symlink_metadata(path).is_ok();
+    let base = OsString::from(temp.file_name()?);
+    let mut first = base.clone();
+    first.push(".old");
+    let first = temp.with_file_name(first);
+    if !taken(&first) {
+        return Some(first);
+    }
+    let seed = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.subsec_nanos());
+    (0..8u32)
+        .map(|n| {
+            let mut name = base.clone();
+            name.push(format!(
+                ".{:x}.old",
+                seed.wrapping_add(n.wrapping_mul(7919))
+            ));
+            temp.with_file_name(name)
+        })
+        .find(|path| !taken(path))
+}
+
 #[cfg(windows)]
 #[expect(
     unsafe_code,
     reason = "ReplaceFileW is declared here by hand: the standard library has only MoveFileExW (rename)"
 )]
 mod windows {
-    use super::{ReplaceReport, TempFile, extended};
+    use super::{ReplaceReport, TempFile, extended, free_backup_name};
+    use crate::file::identity;
     use std::ffi::{OsString, c_void};
     use std::fs;
     use std::io;
@@ -147,26 +181,45 @@ mod windows {
         }
     }
 
-    /// The name the old file takes for the moment of the replace: in the folder of the target
-    /// (the same volume), and derived from the name of the temporary file, which is unique.
-    fn backup_name(temp: &Path) -> PathBuf {
-        let mut name = OsString::from(temp.file_name().unwrap_or_default());
-        name.push(".old");
-        temp.with_file_name(name)
-    }
-
     /// The old file under its backup name. It exists only between the two moves of `ReplaceFileW`
     /// (and after a 1177 error), and is the old content, which the new file has replaced: it is
     /// removed when this is dropped, or by [`Backup::finish`], which says whether it could be. The
     /// one time it must stay is when it is the only copy of the old content ([`Backup::leave`]).
+    ///
+    /// Never a file that this save did not make: the name was free right before the call
+    /// ([`free_backup_name`]), so after a success whatever is there is the old file; on a failure
+    /// it is removed only when it is the old target (`old_id`, taken before the call), and a file
+    /// that is something else stays.
     struct Backup {
         path: PathBuf,
+        /// The identity of the target before the call.
+        old_id: Option<(u64, u64)>,
+        /// `ReplaceFileW` succeeded, so what is at the name is the old file.
+        replaced: bool,
         armed: bool,
     }
 
     impl Backup {
-        fn new(path: PathBuf) -> Self {
-            Self { path, armed: true }
+        fn new(path: PathBuf, old_id: Option<(u64, u64)>) -> Self {
+            Self {
+                path,
+                old_id,
+                replaced: false,
+                armed: true,
+            }
+        }
+
+        /// Whether the file at the name is the old target and so is this save's to remove.
+        fn is_ours(&self) -> bool {
+            self.replaced
+                || self
+                    .old_id
+                    .is_some_and(|id| identity::file_id(&self.path) == Some(id))
+        }
+
+        /// Whether the old file is at the backup name.
+        fn holds_old(&self) -> bool {
+            self.path.exists() && self.is_ours()
         }
 
         /// A scanner may hold the file for a moment: a short, bounded retry.
@@ -182,10 +235,10 @@ mod windows {
             false
         }
 
-        /// Removes the file; its path when it is still there.
+        /// Removes the file if it is ours; its path when it is still there.
         fn finish(mut self) -> Option<PathBuf> {
             self.armed = false;
-            (!self.remove()).then(|| self.path.clone())
+            (self.holds_old() && !self.remove()).then(|| self.path.clone())
         }
 
         /// Keeps the file: it is the only copy of the old content.
@@ -196,7 +249,7 @@ mod windows {
 
     impl Drop for Backup {
         fn drop(&mut self) {
-            if self.armed {
+            if self.armed && self.holds_old() {
                 self.remove();
             }
         }
@@ -242,9 +295,19 @@ mod windows {
             temp.keep_on_drop();
             return Ok(ReplaceReport::default());
         }
-        let backup = Backup::new(backup_name(&temp.path));
+        // No free name: the plain rename.
+        let Some(name) = free_backup_name(&temp.path) else {
+            fs::rename(&temp.path, real)?;
+            temp.keep_on_drop();
+            return Ok(ReplaceReport {
+                attributes_lost: true,
+                leftover: None,
+            });
+        };
+        let mut backup = Backup::new(name, identity::file_id(real));
         match call(real, &temp.path, &backup.path) {
             Ok(()) => {
+                backup.replaced = true;
                 temp.keep_on_drop();
                 Ok(ReplaceReport {
                     attributes_lost: false,
@@ -281,7 +344,7 @@ mod windows {
                 leftover: backup.finish(),
             });
         };
-        if !backup.path.exists() {
+        if !backup.holds_old() {
             // Nothing was moved aside: the save fails as a save of a missing target would.
             return Err(rename_error);
         }
@@ -304,7 +367,67 @@ mod windows {
 
 #[cfg(test)]
 mod tests {
-    use super::extended;
+    use super::{extended, free_backup_name};
+
+    #[test]
+    fn the_backup_name_is_one_that_no_file_has() {
+        let dir = tempfile::tempdir().unwrap();
+        let temp = dir.path().join(".matsu-save-1-1.tmp");
+        let first = free_backup_name(&temp).unwrap();
+        assert_eq!(first, dir.path().join(".matsu-save-1-1.tmp.old"));
+        // A backup that an earlier save left: it is never the name, and is not touched.
+        std::fs::write(&first, b"precious").unwrap();
+        let second = free_backup_name(&temp).unwrap();
+        assert_ne!(second, first);
+        assert!(!second.exists());
+        assert_eq!(second.parent(), first.parent());
+        assert_eq!(std::fs::read(&first).unwrap(), b"precious");
+    }
+
+    /// `ReplaceFileW` overwrites what is at the backup name: a file there must be left alone,
+    /// whether the replace succeeds or fails (Windows).
+    #[cfg(windows)]
+    #[test]
+    fn a_file_at_the_backup_name_is_not_touched() {
+        use super::over;
+        use crate::file::save::create_named;
+        use std::os::windows::fs::OpenOptionsExt;
+        for fails in [false, true] {
+            let dir = tempfile::tempdir().unwrap();
+            let real = dir.path().join("a.txt");
+            std::fs::write(&real, b"old").unwrap();
+            let (mut file, mut temp) = create_named(dir.path(), "save", None).unwrap();
+            std::io::Write::write_all(&mut file, b"new").unwrap();
+            drop(file);
+            let mut name = temp.path.file_name().unwrap().to_owned();
+            name.push(".old");
+            let squatter = temp.path.with_file_name(name);
+            std::fs::write(&squatter, b"precious").unwrap();
+            // The target held without delete sharing: neither the replace nor the rename works.
+            let held = fails.then(|| {
+                std::fs::File::options()
+                    .read(true)
+                    .share_mode(3)
+                    .open(&real)
+                    .unwrap()
+            });
+            let result = over(&mut temp, &real, true, true);
+            assert_eq!(result.is_err(), fails, "fails {fails}");
+            drop(held);
+            assert_eq!(
+                std::fs::read(&squatter).unwrap(),
+                b"precious",
+                "fails {fails}"
+            );
+            assert_eq!(
+                std::fs::read(&real).unwrap(),
+                if fails { &b"old"[..] } else { &b"new"[..] }
+            );
+            if let Ok(report) = result {
+                assert_eq!(report.leftover, None);
+            }
+        }
+    }
 
     #[test]
     fn a_path_becomes_an_extended_length_path() {
