@@ -136,7 +136,7 @@ pub(crate) fn save_error_message(path: &Path, error: &FileError) -> (String, Str
         ),
         // ADR-0005 (2026-11-30): a huge file is never written into.
         FileError::NeedsTempFile => {
-            "巨大なファイルは、その場には書き込まない。このファイルのフォルダーには一時ファイルを作れないので、保存できない\n元のファイルは変わっていない。別の名前で保存してください".to_owned()
+            "このファイルのフォルダーには一時ファイルを作れないので、保存できない（この保存は、巨大なファイルや、バイト列の書き出しのように、元のファイルの中へは書き込まない）\n元のファイルは変わっていない。別の名前で保存してください".to_owned()
         }
         // ADR-0005 (2026-11-29 addendum): the file was written into itself, after a copy.
         FileError::InPlace { cause, restore } => match restore {

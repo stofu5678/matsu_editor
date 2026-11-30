@@ -98,6 +98,10 @@ pub(super) struct Session {
     target: File,
     copy: TempFile,
     len: u64,
+    /// The permissions the target had. A write by a user without privilege clears the setuid and
+    /// setgid bits (Linux and macOS), so they are set again after the write and after a put back,
+    /// before the save reports.
+    permissions: fs::Permissions,
 }
 
 fn mode_for_copy() -> Option<fs::Permissions> {
@@ -122,7 +126,9 @@ fn mode_for_copy() -> Option<fs::Permissions> {
 pub(super) fn begin(plan: &Plan<'_>, stop: &mut dyn FnMut(u64) -> bool) -> Result<Session> {
     let target = File::options().write(true).open(plan.real)?;
     let mut old = File::open(plan.real)?;
-    let len = old.metadata()?.len();
+    let meta = old.metadata()?;
+    let len = meta.len();
+    let permissions = meta.permissions();
     let dir = plan
         .real
         .parent()
@@ -160,7 +166,12 @@ pub(super) fn begin(plan: &Plan<'_>, stop: &mut dyn FnMut(u64) -> bool) -> Resul
         return Err(FileError::Changed);
     }
     ensure_unchanged(plan.real, plan.expect)?;
-    Ok(Session { target, copy, len })
+    Ok(Session {
+        target,
+        copy,
+        len,
+        permissions,
+    })
 }
 
 /// Refuses with [`FileError::NoSpace`] when a folder has less free space than the bytes asked of
@@ -219,6 +230,7 @@ impl Session {
         self.copy.keep_on_drop();
         let result = write(&mut self.target).and_then(|(value, written)| {
             self.target.set_len(written)?;
+            self.target.set_permissions(self.permissions.clone())?;
             self.target.flush()?;
             sync_file(&self.target)?;
             Ok(value)
@@ -263,6 +275,7 @@ impl Session {
         self.target.seek(SeekFrom::Start(0))?;
         io::copy(&mut copy, &mut self.target)?;
         self.target.set_len(self.len)?;
+        self.target.set_permissions(self.permissions.clone())?;
         self.target.flush()?;
         sync_file(&self.target)
     }

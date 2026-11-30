@@ -168,6 +168,14 @@ fn put_selection(
 /// be opened (`STR_SAVEAGENT_OTHER_APP`) from a write that failed (`STR_ERR_DLGEDITVWCMDNW11`).
 pub(super) fn selection_error(path: &std::path::Path, error: &FileError) -> String {
     use std::io::ErrorKind;
+    // The folder takes no temporary file, and this write never goes into the file: the words of
+    // the save (`ask::save_error_message`).
+    if matches!(error, FileError::NeedsTempFile) {
+        return format!(
+            "'{}'\nファイルを保存できません。\nこのファイルのフォルダーには一時ファイルを作れないので、書き込めません。別の名前で保存してください。",
+            path.display()
+        );
+    }
     let not_opened = match error {
         FileError::ReadOnly | FileError::NoPath => true,
         FileError::Io(e) => matches!(

@@ -18,11 +18,11 @@
 //! In two cases the file is written in place instead (`in_place.rs`, ADR-0005 addendum of
 //! 2026-11-29): the temporary file cannot be created in the folder of the target while the target
 //! can be written, and the target has two or more hard links. The old content is copied first,
-//! and is written back when the write fails or is stopped. [`TextFile::save_as`] and the like
-//! (for a document read whole) and [`write_bytes`] do this.
+//! and is written back when the write fails or is stopped. Only the editor's save of a document
+//! read whole ([`TextFile::save_as`] and the like) does this.
 //!
-//! A file read by ranges (a huge file) and Grep 置換 ([`TextFile::save_as_replacing`],
-//! [`StreamWrite`]) never write in place: the document reads its
+//! A file read by ranges (a huge file), Grep 置換 ([`TextFile::save_as_replacing`],
+//! [`StreamWrite`]) and [`write_bytes`] never write in place: the document reads its
 //! unedited ranges from the file, and every source and every older generation that reads the file
 //! would have to be found and diverted (the user, 2026-11-30). With two or more hard links it is
 //! replaced as always, and the report says that the other names keep the old content
@@ -444,7 +444,7 @@ impl TextFile {
             options,
             progress,
             None,
-            Placement::InPlaceAllowed,
+            placement_for(self.ranged, Placement::InPlaceAllowed),
         )?;
         Ok(report)
     }
@@ -510,6 +510,7 @@ impl SaveSnapshot {
         progress: Progress<'_>,
         placement: Placement,
     ) -> Result<Written> {
+        let placement = placement_for(self.ranged, placement);
         // The line endings of the new file are found with the setting that made the lines of the
         // document; a document that has lines of both settings is not made again.
         // A line ending that the setting does not know (NEL, LS, PS with the setting off) would
@@ -1077,6 +1078,17 @@ enum Placement {
     ReplaceOnly,
 }
 
+/// Where a save of a document may put the new content: a document read by ranges is never
+/// written into, whatever the caller asks. The one value for the gate and for the rebase
+/// (`ranged`), so that they cannot disagree.
+fn placement_for(ranged: bool, wanted: Placement) -> Placement {
+    if ranged {
+        Placement::ReplaceOnly
+    } else {
+        wanted
+    }
+}
+
 /// The new file for a replace. For a save that never writes into the file (a huge file, Grep
 /// 置換, [`StreamWrite`]): where the folder takes no temporary file, and the target could be
 /// written, it is refused ([`FileError::NeedsTempFile`]); a target with two or more names is
@@ -1205,7 +1217,7 @@ fn write_file(
         .unwrap_or_else(|| Path::new("."));
     let permissions = existing.as_ref().map(fs::Metadata::permissions);
     // A document read by ranges is never written into (see the top of this file).
-    let mode = if placement == Placement::ReplaceOnly || doc.is_ranged() {
+    let mode = if placement == Placement::ReplaceOnly {
         Mode::Replace(choose_replace(
             &real,
             dir,
@@ -1324,9 +1336,10 @@ fn new_generation(scan: StreamScanner, path: &Path, bom_len: u64) -> Option<Docu
 /// Writes `bytes` to `path` the way a save does (ADR-0005): to a new file next to the target,
 /// which then replaces it, so a failed write leaves the old file as it was. A symbolic link is
 /// followed, and the permissions (and with `preserve` the owner and group) of the replaced file
-/// are kept. A file with two or more hard links, and a file in a folder that does not take the new
-/// file, are written into after a copy of the old content (see `in_place.rs`). For bytes that are
-/// not the text of a document (the output of Base64 and uudecode).
+/// are kept. It never writes into the file: a file with two or more hard links is replaced (the
+/// other names keep the old content), and in a folder that takes no temporary file the write is
+/// refused ([`FileError::NeedsTempFile`]). For bytes that are not the text of a document (the
+/// output of Base64 and uudecode, `F_PUTFILE`).
 pub fn write_bytes(path: &Path, bytes: &[u8], preserve: Preserve) -> Result<()> {
     let real = resolve_target(path)?;
     let existing = fs::metadata(&real).ok();
@@ -1346,28 +1359,9 @@ pub fn write_bytes(path: &Path, bytes: &[u8], preserve: Preserve) -> Result<()> 
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or_else(|| Path::new("."));
     let permissions = existing.as_ref().map(fs::Metadata::permissions);
-    let (mut file, mut temp) =
-        match choose_mode(&real, dir, existing.as_ref(), permissions.as_ref())? {
-            Mode::Replace(Replace { file, temp, .. }) => (file, temp),
-
-            Mode::InPlace(why) => {
-                let len = bytes.len() as u64;
-                let session = in_place::begin(
-                    &Plan {
-                        real: &real,
-                        why,
-                        new_len: len,
-                        free_space: None,
-                        expect: None,
-                    },
-                    &mut |_| false,
-                )?;
-                return session.run(|target| {
-                    Guarded(target).write_all(bytes)?;
-                    Ok(((), len))
-                });
-            }
-        };
+    let Replace {
+        mut file, mut temp, ..
+    } = choose_replace(&real, dir, existing.as_ref(), permissions.as_ref())?;
     file.write_all(bytes)?;
     super::sync_file(&file)?;
     drop(file);

@@ -244,19 +244,12 @@ fn a_copy_that_does_not_fit_refuses_the_save() {
 }
 
 #[test]
-fn write_bytes_writes_into_a_file_with_links_and_puts_it_back_on_failure() {
+fn write_bytes_replaces_a_file_with_links_and_the_other_name_keeps_the_old_content() {
     let dir = tempfile::tempdir().unwrap();
-    let text = big_text();
-    let (a, b) = linked(dir.path(), &text);
-    let new = vec![b'z'; 3 * 1024 * 1024];
-    let error = probe::with_write_failure(10, || {
-        write_bytes(&a, &new, Preserve::default()).unwrap_err()
-    });
-    assert!(matches!(error, FileError::InPlace { .. }), "{error}");
-    assert_eq!(fs::read(&b).unwrap(), text.as_bytes());
+    let (a, b) = linked(dir.path(), "alpha\n");
     write_bytes(&a, b"short", Preserve::default()).unwrap();
     assert_eq!(fs::read(&a).unwrap(), b"short");
-    assert_eq!(fs::read(&b).unwrap(), b"short");
+    assert_eq!(fs::read(&b).unwrap(), b"alpha\n");
     assert_eq!(names(dir.path()), ["a.txt", "b.txt"]);
 }
 
@@ -509,15 +502,16 @@ fn a_huge_file_in_a_read_only_folder_is_refused_and_left_as_it_is() {
 
 #[cfg(unix)]
 #[test]
-fn write_bytes_writes_a_file_in_a_read_only_folder() {
+fn write_bytes_in_a_read_only_folder_is_refused_and_leaves_no_copy() {
     let Some((folder, path)) = ReadOnlyFolder::new("a.txt", "alpha\n") else {
         return;
     };
     let scratch = tempfile::tempdir().unwrap();
-    probe::with_scratch_dir(scratch.path().to_path_buf(), || {
-        write_bytes(&path, b"beta\n", Preserve::default()).unwrap();
+    let error = probe::with_scratch_dir(scratch.path().to_path_buf(), || {
+        write_bytes(&path, b"beta\n", Preserve::default()).unwrap_err()
     });
-    assert_eq!(fs::read(&path).unwrap(), b"beta\n");
+    assert!(matches!(error, FileError::NeedsTempFile), "{error}");
+    assert_eq!(fs::read(&path).unwrap(), b"alpha\n");
     assert_eq!(names(folder.dir.path()), ["a.txt"]);
     assert!(names(scratch.path()).is_empty());
 }
@@ -587,4 +581,62 @@ fn a_replacing_save_in_a_read_only_folder_is_refused_and_leaves_no_copy() {
     assert_eq!(fs::read(&path).unwrap(), b"alpha\n");
     assert_eq!(names(folder.dir.path()), ["a.txt"]);
     assert!(names(scratch.path()).is_empty());
+}
+
+// ---- the permissions after a write into the file (Unix) ----
+
+/// A file with the setuid and setgid bits (and two names), if this system lets the test set
+/// them; `None` otherwise.
+#[cfg(unix)]
+fn special_mode_file(dir: &Path, text: &str) -> Option<(PathBuf, PathBuf)> {
+    use std::os::unix::fs::PermissionsExt;
+    let (a, b) = linked(dir, text);
+    fs::set_permissions(&a, fs::Permissions::from_mode(0o6755)).ok()?;
+    let mode = fs::metadata(&a).ok()?.permissions().mode() & 0o7777;
+    (mode == 0o6755).then_some((a, b))
+}
+
+#[cfg(unix)]
+#[test]
+fn the_setuid_and_setgid_bits_are_set_again_after_a_write_into_the_file() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let Some((a, _b)) = special_mode_file(dir.path(), "alpha\n") else {
+        return;
+    };
+    let mut file = edited(&a);
+    let options = SaveOptions::keep(&file);
+    file.save(&options, &mut no_progress).unwrap();
+    assert_eq!(fs::read(&a).unwrap(), b"Xalpha\n");
+    let mode = fs::metadata(&a).unwrap().permissions().mode() & 0o7777;
+    assert_eq!(mode, 0o6755, "{mode:o}");
+}
+
+#[cfg(unix)]
+#[test]
+fn the_setuid_and_setgid_bits_are_set_again_after_a_put_back() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let text = big_text();
+    let Some((a, _b)) = special_mode_file(dir.path(), &text) else {
+        return;
+    };
+    let mut file = edited(&a);
+    let options = SaveOptions::keep(&file);
+    let error = probe::with_write_failure(1024 * 1024 + 1, || {
+        file.save(&options, &mut no_progress).unwrap_err()
+    });
+    assert!(
+        matches!(
+            error,
+            FileError::InPlace {
+                restore: Restore::Done,
+                ..
+            }
+        ),
+        "{error}"
+    );
+    assert_eq!(fs::read(&a).unwrap(), text.as_bytes());
+    let mode = fs::metadata(&a).unwrap().permissions().mode() & 0o7777;
+    assert_eq!(mode, 0o6755, "{mode:o}");
 }
