@@ -251,6 +251,28 @@ fn save_as_refuses_a_file_another_window_has_open(cx: &mut TestAppContext) {
     assert!(wb.modified(cx));
 }
 
+/// A hard link of a file that another window has open is that file (MATSU improvement; Sakura
+/// compares the path strings). Touches paths and hard links.
+#[gpui::test]
+fn save_as_refuses_a_hard_link_of_a_file_another_window_has_open(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    let a = file(&dir, "a.txt", "a");
+    let b = file(&dir, "b.txt", "b");
+    let link = dir.path().join("link.txt");
+    std::fs::hard_link(&a, &link).unwrap();
+    let _wa = with_file(cx, &a);
+    let wb = with_file(cx, &b);
+    wb.type_text(cx, "x");
+    wb.run_with(cx, "F_FILESAVEAS", &[Arg::Text(link.display().to_string())]);
+    let (message, _) = wb.pending_prompt(cx).expect("the refusal is shown");
+    assert!(message.contains("他のウィンドウで使用中です"), "{message}");
+    wb.cx(cx).simulate_prompt_answer(OK);
+    cx.run_until_parked();
+    assert_eq!(read(&a), "a");
+    assert_eq!(read(&b), "b");
+    assert!(wb.modified(cx));
+}
+
 /// Another program that holds the lock of the file (here a lock of the same kind, as another
 /// MATSU Editor would take) stops the save: Windows by the share mode, the others by the `flock`
 /// that `check_writable` tries.
