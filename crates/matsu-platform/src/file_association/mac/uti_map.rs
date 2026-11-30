@@ -60,16 +60,18 @@ pub(crate) enum Uti {
 }
 
 /// Extension to the type of the system, sorted by the extension (searched by bisection). Only
-/// types that Apple documents; an extension that is not sure is left out, and gets a type of
-/// MATSU's own.
+/// extensions for which the system has a type; one that is not sure is left out, and gets a type of
+/// MATSU's own. The test `the_system_agrees_with_the_table` asks the real system on macOS (CI runs
+/// it on every push): it corrected `log` (`com.apple.log`, not `public.log`), took out `asm` (no
+/// type) and added `css`, `jav`, `mjs`, `pas` and `shtml`, which the system has types for.
 pub(crate) const STANDARD: &[(&str, &str)] = &[
-    ("asm", "public.assembly-source"),
     ("bash", "public.bash-script"),
     ("c", "public.c-source"),
     ("c++", "public.c-plus-plus-source"),
     ("cc", "public.c-plus-plus-source"),
     ("cp", "public.c-plus-plus-source"),
     ("cpp", "public.c-plus-plus-source"),
+    ("css", "public.css"),
     ("cxx", "public.c-plus-plus-source"),
     ("h", "public.c-header"),
     ("h++", "public.c-plus-plus-header"),
@@ -79,17 +81,21 @@ pub(crate) const STANDARD: &[(&str, &str)] = &[
     ("htm", "public.html"),
     ("html", "public.html"),
     ("hxx", "public.c-plus-plus-header"),
+    ("jav", "com.sun.java-source"),
     ("java", "com.sun.java-source"),
     ("js", "com.netscape.javascript-source"),
     ("json", "public.json"),
-    ("log", "public.log"),
+    ("log", "com.apple.log"),
     ("markdown", "net.daringfireball.markdown"),
     ("md", "net.daringfireball.markdown"),
+    ("mjs", "com.netscape.javascript-source"),
+    ("pas", "public.pascal-source"),
     ("php", "public.php-script"),
     ("pl", "public.perl-script"),
     ("py", "public.python-script"),
     ("rb", "public.ruby-script"),
     ("sh", "public.shell-script"),
+    ("shtml", "public.html"),
     ("txt", "public.plain-text"),
     ("xml", "public.xml"),
     ("yaml", "public.yaml"),

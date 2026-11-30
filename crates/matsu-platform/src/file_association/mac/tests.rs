@@ -34,25 +34,27 @@ fn default_extensions() -> Vec<Ext> {
 
 /// The identifiers that the system declares, as Apple writes them in "System-declared uniform
 /// type identifiers" (https://developer.apple.com/documentation/uniformtypeidentifiers/system-declared-uniform-type-identifiers)
-/// and in the `UTType` constants (`.plainText`, `.log`, `.cSource`, `.cPlusPlusSource`,
+/// and in the `UTType` constants (`.plainText`, `.cSource`, `.cPlusPlusSource`,
 /// `.cHeader`, `.cPlusPlusHeader`, `.javaScript`, `.json`, `.html`, `.xml`, `.yaml`,
 /// `.pythonScript`, `.rubyScript`, `.perlScript`, `.phpScript`, `.shellScript`, `.bashScript`,
-/// `.zshScript`, `.assemblyLanguageSource`), `com.sun.java-source` (Java source) and
-/// `net.daringfireball.markdown` (Markdown, which macOS declares). Every identifier of
+/// `.zshScript`), `com.sun.java-source` (Java source), `net.daringfireball.markdown` (Markdown,
+/// which macOS declares), and `com.apple.log`, `public.css`, `public.pascal-source`, which the
+/// macOS test below found on the CI runner (macOS 15). Every identifier of
 /// [`STANDARD`] must be spelled as one of these.
 const SYSTEM_IDENTIFIERS: &[&str] = &[
+    "com.apple.log",
     "com.netscape.javascript-source",
     "com.sun.java-source",
     "net.daringfireball.markdown",
-    "public.assembly-source",
     "public.bash-script",
     "public.c-header",
     "public.c-plus-plus-header",
     "public.c-plus-plus-source",
     "public.c-source",
+    "public.css",
     "public.html",
     "public.json",
-    "public.log",
+    "public.pascal-source",
     "public.perl-script",
     "public.php-script",
     "public.plain-text",
