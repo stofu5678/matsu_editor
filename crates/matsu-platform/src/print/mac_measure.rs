@@ -156,21 +156,27 @@ pub(super) fn line_width(line: &objc2_core_text::CTLine) -> CGFloat {
 }
 
 /// The faces of one print job, made once each (ADR-0033, ownership 2). A clone is the same
-/// store. An entry is keyed by the font name and the height of the setting, and is kept until the
-/// job ends; a font installed meanwhile is not seen by a job that has made the face.
+/// store. An entry is keyed by the font name and holds the face of the latest height asked for (the
+/// setting changes the height, and the faces of the heights it passed through are of no use, so
+/// they are not kept); whoever still holds an older face keeps it alive until it lets go. A
+/// font installed meanwhile is not seen by a job that has made the face.
 #[derive(Clone, Default)]
 pub struct FaceStore(Arc<Mutex<Faces>>);
 
-/// The faces by font name and height.
-type Faces = HashMap<(String, i32), Arc<Face>>;
+/// The latest face of each font name, with the height it was made for.
+type Faces = HashMap<String, (i32, Arc<Face>)>;
 
 impl FaceStore {
     pub(super) fn face(&self, name: &str, height: i32) -> Arc<Face> {
         let mut faces = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        let face = faces
-            .entry((name.to_owned(), height))
-            .or_insert_with(|| Arc::new(Face::new(name, height)));
-        Arc::clone(face)
+        match faces.get(name) {
+            Some((made_for, face)) if *made_for == height => Arc::clone(face),
+            _ => {
+                let face = Arc::new(Face::new(name, height));
+                faces.insert(name.to_owned(), (height, Arc::clone(&face)));
+                face
+            }
+        }
     }
 }
 
@@ -260,5 +266,19 @@ mod tests {
     fn the_em_is_the_height_over_the_cell() {
         let em = em_height(&FaceStore::default(), "Helvetica", 240);
         assert!(em > 150.0 && em < 300.0, "em {em}");
+    }
+
+    #[test]
+    fn the_store_keeps_the_latest_height_of_a_name_only() {
+        let store = FaceStore::default();
+        let a = store.face("Helvetica", 24);
+        // The same height is the same face.
+        assert!(Arc::ptr_eq(&a, &store.face("Helvetica", 24)));
+        let b = store.face("Helvetica", 30);
+        assert!(!Arc::ptr_eq(&a, &b));
+        // One entry for the name, whatever heights the setting passed through.
+        assert_eq!(store.0.lock().unwrap().len(), 1);
+        let _ = store.face("Courier", 24);
+        assert_eq!(store.0.lock().unwrap().len(), 2);
     }
 }

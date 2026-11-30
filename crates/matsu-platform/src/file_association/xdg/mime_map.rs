@@ -26,6 +26,7 @@
 //! * `None`: left out, see [`SKIPPED`], or the installed database gives the extension more than
 //!   one type or a type that is not text.
 
+use std::borrow::Cow;
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
 
@@ -45,20 +46,34 @@ pub(crate) enum Mime {
 /// A type that MATSU declares for one extension.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) struct OwnType {
-    name: String,
+    /// The extension (lower case, valid by `valid_extension`). Everything else is derived from it.
+    ext: String,
+}
+
+impl OwnType {
+    /// The name of the type.
+    fn name(&self) -> String {
+        format!("text/x-matsu-ext-{}", self.ext)
+    }
+
     /// What the user sees as the comment of the type.
-    comment: String,
-    /// The patterns the file name has to match.
-    globs: Vec<String>,
+    fn comment(&self) -> String {
+        format!(".{} file", self.ext)
+    }
+
+    /// The one pattern the file name has to match.
+    fn glob(&self) -> String {
+        format!("*.{}", self.ext)
+    }
 }
 
 impl Mime {
     /// The name of the type, for `mimeapps.list` and the `.desktop` file.
-    pub(crate) fn name(&self) -> &str {
+    pub(crate) fn name(&self) -> Cow<'_, str> {
         match self {
-            Mime::Standard(name) => name,
-            Mime::Known(name) => name,
-            Mime::Own(own) => &own.name,
+            Mime::Standard(name) => Cow::Borrowed(name),
+            Mime::Known(name) => Cow::Borrowed(name),
+            Mime::Own(own) => Cow::Owned(own.name()),
         }
     }
 }
@@ -159,47 +174,88 @@ fn valid_extension(token: &str) -> bool {
 pub(crate) struct MimeDb {
     /// Every pattern with its type. A pattern that is not case sensitive is kept in lower case.
     patterns: Vec<Pattern>,
+    /// Every type name of the user's `globs2`, MATSU's own included.
+    user_names: BTreeSet<String>,
+    /// Every type name of the `globs2` of the system, MATSU's own included.
+    system_names: BTreeSet<String>,
 }
 
 #[derive(Debug)]
 struct Pattern {
-    /// Lower case, unless the line has the flag `cs` (the case of the pattern matters).
-    glob: String,
+    /// Lower case, unless the line has the flag `cs` (the case of the pattern matters). Kept as
+    /// characters, so that a match does not collect them again.
+    glob: Vec<char>,
     mime: String,
 }
 
 impl MimeDb {
-    /// From the texts of the `globs2` files (`weight:type:pattern[:flags]` per line).
-    pub(crate) fn from_globs2<'a>(texts: impl IntoIterator<Item = &'a str>) -> Self {
+    /// From the text of the user's `globs2` and the texts of the system's
+    /// (`weight:type:pattern[:flags]` per line). Each text is read once, for the patterns and for
+    /// the names of the types.
+    pub(crate) fn from_globs2_files<'a>(
+        user: &str,
+        system: impl IntoIterator<Item = &'a str>,
+    ) -> Self {
         let mut db = Self::default();
-        for text in texts {
-            for line in text.lines() {
-                if line.starts_with('#') {
-                    continue;
-                }
-                let mut parts = line.splitn(4, ':');
-                let (Some(_weight), Some(mime), Some(glob)) =
-                    (parts.next(), parts.next(), parts.next())
-                else {
-                    continue;
-                };
-                if mime.starts_with("text/x-matsu-") {
-                    continue;
-                }
-                let case_sensitive = parts
-                    .next()
-                    .is_some_and(|flags| flags.split(',').any(|f| f == "cs"));
-                db.patterns.push(Pattern {
-                    glob: if case_sensitive {
-                        glob.to_owned()
-                    } else {
-                        glob.to_lowercase()
-                    },
-                    mime: mime.to_owned(),
-                });
-            }
+        db.read(user, true);
+        for text in system {
+            db.read(text, false);
         }
         db
+    }
+
+    /// From the texts of some `globs2` files, all taken as the system's.
+    #[cfg(test)]
+    pub(crate) fn from_globs2<'a>(texts: impl IntoIterator<Item = &'a str>) -> Self {
+        Self::from_globs2_files("", texts)
+    }
+
+    fn read(&mut self, text: &str, is_user: bool) {
+        for line in text.lines() {
+            if line.starts_with('#') {
+                continue;
+            }
+            let mut parts = line.splitn(4, ':');
+            let (Some(_weight), Some(mime), Some(glob)) =
+                (parts.next(), parts.next(), parts.next())
+            else {
+                continue;
+            };
+            let names = if is_user {
+                &mut self.user_names
+            } else {
+                &mut self.system_names
+            };
+            if !names.contains(mime) {
+                names.insert(mime.to_owned());
+            }
+            if mime.starts_with("text/x-matsu-") {
+                continue;
+            }
+            let case_sensitive = parts
+                .next()
+                .is_some_and(|flags| flags.split(',').any(|f| f == "cs"));
+            let glob = if case_sensitive {
+                glob.chars().collect()
+            } else {
+                glob.to_lowercase().chars().collect()
+            };
+            self.patterns.push(Pattern {
+                glob,
+                mime: mime.to_owned(),
+            });
+        }
+    }
+
+    /// Is the type in the compiled database of the user (`globs2`)?
+    pub(crate) fn in_user(&self, mime: &str) -> bool {
+        self.user_names.contains(mime)
+    }
+
+    /// Does a database of the system (`<data dir>/mime/globs2`, which the package's XML and
+    /// `update-mime-database` make) know the type?
+    pub(crate) fn in_system(&self, mime: &str) -> bool {
+        self.system_names.contains(mime)
     }
 
     /// The types that a file of the extension `token` already has: the types of every pattern that
@@ -208,10 +264,10 @@ impl MimeDb {
     /// is lower (as `Ext` has it), so a pattern with the flag `cs` and capitals (`*.C`) does not
     /// match `.c`.
     fn types_of(&self, token: &str) -> BTreeSet<&str> {
-        let probe = format!("matsu-probe.{token}");
+        let probe: Vec<char> = format!("matsu-probe.{token}").chars().collect();
         self.patterns
             .iter()
-            .filter(|p| glob_match(&p.glob, &probe))
+            .filter(|p| glob_match_chars(&p.glob, &probe))
             .map(|p| p.mime.as_str())
             .collect()
     }
@@ -219,7 +275,16 @@ impl MimeDb {
 
 /// Does the glob of shared-mime-info (`*`, `?`, `[abc]`, `[a-z]`, `[!x]`) match the whole of
 /// `text`? The caller makes the case the same, where the case does not matter.
+#[cfg(test)]
 pub(super) fn glob_match(pattern: &str, text: &str) -> bool {
+    let p: Vec<char> = pattern.chars().collect();
+    let t: Vec<char> = text.chars().collect();
+    glob_match_chars(&p, &t)
+}
+
+/// [`glob_match`] on characters that the caller has collected (once for a pattern, once for a
+/// probe, not for every pair).
+fn glob_match_chars(p: &[char], t: &[char]) -> bool {
     fn go(p: &[char], t: &[char]) -> bool {
         match p.first() {
             None => t.is_empty(),
@@ -254,9 +319,7 @@ pub(super) fn glob_match(pattern: &str, text: &str) -> bool {
             Some(&literal) => t.first() == Some(&literal) && go(&p[1..], &t[1..]),
         }
     }
-    let p: Vec<char> = pattern.chars().collect();
-    let t: Vec<char> = text.chars().collect();
-    go(&p, &t)
+    go(p, t)
 }
 
 /// Is the type one of text files (that MATSU may be offered for, and made the default of)?
@@ -325,9 +388,7 @@ pub(crate) fn mime_of_in(ext: &Ext, db: Option<&MimeDb>) -> Option<Mime> {
         }
     }
     Some(Mime::Own(OwnType {
-        name: format!("text/x-matsu-ext-{token}"),
-        comment: format!(".{token} file"),
-        globs: vec![format!("*.{token}")],
+        ext: token.to_owned(),
     }))
 }
 
@@ -349,12 +410,10 @@ pub(crate) fn packages_xml<'a>(mimes: impl IntoIterator<Item = &'a Mime>) -> Str
     );
     for t in own {
         // Writing to a `String` cannot fail.
-        let _ = writeln!(xml, "  <mime-type type=\"{}\">", t.name);
-        let _ = writeln!(xml, "    <comment>{}</comment>", t.comment);
+        let _ = writeln!(xml, "  <mime-type type=\"{}\">", t.name());
+        let _ = writeln!(xml, "    <comment>{}</comment>", t.comment());
         let _ = writeln!(xml, "    <sub-class-of type=\"text/plain\"/>");
-        for glob in &t.globs {
-            let _ = writeln!(xml, "    <glob pattern=\"{glob}\"/>");
-        }
+        let _ = writeln!(xml, "    <glob pattern=\"{}\"/>", t.glob());
         let _ = writeln!(xml, "  </mime-type>");
     }
     xml.push_str("</mime-info>\n");

@@ -162,14 +162,13 @@ pub struct Environment {
     /// The folder of the executable.
     pub exe_dir: Option<PathBuf>,
     /// The folder "next to the program" ([`program_dir`]): `exe_dir`, but on macOS the folder that holds the
-    /// bundle. Where the portable settings file of [`ExeIni`] is.
+    /// bundle. Where the portable settings file of [`ExeIni`] is. It is a field, not derived from
+    /// `exe_dir`: the folder of the bundle is an ancestor of `exe_dir` only on macOS, and only when the
+    /// executable is in a bundle; the other cases give `exe_dir` itself. A test sets it apart from
+    /// `exe_dir`.
     pub program_dir: Option<PathBuf>,
     /// What the file next to the program says (read once per process, see [`Environment::from_process`]).
     pub exe_ini: std::sync::Arc<ExeIni>,
-    /// The user's Documents folder (`UserRootFolder=2`).
-    pub documents: Option<PathBuf>,
-    /// The user's Desktop folder (`UserRootFolder=3`).
-    pub desktop: Option<PathBuf>,
     /// The user's home folder (`%USERPROFILE%`, `$HOME`).
     pub home: Option<PathBuf>,
     /// `%APPDATA%` (Windows).
@@ -236,8 +235,6 @@ impl Environment {
                     )
                 })
                 .clone(),
-            documents: home.as_ref().map(|h| h.join("Documents")),
-            desktop: home.as_ref().map(|h| h.join("Desktop")),
             home,
             app_data: var("APPDATA"),
             xdg_config_home: var("XDG_CONFIG_HOME").filter(|p| p.is_absolute()),
@@ -322,8 +319,9 @@ fn exe_ini_candidates(os: Os, env: &Environment, app_dir: &str, file_name: &str)
     let root = match ini.root {
         UserRoot::Settings => settings_root(os, env),
         UserRoot::Home => env.home.clone(),
-        UserRoot::Documents => env.documents.clone(),
-        UserRoot::Desktop => env.desktop.clone(),
+        // The folders of these names in the home folder.
+        UserRoot::Documents => env.home.as_ref().map(|h| h.join("Documents")),
+        UserRoot::Desktop => env.home.as_ref().map(|h| h.join("Desktop")),
     };
     let sub = ini.sub_folder.as_deref().unwrap_or(app_dir);
     root.map(|root| with_profile(root.join(sub), env, file_name))
@@ -502,8 +500,6 @@ mod tests {
     fn with_exe_ini(text: &str) -> Environment {
         let mut e = env();
         e.program_dir = e.exe_dir.clone();
-        e.documents = Some(PathBuf::from("/home/u").join("Documents"));
-        e.desktop = Some(PathBuf::from("/home/u").join("Desktop"));
         e.exe_ini = std::sync::Arc::new(ini(text));
         e
     }
@@ -695,7 +691,7 @@ mod tests {
         );
         // a root the environment does not have: no place
         let mut none = on("UserRootFolder=2\n");
-        none.documents = None;
+        none.home = None;
         assert!(candidate_paths(Os::Windows, &none).is_empty());
     }
 
