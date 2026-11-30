@@ -510,6 +510,7 @@ impl Runner<'_> {
                 if report.other_names_keep_old {
                     self.buffer.push_str(&format::replace_links_note(path));
                 }
+                self.push_replace_notes(path, &report.replace);
                 if let Some(staged) = staged {
                     let (old, staged) = staged.release();
                     self.keep_backup(&staged, &old);
@@ -559,6 +560,18 @@ impl Runner<'_> {
             // The replacement never writes into the file, and its folder takes no temporary file.
             FileError::NeedsTempFile => self.buffer.push_str(&format::replace_no_temp_error(path)),
             _ => self.buffer.push_str(&format::file_write_error(path)),
+        }
+    }
+
+    /// What the replace could not do on Windows (core/file/replace.rs).
+    fn push_replace_notes(&mut self, path: &str, replace: &matsu_core::file::ReplaceReport) {
+        if replace.attributes_lost {
+            self.buffer.push_str(&format::replace_attributes_note(path));
+        }
+        if let Some(left) = &replace.leftover {
+            let left = left.display().to_string();
+            self.buffer
+                .push_str(&format::replace_leftover_note(path, &left));
         }
     }
 

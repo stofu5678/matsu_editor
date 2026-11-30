@@ -25,6 +25,15 @@ pub(crate) fn names(file: &File, path: &std::path::Path) -> Option<bool> {
     imp::names(file, path)
 }
 
+/// The identity of the file that `path` names (Windows only: volume serial
+/// number and file index), taken without keeping the file open. `None` when the path names
+/// nothing or the OS cannot say. For a caller that must know later whether a name is still that
+/// file (the backup name of `ReplaceFileW`).
+#[cfg(windows)]
+pub(crate) fn file_id(path: &std::path::Path) -> Option<(u64, u64)> {
+    imp::file_id(path)
+}
+
 /// The volume (Unix: the device) a folder is on, to tell which free space a folder shares with
 /// another. `None` when the OS cannot say.
 pub(crate) fn volume(dir: &std::path::Path) -> Option<u64> {
@@ -116,6 +125,23 @@ mod imp {
 
     pub(super) fn links(file: &File) -> Option<u64> {
         information(file).map(|info| u64::from(info.number_of_links))
+    }
+
+    pub(super) fn file_id(path: &std::path::Path) -> Option<(u64, u64)> {
+        use std::os::windows::fs::OpenOptionsExt;
+        // Attributes only, sharing everything, and closed when this returns: the file is not held.
+        const FILE_READ_ATTRIBUTES: u32 = 0x80;
+        const SHARE_ALL: u32 = 7;
+        let file = File::options()
+            .access_mode(FILE_READ_ATTRIBUTES)
+            .share_mode(SHARE_ALL)
+            .open(path)
+            .ok()?;
+        let info = information(&file)?;
+        Some((
+            u64::from(info.volume_serial_number),
+            u64::from(info.file_index_high) << 32 | u64::from(info.file_index_low),
+        ))
     }
 
     pub(super) fn names(file: &File, path: &std::path::Path) -> Option<bool> {

@@ -349,11 +349,12 @@ impl Runner<'_> {
         #[cfg(test)]
         crate::grep::engine::stream_probe::before_commit(path);
         let linked = writer.other_names_keep_old();
-        match writer.commit(&mut || cancel.load(Ordering::Relaxed)) {
-            Ok(_) => {
+        match writer.commit_reporting(&mut || cancel.load(Ordering::Relaxed)) {
+            Ok((_, replaced)) => {
                 if linked {
                     self.buffer.push_str(&format::replace_links_note(path));
                 }
+                self.push_replace_notes(path, &replaced);
                 if backup && let Some(staged) = output.staged.take() {
                     let (old, staged) = staged.release();
                     self.keep_backup(&staged, &old);

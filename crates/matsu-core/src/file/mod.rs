@@ -43,12 +43,15 @@ mod in_place;
 mod in_place_tests;
 mod lines;
 mod ranged;
+mod replace;
 mod save;
 mod source;
 mod space;
 mod sync;
 #[cfg(test)]
 mod tests;
+#[cfg(unix)]
+mod xattr;
 
 use std::fs::{self, File};
 use std::io::Read;
@@ -62,6 +65,7 @@ pub use ranged::{
     CacheStats, ChangedOutside, DEFAULT_BLOCK_SIZE, DEFAULT_CACHE_BLOCKS, RangedFile,
     RangedOptions, is_changed_outside,
 };
+pub use replace::ReplaceReport;
 pub use save::{
     FileStamp, MAX_REPORTED, Preserve, SaveOptions, SaveReport, SaveSnapshot, StreamWrite,
     UnmappableChar, UnmappableReport, Written, write_bytes,

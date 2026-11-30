@@ -527,6 +527,10 @@ pub(crate) async fn save(
                 // names of a file with hard links are left with the old content. Type F.
                 notice.push_str("（ハードリンクの別の名前のファイルは、古い内容のまま）");
             }
+            // Windows: the replace fell back to a rename, or left a copy (core/file/replace.rs).
+            for note in replace_notes(&report.replace) {
+                notice.push_str(&format!("（{note}）"));
+            }
             view.update(cx, |view, cx| {
                 view.notice = Some(notice);
                 // Saved under another name: the new name may be of another document type. An
@@ -850,4 +854,37 @@ async fn fail(
     let (message, detail) = save_error_message(path, error);
     tell(cx, PromptLevel::Critical, &message, Some(&detail)).await;
     SaveOutcome::Cancelled
+}
+
+/// What the replace of a file could not do on Windows (`matsu_core::file::ReplaceReport`), in
+/// words, for the notice of a save, of PutFile and of the save of Base64 and uudecode (MATSU only;
+/// type F). Empty when it did all.
+pub(crate) fn replace_notes(report: &matsu_core::file::ReplaceReport) -> Vec<String> {
+    let mut notes = Vec::new();
+    if report.attributes_lost {
+        notes.push("作成日時・名前つきストリーム・ACL は、引き継げなかった".to_owned());
+    }
+    if let Some(left) = &report.leftover {
+        notes.push(format!("一時の控え {} を消せなかった", left.display()));
+    }
+    notes
+}
+
+#[cfg(test)]
+mod replace_notes_tests {
+    use super::replace_notes;
+    use matsu_core::file::ReplaceReport;
+
+    #[test]
+    fn the_notes_say_what_was_lost_and_what_was_left() {
+        assert!(replace_notes(&ReplaceReport::default()).is_empty());
+        let report = ReplaceReport {
+            attributes_lost: true,
+            leftover: Some(std::path::PathBuf::from("a.tmp.old")),
+        };
+        let notes = replace_notes(&report);
+        assert_eq!(notes.len(), 2);
+        assert!(notes[0].contains("引き継げなかった"));
+        assert!(notes[1].contains("a.tmp.old") && notes[1].contains("消せなかった"));
+    }
 }
