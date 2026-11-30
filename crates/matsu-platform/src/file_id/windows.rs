@@ -12,6 +12,7 @@ use std::os::windows::fs::OpenOptionsExt as _;
 use std::os::windows::io::AsRawHandle as _;
 use std::path::Path;
 
+use super::FileId;
 use windows_sys::Win32::Storage::FileSystem::{
     BY_HANDLE_FILE_INFORMATION, GetFileInformationByHandle,
 };
@@ -20,9 +21,10 @@ use windows_sys::Win32::Storage::FileSystem::{
 const FILE_READ_ATTRIBUTES: u32 = 0x80;
 const SHARE_ALL: u32 = 7;
 
-/// `(volume serial number, file index)` of a file. The file is opened for its attributes only, so
+/// The id of a file: its volume serial number and file index. A volume serial number of 0 is no
+/// id either. The file is opened for its attributes only, so
 /// that a file this editor has locked against reading (`file_lock`) can be asked too.
-fn identity(path: &Path) -> Option<(u32, u64)> {
+pub(super) fn file_id(path: &Path) -> Option<FileId> {
     let file = File::options()
         .access_mode(FILE_READ_ATTRIBUTES)
         .share_mode(SHARE_ALL)
@@ -31,17 +33,11 @@ fn identity(path: &Path) -> Option<(u32, u64)> {
     let mut info = BY_HANDLE_FILE_INFORMATION::default();
     // SAFETY: the handle is open for the call and `info` is a buffer for one structure.
     let ok = unsafe { GetFileInformationByHandle(file.as_raw_handle().cast(), &mut info) };
-    (ok != 0).then(|| {
-        (
-            info.dwVolumeSerialNumber,
-            (u64::from(info.nFileIndexHigh) << 32) | u64::from(info.nFileIndexLow),
-        )
-    })
-}
-
-pub(super) fn same_file(a: &Path, b: &Path) -> bool {
-    match (identity(a), identity(b)) {
-        (Some(a), Some(b)) => a == b,
-        _ => false,
+    if ok == 0 || info.dwVolumeSerialNumber == 0 {
+        return None;
     }
+    FileId::new(
+        u64::from(info.dwVolumeSerialNumber),
+        (u64::from(info.nFileIndexHigh) << 32) | u64::from(info.nFileIndexLow),
+    )
 }

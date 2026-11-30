@@ -1112,6 +1112,26 @@ fn the_same_file_on_the_command_line_gets_one_window(cx: &mut TestAppContext) {
     assert_eq!(cx2.windows().len(), 2, "no files: one untitled window");
 }
 
+/// A hard link to an open file is that file: opening it under its other name gets the window
+/// that has it, and two different files still get two windows. Touches paths and hard links.
+#[gpui::test]
+fn a_hard_link_of_an_open_file_gets_the_same_window(cx: &mut TestAppContext) {
+    let dir = TempDir::new();
+    let a = dir.write("a.txt", b"abc");
+    let link = dir.path("link.txt");
+    std::fs::hard_link(&a, &link).unwrap();
+    let other = dir.write("other.txt", b"abc");
+    cx.update(gpui_component::init);
+    cx.update(|cx| super::windows::open_from_outside(cx, vec![a, link]))
+        .unwrap();
+    cx.run_until_parked();
+    assert_eq!(cx.windows().len(), 1, "one file under two names");
+    cx.update(|cx| super::windows::open_from_outside(cx, vec![other]))
+        .unwrap();
+    cx.run_until_parked();
+    assert_eq!(cx.windows().len(), 2, "a different file is another window");
+}
+
 /// A file handed over by a later launch (ADR-0016) that is open already brings its window to the
 /// front (`CNormalProcess::ActiveAlreadyOpenedWindow`), and no second window is made for it.
 #[gpui::test]

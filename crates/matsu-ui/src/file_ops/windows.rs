@@ -642,12 +642,30 @@ pub(crate) fn find_open_except(
     })
 }
 
-/// Whether two paths are the same file. Compares the real paths when both exist, else the paths.
+/// Whether two paths are the same file: the same real path, or, when they differ, the same file
+/// as the OS sees it (a hard link under its other name; `matsu_platform::file_id`). Sakura compares
+/// the path strings, so a hard link is another file there; here it is one open file, so that a
+/// later save cannot silently overwrite the earlier one (a MATSU improvement, 2026-11-29).
+///
+/// The ids are asked on demand, only when the paths differ: a save by rename gives a file a new
+/// id, so none is kept.
 pub(crate) fn same_file(a: &Path, b: &Path) -> bool {
-    match (a.canonicalize(), b.canonicalize()) {
-        (Ok(a), Ok(b)) => a == b,
-        _ => a == b,
+    same_file_by(a, b, matsu_platform::file_id::file_id)
+}
+
+/// [`same_file`] with the way to get an id as a parameter, so that a test can fake the ids. A file
+/// whose id is unknown (`None`) is not the same file as one with a different real path.
+fn same_file_by(
+    a: &Path,
+    b: &Path,
+    id: impl Fn(&Path) -> Option<matsu_platform::file_id::FileId>,
+) -> bool {
+    if let (Ok(a), Ok(b)) = (a.canonicalize(), b.canonicalize())
+        && a == b
+    {
+        return true;
     }
+    a == b || matches!((id(a), id(b)), (Some(a), Some(b)) if a == b)
 }
 
 /// Brings a window to the front.
@@ -835,4 +853,70 @@ pub(crate) fn is_pending_document(cx: &mut App, document: gpui::EntityId) -> boo
         .pending
         .iter()
         .any(|(_, _, d, _)| *d == document)
+}
+
+#[cfg(test)]
+mod same_file_tests {
+    use super::*;
+    use matsu_platform::file_id::FileId;
+
+    fn ids(path: &Path) -> Option<FileId> {
+        // the faked ids: two names of one file, one other file, and one that the OS gave no id
+        match path.file_name()?.to_str()? {
+            "a.txt" | "b.txt" => FileId::new(1, 10),
+            "c.txt" => FileId::new(1, 11),
+            _ => FileId::new(1, 0),
+        }
+    }
+
+    #[test]
+    fn two_names_with_one_id_are_one_file() {
+        assert!(same_file_by(
+            Path::new("/no/a.txt"),
+            Path::new("/no/b.txt"),
+            ids
+        ));
+    }
+
+    #[test]
+    fn two_files_with_two_ids_are_two_files() {
+        assert!(!same_file_by(
+            Path::new("/no/a.txt"),
+            Path::new("/no/c.txt"),
+            ids
+        ));
+    }
+
+    #[test]
+    fn files_without_an_id_are_never_one_file() {
+        assert!(!same_file_by(
+            Path::new("/no/x.txt"),
+            Path::new("/no/y.txt"),
+            ids
+        ));
+        assert!(!same_file_by(
+            Path::new("/no/x.txt"),
+            Path::new("/no/a.txt"),
+            ids
+        ));
+        // the same path is the same file, id or not
+        assert!(same_file_by(
+            Path::new("/no/x.txt"),
+            Path::new("/no/x.txt"),
+            ids
+        ));
+    }
+
+    #[test]
+    fn a_real_hard_link_is_one_file_and_a_copy_is_another() {
+        let dir = tempfile::tempdir().unwrap();
+        let a = dir.path().join("a.txt");
+        std::fs::write(&a, "abc").unwrap();
+        let b = dir.path().join("b.txt");
+        std::fs::hard_link(&a, &b).unwrap();
+        let c = dir.path().join("c.txt");
+        std::fs::write(&c, "abc").unwrap();
+        assert!(same_file(&a, &b));
+        assert!(!same_file(&a, &c));
+    }
 }
