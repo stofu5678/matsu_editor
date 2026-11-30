@@ -216,6 +216,10 @@ fn load_font(family: &str) -> Result<Loaded, Error> {
 }
 
 /// The bytes of the font file of `family` and the index of the font in it.
+#[expect(
+    clippy::rc_buffer,
+    reason = "krilla takes the font data as an `Arc<Vec<u8>>`, so the file is shared with it and not copied"
+)]
 fn read_font(family: &str) -> Result<(Arc<Vec<u8>>, u32), Error> {
     let (path, index) = find_font(family)?;
     let data = std::fs::read(&path).map_err(|err| Error(format!("{}: {err}", path.display())))?;

@@ -22,6 +22,10 @@ const LETTERS: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 /// A font file (or one face of a collection) that has been checked to be readable.
 #[derive(Clone)]
 pub struct Sfnt {
+    #[expect(
+        clippy::rc_buffer,
+        reason = "krilla takes the font data as an `Arc<Vec<u8>>`, so the file is shared with it and not copied"
+    )]
     data: Arc<Vec<u8>>,
     index: u32,
     units_per_em: u32,
@@ -34,6 +38,10 @@ pub struct Sfnt {
 impl Sfnt {
     /// The face `index` of the font file `data`, or `None` when it cannot be read or has no
     /// usable size.
+    #[expect(
+        clippy::rc_buffer,
+        reason = "krilla takes the font data as an `Arc<Vec<u8>>`, so the file is shared with it and not copied"
+    )]
     pub fn new(data: Arc<Vec<u8>>, index: u32) -> Option<Self> {
         let font = FontRef::from_index(&data, index).ok()?;
         let units_per_em = u32::from(font.head().ok()?.units_per_em());
