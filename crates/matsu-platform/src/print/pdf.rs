@@ -382,32 +382,35 @@ mod tests {
         }
     }
 
-    /// A face is loaded once for a job: the layouts (each measures), the em of the preview and
-    /// the clones of the job (the workers) all read from the store of the job.
+    /// A face is loaded once for a store: the layouts (each measures, here through a clone, as a
+    /// worker does) and the em of the preview all read from it. This goes through the store and
+    /// the functions of this module directly, not through `PrintJob`, which measures with GDI on
+    /// Windows and Core Text on macOS, so that it runs the same on every OS.
     #[test]
-    fn a_face_is_loaded_once_for_a_job() {
-        let mut job = job(vec!["Wi".into(), String::new()]);
-        job.setting.print_font_face_han = "Test Face".into();
-        job.setting.print_font_face_zen = "Test Face".into();
-        let seeded = job.fonts.pdf.get_with("Test Face", |_| {
+    fn a_face_is_loaded_once_for_a_store() {
+        let mut setting = default_setting();
+        setting.print_font_face_han = "Test Face".into();
+        setting.print_font_face_zen = "Test Face".into();
+        setting.print_font_height = 24;
+        let store = FontStore::default();
+        let seeded = store.get_with("Test Face", |_| {
             Ok(Loaded {
                 font: None,
                 sfnt: Some(crate::print::sfnt::tests::test_font(false)),
             })
         });
         assert!(seeded.is_ok());
-        let worker = job.clone();
-        let first = job.layout(Paper::A4).unwrap();
-        let second = worker.layout(Paper::A4).unwrap();
-        let em = crate::print::PrintJob::drawn_em_height(&job, "Test Face", 24);
-        assert_eq!(em, 20.0);
-        // Measured by the font: the layouts have its widths, not the grid's.
-        assert!(first.widths().is_table() && second.widths().is_table());
-        let loads = job
-            .fonts
-            .pdf
-            .loads
-            .load(std::sync::atomic::Ordering::Relaxed);
+        let worker = store.clone();
+        let first = measure_of(&store, &setting).unwrap();
+        let second = measure_of(&worker, &setting).unwrap();
+        assert_eq!(em_height(&store, "Test Face", 24), 20.0);
+        // Measured by the font, not the grid: `i` is narrower than `W`.
+        for measure in [&first, &second] {
+            assert!(
+                measure.width('i', FontKind::Han).raw() < measure.width('W', FontKind::Han).raw()
+            );
+        }
+        let loads = store.loads.load(std::sync::atomic::Ordering::Relaxed);
         assert_eq!(loads, 1, "one load, for the seeded face");
     }
 
