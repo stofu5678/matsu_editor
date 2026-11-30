@@ -39,7 +39,7 @@ use windows_sys::Win32::UI::Controls::Dialogs::{
 
 use super::devmode::{self, PrinterChoice};
 use super::devnames;
-use super::draw::{cell_positions, font_spec};
+use super::draw::{cell_spans, font_spec};
 use super::{Error, Outcome, PrintJob};
 
 fn wide(s: &str) -> Vec<u16> {
@@ -434,8 +434,10 @@ impl Device {
 
 /// The fonts of a setting, as Sakura makes them (CPrintPreview::CreateFonts): the print fonts
 /// for half-width and full-width characters and, when the setting has them, the header's and the
-/// footer's. Sakura gives the font height as the cell height of the GDI font; this gives it as
-/// the size of the characters (em), as the preview and the Mac do.
+/// footer's. The height of a print font is the height of the cell of the GDI font (ascent plus
+/// descent), as in Sakura (`lfHeight` positive), and that is the height the layout measured the
+/// characters at (`gdi_measure`); the header's and the footer's own fonts are sized in points.
+/// The preview draws the same size (`super::drawn_em_height`).
 ///
 /// Color printing also needs the bold and underlined variants of the print fonts
 /// (`m_hFontHan_b`, `_u` and `_bu`); they are made when a text asks for one.
@@ -476,11 +478,17 @@ impl Fonts {
         }
         let spec = font_spec(&self.setting, kind);
         let wide_face = wide(spec.face);
+        // The print fonts by the height of the cell, the own fonts of the header and the footer
+        // (`HeaderFooterFont`, a point size) by the em.
+        let height = match kind {
+            FontKind::Han | FontKind::Zen => pixels(spec.height, self.dpi_y),
+            FontKind::Header | FontKind::Footer => -pixels(spec.height, self.dpi_y),
+        };
         // SAFETY: `wide_face` ends with a 0 and lives until the call returns; the other arguments
         // are numbers. A null result is checked below.
         let font = unsafe {
             CreateFontW(
-                -pixels(spec.height, self.dpi_y),
+                height,
                 // The width follows the height; the cells come from ExtTextOutW's advances.
                 0,
                 0,
@@ -582,24 +590,22 @@ fn draw_page(hdc: HDC, page: &Page, layout: &Layout, fonts: &Fonts, device: &Dev
     unsafe { SetBkMode(hdc, TRANSPARENT as i32) };
     // SAFETY: `han` is a font made by `fonts`, which outlives the page.
     let old_font = unsafe { SelectObject(hdc, han) };
-    let cell = layout.setting().print_font_width;
-    let rule = layout.width_rule();
     let mut drawn = true;
     for text in &page.texts {
-        // Each character's advance takes it to the next cell, as Sakura gives ExtTextOut the
-        // width of each character. A character outside the BMP takes two UTF-16 units, and the
-        // advance goes on the first. A header or a footer in a font of its own is not on the
+        // Each character's advance is its width in the layout (the cells of the grid, or the
+        // width measured in the print font), as Sakura gives ExtTextOut the width of each
+        // character (`GenerateDxArray`). A character outside the BMP takes two UTF-16 units, and
+        // the advance goes on the first. A header or a footer in a font of its own is not on the
         // grid: GDI places it by the alignment.
         let mut units = Vec::new();
         let mut dx = Vec::new();
         let on_grid = super::draw::on_grid(text.font);
         if on_grid {
-            for (_, ch, x) in cell_positions(text, layout) {
+            for (_, ch, x, width) in cell_spans(text, layout) {
                 let mut buf = [0u16; 2];
                 let encoded = ch.encode_utf16(&mut buf);
                 units.extend_from_slice(encoded);
-                let next = x + rule.columns(ch) as i32 * cell;
-                dx.push(device.x(next) - device.x(x));
+                dx.push(device.x(x + width) - device.x(x));
                 if encoded.len() == 2 {
                     dx.push(0);
                 }

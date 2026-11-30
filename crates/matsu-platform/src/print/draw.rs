@@ -74,13 +74,23 @@ pub fn on_grid(kind: FontKind) -> bool {
     matches!(kind, FontKind::Han | FontKind::Zen)
 }
 
-/// The characters of a text on the grid with the left edge of their cells: the byte offset, the
-/// character and the `x`. Whatever the width of a glyph in the font is, it goes where this says.
+/// The characters of a text in the print fonts with their left edges: the byte offset, the
+/// character and the `x`. Whatever the width of a glyph in the font is, it goes where this says:
+/// the cell of the grid, or the summed widths measured in the print font (`GenerateDxArray`).
 pub fn cell_positions<'a>(
     text: &'a PlacedText,
     layout: &'a Layout,
 ) -> impl Iterator<Item = (usize, char, i32)> + 'a {
-    text.positions(layout.setting().print_font_width, layout.width_rule())
+    text.positions(layout.setting().print_font_width, layout.widths())
+}
+
+/// [`cell_positions`] with the width of each character as the fourth item (the `dx` of
+/// `ExtTextOut`).
+pub fn cell_spans<'a>(
+    text: &'a PlacedText,
+    layout: &'a Layout,
+) -> impl Iterator<Item = (usize, char, i32, i32)> + 'a {
+    text.spans(layout.setting().print_font_width, layout.widths())
 }
 
 /// The underline of a piece of text on the grid, from the left edge of its first cell to the
@@ -91,11 +101,9 @@ pub fn underline_of(text: &PlacedText, layout: &Layout) -> Option<DrawOp> {
         return None;
     }
     let setting = layout.setting();
-    let cell = setting.print_font_width;
-    let rule = layout.width_rule();
-    let end = cell_positions(text, layout)
+    let end = cell_spans(text, layout)
         .last()
-        .map(|(_, ch, x)| x + rule.columns(ch) as i32 * cell)?;
+        .map(|(_, _, x, width)| x + width)?;
     let y = text.baseline + font_spec(setting, text.font).height / 10;
     Some(DrawOp::Underline {
         from: (text.x, y),

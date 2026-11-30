@@ -43,7 +43,7 @@
 | `view/minimap.rs`・`minimap/`（ミニマップ） | 本文のレイアウトで行を決め、ミニマップの小さなフォントの 1 桁（`paint.rs` で 0 を 10 個測る）で置く | 本文の X に、ミニマップのフォントの「半角の幅 / `per_column`」を掛ける。ミニマップは自分の画素の幅を表に持たなくてよい |
 | `view/a11y_text.rs`・`copy_html/collect.rs` | `columns_of` で桁を数える（読み上げの位置、HTML のコピーで検索の一致の色を付ける位置） | X から換算。HTML のコピーは、タブをタブのまま書く（空白に展開しない）ので、タブを空白の数に直すことは要らない。サクラも `&` `<` `>` だけを置き換え、タブはそのまま書く（`sakura_core/cmd/CViewCommander_Clipboard.cpp` の `AppendHTMLColor`）。段階 5（#488）で、比例フォントでも一致の色がタブのあとの正しい文字に付くことをテストした |
 | `document.rs`（`columns_of`） | 桁の位置を求める | X に |
-| `matsu-print`（`page.rs`・`layout.rs`） | 印刷は格子（半角 1 マス、全角 2 マス）。フォントで測ることは「レイアウトにはできない」と明記している（`page.rs` の 27 行付近） | 変えない（案とは別に、決めたこと 2） |
+| `matsu-print`（`page.rs`・`layout.rs`） | 印刷は、既定では格子（半角 1 マス、全角 2 マス）。サクラは印刷でも印刷フォントで 1 文字ずつ測って、その幅の累計で折り返し・置く（段階 6 で確かめた。下の「段階 6」） | 段階 6 で、測る関数を渡されたときは、文字ごとの幅で折り返し、置く（等幅の印刷フォントは今の格子と同じ結果） |
 | `matsu-outline` | 桁は一覧の欄の意味で、本文の表示の桁ではない | 影響なし |
 | `terminal/`（シェルのタブ） | 端末の格子 | 影響なし（等幅のフォントで描く。別の PR） |
 
@@ -114,7 +114,7 @@
 3. `matsu-ui`: `per_column` を 64 にし、描画・当たり判定・ルーラー・横スクロール・IME・キャレット・ミニマップ・状態バーを X からの換算にする。等幅の見た目が変わらないことを確かめる（この段階が最も大きい。ファイルのまとまりで 2 つに分けてもよい）
 4. 比例フォント: 測る関数、`Table`、世代番号、等幅の判定、1 文字ずつの描画、巨大ファイルで近道を使わないときの時間の測定。「ウィンドウ幅で折り返す」の扱い（サクラの実装を読む）。ここで初めて、比例フォントの見た目が変わる
 5. 残り: 読み上げの位置、HTML のタブ展開、検索の強調の細部、ヘルプと README の「等幅のフォントを使ってください」の案内を外す
-6. 印刷（別のシリーズ。決めたこと 2）
+6. 印刷（別のシリーズ。決めたこと 2。下の「段階 6」で 4 つの小段階に分けた）
 
 ## 費用と、残ること
 
@@ -231,3 +231,21 @@ Windows（11 26100 Arm64、144 dpi、DirectWrite、ビルド 47df92d6、13 px）
 - **ウィンドウ幅で折り返す**: サクラは比例フォントでも画素でなく桁で折り返す。`CEditView::ViewColNumToWrapColNum`（`sakura_core/view/CEditView_Scroll.cpp`）が、ビューの画素数を 1 桁の画素数（`GetLayoutXDefault()`）で割って桁数にし、レイアウトはその桁数 × 1 桁の画素数で折り返す（`GetMaxLineLayout`）。MATSU の `window_columns` と同じ式なので、変えていない。同じ桁数でも、細い字（`i`）は多く、太い字（`m`）は少なく入る
 - **巨大ファイル**: 表では、折り返さない行を走査せずに 1 行と数える近道は使わない（`widest_character` は `None`）。100 MB・約 104 万行・1 行平均 100 バイトの合成ファイル（`cargo test -p matsu-layout --release --lib -- --ignored --nocapture perf_report`、Linux aarch64 の 12 コア）で、全行のレイアウトが終わるまでの時間は、折り返さないとき 338 ミリ秒（格子）に対し 781 ミリ秒（表）、80 桁で折り返すとき 591 ミリ秒（格子）に対し 802 ミリ秒（表）。16 ミリ秒ずつ進めて 48〜49 回。測る関数は定数を返すものなので、実際のフォントの測定（約 100 種類の文字で 0.3〜0.4 ミリ秒）は含まない。先頭の 60 行は、どちらも 3〜64 マイクロ秒
 - **段階 5 に残したこと**: ミニマップは、自分のフォントで文字列をまとめて描くので、比例フォントの文字の位置はレイアウトの X と細かくは合わない（置く位置の枠は X のまま）
+
+## 段階 6（印刷）
+
+2026-11-29 に、ユーザーが「印刷フォントで測り、文字ごとの幅で置く」（D3）を 4 つの小段階で進めると決めた。調査は `.claude/handoff/answers/save-and-printing.md` の B、サクラ 2.4.2 と MATSU 0.29.1 の比較は `.claude/handoff/answers/print-prop/`（Windows サンドボックス。Arial と ＭＳ Ｐゴシック）。
+
+- 上の表の「印刷は格子」は、サクラの形の説明として誤りだった。サクラは印刷でも、印刷フォントで 1 文字ずつ測る
+  - プレビューを作るとき、印刷用の幅の表を選び、半角用・全角用の 2 つの `LOGFONT` で初期化する（`CPrintPreview.cpp` の 685〜687 行）。測るのは `CCharWidthCache::QueryPixelWidth`（`charcode.cpp` の 164〜190 行）の `GetTextExtentPoint32W`。メモリ DC（`CreateCompatibleDC`、`MM_TEXT`）で測るので、高さ 24 のフォントの幅は 24 画素の幅で返り、サクラはそれを 0.1 mm として使う（解像度に依らない）
+  - 折り返しは、印刷用の `CLayoutMgr` に 1 桁の幅として `m_nPrintFontWidth` を渡し（`CPrintPreview.cpp` の 810 行）、`GetMaxLineLayout`（`CLayoutMgr.h` の 205 行）= 桁数 × `m_nPrintFontWidth` に、文字ごとの測った幅（`GetLayoutXOfChar`）の累計が届いたら折り返す。桁数は `CPrint::CalculatePrintableColumns`（`CPrint.cpp` の 595〜600 行）で、これは格子の考え方のまま
+  - 描画は、同じ幅の配列（`CTextMetrics::GenerateDxArray`、`CTextMetrics.cpp` の 56〜99 行）を `ExtTextOut` に渡す（`CPrintPreview.cpp` の 1810〜1818 行）。行番号（1490 行）とヘッダー・フッター（1294〜1350 行、中央・右揃えの幅は `CalcTextWidth2`）も同じ
+  - 固定ピッチのフォントだけ、半角より広い字形を半角の 2 倍に揃える（`QueryPixelWidth` の `FIXED_PITCH`）。サクラはこの印をエディタの `LOGFONT` から写している（`SetPreviewFontHan` が `*lf` をコピーするため）ので、印刷フォントの実際の等幅かどうかではない。MATSU は印刷フォントの実際のピッチを使う（型 A。サクラの意図に合わせる）
+- 比較で確かめたこと（Arial、ＭＳ Ｐゴシック）: サクラは文字ごとの幅で置き、幅の累計で折り返す（300 個の `i` は 1 行、150 個の `W` は約 87 個で折り返す）。MATSU 0.29.1 は格子なので、`i` は隙間が空き、`W`・`m` は重なり、300 個の `i` は 150 桁で折り返す。等幅の印刷フォント（既定の ＭＳ 明朝）は、どちらも同じ結果
+- 4 つの小段階
+  1. `matsu-print` が測る関数（`CharMeasure`: `Fn(char, FontKind) -> X`）を受け取り、`Widths::Grid` の代わりに `WidthTable`（`X` は 0.1 mm、`per_column` = `print_font_width`）を印刷のレイアウトに通す。測る関数が無ければ今の格子（等幅の結果は変わらない）
+  2. 3 つの出力（Windows の `ExtTextOutW` の `dx`、macOS のグリフの X、PDF の座標）を、桁 × セルでなく文字ごとの幅の累計で置く。3 つとも `cell_positions` を通るので、レイアウトが表を持てば同じ位置になる
+  3. OS ごとの測り。Windows は GDI（サクラと同じ。上の測り方）、macOS は Core Text、Linux は PDF に埋め込むフォントの送り幅
+  4. ヘッダー・フッターの中央・右揃え（macOS と PDF）。測る関数ができれば小さい
+- 進み具合: 1 と 2 と Windows の 3 は済んだ（PR「place characters by their measured width in the print font」）。macOS と Linux は、測る関数を渡していないので、格子のまま（段階 3 の残りと 4 が、第 2 部）
+- Windows の測り方: GDI の `GetTextExtentPoint32W` を、画面の DC から作ったメモリ DC（`GetDC(NULL)` → `CreateCompatibleDC` → すぐ `ReleaseDC`。`NULL` から作ると呼んだスレッドのものになり、スレッドが終わると無効になると文書にあるため。サクラは窓の DC から作る）で、印刷フォントの高さを画素として測る（サクラと同じ。プリンターの DC では測らない。解像度で端数が変わり、プレビューにはプリンターが無いため）。GPUI の DirectWrite は使わない（サクラは GDI の整数の幅で、折り返しの位置が揃うため）。フォントの大きさもサクラと同じ（調整役が型 C と決めた）: 印刷フォントの高さは、サクラの `lfHeight` と同じく正（文字のセルの高さ = ascent + descent）で作り、測るときも、Windows のプリンターへ描くときも、同じ高さにする。プレビューは、GDI の寸法から em（`tmHeight - tmInternalLeading`）を出して描く（`drawn_em_height`）。ＭＳ 明朝・ＭＳ ゴシック（内部レディング 0）は、今までと同じ大きさ。macOS と Linux は、第 2 部まで今の大きさ（高さを em とする）のまま。第 2 部は、Core Text と PDF のフォントで、同じ「高さ = セルの高さ」に合わせる必要がある

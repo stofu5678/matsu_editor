@@ -1,7 +1,7 @@
 //! What the layout gives: pages as positioned text and lines. The print preview and the OS
 //! printers only draw this.
 
-use matsu_layout::WidthRule;
+use matsu_layout::Widths;
 
 /// Which font draws a piece of text.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -47,10 +47,10 @@ pub struct TextStyle {
 /// paper; Sakura also takes the printer's unprintable margin off (`m_nPreview_PaperOffsetLeft`
 /// and `m_nPreview_PaperOffsetTop`), which is for the code that talks to the printer.
 ///
-/// Text on the grid ([`FontKind::Han`] and [`FontKind::Zen`]) holds no tab and no line ending.
-/// Its characters go to the right from `x`, each in as many cells as [`PlacedText::positions`]
-/// says, whatever their widths in the font are: Sakura gives `ExtTextOut` the width of each
-/// character for this.
+/// Text in the print fonts ([`FontKind::Han`] and [`FontKind::Zen`]) holds no tab and no line
+/// ending. Its characters go to the right from `x`, each as wide as [`PlacedText::spans`] says:
+/// the cells of the grid, or the width measured in the print font ([`crate::CharMeasure`]).
+/// Sakura gives `ExtTextOut` the width of each character for this (`GenerateDxArray`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PlacedText {
     /// The left edge of the first cell (see [`HAlign`]).
@@ -68,19 +68,34 @@ pub struct PlacedText {
 }
 
 impl PlacedText {
-    /// Each character's byte offset, the character, and the left edge of its cells, for text
-    /// on the grid. `cell` is the width of a cell (`print_font_width`) and `rule` the width
-    /// rule of the layout ([`crate::Layout::width_rule`]).
-    pub fn positions(
-        &self,
+    /// Each character's byte offset, the character, and its left edge, for text in the print
+    /// fonts. `cell` is the width of a cell (`print_font_width`) and `widths` the widths of the
+    /// layout ([`crate::Layout::widths`]).
+    pub fn positions<'a>(
+        &'a self,
         cell: i32,
-        rule: WidthRule,
-    ) -> impl Iterator<Item = (usize, char, i32)> + '_ {
-        let mut x = self.x;
+        widths: &'a Widths,
+    ) -> impl Iterator<Item = (usize, char, i32)> + 'a {
+        self.spans(cell, widths).map(|(i, ch, x, _)| (i, ch, x))
+    }
+
+    /// [`PlacedText::positions`] with the width of each character as the fourth item: the
+    /// advance that `ExtTextOut` gets (`GenerateDxArray`). The edges are the summed widths from
+    /// `x`, so a long text does not drift from rounding.
+    pub fn spans<'a>(
+        &'a self,
+        cell: i32,
+        widths: &'a Widths,
+    ) -> impl Iterator<Item = (usize, char, i32, i32)> + 'a {
+        let per_column = i64::from(widths.per_column());
+        let to_paper = move |sum: i64| -> i32 {
+            i32::try_from(sum * i64::from(cell) / per_column).unwrap_or(i32::MAX)
+        };
+        let mut sum = 0i64;
         self.text.char_indices().map(move |(i, ch)| {
-            let at = x;
-            x += rule.columns(ch) as i32 * cell;
-            (i, ch, at)
+            let from = to_paper(sum);
+            sum += i64::from(widths.width_of(ch).raw());
+            (i, ch, self.x + from, to_paper(sum) - from)
         })
     }
 }

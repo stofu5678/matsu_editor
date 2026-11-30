@@ -29,8 +29,12 @@
 //! - [`Layout::new`] reads the lines through [`LineSource`], wraps them with `matsu-layout` and
 //!   finds where each page begins. It keeps no text, so it works for a document of any size;
 //!   [`Layout::page`] reads the lines of one page again and gives the [`Page`].
-//! - The characters go on a grid of cells: a half-width character takes one cell and a
-//!   full-width one two, whatever their widths in the font are (see [`PlacedText`]). Line numbers
+//! - The characters go where their widths say. Without a [`CharMeasure`] those are the cells of
+//!   a grid (a half-width character takes one cell and a full-width one two, whatever their
+//!   widths in the font are), which is right for a monospaced print font. With one (given to
+//!   [`Layout::new_with_measure`]), which a
+//!   printer gives when it can measure the print font, they are the widths measured in it, as
+//!   Sakura measures them (see [`PlacedText`] and [`Layout::widths`]). Line numbers
 //!   are on the first row of each line, with the vertical line after them; the columns (段組)
 //!   follow each other down a page; the header and the footer have the variables of Sakura's
 //!   `ExpandParameter` ([`expand_parameter`]).
@@ -55,6 +59,7 @@
 
 mod header;
 mod layout;
+mod measure;
 mod page;
 mod setting;
 mod source;
@@ -66,6 +71,7 @@ pub use header::{
 pub use layout::{
     LINENUMWIDTH_MIN, Layout, LayoutControl, LineTerm, PrintError, TypeOptions, line_number_cells,
 };
+pub use measure::{CharMeasure, FontFacts, font_kind_of, half_width_of_letters};
 pub use page::{FontKind, HAlign, Page, PlacedText, Rgb, Rule, TextStyle};
 pub use setting::{
     DMPAPER_A3, DMPAPER_A4, DMPAPER_A4SMALL, DMPAPER_A5, DMPAPER_B4, DMPAPER_B5, DMPAPER_EXECUTIVE,
