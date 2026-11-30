@@ -8,10 +8,11 @@
 //!    ([`FileError::Unmappable`]) before any file is created.
 //! 3. Write the whole content to a new temporary file in the folder of the target (the same file
 //!    system, so that the last step is a rename), flush it and ask the OS to put it on disk.
-//! 4. Copy the permissions of the old file, then rename the temporary file over the target. The
-//!    rename is atomic where the OS says so (POSIX `rename`; `MoveFileExW` with replace on Windows,
-//!    which `std::fs::rename` uses). If any step fails the temporary file is removed and the old
-//!    file is as it was.
+//! 4. Copy what the old file carried (the owner and group and the extended attributes on Unix, the
+//!    permissions everywhere), then put the temporary file in place of the target (`replace.rs`:
+//!    POSIX `rename`, which is atomic; on Windows `ReplaceFileW`, which keeps the creation time, the
+//!    named streams and the ACL of the old file, and the rename for a target that is not there yet).
+//!    If any step fails the temporary file is removed and the old file is as it was.
 //!
 //! # Writing into the file
 //!
@@ -35,10 +36,11 @@
 //! # What this does not do
 //!
 //! * By default the permissions of the old file are kept, and on Unix its owner and group
-//!   ([`Preserve::owner_and_group`], best effort); the other things in [`Preserve`]'s list of future
-//!   choices (extended attributes, ACLs, alternate data streams) are not kept: the new file
-//!   replaces the old one. (A file with hard links is written in place instead, which keeps
-//!   everything.) A symbolic link is followed, so the link stays and its target is replaced.
+//!   ([`Preserve::owner_and_group`]) and its extended attributes ([`Preserve::extended_attributes`]),
+//!   both best effort; on Windows `ReplaceFileW` keeps the creation time, the named streams and the
+//!   ACL. What is still lost: the file ID, and the macOS ACLs. (A file with hard links is written
+//!   in place instead, which keeps everything.) A symbolic link is followed, so the link stays and
+//!   its target is replaced.
 //! * It does not lock the file or detect that another program changed it after it was opened.
 //! * It does not make a backup (Sakura's backup options are another feature).
 //! * The check and the replace are not atomic with each other: a file that becomes read-only
@@ -65,6 +67,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use super::error::{FileError, Result};
 use super::in_place::{self, Guarded, Plan, Why};
+use super::replace;
 use super::source::OffsetSource;
 use super::space::{self, FreeSpaceProbe};
 use super::{Progress, READ_CHUNK, RangedFile, TextFile, no_progress};
@@ -87,13 +90,15 @@ pub const MAX_REPORTED: usize = 100;
 /// one means a new field here, one function that applies it and one call in `write_file`.
 ///
 /// `Preserve::default()` is the default of [`SaveOptions`]: the permissions, and on Unix the owner
-/// and group (best effort). The struct is
+/// and group and the extended attributes (best effort). The struct is
 /// `non_exhaustive`: start from `Preserve::default()` and use the `with_*` methods.
 ///
 /// ```
 /// use matsu_core::file::Preserve;
 /// assert!(Preserve::default().owner_and_group);
 /// assert!(!Preserve::default().with_owner_and_group(false).owner_and_group);
+/// assert!(Preserve::default().extended_attributes);
+/// assert!(!Preserve::default().with_extended_attributes(false).extended_attributes);
 /// ```
 ///
 /// # Implemented
@@ -102,17 +107,18 @@ pub const MAX_REPORTED: usize = 100;
 ///   root can give a file to another owner, and a user can only choose a group they belong to, so
 ///   this is best effort: what the OS refuses is skipped, and the save still succeeds.
 ///   It does nothing on Windows. On by default (the user, 2026-11-29).
+/// * `extended_attributes` (Unix): copy every extended attribute of the old file to the new one
+///   (`xattr.rs`): on Linux `user.*`, the SELinux label and the POSIX ACLs (`system.posix_acl_*`,
+///   copied as they are), on macOS Finder tags, `com.apple.quarantine` and the resource fork.
+///   Best effort: what the OS refuses is skipped and the save still succeeds. It does nothing on
+///   Windows, where the replace itself keeps the creation time, the named streams and the ACL
+///   (`replace.rs`; not a choice, `ReplaceFileW` does it). On by default.
 ///
 /// # Future choices
 ///
-/// * Extended attributes (Linux `xattr`, macOS; includes Finder tags and quarantine flags):
-///   needs `listxattr`/`setxattr`, not in the standard library, so a dependency or FFI. Not
-///   copying them loses tags and, on Linux, SELinux labels and file capabilities.
 /// * ACLs (POSIX ACLs, macOS ACLs, Windows security descriptors): needs OS calls beyond the standard
 ///   library. On Windows the new file gets the ACL inherited from the folder, which is usually
 ///   what is wanted, so copying is only needed for files with a hand-made ACL.
-/// * Alternate data streams (NTFS): they hold, for example, the "downloaded from the internet"
-///   mark. Copying needs `FindFirstStreamW` and a copy per stream; the cost grows with their size.
 /// * Writing in place (Sakura's way): keeps the inode, hard links, owner, xattrs, ACLs and streams
 ///   at once, but a crash or a full disk during the write leaves a half-written file. It would be a
 ///   different save strategy rather than another flag here, and is the one choice that gives up
@@ -129,12 +135,16 @@ pub struct Preserve {
     /// Give the new file the owner and group of the old one (Unix only; best effort). On by
     /// default.
     pub owner_and_group: bool,
+    /// Copy the extended attributes of the old file to the new one (Unix only; best effort). On by
+    /// default.
+    pub extended_attributes: bool,
 }
 
 impl Default for Preserve {
     fn default() -> Self {
         Self {
             owner_and_group: true,
+            extended_attributes: true,
         }
     }
 }
@@ -144,6 +154,13 @@ impl Preserve {
     #[must_use]
     pub fn with_owner_and_group(mut self, on: bool) -> Self {
         self.owner_and_group = on;
+        self
+    }
+
+    /// Sets [`Preserve::extended_attributes`].
+    #[must_use]
+    pub fn with_extended_attributes(mut self, on: bool) -> Self {
+        self.extended_attributes = on;
         self
     }
 }
@@ -1288,10 +1305,7 @@ fn write_file(
             super::sync_file(&file)?;
             drop(file);
             if let Some(meta) = &existing {
-                // Before the permissions: `chown` may clear the setuid and setgid bits.
-                if options.preserve.owner_and_group {
-                    copy_owner_and_group(&temp.path, meta);
-                }
+                carry_over(&temp.path, &real, meta, options.preserve);
                 fs::set_permissions(&temp.path, meta.permissions())?;
             }
             // Open the new file for reading before it takes the name: the open file goes with it,
@@ -1309,7 +1323,7 @@ fn write_file(
             // Right before the rename, so that nothing a program wrote while the file was made is
             // lost.
             ensure_unchanged(&real, options.unchanged_since.as_ref())?;
-            fs::rename(&temp.path, &real)?;
+            replace::over(&mut temp, &real, existing.is_some())?;
             temp.keep_on_drop();
             sync_dir(dir);
             (written, emitted.substituted, generation, linked)
@@ -1370,12 +1384,10 @@ pub fn write_bytes(path: &Path, bytes: &[u8], preserve: Preserve) -> Result<()> 
     super::sync_file(&file)?;
     drop(file);
     if let Some(meta) = &existing {
-        if preserve.owner_and_group {
-            copy_owner_and_group(&temp.path, meta);
-        }
+        carry_over(&temp.path, &real, meta, preserve);
         fs::set_permissions(&temp.path, meta.permissions())?;
     }
-    fs::rename(&temp.path, &real)?;
+    replace::over(&mut temp, &real, existing.is_some())?;
     temp.keep_on_drop();
     sync_dir(dir);
     Ok(())
@@ -1508,17 +1520,14 @@ impl StreamWrite {
             return Err(FileError::Cancelled);
         }
         if let Some(meta) = &self.existing {
-            // Before the permissions: `chown` may clear the setuid and setgid bits.
-            if self.preserve.owner_and_group {
-                copy_owner_and_group(&self.temp.path, meta);
-            }
+            carry_over(&self.temp.path, &self.real, meta, self.preserve);
             fs::set_permissions(&self.temp.path, meta.permissions())?;
         }
         if stop() {
             return Err(FileError::Cancelled);
         }
         ensure_unchanged(&self.real, self.unchanged_since.as_ref())?;
-        fs::rename(&self.temp.path, &self.real)?;
+        replace::over(&mut self.temp, &self.real, self.existing.is_some())?;
         self.temp.keep_on_drop();
         sync_dir(&self.dir);
         Ok(written)
@@ -1533,6 +1542,22 @@ impl Write for StreamWrite {
     fn flush(&mut self) -> io::Result<()> {
         self.out.flush()
     }
+}
+
+/// What `preserve` asks to be copied from the old file (`old`, whose metadata is `meta`) to the
+/// new one, before its permissions are set. In this order: `chown` may clear the setuid and setgid
+/// bits and the file capabilities, so it comes first; the extended attributes come next (a POSIX
+/// ACL changes the mode); the permissions are set by the caller last.
+fn carry_over(new: &Path, old: &Path, meta: &fs::Metadata, preserve: Preserve) {
+    if preserve.owner_and_group {
+        copy_owner_and_group(new, meta);
+    }
+    #[cfg(unix)]
+    if preserve.extended_attributes {
+        super::xattr::copy(new, old);
+    }
+    #[cfg(not(unix))]
+    let _ = (old, preserve.extended_attributes);
 }
 
 /// Gives `new` the owner and group of the old file. What the OS refuses is skipped: only root may
