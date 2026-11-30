@@ -13,13 +13,32 @@
 //!    which `std::fs::rename` uses). If any step fails the temporary file is removed and the old
 //!    file is as it was.
 //!
+//! # Writing into the file
+//!
+//! In two cases the file is written in place instead (`in_place.rs`, ADR-0005 addendum of
+//! 2026-11-29): the temporary file cannot be created in the folder of the target while the target
+//! can be written, and the target has two or more hard links. The old content is copied first,
+//! and is written back when the write fails or is stopped. Only the editor's save of a document
+//! read whole ([`TextFile::save_as`], [`SaveSnapshot::write`]) does this.
+//!
+//! A file read by ranges (a huge file), Grep 置換 ([`TextFile::save_as_replacing`],
+//! [`StreamWrite`]), [`TextFile::save_copy`] (`F_PUTFILE` of the whole document) and
+//! [`write_bytes`] never write in place: the document reads its
+//! unedited ranges from the file, and every source and every older generation that reads the file
+//! would have to be found and diverted (the user, 2026-11-30). With two or more hard links it is
+//! replaced as always, and the report says that the other names keep the old content
+//! ([`SaveReport::other_names_keep_old`]); in a folder that takes no temporary file the save is
+//! refused ([`FileError::NeedsTempFile`]). Grep 置換 reads the files it replaces in the same run,
+//! and a file with links is in its scope under each of its names: a write into the file would
+//! be replaced again under the other name.
+//!
 //! # What this does not do
 //!
 //! * By default the permissions of the old file are kept, and on Unix its owner and group
 //!   ([`Preserve::owner_and_group`], best effort); the other things in [`Preserve`]'s list of future
-//!   choices (extended attributes, ACLs, alternate data streams, hard links) are not kept: the new
-//!   file replaces the old one (a hard link to the old file keeps the old content). A symbolic
-//!   link is followed, so the link stays and its target is replaced.
+//!   choices (extended attributes, ACLs, alternate data streams) are not kept: the new file
+//!   replaces the old one. (A file with hard links is written in place instead, which keeps
+//!   everything.) A symbolic link is followed, so the link stays and its target is replaced.
 //! * It does not lock the file or detect that another program changed it after it was opened.
 //! * It does not make a backup (Sakura's backup options are another feature).
 //! * The check and the replace are not atomic with each other: a file that becomes read-only
@@ -45,6 +64,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use super::error::{FileError, Result};
+use super::in_place::{self, Guarded, Plan, Why};
 use super::source::OffsetSource;
 use super::space::{self, FreeSpaceProbe};
 use super::{Progress, READ_CHUNK, RangedFile, TextFile, no_progress};
@@ -172,9 +192,10 @@ impl FileStamp {
     }
 }
 
-/// The last look before the rename: fails with [`FileError::Changed`] when the target is not what
-/// `expect` stamped (a file that is gone included).
-fn ensure_unchanged(real: &Path, expect: Option<&FileStamp>) -> Result<()> {
+/// The last look before the rename (or before the write into the file): fails with
+/// [`FileError::Changed`] when the target is not what `expect` stamped (a file that is gone
+/// included).
+pub(super) fn ensure_unchanged(real: &Path, expect: Option<&FileStamp>) -> Result<()> {
     match expect {
         Some(stamp) if !stamp.holds(real) => Err(FileError::Changed),
         _ => Ok(()),
@@ -284,6 +305,9 @@ pub struct SaveReport {
     /// How many characters were written as `?` because the encoding cannot write them (only with
     /// `allow_unmappable`; Sakura's `SAVED_LOSESOME`).
     pub substituted: usize,
+    /// The file has two or more names (hard links) and a huge file is replaced, never written
+    /// into: the other names keep the old content. The caller tells the user.
+    pub other_names_keep_old: bool,
 }
 
 impl TextFile {
@@ -324,6 +348,25 @@ impl TextFile {
     ) -> Result<SaveReport> {
         let path = path.into();
         let written = self.save_snapshot()?.write(&path, options, progress)?;
+        Ok(self.finish_save_as(path, options, written))
+    }
+
+    /// [`TextFile::save_as`] for a caller that must never have the file written into: the new
+    /// content is a new file that replaces the target (Grep 置換: it finds a file with links under
+    /// each name and replaces each name, which a write into the file would do twice). The
+    /// document is not saved when the folder takes no temporary file ([`FileError::NeedsTempFile`]),
+    /// and [`SaveReport::other_names_keep_old`] is set when the target has other names. There is
+    /// no way to ask this function for a write into the file.
+    pub fn save_as_replacing(
+        &mut self,
+        path: impl Into<PathBuf>,
+        options: &SaveOptions,
+        progress: Progress<'_>,
+    ) -> Result<SaveReport> {
+        let path = path.into();
+        let written =
+            self.save_snapshot()?
+                .write_placed(&path, options, progress, Placement::ReplaceOnly)?;
         Ok(self.finish_save_as(path, options, written))
     }
 
@@ -386,7 +429,10 @@ impl TextFile {
 
     /// Writes a copy of the document to `path` and changes nothing of the document: not its path,
     /// encoding or line ending, and it goes on reading the file it read ([`TextFile::save_as`]
-    /// does all that; this is for `F_PUTFILE`).
+    /// does all that; this is for `F_PUTFILE`). The path can be any file, so the copy is a new file
+    /// that replaces it: it never writes into the file (a file with links is replaced and the
+    /// other names keep the old content; a folder that takes no temporary file is refused with
+    /// [`FileError::NeedsTempFile`]).
     pub fn save_copy(
         &mut self,
         path: impl Into<PathBuf>,
@@ -402,6 +448,7 @@ impl TextFile {
             options,
             progress,
             None,
+            Placement::ReplaceOnly,
         )?;
         Ok(report)
     }
@@ -457,6 +504,17 @@ impl SaveSnapshot {
         options: &SaveOptions,
         progress: Progress<'_>,
     ) -> Result<Written> {
+        self.write_placed(path, options, progress, Placement::InPlaceAllowed)
+    }
+
+    fn write_placed(
+        &self,
+        path: &Path,
+        options: &SaveOptions,
+        progress: Progress<'_>,
+        placement: Placement,
+    ) -> Result<Written> {
+        let placement = placement_for(self.ranged, placement);
         // The line endings of the new file are found with the setting that made the lines of the
         // document; a document that has lines of both settings is not made again.
         // A line ending that the setting does not know (NEL, LS, PS with the setting off) would
@@ -479,6 +537,7 @@ impl SaveSnapshot {
             options,
             progress,
             rebase,
+            placement,
         )?;
         Ok(Written { report, document })
     }
@@ -785,11 +844,25 @@ impl<W: Write> Write for Counting<W> {
     }
 }
 
-/// A temporary file that is removed when dropped, unless it was renamed away.
+/// A temporary file that is removed when dropped, unless it was renamed away (or, for the copy of a
+/// write into the file, unless it may be the only copy of the old content).
 #[derive(Debug)]
-struct TempFile {
-    path: PathBuf,
+pub(super) struct TempFile {
+    pub(super) path: PathBuf,
     keep: bool,
+}
+
+impl TempFile {
+    /// Leaves the file where it is when this is dropped (it was renamed away, or it may be the only
+    /// copy of the old content).
+    pub(super) fn keep_on_drop(&mut self) {
+        self.keep = true;
+    }
+
+    /// Removes the file when this is dropped (the default).
+    pub(super) fn remove_on_drop(&mut self) {
+        self.keep = false;
+    }
 }
 
 impl Drop for TempFile {
@@ -820,10 +893,20 @@ static TEMP_COUNTER: AtomicU64 = AtomicU64::new(0);
 /// content is never readable by more users than the old content was, not even for a moment. The
 /// umask can only remove bits from it; the exact mode is set before the rename.
 fn create_temp(dir: &Path, mode: Option<&fs::Permissions>) -> io::Result<(File, TempFile)> {
+    create_named(dir, "save", mode)
+}
+
+/// [`create_temp`] with a word of its own in the name (`label`): `save` for the new file of a
+/// replace, `keep` for the copy of a write into the file.
+pub(super) fn create_named(
+    dir: &Path,
+    label: &str,
+    mode: Option<&fs::Permissions>,
+) -> io::Result<(File, TempFile)> {
     let mut last = None;
     for _ in 0..100 {
         let n = TEMP_COUNTER.fetch_add(1, Ordering::Relaxed);
-        let path = dir.join(format!(".matsu-save-{}-{n}.tmp", std::process::id()));
+        let path = dir.join(format!(".matsu-{label}-{}-{n}.tmp", std::process::id()));
         let mut options = File::options();
         options.write(true).create_new(true);
         #[cfg(unix)]
@@ -974,6 +1057,133 @@ fn resolve_target(path: &Path) -> io::Result<PathBuf> {
     Err(io::Error::other("too many levels of symbolic links"))
 }
 
+/// A new file that will be renamed over the target.
+struct Replace {
+    file: File,
+    temp: TempFile,
+    /// The target has two or more names, and they keep the old content.
+    linked: bool,
+}
+
+/// How a file is put in place of the target: a new file that is renamed over it, or a write into
+/// the target itself (see `in_place.rs`).
+enum Mode {
+    Replace(Replace),
+    InPlace(Why),
+}
+
+/// Where a save may put the new content.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Placement {
+    /// A new file replaces the target, or the target is written into in the two cases of
+    /// `in_place.rs`: the editor's save.
+    InPlaceAllowed,
+    /// Only a new file that replaces the target: Grep 置換.
+    ReplaceOnly,
+}
+
+/// Where a save of a document may put the new content: a document read by ranges is never
+/// written into, whatever the caller asks. The one value for the gate and for the rebase
+/// (`ranged`), so that they cannot disagree.
+fn placement_for(ranged: bool, wanted: Placement) -> Placement {
+    if ranged {
+        Placement::ReplaceOnly
+    } else {
+        wanted
+    }
+}
+
+/// The new file for a replace. For a save that never writes into the file (a huge file, Grep
+/// 置換, [`StreamWrite`]): where the folder takes no temporary file, and the target could be
+/// written, it is refused ([`FileError::NeedsTempFile`]); a target with two or more names is
+/// replaced, and the other names keep the old content (`linked`).
+fn choose_replace(
+    real: &Path,
+    dir: &Path,
+    existing: Option<&fs::Metadata>,
+    permissions: Option<&fs::Permissions>,
+) -> Result<Replace> {
+    let linked = existing.is_some() && in_place::has_other_names(real);
+    match create_temp(dir, permissions) {
+        Ok((file, temp)) => Ok(Replace { file, temp, linked }),
+        Err(e) if existing.is_some() && in_place::is_no_temp(&e, real) => {
+            Err(FileError::NeedsTempFile)
+        }
+        Err(e) => Err(e.into()),
+    }
+}
+
+/// Chooses between the replace and the write into the file, for the saves that may write into it.
+/// The replace is the way; the write into the file is for a file with two or more names, and for
+/// a folder that does not take the temporary file while the file itself can be written (a target
+/// that does not exist yet has neither).
+fn choose_mode(
+    real: &Path,
+    dir: &Path,
+    existing: Option<&fs::Metadata>,
+    permissions: Option<&fs::Permissions>,
+) -> Result<Mode> {
+    if existing.is_some() && in_place::has_other_names(real) {
+        return Ok(Mode::InPlace(Why::Links));
+    }
+    match create_temp(dir, permissions) {
+        Ok((file, temp)) => Ok(Mode::Replace(Replace {
+            file,
+            temp,
+            linked: false,
+        })),
+        Err(e) if existing.is_some() && in_place::is_no_temp(&e, real) => {
+            Ok(Mode::InPlace(Why::NoTemp))
+        }
+        Err(e) => Err(e.into()),
+    }
+}
+
+/// What writing the content of a document into a file gave (the bytes are in the file already).
+struct Emitted {
+    written: u64,
+    substituted: usize,
+    /// The index of the new file, when it is the text of the document (see `rebase`).
+    scan: Option<StreamScanner>,
+}
+
+/// Writes the BOM and the content of `doc` into `out`, and flushes it. The part of a save that is
+/// the same whether the bytes go to a new file or into the target.
+fn emit<W: Write>(
+    out: &mut Counting<W>,
+    doc: &Document,
+    source: Encoding,
+    options: &SaveOptions,
+    progress: Progress<'_>,
+    rebase: Option<ScanOptions>,
+) -> Result<Emitted> {
+    if options.bom {
+        out.write_all(options.encoding.bom())?;
+    }
+    // From here the bytes are the text of the file.
+    out.scan = rebase.and_then(|scan_options| {
+        StreamScanner::new(Arc::new(EncodingCodec(options.encoding)), scan_options).ok()
+    });
+    let mut invalid_original = false;
+    let substituted = write_body(doc, source, options, out, progress, &mut invalid_original)?;
+    out.flush()?;
+    let written = out.written;
+    // The last chance to cancel, before the target is touched. (A short document may have
+    // reported no progress at all.)
+    if progress(written, written).is_break() {
+        return Err(FileError::Cancelled);
+    }
+    // A document whose original has invalid bytes is not put on the new file: the new file may
+    // read as other text than the document has (and the history would be wrong). It goes on
+    // reading the old file, as before generations.
+    let scan = out.scan.take().filter(|_| !invalid_original);
+    Ok(Emitted {
+        written,
+        substituted,
+        scan,
+    })
+}
+
 fn write_file(
     doc: &Document,
     source: Encoding,
@@ -981,6 +1191,7 @@ fn write_file(
     options: &SaveOptions,
     progress: Progress<'_>,
     rebase: Option<ScanOptions>,
+    placement: Placement,
 ) -> Result<(SaveReport, Option<Document>)> {
     let real = resolve_target(target)?;
     let existing = fs::metadata(&real).ok();
@@ -1008,85 +1219,109 @@ fn write_file(
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or_else(|| Path::new("."));
-    // Before anything is created: a disk that cannot hold the new file is refused at once, not
-    // after the time it takes to write most of it.
-    space::ensure_with(
-        dir,
-        space::estimate(doc, copies_original(source, options), options),
-        options.free_space,
-    )?;
     let permissions = existing.as_ref().map(fs::Metadata::permissions);
-    let (file, mut temp) = create_temp(dir, permissions.as_ref())?;
-    let mut out = Counting {
-        inner: BufWriter::with_capacity(READ_CHUNK, file),
-        written: 0,
-        scan: None,
+    // A document read by ranges is never written into (see the top of this file).
+    let mode = if placement == Placement::ReplaceOnly {
+        Mode::Replace(choose_replace(
+            &real,
+            dir,
+            existing.as_ref(),
+            permissions.as_ref(),
+        )?)
+    } else {
+        choose_mode(&real, dir, existing.as_ref(), permissions.as_ref())?
     };
+    let needed = space::estimate(doc, copies_original(source, options), options);
     let bom_len = if options.bom {
         options.encoding.bom().len()
     } else {
         0
     };
-    if options.bom {
-        out.write_all(options.encoding.bom())?;
-    }
-    // From here the bytes are the text of the file.
-    out.scan = rebase.and_then(|scan_options| {
-        StreamScanner::new(Arc::new(EncodingCodec(options.encoding)), scan_options).ok()
-    });
-    let mut invalid_original = false;
-    let substituted = write_body(
-        doc,
-        source,
-        options,
-        &mut out,
-        progress,
-        &mut invalid_original,
-    )?;
-    out.flush()?;
-    let written = out.written;
-    // The last chance to cancel, before the target is touched. (A short document may have
-    // reported no progress at all.)
-    if progress(written, written).is_break() {
-        return Err(FileError::Cancelled);
-    }
-    // A document whose original has invalid bytes is not put on the new file: the new file may
-    // read as other text than the document has (and the history would be wrong). It goes on
-    // reading the old file, as before generations.
-    let scan = out.scan.take().filter(|_| !invalid_original);
-    let file = out
-        .inner
-        .into_inner()
-        .map_err(io::IntoInnerError::into_error)?;
-    super::sync_file(&file)?;
-    drop(file);
-    if let Some(meta) = &existing {
-        // Before the permissions: `chown` may clear the setuid and setgid bits.
-        if options.preserve.owner_and_group {
-            copy_owner_and_group(&temp.path, meta);
+    let (written, substituted, generation, linked) = match mode {
+        Mode::InPlace(why) => {
+            // The document is read whole (a huge file is never written into), so nothing reads
+            // the target while it is written: the copy is made, and then the new content goes
+            // in.
+            let session = in_place::begin(
+                &Plan {
+                    real: &real,
+                    why,
+                    new_len: needed,
+                    free_space: options.free_space,
+                    expect: options.unchanged_since.as_ref(),
+                },
+                // The size of the copy is not known to the caller as a total: the amount so far.
+                &mut |done| progress(done, done).is_break(),
+            )?;
+            let emitted = session.run(|target| {
+                let mut out = Counting {
+                    inner: BufWriter::with_capacity(READ_CHUNK, Guarded(target)),
+                    written: 0,
+                    scan: None,
+                };
+                // No scan for a new generation: only a document read by ranges has one.
+                let emitted = emit(&mut out, doc, source, options, &mut *progress, None)?;
+                let written = emitted.written;
+                Ok((emitted, written))
+            })?;
+            (emitted.written, emitted.substituted, None, false)
         }
-        fs::set_permissions(&temp.path, meta.permissions())?;
-    }
-    // Open the new file for reading before it takes the name: the open file goes with it, and
-    // nothing can take the name in between.
-    let generation = scan.and_then(|scan| new_generation(scan, &temp.path, bom_len as u64));
-    // The flush to the disk and the copy of the permissions can take long on slow storage: one more
-    // look right before the target is replaced, so that a cancel in that time still keeps the
-    // original (the temporary file is removed with `temp`).
-    if progress(written, written).is_break() {
-        return Err(FileError::Cancelled);
-    }
-    // Right before the rename, so that nothing a program wrote while the file was made is lost.
-    ensure_unchanged(&real, options.unchanged_since.as_ref())?;
-    fs::rename(&temp.path, &real)?;
-    temp.keep = true;
-    sync_dir(dir);
+        Mode::Replace(Replace {
+            file,
+            mut temp,
+            linked,
+        }) => {
+            // Before anything is written: a disk that cannot hold the new file is refused at
+            // once, not after the time it takes to write most of it.
+            space::ensure_with(dir, needed, options.free_space)?;
+            let mut out = Counting {
+                inner: BufWriter::with_capacity(READ_CHUNK, file),
+                written: 0,
+                scan: None,
+            };
+            let mut emitted = emit(&mut out, doc, source, options, &mut *progress, rebase)?;
+            let written = emitted.written;
+            let file = out
+                .inner
+                .into_inner()
+                .map_err(io::IntoInnerError::into_error)?;
+            super::sync_file(&file)?;
+            drop(file);
+            if let Some(meta) = &existing {
+                // Before the permissions: `chown` may clear the setuid and setgid bits.
+                if options.preserve.owner_and_group {
+                    copy_owner_and_group(&temp.path, meta);
+                }
+                fs::set_permissions(&temp.path, meta.permissions())?;
+            }
+            // Open the new file for reading before it takes the name: the open file goes with it,
+            // and nothing can take the name in between.
+            let generation = emitted
+                .scan
+                .take()
+                .and_then(|scan| new_generation(scan, &temp.path, bom_len as u64));
+            // The flush to the disk and the copy of the permissions can take long on slow storage:
+            // one more look right before the target is replaced, so that a cancel in that time
+            // still keeps the original (the temporary file is removed with `temp`).
+            if progress(written, written).is_break() {
+                return Err(FileError::Cancelled);
+            }
+            // Right before the rename, so that nothing a program wrote while the file was made is
+            // lost.
+            ensure_unchanged(&real, options.unchanged_since.as_ref())?;
+            fs::rename(&temp.path, &real)?;
+            temp.keep_on_drop();
+            sync_dir(dir);
+            (written, emitted.substituted, generation, linked)
+        }
+    };
     Ok((
         SaveReport {
             bytes_written: written,
             rebased: false,
             reloaded: false,
             substituted,
+            other_names_keep_old: linked,
         },
         generation,
     ))
@@ -1105,7 +1340,10 @@ fn new_generation(scan: StreamScanner, path: &Path, bom_len: u64) -> Option<Docu
 /// Writes `bytes` to `path` the way a save does (ADR-0005): to a new file next to the target,
 /// which then replaces it, so a failed write leaves the old file as it was. A symbolic link is
 /// followed, and the permissions (and with `preserve` the owner and group) of the replaced file
-/// are kept. For bytes that are not the text of a document (the output of Base64 and uudecode).
+/// are kept. It never writes into the file: a file with two or more hard links is replaced (the
+/// other names keep the old content), and in a folder that takes no temporary file the write is
+/// refused ([`FileError::NeedsTempFile`]). For bytes that are not the text of a document (the
+/// output of Base64 and uudecode, `F_PUTFILE`).
 pub fn write_bytes(path: &Path, bytes: &[u8], preserve: Preserve) -> Result<()> {
     let real = resolve_target(path)?;
     let existing = fs::metadata(&real).ok();
@@ -1125,7 +1363,9 @@ pub fn write_bytes(path: &Path, bytes: &[u8], preserve: Preserve) -> Result<()> 
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or_else(|| Path::new("."));
     let permissions = existing.as_ref().map(fs::Metadata::permissions);
-    let (mut file, mut temp) = create_temp(dir, permissions.as_ref())?;
+    let Replace {
+        mut file, mut temp, ..
+    } = choose_replace(&real, dir, existing.as_ref(), permissions.as_ref())?;
     file.write_all(bytes)?;
     super::sync_file(&file)?;
     drop(file);
@@ -1136,7 +1376,7 @@ pub fn write_bytes(path: &Path, bytes: &[u8], preserve: Preserve) -> Result<()> 
         fs::set_permissions(&temp.path, meta.permissions())?;
     }
     fs::rename(&temp.path, &real)?;
-    temp.keep = true;
+    temp.keep_on_drop();
     sync_dir(dir);
     Ok(())
 }
@@ -1151,12 +1391,19 @@ pub fn write_bytes(path: &Path, bytes: &[u8], preserve: Preserve) -> Result<()> 
 /// folder, and the commit flushes it, copies the permissions of the old file and renames it over
 /// the target. Dropping it, or a failed commit, removes the temporary file and leaves the target
 /// as it was.
+///
+/// It is for a huge file, which is never written into: a file with two or more hard links is
+/// replaced, and the other names keep the old content ([`StreamWrite::other_names_keep_old`]); in a
+/// folder that takes no temporary file [`StreamWrite::create`] refuses
+/// ([`FileError::NeedsTempFile`]).
 #[derive(Debug)]
 pub struct StreamWrite {
     real: PathBuf,
+    dir: PathBuf,
     existing: Option<fs::Metadata>,
     out: Counting<BufWriter<File>>,
     temp: TempFile,
+    linked: bool,
     preserve: Preserve,
     unchanged_since: Option<FileStamp>,
 }
@@ -1168,7 +1415,8 @@ impl StreamWrite {
     /// # Errors
     ///
     /// [`FileError::ReadOnly`] for a read-only target, [`FileError::NoSpace`] when `needed` does
-    /// not fit, and an I/O error when the target is not a regular file or the temporary file
+    /// not fit, [`FileError::NeedsTempFile`] when the folder takes no temporary file but the
+    /// target could be written, and an I/O error when the target is not a regular file or the temporary file
     /// cannot be made.
     pub fn create(path: &Path, needed: u64, free_space: Option<FreeSpaceProbe>) -> Result<Self> {
         let real = resolve_target(path)?;
@@ -1188,11 +1436,14 @@ impl StreamWrite {
             .parent()
             .filter(|p| !p.as_os_str().is_empty())
             .unwrap_or_else(|| Path::new("."));
-        space::ensure_with(dir, needed.saturating_add(space::MARGIN), free_space)?;
         let permissions = existing.as_ref().map(fs::Metadata::permissions);
-        let (file, temp) = create_temp(dir, permissions.as_ref())?;
+        let Replace { file, temp, linked } =
+            choose_replace(&real, dir, existing.as_ref(), permissions.as_ref())?;
+        space::ensure_with(dir, needed.saturating_add(space::MARGIN), free_space)?;
+        let dir = dir.to_path_buf();
         Ok(Self {
             real,
+            dir,
             existing,
             out: Counting {
                 inner: BufWriter::with_capacity(READ_CHUNK, file),
@@ -1200,9 +1451,16 @@ impl StreamWrite {
                 scan: None,
             },
             temp,
+            linked,
             preserve: Preserve::default(),
             unchanged_since: None,
         })
+    }
+
+    /// The target has two or more names, and they keep the old content: the commit replaces the
+    /// file. The caller tells the user.
+    pub fn other_names_keep_old(&self) -> bool {
+        self.linked
     }
 
     /// What to keep of the replaced file besides its permissions, as in a save
@@ -1261,10 +1519,8 @@ impl StreamWrite {
         }
         ensure_unchanged(&self.real, self.unchanged_since.as_ref())?;
         fs::rename(&self.temp.path, &self.real)?;
-        self.temp.keep = true;
-        if let Some(dir) = self.real.parent() {
-            sync_dir(dir);
-        }
+        self.temp.keep_on_drop();
+        sync_dir(&self.dir);
         Ok(written)
     }
 }
@@ -1296,7 +1552,7 @@ fn copy_owner_and_group(_new: &Path, _old: &fs::Metadata) {}
 
 /// Asks the OS to record the rename. Best effort: the content is already safe, and not every OS
 /// lets a directory be opened.
-fn sync_dir(dir: &Path) {
+pub(super) fn sync_dir(dir: &Path) {
     #[cfg(unix)]
     if let Ok(d) = File::open(dir) {
         let _ = super::sync_file(&d);
@@ -1309,7 +1565,7 @@ fn sync_dir(dir: &Path) {
 #[cfg(all(test, unix))]
 pub(super) fn create_temp_for_test(dir: &Path, mode: Option<&fs::Permissions>) -> (File, PathBuf) {
     let (file, mut temp) = create_temp(dir, mode).unwrap();
-    temp.keep = true;
+    temp.keep_on_drop();
     (file, temp.path.clone())
 }
 

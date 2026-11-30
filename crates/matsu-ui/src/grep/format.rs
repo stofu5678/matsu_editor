@@ -509,6 +509,18 @@ pub fn replace_changed_error(path: &str) -> String {
     format!("置換中にファイルが変更されたため、置換しませんでした。[{path}]{EOL}")
 }
 
+/// A file in a folder that takes no temporary file is not replaced: the replacement never writes
+/// into the file (MATSU only, ADR-0005 of 2026-11-30; type F).
+pub fn replace_no_temp_error(path: &str) -> String {
+    format!("フォルダーに一時ファイルを作れないため、置換しませんでした。[{path}]{EOL}")
+}
+
+/// A file with hard links is replaced, and the other names keep the old content (MATSU only;
+/// type F).
+pub fn replace_links_note(path: &str) -> String {
+    format!("ハードリンクの別の名前のファイルは、古い内容のままです。[{path}]{EOL}")
+}
+
 /// `STR_GREP_ERR_FILEWRITE`: the new content could not be written.
 pub fn file_write_error(path: &str) -> String {
     format!("書き込めませんでした。 [{path}]{EOL}")

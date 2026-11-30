@@ -760,3 +760,74 @@ fn a_file_read_whole_that_changes_after_the_new_file_is_written_is_left_as_it_is
     assert!(sink.text.contains("置換しませんでした"), "{}", sink.text);
     assert_eq!(outcome.hits, 1);
 }
+
+// ---- files with hard links, and a folder that takes no temporary file ----
+
+/// Runs a Grep 置換 of "abc" with "abcabc" (a second replacement of the same file would show as
+/// "abcabcabcabc") on the files that are in `dir`. `huge` is the threshold. No backups.
+fn replace_in(dir: &tempfile::TempDir, huge: Option<u64>) -> (String, Outcome) {
+    let mut job = Job::new("abc", "abcabc");
+    job.backup = false;
+    let info = job.info(dir, huge);
+    let mut sink = Collect {
+        text: String::new(),
+        stop_at: None,
+    };
+    let outcome = run(&info, &AtomicBool::new(false), &mut sink).expect("the search starts");
+    (sink.text.replace(&info.folder, "<D>"), outcome)
+}
+
+#[test]
+fn both_names_of_a_file_with_hard_links_are_replaced_once_each_and_the_notice_is_shown() {
+    for huge in [Some(1), None] {
+        let dir = tempfile::tempdir().unwrap();
+        let a = dir.path().join("a.txt");
+        std::fs::write(&a, b"abc 1\n").unwrap();
+        std::fs::hard_link(&a, dir.path().join("b.txt")).unwrap();
+        let (text, outcome) = replace_in(&dir, huge);
+        for name in ["a.txt", "b.txt"] {
+            assert_eq!(
+                std::fs::read(dir.path().join(name)).unwrap(),
+                b"abcabc 1\n",
+                "{huge:?}: {name} has one replacement"
+            );
+        }
+        assert_eq!(outcome.hits, 2, "{huge:?}");
+        assert!(
+            text.contains("ハードリンクの別の名前のファイルは、古い内容のままです。"),
+            "{huge:?}: {text}"
+        );
+        assert_eq!(names(&dir), ["a.txt", "b.txt"], "{huge:?}: no leftovers");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_file_in_a_folder_that_takes_no_temporary_file_is_left_as_it_is_in_both_ways() {
+    use std::os::unix::fs::PermissionsExt;
+    for huge in [Some(1), None] {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("a.txt"), b"abc 1\n").unwrap();
+        std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o555)).unwrap();
+        let root = std::fs::write(dir.path().join("probe"), b"").is_ok();
+        let (text, _) = replace_in(&dir, huge);
+        std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o755)).unwrap();
+        if root {
+            continue;
+        }
+        assert_eq!(
+            std::fs::read(dir.path().join("a.txt")).unwrap(),
+            b"abc 1\n",
+            "{huge:?}"
+        );
+        assert!(
+            text.contains("フォルダーに一時ファイルを作れないため、置換しませんでした。[<D>"),
+            "{huge:?}: {text}"
+        );
+        assert_eq!(
+            names(&dir),
+            ["a.txt"],
+            "{huge:?}: no copy, no temporary file"
+        );
+    }
+}

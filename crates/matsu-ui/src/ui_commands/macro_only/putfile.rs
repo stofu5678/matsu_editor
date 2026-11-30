@@ -100,6 +100,23 @@ fn write_error(path: &std::path::Path, error: &dyn std::fmt::Display) -> String 
     )
 }
 
+/// The notice of a write of the whole document that failed. A folder that takes no temporary
+/// file is told in the words of the save: this write never goes into the file.
+pub(super) fn document_error(path: &std::path::Path, error: &FileError) -> String {
+    if matches!(error, FileError::NeedsTempFile) {
+        return no_temp_text(path);
+    }
+    write_error(path, error)
+}
+
+/// The words for [`FileError::NeedsTempFile`] (the same as the save's).
+fn no_temp_text(path: &std::path::Path) -> String {
+    format!(
+        "'{}'\nファイルを保存できません。\nこのファイルのフォルダーには一時ファイルを作れないので、書き込めません。別の名前で保存してください。",
+        path.display()
+    )
+}
+
 /// `Command_PUTFILE` with the whole document.
 fn put_document(
     view: &mut EditorView,
@@ -123,7 +140,7 @@ fn put_document(
             written
         })
         .map(|_| ())
-        .map_err(|error: FileError| write_error(&shown, &error))
+        .map_err(|error: FileError| document_error(&shown, &error))
 }
 
 /// `Command_PUTFILE` with the selected text (`GetSelectedDataSimple`: its line endings as they
@@ -168,6 +185,11 @@ fn put_selection(
 /// be opened (`STR_SAVEAGENT_OTHER_APP`) from a write that failed (`STR_ERR_DLGEDITVWCMDNW11`).
 pub(super) fn selection_error(path: &std::path::Path, error: &FileError) -> String {
     use std::io::ErrorKind;
+    // The folder takes no temporary file, and this write never goes into the file: the words of
+    // the save (`ask::save_error_message`).
+    if matches!(error, FileError::NeedsTempFile) {
+        return no_temp_text(path);
+    }
     let not_opened = match error {
         FileError::ReadOnly | FileError::NoPath => true,
         FileError::Io(e) => matches!(

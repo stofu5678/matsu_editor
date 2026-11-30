@@ -32,6 +32,18 @@ fn write_error_message(path: &std::path::Path) -> String {
     format!("ファイルの書き込みに失敗しました。\n\n{}", path.display())
 }
 
+/// The message and the detail of a write that failed. A folder that takes no temporary file is
+/// told as the save tells it (`save_error_message`): this write never goes into the file.
+fn write_error_text(
+    path: &std::path::Path,
+    error: &matsu_core::file::FileError,
+) -> (String, String) {
+    if matches!(error, matsu_core::file::FileError::NeedsTempFile) {
+        return super::ask::save_error_message(path, error);
+    }
+    (write_error_message(path), error.to_string())
+}
+
 /// Asks for a path with the save dialog (suggesting `name`) and writes `data` to it. Cancelling
 /// the dialog does nothing. A failed write shows an error.
 pub(crate) fn save_bytes_as(
@@ -63,13 +75,25 @@ pub(crate) fn save_bytes_as(
 /// first (`CBinaryOutputStream`).
 async fn write(cx: &mut AsyncWindowContext, path: PathBuf, data: Vec<u8>) {
     if let Err(error) = write_bytes(&path, &data, Preserve::default()) {
-        let message = write_error_message(&path);
-        tell(
-            cx,
-            PromptLevel::Critical,
-            &message,
-            Some(&error.to_string()),
-        )
-        .await;
+        let (message, detail) = write_error_text(&path, &error);
+        tell(cx, PromptLevel::Critical, &message, Some(&detail)).await;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use matsu_core::file::FileError;
+
+    use super::*;
+
+    #[test]
+    fn a_folder_that_takes_no_temporary_file_is_told_in_the_words_of_the_save() {
+        let path = std::path::Path::new("out.bin");
+        let (message, detail) = write_error_text(path, &FileError::NeedsTempFile);
+        assert!(message.contains("out.bin") && message.contains("保存できませんでした"));
+        assert!(detail.contains("一時ファイルを作れない") && detail.contains("別の名前"));
+        // Other errors keep the text of Sakura.
+        let (message, _) = write_error_text(path, &FileError::ReadOnly);
+        assert!(message.starts_with("ファイルの書き込みに失敗しました。"));
     }
 }

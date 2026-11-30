@@ -522,6 +522,11 @@ pub(crate) async fn save(
             if report.substituted > 0 {
                 notice.push_str(&format!("（{} 文字を ? にした）", report.substituted));
             }
+            if report.other_names_keep_old {
+                // A huge file is replaced, not written into (ADR-0005, 2026-11-30): the other
+                // names of a file with hard links are left with the old content. Type F.
+                notice.push_str("（ハードリンクの別の名前のファイルは、古い内容のまま）");
+            }
             view.update(cx, |view, cx| {
                 view.notice = Some(notice);
                 // Saved under another name: the new name may be of another document type. An

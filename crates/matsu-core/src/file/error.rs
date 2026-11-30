@@ -2,6 +2,7 @@
 
 use std::fmt;
 use std::io;
+use std::path::PathBuf;
 
 use super::save::UnmappableReport;
 use crate::buffer::BufferError;
@@ -37,10 +38,30 @@ pub enum FileError {
     /// it meanwhile. Nothing was replaced and the temporary file is removed. See
     /// [`FileStamp`](crate::file::FileStamp).
     Changed,
+    /// The folder of the target takes no temporary file, and this save never writes into the file
+    /// (a huge file, read by ranges; Grep 置換: ADR-0005, the addendum of 2026-11-30). Nothing was
+    /// written. Saving under another name works.
+    NeedsTempFile,
+    /// Writing into the file itself failed after the old content was copied (ADR-0005, the
+    /// addendum of 2026-11-29). `restore` says whether the file is as it was.
+    InPlace {
+        cause: Box<FileError>,
+        restore: Restore,
+    },
     /// Reading or writing failed. A temporary file is removed.
     Io(io::Error),
     /// The document could not be built or read.
     Buffer(BufferError),
+}
+
+/// What became of the old content when a write into the file itself failed.
+#[derive(Debug)]
+pub enum Restore {
+    /// The copy was written back: the file is as it was, and the copy is removed.
+    Done,
+    /// Writing the copy back failed too. The file may be half written, and the old content is in
+    /// the copy at `copy`, which is kept.
+    Failed { copy: PathBuf, error: io::Error },
 }
 
 impl fmt::Display for FileError {
@@ -67,6 +88,20 @@ impl fmt::Display for FileError {
                 "not enough free space on the disk (up to {needed} bytes are needed; {available} bytes are free)"
             ),
             Self::Changed => f.write_str("the file was changed by another program meanwhile"),
+            Self::NeedsTempFile => f.write_str(
+                "the folder of the file takes no temporary file, and this save does not write into the file",
+            ),
+            Self::InPlace { cause, restore } => match restore {
+                Restore::Done => write!(
+                    f,
+                    "writing into the file failed ({cause}); the file was put back as it was from the copy"
+                ),
+                Restore::Failed { copy, error } => write!(
+                    f,
+                    "writing into the file failed ({cause}) and putting it back failed too ({error}); the old content is kept in {}",
+                    copy.display()
+                ),
+            },
             Self::Io(e) => write!(f, "file error: {e}"),
             Self::Buffer(e) => write!(f, "{e}"),
         }
@@ -78,6 +113,7 @@ impl std::error::Error for FileError {
         match self {
             Self::Io(e) => Some(e),
             Self::Buffer(e) => Some(e),
+            Self::InPlace { cause, .. } => Some(&**cause),
             _ => None,
         }
     }
