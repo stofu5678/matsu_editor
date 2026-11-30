@@ -87,6 +87,41 @@ fn split_names(list: &[u8]) -> impl Iterator<Item = &CStr> {
     })
 }
 
+/// How many times a size that was asked first is asked again when the list or the value grew
+/// between the two calls.
+const TRIES: usize = 4;
+
+/// Fills `buf` with what `read` gives. `read(out)` is the call of the OS with `out` as its buffer:
+/// it returns how many bytes it wrote, or, when `out` is too small (empty included), `ERANGE` or,
+/// for a size query (an empty `out`), the size that is needed. A length larger than the buffer
+/// that was passed means that the value grew since the size was asked: nothing was written, and
+/// the length is the size for the next try; it is never taken as the value. `E2BIG` when a size is
+/// over `max`.
+fn fill(
+    max: usize,
+    buf: &mut Vec<u8>,
+    read: &mut dyn FnMut(&mut [u8]) -> io::Result<usize>,
+) -> io::Result<()> {
+    let mut size = read(&mut [])?;
+    for _ in 0..TRIES {
+        if size > max {
+            return Err(io::Error::from_raw_os_error(libc::E2BIG));
+        }
+        buf.clear();
+        buf.resize(size, 0);
+        match read(buf) {
+            Ok(n) if n <= buf.len() => {
+                buf.truncate(n);
+                return Ok(());
+            }
+            Ok(n) => size = n,
+            Err(e) if e.raw_os_error() == Some(libc::ERANGE) => size = read(&mut [])?,
+            Err(e) => return Err(e),
+        }
+    }
+    Err(io::Error::from_raw_os_error(libc::ERANGE))
+}
+
 /// Reads each name with `get` into one buffer (owned here and reused for every name) and writes
 /// it with `set`; a name that fails either way is skipped. Returns how many were copied.
 fn carry(
@@ -155,61 +190,35 @@ mod sys {
         unsafe { libc::fsetxattr(fd, name.as_ptr(), value.as_ptr().cast(), value.len(), 0) }
     }
 
-    /// How many times a size that was asked first is asked again when the list or the value grew
-    /// between the two calls (`ERANGE`).
-    const TRIES: usize = 4;
-
     fn size_of(result: isize) -> io::Result<usize> {
         usize::try_from(result).map_err(|_| io::Error::last_os_error())
     }
 
+    /// The most bytes of the list of names that is read (a name is at most 255 bytes).
+    const MAX_LIST: usize = 1024 * 1024;
+
     /// The raw list of names: each name ends with a NUL.
     pub(super) fn list(file: &File) -> io::Result<Vec<u8>> {
         let fd = file.as_raw_fd();
-        for _ in 0..TRIES {
-            let size = size_of(raw_list(fd, std::ptr::null_mut(), 0))?;
-            if size == 0 {
-                return Ok(Vec::new());
-            }
-            let mut buf = vec![0u8; size];
-            match size_of(raw_list(fd, buf.as_mut_ptr().cast::<c_char>(), buf.len())) {
-                Ok(n) => {
-                    buf.truncate(n);
-                    return Ok(buf);
-                }
-                Err(e) if e.raw_os_error() == Some(libc::ERANGE) => {}
-                Err(e) => return Err(e),
-            }
-        }
-        Err(io::Error::from_raw_os_error(libc::ERANGE))
+        let mut buf = Vec::new();
+        super::fill(MAX_LIST, &mut buf, &mut |out| {
+            size_of(raw_list(fd, out.as_mut_ptr().cast::<c_char>(), out.len()))
+        })?;
+        Ok(buf)
     }
 
     /// The value of `name` in `buf` (its old content is replaced); `E2BIG` when it is larger than
     /// `max`.
     pub(super) fn get(file: &File, name: &CStr, max: usize, buf: &mut Vec<u8>) -> io::Result<()> {
         let fd = file.as_raw_fd();
-        for _ in 0..TRIES {
-            let size = size_of(raw_get(fd, name, std::ptr::null_mut(), 0))?;
-            if size > max {
-                return Err(io::Error::from_raw_os_error(libc::E2BIG));
-            }
-            buf.clear();
-            buf.resize(size, 0);
-            match size_of(raw_get(
+        super::fill(max, buf, &mut |out| {
+            size_of(raw_get(
                 fd,
                 name,
-                buf.as_mut_ptr().cast::<c_void>(),
-                buf.len(),
-            )) {
-                Ok(n) => {
-                    buf.truncate(n);
-                    return Ok(());
-                }
-                Err(e) if e.raw_os_error() == Some(libc::ERANGE) => {}
-                Err(e) => return Err(e),
-            }
-        }
-        Err(io::Error::from_raw_os_error(libc::ERANGE))
+                out.as_mut_ptr().cast::<c_void>(),
+                out.len(),
+            ))
+        })
     }
 
     pub(super) fn set(file: &File, name: &CStr, value: &[u8]) -> io::Result<()> {
@@ -304,6 +313,47 @@ pub(super) mod tests {
                 (b"user.also".to_vec(), b"user.also".to_vec())
             ]
         );
+    }
+
+    /// The value grows from empty to 5 bytes between the size query and the read: the answer to
+    /// the read is the new length, with nothing written, and is not the value.
+    #[test]
+    fn a_value_that_grew_is_read_again_and_a_length_is_never_the_value() {
+        let mut calls = 0;
+        let mut buf = Vec::new();
+        fill(64, &mut buf, &mut |out| {
+            calls += 1;
+            match calls {
+                1 => Ok(0),
+                2 => {
+                    assert!(out.is_empty());
+                    Ok(5)
+                }
+                _ => {
+                    assert_eq!(out.len(), 5);
+                    out.copy_from_slice(b"hello");
+                    Ok(5)
+                }
+            }
+        })
+        .unwrap();
+        assert_eq!(buf, b"hello");
+        assert_eq!(calls, 3);
+    }
+
+    #[test]
+    fn a_value_that_keeps_growing_or_is_too_big_is_an_error() {
+        let mut buf = Vec::new();
+        let mut calls = 0;
+        let e = fill(1000, &mut buf, &mut |out| {
+            calls += 1;
+            // The size query says 0 and every read answers a length larger than its buffer.
+            Ok(if calls == 1 { 0 } else { out.len() + 1 })
+        })
+        .unwrap_err();
+        assert_eq!(e.raw_os_error(), Some(libc::ERANGE));
+        let e = fill(4, &mut buf, &mut |_| Ok(5)).unwrap_err();
+        assert_eq!(e.raw_os_error(), Some(libc::E2BIG));
     }
 
     #[test]
