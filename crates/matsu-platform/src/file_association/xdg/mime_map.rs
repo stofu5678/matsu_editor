@@ -248,12 +248,14 @@ impl MimeDb {
     }
 
     /// Is the type in the compiled database of the user (`globs2`)?
+    #[cfg(any(target_os = "linux", all(test, unix)))]
     pub(crate) fn in_user(&self, mime: &str) -> bool {
         self.user_names.contains(mime)
     }
 
     /// Does a database of the system (`<data dir>/mime/globs2`, which the package's XML and
     /// `update-mime-database` make) know the type?
+    #[cfg(any(target_os = "linux", all(test, unix)))]
     pub(crate) fn in_system(&self, mime: &str) -> bool {
         self.system_names.contains(mime)
     }
