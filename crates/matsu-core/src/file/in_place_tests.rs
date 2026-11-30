@@ -713,3 +713,40 @@ fn a_mode_that_cannot_be_set_again_does_not_decide_whether_the_save_worked() {
         "no copy is kept"
     );
 }
+
+// ---- a file that another program replaced while the copy was made (Unix: a rename over it) ----
+
+#[cfg(unix)]
+#[test]
+fn a_file_replaced_by_a_rename_before_the_write_is_not_written_into() {
+    let dir = tempfile::tempdir().unwrap();
+    let (a, b) = linked(dir.path(), "alpha\n");
+    let replacement = dir.path().join("new.txt");
+    fs::write(&replacement, "omega\n").unwrap();
+    let mut file = edited(&a);
+    // No `unchanged_since`, as in the editor's save: the length is the same, so only the identity
+    // of the file tells.
+    let options = SaveOptions::keep(&file);
+    let target = a.clone();
+    let error = probe::with_before_write(
+        move || fs::rename(&replacement, &target).unwrap(),
+        || file.save(&options, &mut no_progress).unwrap_err(),
+    );
+    assert!(matches!(error, FileError::Changed), "{error}");
+    // The new file at the name, and the detached file (the other name), as they were.
+    assert_eq!(fs::read(&a).unwrap(), b"omega\n");
+    assert_eq!(fs::read(&b).unwrap(), b"alpha\n");
+    assert_eq!(names(dir.path()), ["a.txt", "b.txt"], "no copy is left");
+}
+
+#[test]
+fn the_normal_case_still_saves_in_place_after_the_look() {
+    let dir = tempfile::tempdir().unwrap();
+    let (a, b) = linked(dir.path(), "alpha\n");
+    let mut file = edited(&a);
+    let options = SaveOptions::keep(&file);
+    // A hook that does nothing to the file.
+    probe::with_before_write(|| {}, || file.save(&options, &mut no_progress).unwrap());
+    assert_eq!(fs::read(&b).unwrap(), b"Xalpha\n");
+    assert_eq!(names(dir.path()), ["a.txt", "b.txt"]);
+}

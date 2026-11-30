@@ -96,6 +96,8 @@ pub(super) struct Plan<'a> {
 /// The copy, and the target open for writing.
 #[derive(Debug)]
 pub(super) struct Session {
+    /// The target with symbolic links resolved, to ask what the path names right before the write.
+    real: PathBuf,
     target: File,
     copy: TempFile,
     len: u64,
@@ -168,6 +170,7 @@ pub(super) fn begin(plan: &Plan<'_>, stop: &mut dyn FnMut(u64) -> bool) -> Resul
     }
     ensure_unchanged(plan.real, plan.expect)?;
     Ok(Session {
+        real: plan.real.to_path_buf(),
         target,
         copy,
         len,
@@ -225,7 +228,23 @@ impl Session {
     /// Lets `write` put the new content into the target (its position is the start of the file),
     /// and cuts the file to `len` of what it wrote; see the module comment for what happens when
     /// it fails.
+    ///
+    /// # Errors
+    ///
+    /// [`FileError::Changed`] when the path does not name the file that was opened and copied any
+    /// more (another program replaced it, or removed it): nothing is written, the copy is removed.
     pub(super) fn run<T>(mut self, write: impl FnOnce(&mut File) -> Result<(T, u64)>) -> Result<T> {
+        // Right before the first write, whatever the caller's stamp says (the editor's save has
+        // none): the handle must still be the file the path names, or the write would go into a
+        // file that another program replaced by a rename (or into its other names) and the save
+        // would report success. A window remains between this look and the write, and it is
+        // accepted: the editor saves a document read whole, a short write, in the instants after a
+        // look that came after the copy. Nothing is touched yet: the copy goes with `self`.
+        #[cfg(test)]
+        probe::before_first_write();
+        if identity::names(&self.target, &self.real) == Some(false) {
+            return Err(FileError::Changed);
+        }
         // From here the copy may be the only copy of the old content: it stays unless this ends
         // well.
         self.copy.keep_on_drop();
@@ -346,6 +365,8 @@ impl<W: Write> Write for Guarded<W> {
 #[cfg(test)]
 pub(super) mod probe {
     use std::cell::{Cell, RefCell};
+
+    type Hook = Box<dyn FnMut()>;
     use std::io;
     use std::path::PathBuf;
 
@@ -353,6 +374,7 @@ pub(super) mod probe {
         static FAIL_AFTER: Cell<Option<u64>> = const { Cell::new(None) };
         static RESTORE_FAILS: Cell<bool> = const { Cell::new(false) };
         static CHMOD_FAILS: Cell<bool> = const { Cell::new(false) };
+        static BEFORE_WRITE: RefCell<Option<Hook>> = const { RefCell::new(None) };
         static SCRATCH: RefCell<Option<PathBuf>> = const { RefCell::new(None) };
     }
 
@@ -379,6 +401,21 @@ pub(super) mod probe {
         let result = f();
         CHMOD_FAILS.with(|c| c.set(false));
         result
+    }
+
+    /// Runs `f` with `hook` called after the copy is made, right before the first write into the
+    /// target (another program may replace the file in it).
+    pub fn with_before_write<R>(hook: impl FnMut() + 'static, f: impl FnOnce() -> R) -> R {
+        BEFORE_WRITE.with(|c| *c.borrow_mut() = Some(Box::new(hook)));
+        let result = f();
+        BEFORE_WRITE.with(|c| *c.borrow_mut() = None);
+        result
+    }
+
+    pub fn before_first_write() {
+        if let Some(mut hook) = BEFORE_WRITE.with(|c| c.borrow_mut().take()) {
+            hook();
+        }
     }
 
     pub fn chmod_fails() -> bool {
