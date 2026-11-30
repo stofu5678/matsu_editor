@@ -74,12 +74,18 @@ impl UiCommand for PutFile {
         let bom = encoding.can_have_bom() && document_bom;
         let path = PathBuf::from(name);
         if option & SELECTION != 0 {
-            if let Err(message) = put_selection(view, &path, encoding, bom, cx) {
+            match put_selection(view, &path, encoding, bom, cx) {
+                Ok(Some(warning)) => view.warning_box(&warning, window, cx),
                 // Sakura shows a warning and the macro goes on.
-                view.warning_box(&message, window, cx);
+                Err(message) => view.warning_box(&message, window, cx),
+                Ok(None) => {}
             }
-        } else if let Err(message) = put_document(view, path.clone(), encoding, bom, cx) {
-            view.macro_failed(message, window, cx);
+        } else {
+            match put_document(view, path.clone(), encoding, bom, cx) {
+                Ok(Some(warning)) => view.warning_box(&warning, window, cx),
+                Err(message) => view.macro_failed(message, window, cx),
+                Ok(None) => {}
+            }
         }
         // The file of the document may have been written: its lock was put back.
         let failure = view
@@ -117,6 +123,16 @@ fn no_temp_text(path: &std::path::Path) -> String {
     )
 }
 
+/// The warning for a write that went through but could not do all of the replace (Windows): the
+/// words of the save's notice. `None` when it did all.
+pub(super) fn replace_warning(
+    path: &std::path::Path,
+    report: &matsu_core::file::ReplaceReport,
+) -> Option<String> {
+    let notes = crate::file_ops::save::replace_notes(report);
+    (!notes.is_empty()).then(|| format!("{}\n{}", path.display(), notes.join("\n")))
+}
+
 /// `Command_PUTFILE` with the whole document.
 fn put_document(
     view: &mut EditorView,
@@ -124,7 +140,7 @@ fn put_document(
     encoding: Encoding,
     bom: bool,
     cx: &mut Context<EditorView>,
-) -> std::result::Result<(), String> {
+) -> std::result::Result<Option<String>, String> {
     let mut options = SaveOptions::for_encoding(encoding);
     options.bom = bom;
     // the characters that the encoding cannot write become `?`
@@ -139,7 +155,7 @@ fn put_document(
             shared.restore_lock(released);
             written
         })
-        .map(|_| ())
+        .map(|report| replace_warning(&shown, &report.replace))
         .map_err(|error: FileError| document_error(&shown, &error))
 }
 
@@ -151,7 +167,7 @@ fn put_selection(
     encoding: Encoding,
     bom: bool,
     cx: &mut Context<EditorView>,
-) -> std::result::Result<(), String> {
+) -> std::result::Result<Option<String>, String> {
     let text = if view.cursor().is_box() {
         view.run_with(cx, |command_cx| command_cx.box_text())
             .ok()
@@ -170,7 +186,7 @@ fn put_selection(
     // report of them is not needed here.
     let _ = encoding.codec().encode(&text, &mut bytes);
     if bytes.is_empty() {
-        return Ok(());
+        return Ok(None);
     }
     let released = view
         .document()
@@ -178,7 +194,9 @@ fn put_selection(
     let written = write_bytes(path, &bytes, Preserve::default());
     view.document()
         .update(cx, |shared, _| shared.restore_lock(released));
-    written.map_err(|error| selection_error(path, &error))
+    written
+        .map(|report| replace_warning(path, &report))
+        .map_err(|error| selection_error(path, &error))
 }
 
 /// The text of the box for a failed write of the selected text. Sakura tells the file that cannot
@@ -214,3 +232,23 @@ pub(super) fn selection_error(path: &std::path::Path, error: &FileError) -> Stri
 }
 
 register_ui_command!(PutFile);
+
+#[cfg(test)]
+mod replace_warning_tests {
+    use super::replace_warning;
+    use matsu_core::file::ReplaceReport;
+    use std::path::{Path, PathBuf};
+
+    #[test]
+    fn a_write_that_lost_or_left_something_is_warned_about() {
+        let path = Path::new("out.txt");
+        assert!(replace_warning(path, &ReplaceReport::default()).is_none());
+        let report = ReplaceReport {
+            attributes_lost: true,
+            leftover: Some(PathBuf::from("out.tmp.old")),
+        };
+        let text = replace_warning(path, &report).unwrap();
+        assert!(text.starts_with("out.txt\n"));
+        assert!(text.contains("引き継げなかった") && text.contains("out.tmp.old"));
+    }
+}

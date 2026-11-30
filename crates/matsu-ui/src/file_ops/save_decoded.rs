@@ -74,10 +74,27 @@ pub(crate) fn save_bytes_as(
 /// new bytes are all on disk, so a failed write leaves it as it was. Sakura truncates the file
 /// first (`CBinaryOutputStream`).
 async fn write(cx: &mut AsyncWindowContext, path: PathBuf, data: Vec<u8>) {
-    if let Err(error) = write_bytes(&path, &data, Preserve::default()) {
-        let (message, detail) = write_error_text(&path, &error);
-        tell(cx, PromptLevel::Critical, &message, Some(&detail)).await;
+    match write_bytes(&path, &data, Preserve::default()) {
+        Ok(report) => {
+            if let Some((message, detail)) = replace_warning_text(&path, &report) {
+                tell(cx, PromptLevel::Warning, &message, Some(&detail)).await;
+            }
+        }
+        Err(error) => {
+            let (message, detail) = write_error_text(&path, &error);
+            tell(cx, PromptLevel::Critical, &message, Some(&detail)).await;
+        }
     }
+}
+
+/// The warning for a write that went through but could not do all of the replace (Windows): the
+/// words of the save's notice (`replace_notes`). `None` when it did all.
+fn replace_warning_text(
+    path: &std::path::Path,
+    report: &matsu_core::file::ReplaceReport,
+) -> Option<(String, String)> {
+    let notes = super::save::replace_notes(report);
+    (!notes.is_empty()).then(|| (format!("{} に保存した", path.display()), notes.join("\n")))
 }
 
 #[cfg(test)]
@@ -85,6 +102,20 @@ mod tests {
     use matsu_core::file::FileError;
 
     use super::*;
+
+    #[test]
+    fn a_write_that_lost_or_left_something_is_warned_about() {
+        use matsu_core::file::ReplaceReport;
+        let path = std::path::Path::new("out.bin");
+        assert!(replace_warning_text(path, &ReplaceReport::default()).is_none());
+        let report = ReplaceReport {
+            attributes_lost: true,
+            leftover: Some(PathBuf::from("out.tmp.old")),
+        };
+        let (message, detail) = replace_warning_text(path, &report).unwrap();
+        assert!(message.contains("out.bin"));
+        assert!(detail.contains("引き継げなかった") && detail.contains("out.tmp.old"));
+    }
 
     #[test]
     fn a_folder_that_takes_no_temporary_file_is_told_in_the_words_of_the_save() {

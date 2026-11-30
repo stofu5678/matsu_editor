@@ -1366,8 +1366,9 @@ fn new_generation(scan: StreamScanner, path: &Path, bom_len: u64) -> Option<Docu
 /// are kept. It never writes into the file: a file with two or more hard links is replaced (the
 /// other names keep the old content), and in a folder that takes no temporary file the write is
 /// refused ([`FileError::NeedsTempFile`]). For bytes that are not the text of a document (the
-/// output of Base64 and uudecode, `F_PUTFILE`).
-pub fn write_bytes(path: &Path, bytes: &[u8], preserve: Preserve) -> Result<()> {
+/// output of Base64 and uudecode, `F_PUTFILE`). The report says what the replace could not do
+/// (Windows): the caller tells the user, as a save does.
+pub fn write_bytes(path: &Path, bytes: &[u8], preserve: Preserve) -> Result<ReplaceReport> {
     let real = resolve_target(path)?;
     let existing = fs::metadata(&real).ok();
     if let Some(meta) = &existing {
@@ -1395,9 +1396,9 @@ pub fn write_bytes(path: &Path, bytes: &[u8], preserve: Preserve) -> Result<()> 
     if let Some(meta) = &existing {
         carry_over(&temp.path, &real, meta, preserve)?;
     }
-    replace::over(&mut temp, &real, existing.is_some(), true)?;
+    let replaced = replace::over(&mut temp, &real, existing.is_some(), true)?;
     sync_dir(dir);
-    Ok(())
+    Ok(replaced)
 }
 
 /// A file that is written a piece at a time, and replaces its target only when it is
