@@ -527,6 +527,13 @@ pub(crate) async fn save(
                 // names of a file with hard links are left with the old content. Type F.
                 notice.push_str("（ハードリンクの別の名前のファイルは、古い内容のまま）");
             }
+            // Windows: the replace fell back to a rename (core/file/replace.rs). Type F.
+            if report.replace.attributes_lost {
+                notice.push_str("（作成日時・名前つきストリーム・ACL は、引き継げなかった）");
+            }
+            if let Some(left) = &report.replace.leftover {
+                notice.push_str(&format!("（一時の控え {} を消せなかった）", left.display()));
+            }
             view.update(cx, |view, cx| {
                 view.notice = Some(notice);
                 // Saved under another name: the new name may be of another document type. An

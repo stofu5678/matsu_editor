@@ -65,6 +65,7 @@ pub use ranged::{
     CacheStats, ChangedOutside, DEFAULT_BLOCK_SIZE, DEFAULT_CACHE_BLOCKS, RangedFile,
     RangedOptions, is_changed_outside,
 };
+pub use replace::ReplaceReport;
 pub use save::{
     FileStamp, MAX_REPORTED, Preserve, SaveOptions, SaveReport, SaveSnapshot, StreamWrite,
     UnmappableChar, UnmappableReport, Written, write_bytes,

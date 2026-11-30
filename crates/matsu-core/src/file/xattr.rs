@@ -28,7 +28,9 @@
 //! so that the names are asked of the file that was opened and not of whatever a path names a
 //! moment later.
 
-use std::ffi::{CStr, CString};
+use std::ffi::CStr;
+#[cfg(test)]
+use std::ffi::CString;
 use std::fs::File;
 use std::io;
 use std::path::Path;
@@ -38,13 +40,18 @@ use std::path::Path;
 pub(super) const MAX_VALUE: usize = 64 * 1024 * 1024;
 
 /// Copies the extended attributes of the file `old` to the file `new`. Best effort: nothing it
-/// meets fails the save.
+/// meets fails the save. Returns how many were copied.
+///
+/// The old file is opened here, by its path, a moment before the replace (the owner and group
+/// come from the metadata that the save took when it began). Both are the file the save is about
+/// to replace; the save looks at it once more right before the replace (`ensure_unchanged`) and
+/// refuses when another program replaced it meanwhile.
 ///
 /// Run after `chown` (which clears file capabilities) and before the permissions are set (setting
 /// a POSIX ACL changes the mode, and the exact mode of the old file is set afterwards).
-pub(super) fn copy(new: &Path, old: &Path) {
+pub(super) fn copy(new: &Path, old: &Path) -> usize {
     let Ok(from) = File::open(old) else {
-        return;
+        return 0;
     };
     // Opened for writing where the file allows it: some systems want that for a set.
     let Some(to) = File::options()
@@ -53,38 +60,47 @@ pub(super) fn copy(new: &Path, old: &Path) {
         .or_else(|_| File::open(new))
         .ok()
     else {
-        return;
+        return 0;
     };
     let Ok(names) = sys::list(&from) else {
-        return;
+        return 0;
     };
     carry(
         &names,
-        |name| sys::get(&from, name, MAX_VALUE),
+        |name, value| sys::get(&from, name, MAX_VALUE, value),
         |name, value| sys::set(&to, name, value),
-    );
+    )
 }
 
-/// The names in the list of `flistxattr` (each ends with a NUL).
-fn split_names(list: &[u8]) -> impl Iterator<Item = CString> + '_ {
-    list.split(|b| *b == 0)
-        .filter(|name| !name.is_empty())
-        .filter_map(|name| CString::new(name).ok())
+/// The names in the list of `flistxattr`: each ends with a NUL, and the list borrows from it.
+fn split_names(list: &[u8]) -> impl Iterator<Item = &CStr> {
+    let mut rest = list;
+    std::iter::from_fn(move || {
+        while !rest.is_empty() {
+            let name = CStr::from_bytes_until_nul(rest).ok()?;
+            rest = &rest[name.to_bytes_with_nul().len()..];
+            if !name.is_empty() {
+                return Some(name);
+            }
+        }
+        None
+    })
 }
 
-/// Reads each name with `get` and writes it with `set`; a name that fails either way is skipped.
-/// Returns how many were copied.
+/// Reads each name with `get` into one buffer (owned here and reused for every name) and writes
+/// it with `set`; a name that fails either way is skipped. Returns how many were copied.
 fn carry(
     list: &[u8],
-    mut get: impl FnMut(&CStr) -> io::Result<Vec<u8>>,
+    mut get: impl FnMut(&CStr, &mut Vec<u8>) -> io::Result<()>,
     mut set: impl FnMut(&CStr, &[u8]) -> io::Result<()>,
 ) -> usize {
+    let mut value = Vec::new();
     let mut copied = 0;
     for name in split_names(list) {
-        let Ok(value) = get(&name) else {
+        if get(name, &mut value).is_err() {
             continue;
-        };
-        if set(&name, &value).is_ok() {
+        }
+        if set(name, &value).is_ok() {
             copied += 1;
         }
     }
@@ -168,15 +184,17 @@ mod sys {
         Err(io::Error::from_raw_os_error(libc::ERANGE))
     }
 
-    /// The value of `name`; `E2BIG` when it is larger than `max`.
-    pub(super) fn get(file: &File, name: &CStr, max: usize) -> io::Result<Vec<u8>> {
+    /// The value of `name` in `buf` (its old content is replaced); `E2BIG` when it is larger than
+    /// `max`.
+    pub(super) fn get(file: &File, name: &CStr, max: usize, buf: &mut Vec<u8>) -> io::Result<()> {
         let fd = file.as_raw_fd();
         for _ in 0..TRIES {
             let size = size_of(raw_get(fd, name, std::ptr::null_mut(), 0))?;
             if size > max {
                 return Err(io::Error::from_raw_os_error(libc::E2BIG));
             }
-            let mut buf = vec![0u8; size];
+            buf.clear();
+            buf.resize(size, 0);
             match size_of(raw_get(
                 fd,
                 name,
@@ -185,7 +203,7 @@ mod sys {
             )) {
                 Ok(n) => {
                     buf.truncate(n);
-                    return Ok(buf);
+                    return Ok(());
                 }
                 Err(e) if e.raw_os_error() == Some(libc::ERANGE) => {}
                 Err(e) => return Err(e),
@@ -223,14 +241,18 @@ pub(super) mod tests {
     /// The value of the attribute `name` of this test, if the file has it.
     pub(crate) fn get_user(path: &Path, name: &str) -> Option<Vec<u8>> {
         let file = File::open(path).ok()?;
-        sys::get(&file, &full(name), MAX_VALUE).ok()
+        let mut value = Vec::new();
+        sys::get(&file, &full(name), MAX_VALUE, &mut value).ok()?;
+        Some(value)
     }
 
     /// The value of an attribute as it is spelled (`system.posix_acl_access`).
     #[cfg(target_os = "linux")]
     pub(crate) fn get_raw(path: &Path, name: &str) -> Option<Vec<u8>> {
         let file = File::open(path).ok()?;
-        sys::get(&file, &CString::new(name).unwrap(), MAX_VALUE).ok()
+        let mut value = Vec::new();
+        sys::get(&file, &CString::new(name).unwrap(), MAX_VALUE, &mut value).ok()?;
+        Some(value)
     }
 
     fn full(name: &str) -> CString {
@@ -243,8 +265,8 @@ pub(super) mod tests {
 
     #[test]
     fn names_are_split_at_the_nul() {
-        let names: Vec<_> = split_names(b"user.a\0user.bc\0")
-            .map(|n| n.into_string().unwrap())
+        let names: Vec<_> = split_names(b"user.a\0\0user.bc\0")
+            .map(|n| n.to_str().unwrap())
             .collect();
         assert_eq!(names, ["user.a", "user.bc"]);
         assert_eq!(split_names(b"").count(), 0);
@@ -256,11 +278,13 @@ pub(super) mod tests {
         let set = RefCell::new(Vec::new());
         let copied = carry(
             list,
-            |name| {
+            |name, value| {
                 if name.to_bytes() == b"user.read-fails" {
                     Err(io::Error::from_raw_os_error(libc::EPERM))
                 } else {
-                    Ok(name.to_bytes().to_vec())
+                    value.clear();
+                    value.extend_from_slice(name.to_bytes());
+                    Ok(())
                 }
             },
             |name, value| {
@@ -292,9 +316,11 @@ pub(super) mod tests {
             return;
         }
         let file = File::open(&path).unwrap();
-        let e = sys::get(&file, &full("matsu.big"), 99).unwrap_err();
+        let mut value = Vec::new();
+        let e = sys::get(&file, &full("matsu.big"), 99, &mut value).unwrap_err();
         assert_eq!(e.raw_os_error(), Some(libc::E2BIG));
-        assert_eq!(sys::get(&file, &full("matsu.big"), 100).unwrap().len(), 100);
+        sys::get(&file, &full("matsu.big"), 100, &mut value).unwrap();
+        assert_eq!(value.len(), 100);
     }
 
     #[test]
@@ -308,7 +334,7 @@ pub(super) mod tests {
             return;
         }
         set_user(&old, "matsu.two", &[0, 255, 0]).unwrap();
-        copy(&new, &old);
+        assert_eq!(copy(&new, &old), 2);
         assert_eq!(get_user(&new, "matsu.one").as_deref(), Some(&b"1"[..]));
         assert_eq!(
             get_user(&new, "matsu.two").as_deref(),

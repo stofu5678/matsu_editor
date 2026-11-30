@@ -67,7 +67,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use super::error::{FileError, Result};
 use super::in_place::{self, Guarded, Plan, Why};
-use super::replace;
+use super::replace::{self, ReplaceReport};
 use super::source::OffsetSource;
 use super::space::{self, FreeSpaceProbe};
 use super::{Progress, READ_CHUNK, RangedFile, TextFile, no_progress};
@@ -325,6 +325,8 @@ pub struct SaveReport {
     /// The file has two or more names (hard links) and a huge file is replaced, never written
     /// into: the other names keep the old content. The caller tells the user.
     pub other_names_keep_old: bool,
+    /// What the replace could not do (Windows): the caller tells the user.
+    pub replace: ReplaceReport,
 }
 
 impl TextFile {
@@ -1254,7 +1256,7 @@ fn write_file(
     } else {
         0
     };
-    let (written, substituted, generation, linked) = match mode {
+    let (written, substituted, generation, linked, replaced) = match mode {
         Mode::InPlace(why) => {
             // The document is read whole (a huge file is never written into), so nothing reads
             // the target while it is written: the copy is made, and then the new content goes
@@ -1281,7 +1283,13 @@ fn write_file(
                 let written = emitted.written;
                 Ok((emitted, written))
             })?;
-            (emitted.written, emitted.substituted, None, false)
+            (
+                emitted.written,
+                emitted.substituted,
+                None,
+                false,
+                ReplaceReport::default(),
+            )
         }
         Mode::Replace(Replace {
             file,
@@ -1305,8 +1313,7 @@ fn write_file(
             super::sync_file(&file)?;
             drop(file);
             if let Some(meta) = &existing {
-                carry_over(&temp.path, &real, meta, options.preserve);
-                fs::set_permissions(&temp.path, meta.permissions())?;
+                carry_over(&temp.path, &real, meta, options.preserve)?;
             }
             // Open the new file for reading before it takes the name: the open file goes with it,
             // and nothing can take the name in between.
@@ -1323,10 +1330,11 @@ fn write_file(
             // Right before the rename, so that nothing a program wrote while the file was made is
             // lost.
             ensure_unchanged(&real, options.unchanged_since.as_ref())?;
-            replace::over(&mut temp, &real, existing.is_some())?;
-            temp.keep_on_drop();
+            // A document read by ranges holds the old file open, which `ReplaceFileW` cannot
+            // replace (replace.rs): its save is the plain rename on Windows.
+            let replaced = replace::over(&mut temp, &real, existing.is_some(), !doc.is_ranged())?;
             sync_dir(dir);
-            (written, emitted.substituted, generation, linked)
+            (written, emitted.substituted, generation, linked, replaced)
         }
     };
     Ok((
@@ -1336,6 +1344,7 @@ fn write_file(
             reloaded: false,
             substituted,
             other_names_keep_old: linked,
+            replace: replaced,
         },
         generation,
     ))
@@ -1384,11 +1393,9 @@ pub fn write_bytes(path: &Path, bytes: &[u8], preserve: Preserve) -> Result<()> 
     super::sync_file(&file)?;
     drop(file);
     if let Some(meta) = &existing {
-        carry_over(&temp.path, &real, meta, preserve);
-        fs::set_permissions(&temp.path, meta.permissions())?;
+        carry_over(&temp.path, &real, meta, preserve)?;
     }
-    replace::over(&mut temp, &real, existing.is_some())?;
-    temp.keep_on_drop();
+    replace::over(&mut temp, &real, existing.is_some(), true)?;
     sync_dir(dir);
     Ok(())
 }
@@ -1506,7 +1513,20 @@ impl StreamWrite {
     ///
     /// When a write, the flush or the rename fails, or `stop` says so, or the target changed
     /// ([`FileError::Changed`], see [`StreamWrite::expect_unchanged`]); the target is as it was.
-    pub fn commit(mut self, stop: &mut dyn FnMut() -> bool) -> Result<u64> {
+    pub fn commit(self, stop: &mut dyn FnMut() -> bool) -> Result<u64> {
+        self.commit_reporting(stop).map(|(written, _)| written)
+    }
+
+    /// [`StreamWrite::commit`], and what the replace could not do (Windows): the caller tells the
+    /// user.
+    ///
+    /// # Errors
+    ///
+    /// As [`StreamWrite::commit`].
+    pub fn commit_reporting(
+        mut self,
+        stop: &mut dyn FnMut() -> bool,
+    ) -> Result<(u64, ReplaceReport)> {
         self.out.flush()?;
         let written = self.out.written;
         let file = self
@@ -1520,17 +1540,15 @@ impl StreamWrite {
             return Err(FileError::Cancelled);
         }
         if let Some(meta) = &self.existing {
-            carry_over(&self.temp.path, &self.real, meta, self.preserve);
-            fs::set_permissions(&self.temp.path, meta.permissions())?;
+            carry_over(&self.temp.path, &self.real, meta, self.preserve)?;
         }
         if stop() {
             return Err(FileError::Cancelled);
         }
         ensure_unchanged(&self.real, self.unchanged_since.as_ref())?;
-        replace::over(&mut self.temp, &self.real, self.existing.is_some())?;
-        self.temp.keep_on_drop();
+        let replaced = replace::over(&mut self.temp, &self.real, self.existing.is_some(), true)?;
         sync_dir(&self.dir);
-        Ok(written)
+        Ok((written, replaced))
     }
 }
 
@@ -1544,20 +1562,30 @@ impl Write for StreamWrite {
     }
 }
 
-/// What `preserve` asks to be copied from the old file (`old`, whose metadata is `meta`) to the
-/// new one, before its permissions are set. In this order: `chown` may clear the setuid and setgid
-/// bits and the file capabilities, so it comes first; the extended attributes come next (a POSIX
-/// ACL changes the mode); the permissions are set by the caller last.
-fn carry_over(new: &Path, old: &Path, meta: &fs::Metadata, preserve: Preserve) {
+/// Gives the new file what the old one carried, then its permissions: the owner of this order
+/// (`old` is the path of the old file, `meta` its metadata from the start of the save). `chown`
+/// may clear the setuid and setgid bits and the file capabilities, so it comes first; the extended
+/// attributes come next (a POSIX ACL changes the mode); the exact permissions are last.
+///
+/// The attributes can be large (a resource fork) and are written after the sync of the content, so
+/// the file is synced again when any was copied: an error is returned here, while the old file is
+/// still the target.
+fn carry_over(new: &Path, old: &Path, meta: &fs::Metadata, preserve: Preserve) -> io::Result<()> {
     if preserve.owner_and_group {
         copy_owner_and_group(new, meta);
     }
     #[cfg(unix)]
-    if preserve.extended_attributes {
-        super::xattr::copy(new, old);
-    }
+    let copied = preserve.extended_attributes && super::xattr::copy(new, old) > 0;
     #[cfg(not(unix))]
-    let _ = (old, preserve.extended_attributes);
+    let copied = {
+        let _ = (old, preserve.extended_attributes);
+        false
+    };
+    fs::set_permissions(new, meta.permissions())?;
+    if copied {
+        super::sync_file(&File::options().write(true).open(new)?)?;
+    }
+    Ok(())
 }
 
 /// Gives `new` the owner and group of the old file. What the OS refuses is skipped: only root may

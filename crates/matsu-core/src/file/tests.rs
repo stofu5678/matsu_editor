@@ -2922,24 +2922,58 @@ mod kept_by_replace {
         assert!(acl.contains(":(R)"), "the entry was set: {acl}");
         let mut file = open_as(&path, Encoding::Utf8);
         file.document.insert(Pos::new(0, 3), "two").unwrap();
-        save_keep(&mut file);
+        let report = save_keep(&mut file);
         assert_eq!(fs::read(&path).unwrap(), b"onetwo");
         assert_marked(&path, &acl);
+        assert_eq!(report.replace, ReplaceReport::default());
         assert_eq!(dir.names(), ["a.txt"]);
     }
 
+    /// The limit of a file read by ranges (type D, replace.rs): the document holds the old file
+    /// open, so the save is the plain rename, and the creation time is the time of the save. The
+    /// content is saved, nothing is left in the folder, and the report does not call it a loss
+    /// (the help says it).
     #[test]
-    fn a_save_of_a_file_read_by_ranges_keeps_them() {
+    fn a_save_of_a_file_read_by_ranges_is_the_plain_rename() {
         let dir = TempDir::new();
         let path = marked(&dir);
         fs::write(&path, ranged_text().as_bytes()).unwrap();
-        let acl = icacls(&path, &[]);
         let mut file = open_ranged_done(&path);
         file.document.insert(Pos::new(1, 0), "X").unwrap();
         let options = SaveOptions::keep(&file);
-        assert!(file.save(&options, &mut no_progress).unwrap().rebased);
+        let report = file.save(&options, &mut no_progress).unwrap();
+        assert!(report.rebased);
+        assert_eq!(report.replace, ReplaceReport::default());
         assert!(fs::read_to_string(&path).unwrap().contains("Xbeta"));
-        assert_marked(&path, &acl);
+        assert_ne!(fs::metadata(&path).unwrap().created().unwrap(), year_2020());
+        assert_eq!(dir.names(), ["a.txt"]);
+    }
+
+    /// A folder nested beyond MAX_PATH (260): `ReplaceFileW` gets extended-length paths, so it
+    /// still works and keeps the creation time and the stream.
+    #[test]
+    fn a_save_beyond_max_path_keeps_them() {
+        let dir = TempDir::new();
+        let mut folder = dir.path("long");
+        for n in 0..10 {
+            folder = folder.join(format!("{n}-{}", "d".repeat(30)));
+        }
+        fs::create_dir_all(&folder).unwrap();
+        assert!(folder.to_string_lossy().len() > 300);
+        let path = folder.join("a.txt");
+        fs::write(&path, b"one").unwrap();
+        let file = fs::File::options().write(true).open(&path).unwrap();
+        file.set_times(fs::FileTimes::new().set_created(year_2020()))
+            .unwrap();
+        drop(file);
+        fs::write(stream(&path, "matsu.test"), b"stream").unwrap();
+        let mut file = open_as(&path, Encoding::Utf8);
+        file.document.insert(Pos::new(0, 3), "two").unwrap();
+        let report = save_keep(&mut file);
+        assert_eq!(fs::read(&path).unwrap(), b"onetwo");
+        assert_eq!(fs::metadata(&path).unwrap().created().unwrap(), year_2020());
+        assert_eq!(fs::read(stream(&path, "matsu.test")).unwrap(), b"stream");
+        assert_eq!(report.replace, ReplaceReport::default());
     }
 
     #[test]

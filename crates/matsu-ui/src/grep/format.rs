@@ -521,6 +521,17 @@ pub fn replace_links_note(path: &str) -> String {
     format!("ハードリンクの別の名前のファイルは、古い内容のままです。[{path}]{EOL}")
 }
 
+/// The replace of a file on Windows fell back to a rename: the creation time, the named streams
+/// and the ACL entries of the old file are lost (MATSU only; type F).
+pub fn replace_attributes_note(path: &str) -> String {
+    format!("作成日時・名前つきストリーム・ACL は、引き継げませんでした。[{path}]{EOL}")
+}
+
+/// The copy of the old file that the replace moved aside could not be removed (MATSU only; type F).
+pub fn replace_leftover_note(path: &str, left: &str) -> String {
+    format!("一時の控え {left} を消せませんでした。[{path}]{EOL}")
+}
+
 /// `STR_GREP_ERR_FILEWRITE`: the new content could not be written.
 pub fn file_write_error(path: &str) -> String {
     format!("書き込めませんでした。 [{path}]{EOL}")
