@@ -918,10 +918,12 @@ fn utf16_of(bytes: &[u8], hint: Option<Utf16>) -> Option<Utf16> {
 /// The code units of `bytes` (a last odd byte is not a unit).
 fn units_of(bytes: &[u8], order: Utf16) -> Vec<u16> {
     bytes
-        .chunks_exact(2)
-        .map(|c| match order {
-            Utf16::Le => u16::from_le_bytes([c[0], c[1]]),
-            Utf16::Be => u16::from_be_bytes([c[0], c[1]]),
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|&c| match order {
+            Utf16::Le => u16::from_le_bytes(c),
+            Utf16::Be => u16::from_be_bytes(c),
         })
         .collect()
 }
