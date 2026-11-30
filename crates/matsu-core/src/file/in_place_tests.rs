@@ -640,3 +640,76 @@ fn the_setuid_and_setgid_bits_are_set_again_after_a_put_back() {
     let mode = fs::metadata(&a).unwrap().permissions().mode() & 0o7777;
     assert_eq!(mode, 0o6755, "{mode:o}");
 }
+
+#[test]
+fn a_copy_saved_to_a_file_with_links_replaces_it_and_the_other_name_is_unchanged() {
+    let dir = tempfile::tempdir().unwrap();
+    let (a, b) = linked(dir.path(), "alpha\nbeta\n");
+    let mut file = edited(&a);
+    let options = SaveOptions::keep(&file);
+    // `F_PUTFILE` of the whole document: the path can be any file.
+    let report = file.save_copy(&a, &options, &mut no_progress).unwrap();
+    assert!(report.other_names_keep_old);
+    assert_eq!(fs::read(&a).unwrap(), b"Xalpha\nbeta\n");
+    assert_eq!(fs::read(&b).unwrap(), b"alpha\nbeta\n");
+    assert_eq!(names(dir.path()), ["a.txt", "b.txt"]);
+}
+
+#[cfg(unix)]
+#[test]
+fn a_copy_saved_in_a_read_only_folder_is_refused() {
+    let Some((folder, path)) = ReadOnlyFolder::new("a.txt", "alpha\n") else {
+        return;
+    };
+    let mut file = edited(&path);
+    let options = SaveOptions::keep(&file);
+    let error = file
+        .save_copy(&path, &options, &mut no_progress)
+        .unwrap_err();
+    assert!(matches!(error, FileError::NeedsTempFile), "{error}");
+    assert_eq!(fs::read(&path).unwrap(), b"alpha\n");
+    assert_eq!(names(folder.dir.path()), ["a.txt"]);
+}
+
+#[cfg(unix)]
+#[test]
+fn a_mode_that_cannot_be_set_again_does_not_decide_whether_the_save_worked() {
+    // A user can write a file that someone else owns but cannot change its mode: the seam makes
+    // the setting of the mode fail.
+    let dir = tempfile::tempdir().unwrap();
+    let (a, b) = linked(dir.path(), "alpha\n");
+    let mut file = edited(&a);
+    let options = SaveOptions::keep(&file);
+    probe::with_chmod_failure(|| file.save(&options, &mut no_progress).unwrap());
+    assert_eq!(fs::read(&b).unwrap(), b"Xalpha\n");
+    assert_eq!(names(dir.path()), ["a.txt", "b.txt"], "no copy is kept");
+
+    // And a put back that works is a put back that worked.
+    let text = big_text();
+    let (c, d) = (dir.path().join("c.txt"), dir.path().join("d.txt"));
+    fs::write(&c, &text).unwrap();
+    fs::hard_link(&c, &d).unwrap();
+    let mut file = edited(&c);
+    let options = SaveOptions::keep(&file);
+    let error = probe::with_chmod_failure(|| {
+        probe::with_write_failure(1024 * 1024 + 1, || {
+            file.save(&options, &mut no_progress).unwrap_err()
+        })
+    });
+    assert!(
+        matches!(
+            error,
+            FileError::InPlace {
+                restore: Restore::Done,
+                ..
+            }
+        ),
+        "{error}"
+    );
+    assert_eq!(fs::read(&d).unwrap(), text.as_bytes());
+    assert_eq!(
+        names(dir.path()),
+        ["a.txt", "b.txt", "c.txt", "d.txt"],
+        "no copy is kept"
+    );
+}

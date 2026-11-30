@@ -598,6 +598,15 @@ fn a_write_that_fails_is_nw11_and_a_read_that_fails_is_nw12() {
     // A folder that takes no temporary file: the words of the save, not a generic write error.
     let no_temp = super::putfile::selection_error(path, &FileError::NeedsTempFile);
     assert!(no_temp.contains("一時ファイルを作れない") && no_temp.contains("x.txt"));
+    // The same for the whole document.
+    assert_eq!(
+        super::putfile::document_error(path, &FileError::NeedsTempFile),
+        no_temp
+    );
+    assert!(
+        super::putfile::document_error(path, &FileError::ReadOnly)
+            .starts_with("ファイルの書き込みに失敗しました。")
+    );
     let bad = FileError::Io(std::io::Error::new(std::io::ErrorKind::InvalidData, "bad"));
     assert_eq!(
         super::insfile::open_error(path, &bad),

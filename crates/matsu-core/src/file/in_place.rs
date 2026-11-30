@@ -26,7 +26,8 @@
 //! The copy is not removed while it may be the only copy of the old content: [`Session::run`]
 //! sets `keep` on it for the time of the write, so a panic leaves it where it is.
 //!
-//! Only a document read whole (and `write_bytes`) is written this way. A file read by ranges is
+//! Only the editor's save of a document read whole is written this way (`Placement::InPlaceAllowed`
+//! in `save.rs`: `save_as` and `SaveSnapshot::write`; not `save_copy`, `write_bytes`, Grep 置換). A file read by ranges is
 //! not (the user, 2026-11-30): its document reads the unedited ranges from the file while the new
 //! content is made, and so may older generations of it that the undo history keeps, so every
 //! source that reads the file would have to be found and diverted; see `save.rs`.
@@ -228,9 +229,11 @@ impl Session {
         // From here the copy may be the only copy of the old content: it stays unless this ends
         // well.
         self.copy.keep_on_drop();
+        // Whatever way this ends (a good write, a put back, a failed put back, a panic), the mode
+        // is set again at the end: see `ModeGuard`.
+        let _mode = ModeGuard::new(&self.target, self.permissions.clone());
         let result = write(&mut self.target).and_then(|(value, written)| {
             self.target.set_len(written)?;
-            self.target.set_permissions(self.permissions.clone())?;
             self.target.flush()?;
             sync_file(&self.target)?;
             Ok(value)
@@ -275,9 +278,51 @@ impl Session {
         self.target.seek(SeekFrom::Start(0))?;
         io::copy(&mut copy, &mut self.target)?;
         self.target.set_len(self.len)?;
-        self.target.set_permissions(self.permissions.clone())?;
         self.target.flush()?;
         sync_file(&self.target)
+    }
+}
+
+/// Sets the permissions the target had again when it is dropped, so that every way out of
+/// [`Session::run`] reaches it, a panic too (the copy is kept then).
+///
+/// A write by a user without privilege clears the setuid and setgid bits (Linux and macOS). It is
+/// best effort and never decides whether the save or the put back worked: a user can write a file
+/// that others own (a group-writable one, or one with an ACL) but cannot change its mode, even to
+/// the mode it has, and the content is saved or restored all the same. So the mode is only set
+/// when it differs, and a refusal (`EPERM`) is ignored.
+struct ModeGuard {
+    /// Another handle of the target (the permissions belong to the file).
+    file: Option<File>,
+    permissions: fs::Permissions,
+}
+
+impl ModeGuard {
+    fn new(target: &File, permissions: fs::Permissions) -> Self {
+        Self {
+            file: target.try_clone().ok(),
+            permissions,
+        }
+    }
+}
+
+impl Drop for ModeGuard {
+    fn drop(&mut self) {
+        let Some(file) = &self.file else {
+            return;
+        };
+        #[cfg(test)]
+        if probe::chmod_fails() {
+            return;
+        }
+        if file
+            .metadata()
+            .is_ok_and(|meta| meta.permissions() == self.permissions)
+        {
+            return;
+        }
+        // Not an error of the save: see above.
+        let _ = file.set_permissions(self.permissions.clone());
     }
 }
 
@@ -307,6 +352,7 @@ pub(super) mod probe {
     thread_local! {
         static FAIL_AFTER: Cell<Option<u64>> = const { Cell::new(None) };
         static RESTORE_FAILS: Cell<bool> = const { Cell::new(false) };
+        static CHMOD_FAILS: Cell<bool> = const { Cell::new(false) };
         static SCRATCH: RefCell<Option<PathBuf>> = const { RefCell::new(None) };
     }
 
@@ -324,6 +370,19 @@ pub(super) mod probe {
         let result = f();
         RESTORE_FAILS.with(|c| c.set(false));
         result
+    }
+
+    #[cfg(unix)]
+    /// Runs `f` with the setting of the permissions failing (a file that is not the user's).
+    pub fn with_chmod_failure<R>(f: impl FnOnce() -> R) -> R {
+        CHMOD_FAILS.with(|c| c.set(true));
+        let result = f();
+        CHMOD_FAILS.with(|c| c.set(false));
+        result
+    }
+
+    pub fn chmod_fails() -> bool {
+        CHMOD_FAILS.with(Cell::get)
     }
 
     #[cfg(unix)]

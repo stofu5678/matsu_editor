@@ -19,10 +19,11 @@
 //! 2026-11-29): the temporary file cannot be created in the folder of the target while the target
 //! can be written, and the target has two or more hard links. The old content is copied first,
 //! and is written back when the write fails or is stopped. Only the editor's save of a document
-//! read whole ([`TextFile::save_as`] and the like) does this.
+//! read whole ([`TextFile::save_as`], [`SaveSnapshot::write`]) does this.
 //!
 //! A file read by ranges (a huge file), Grep 置換 ([`TextFile::save_as_replacing`],
-//! [`StreamWrite`]) and [`write_bytes`] never write in place: the document reads its
+//! [`StreamWrite`]), [`TextFile::save_copy`] (`F_PUTFILE` of the whole document) and
+//! [`write_bytes`] never write in place: the document reads its
 //! unedited ranges from the file, and every source and every older generation that reads the file
 //! would have to be found and diverted (the user, 2026-11-30). With two or more hard links it is
 //! replaced as always, and the report says that the other names keep the old content
@@ -428,7 +429,10 @@ impl TextFile {
 
     /// Writes a copy of the document to `path` and changes nothing of the document: not its path,
     /// encoding or line ending, and it goes on reading the file it read ([`TextFile::save_as`]
-    /// does all that; this is for `F_PUTFILE`).
+    /// does all that; this is for `F_PUTFILE`). The path can be any file, so the copy is a new file
+    /// that replaces it: it never writes into the file (a file with links is replaced and the
+    /// other names keep the old content; a folder that takes no temporary file is refused with
+    /// [`FileError::NeedsTempFile`]).
     pub fn save_copy(
         &mut self,
         path: impl Into<PathBuf>,
@@ -444,7 +448,7 @@ impl TextFile {
             options,
             progress,
             None,
-            placement_for(self.ranged, Placement::InPlaceAllowed),
+            Placement::ReplaceOnly,
         )?;
         Ok(report)
     }
