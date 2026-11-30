@@ -10,7 +10,7 @@
 
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 
 use krilla::Document;
 use krilla::color::rgb;
@@ -34,7 +34,7 @@ pub fn render(job: &PrintJob, paper: Paper) -> Result<(Vec<u8>, usize), Error> {
         return Err("印刷するページがありません。".into());
     }
     let setting = layout.setting();
-    let mut fonts = Fonts::default();
+    let mut fonts = Fonts::new(&job.fonts.pdf);
     let settings = PageSettings::from_wh(points(paper.width), points(paper.height))
         .ok_or("用紙の大きさが不正です")?;
     let mut document = Document::new();
@@ -58,7 +58,7 @@ pub fn render(job: &PrintJob, paper: Paper) -> Result<(Vec<u8>, usize), Error> {
                     set_text_color(&mut surface, *style);
                     let loaded = fonts.get(spec.face)?;
                     let size = loaded.size(*font, spec.height);
-                    let font = &loaded.font;
+                    let font = loaded.font()?;
                     let text = ch.encode_utf8(&mut buf);
                     // krilla has no bold: the glyph is drawn again a little to the right, which
                     // thickens its vertical strokes (a pen-width of the line numbers' rules).
@@ -98,7 +98,7 @@ pub fn render(job: &PrintJob, paper: Paper) -> Result<(Vec<u8>, usize), Error> {
                     let x = aligned_x(*x, *align, width);
                     surface.draw_text(
                         Point::from_xy(points(x), points(*baseline)),
-                        loaded.font.clone(),
+                        loaded.font()?.clone(),
                         points(spec.height),
                         text,
                         false,
@@ -162,13 +162,21 @@ fn set_text_color(surface: &mut krilla::surface::Surface<'_>, style: Option<Text
 
 /// A font family that is loaded: for krilla to embed, and for measuring.
 struct Loaded {
-    font: Font,
+    /// What krilla embeds; `None` when it cannot read the file ([`render`] then reports it, the
+    /// measuring does not need it).
+    font: Option<Font>,
     /// The same file read for its metrics; `None` when it has none that can be read (the text
     /// is then drawn at the height as the size and aligned from its left edge).
     sfnt: Option<Sfnt>,
 }
 
 impl Loaded {
+    fn font(&self) -> Result<&Font, Error> {
+        self.font
+            .as_ref()
+            .ok_or_else(|| Error("フォントを読めません".to_owned()))
+    }
+
     /// The size, in points, in which text of `kind` is drawn when the setting gives `height`
     /// (0.1 mm). The print fonts are made for a cell of that height, as on Windows, so their em is
     /// smaller by the internal leading of the font; the header's and the footer's own fonts are
@@ -191,26 +199,84 @@ fn aligned_x(x: i32, align: HAlign, width: i32) -> i32 {
     }
 }
 
-/// The fonts of the families used, each loaded once.
-#[derive(Default)]
-struct Fonts(HashMap<String, Loaded>);
+/// The font files of one print job, loaded once each (ADR-0033, ownership 2): the layout
+/// ([`measure_of`]), the em of the preview ([`em_height`]) and [`render`] all read from here, so
+/// that a face is found (`fc-match`, a process) and read (tens of MB for a CJK collection) once,
+/// whoever asks and on whichever thread. A clone is the same store.
+///
+/// An entry is kept until the job ends (the store is a field of [`PrintJob`], and a clone of the
+/// job shares it) and is keyed by the face and by [`FONT_ENV`], so a changed variable is another
+/// entry. A font installed or removed meanwhile is not seen by a job that has loaded the face;
+/// a face that could not be loaded is not kept, so that it is tried again.
+#[derive(Clone, Default)]
+pub struct FontStore {
+    loaded: Arc<Mutex<LoadedFaces>>,
+    /// How many files were loaded, for the tests.
+    #[cfg(test)]
+    loads: Arc<std::sync::atomic::AtomicUsize>,
+}
 
-impl Fonts {
-    fn get(&mut self, family: &str) -> Result<&Loaded, Error> {
-        if !self.0.contains_key(family) {
-            let loaded = load_font(family)?;
-            self.0.insert(family.to_owned(), loaded);
+/// The loaded faces by the value of [`FONT_ENV`] and the family.
+type LoadedFaces = HashMap<(Option<String>, String), Arc<Loaded>>;
+
+impl FontStore {
+    fn get(&self, family: &str) -> Result<Arc<Loaded>, Error> {
+        self.get_with(family, load_font)
+    }
+
+    /// The loaded face `family`, made by `load` when it is not there. The lock is held while
+    /// loading, so two threads asking for the same face do not both read the file.
+    fn get_with(
+        &self,
+        family: &str,
+        load: impl FnOnce(&str) -> Result<Loaded, Error>,
+    ) -> Result<Arc<Loaded>, Error> {
+        let key = (std::env::var(FONT_ENV).ok(), family.to_owned());
+        let mut loaded = self.loaded.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(found) = loaded.get(&key) {
+            return Ok(Arc::clone(found));
         }
-        Ok(&self.0[family])
+        let made = Arc::new(load(family)?);
+        #[cfg(test)]
+        self.loads
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        loaded.insert(key, Arc::clone(&made));
+        Ok(made)
+    }
+
+    fn sfnt(&self, family: &str) -> Option<Sfnt> {
+        self.get(family).ok()?.sfnt.clone()
+    }
+}
+
+/// What [`render`] looks the fonts up in: the store of the job, with the faces it has asked for.
+struct Fonts<'a> {
+    store: &'a FontStore,
+    asked: HashMap<String, Arc<Loaded>>,
+}
+
+impl<'a> Fonts<'a> {
+    fn new(store: &'a FontStore) -> Self {
+        Self {
+            store,
+            asked: HashMap::new(),
+        }
+    }
+
+    fn get(&mut self, family: &str) -> Result<Arc<Loaded>, Error> {
+        if let Some(loaded) = self.asked.get(family) {
+            return Ok(Arc::clone(loaded));
+        }
+        let loaded = self.store.get(family)?;
+        self.asked.insert(family.to_owned(), Arc::clone(&loaded));
+        Ok(loaded)
     }
 }
 
 fn load_font(family: &str) -> Result<Loaded, Error> {
     let (data, index) = read_font(family)?;
-    let font = Font::new(Arc::clone(&data).into(), index)
-        .ok_or_else(|| Error(format!("フォントを読めません: {family}")))?;
     Ok(Loaded {
-        font,
+        font: Font::new(Arc::clone(&data).into(), index),
         sfnt: Sfnt::new(data, index),
     })
 }
@@ -229,25 +295,22 @@ fn read_font(family: &str) -> Result<(Arc<Vec<u8>>, u32), Error> {
 /// The measure of the print fonts of `setting`, read from the font files that [`render`] embeds,
 /// or `None` when a font cannot be found or read (the layout is then the grid of cells, and
 /// [`render`] reports the font).
-pub fn measure_of(setting: &PrintSetting) -> Option<CharMeasure> {
-    let han = load_sfnt(&setting.print_font_face_han)?;
+pub fn measure_of(store: &FontStore, setting: &PrintSetting) -> Option<CharMeasure> {
+    let han = store.sfnt(&setting.print_font_face_han)?;
     let zen = if setting.print_font_face_zen == setting.print_font_face_han {
         han.clone()
     } else {
-        load_sfnt(&setting.print_font_face_zen)?
+        store.sfnt(&setting.print_font_face_zen)?
     };
     Some(super::sfnt::measure_of(setting, han, zen))
 }
 
 /// The em, in 0.1 mm, in which the print font `face` is drawn for a cell `height` high; `height`
 /// itself when the font cannot be read.
-pub fn em_height(face: &str, height: i32) -> f32 {
-    load_sfnt(face).map_or(height as f32, |sfnt| sfnt.em(height))
-}
-
-fn load_sfnt(family: &str) -> Option<Sfnt> {
-    let (data, index) = read_font(family).ok()?;
-    Sfnt::new(data, index)
+pub fn em_height(store: &FontStore, face: &str, height: i32) -> f32 {
+    store
+        .sfnt(face)
+        .map_or(height as f32, |sfnt| sfnt.em(height))
 }
 
 /// The environment variable that names a font file (`<path>` or `<path>:<index>`) to use for
@@ -315,7 +378,37 @@ mod tests {
             header: HeaderContext::default(),
             title: "test".into(),
             styler: None,
+            fonts: crate::print::PrintFonts::default(),
         }
+    }
+
+    /// A face is loaded once for a job: the layouts (each measures), the em of the preview and
+    /// the clones of the job (the workers) all read from the store of the job.
+    #[test]
+    fn a_face_is_loaded_once_for_a_job() {
+        let mut job = job(vec!["Wi".into(), String::new()]);
+        job.setting.print_font_face_han = "Test Face".into();
+        job.setting.print_font_face_zen = "Test Face".into();
+        let seeded = job.fonts.pdf.get_with("Test Face", |_| {
+            Ok(Loaded {
+                font: None,
+                sfnt: Some(crate::print::sfnt::tests::test_font(false)),
+            })
+        });
+        assert!(seeded.is_ok());
+        let worker = job.clone();
+        let first = job.layout(Paper::A4).unwrap();
+        let second = worker.layout(Paper::A4).unwrap();
+        let em = crate::print::PrintJob::drawn_em_height(&job, "Test Face", 24);
+        assert_eq!(em, 20.0);
+        // Measured by the font: the layouts have its widths, not the grid's.
+        assert!(first.widths().is_table() && second.widths().is_table());
+        let loads = job
+            .fonts
+            .pdf
+            .loads
+            .load(std::sync::atomic::Ordering::Relaxed);
+        assert_eq!(loads, 1, "one load, for the seeded face");
     }
 
     /// A header or a footer in a font of its own is placed by the width of its text in the font:

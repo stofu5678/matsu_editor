@@ -56,6 +56,21 @@ pub struct PrintJob {
     /// The colors of the text for a setting that prints in color (`color_print`): the coloring of
     /// the window, over the same snapshot as `source`. Without one the print is black.
     pub styler: Option<Arc<dyn LineStyler + Send + Sync>>,
+    /// The print fonts that were loaded for this job, shared by its clones (the layouts, the
+    /// preview's sizes, the drawing). Make it with `PrintFonts::default()`.
+    pub fonts: PrintFonts,
+}
+
+/// The fonts a job has loaded or measured, so that each face is found and read once per job
+/// whoever asks (ADR-0033, ownership 2). Cheap to clone: a clone is the same store. Windows
+/// has none for its measuring (GDI keeps the fonts), but the PDF writer, which the tests use on
+/// every OS but macOS, has.
+#[derive(Clone, Default)]
+pub struct PrintFonts {
+    #[cfg(not(target_os = "macos"))]
+    pdf: pdf::FontStore,
+    #[cfg(target_os = "macos")]
+    mac: mac_measure::FaceStore,
 }
 
 impl fmt::Debug for PrintJob {
@@ -80,11 +95,11 @@ impl PrintJob {
         }
         #[cfg(target_os = "macos")]
         {
-            mac_measure::measure_of(&self.setting)
+            mac_measure::measure_of(&self.fonts.mac, &self.setting)
         }
         #[cfg(not(any(windows, target_os = "macos")))]
         {
-            pdf::measure_of(&self.setting)
+            pdf::measure_of(&self.fonts.pdf, &self.setting)
         }
     }
 
@@ -135,34 +150,35 @@ impl PrintJob {
         }
     }
 
+    /// The size of the characters (em, in 0.1 mm) in which the print font `face` is drawn when
+    /// the setting gives `height`. On Windows `height` is the height of a cell (ascent plus
+    /// descent), as in Sakura (`lfHeight` positive: `CPrintPreview::SetPreviewFontHan`), so the
+    /// em is `height * (tmHeight - tmInternalLeading) / tmHeight` of the font; for ＭＳ 明朝 and ＭＳ
+    /// ゴシック (no internal leading) it is `height`. macOS and the PDF of Linux do the same
+    /// with the cell of their font (Core Text's ascent plus descent; `usWinAscent` plus
+    /// `usWinDescent`), so that one setting gives the same layout on the three OSes as far as
+    /// the fonts allow (ADR-0034, stage 6, part 2). On macOS and Linux the font is read from
+    /// the job's store (once per face); on Windows GDI is asked each time, so the owner of a
+    /// preview makes it once per setting and keeps it.
+    pub fn drawn_em_height(&self, face: &str, height: i32) -> f32 {
+        #[cfg(windows)]
+        {
+            gdi_measure::em_height(face, height)
+        }
+        #[cfg(target_os = "macos")]
+        {
+            mac_measure::em_height(&self.fonts.mac, face, height)
+        }
+        #[cfg(not(any(windows, target_os = "macos")))]
+        {
+            pdf::em_height(&self.fonts.pdf, face, height)
+        }
+    }
+
     /// The paper of the setting, or Sakura's A4 portrait when it has none
     /// (`CPrintPreview::OnChangePrintSetting`).
     pub fn setting_paper(&self) -> Paper {
         Paper::of_setting(&self.setting).unwrap_or(Paper::A4)
-    }
-}
-
-/// The size of the characters (em, in 0.1 mm) in which the print font `face` is drawn when the
-/// setting gives `height`. It asks GDI each time, so the owner of a preview makes it once per
-/// setting and keeps it. On Windows `height` is the height of a cell (ascent plus descent), as
-/// in Sakura (`lfHeight` positive: `CPrintPreview::SetPreviewFontHan`), so the em is
-/// `height * (tmHeight - tmInternalLeading) / tmHeight` of the font; for ＭＳ 明朝 and ＭＳ
-/// ゴシック (no internal leading) it is `height`. macOS and the PDF of Linux do the same with
-/// the cell of their font (Core Text's ascent plus descent; `usWinAscent` plus `usWinDescent`),
-/// so that one setting gives the same layout on the three OSes as far as the fonts allow
-/// (ADR-0034, stage 6, part 2).
-pub fn drawn_em_height(face: &str, height: i32) -> f32 {
-    #[cfg(windows)]
-    {
-        gdi_measure::em_height(face, height)
-    }
-    #[cfg(target_os = "macos")]
-    {
-        mac_measure::em_height(face, height)
-    }
-    #[cfg(not(any(windows, target_os = "macos")))]
-    {
-        pdf::em_height(face, height)
     }
 }
 
@@ -265,6 +281,7 @@ mod tests {
             header: HeaderContext::default(),
             title: "t".into(),
             styler: None,
+            fonts: PrintFonts::default(),
         };
         assert_eq!(job.setting_paper(), Paper::A4);
         assert_eq!(job.layout(job.setting_paper()).unwrap().page_count(), 1);

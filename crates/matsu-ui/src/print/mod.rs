@@ -104,6 +104,7 @@ impl EditorView {
                 shared.doc().clone(),
                 self.prefs.settings.coloring.clone(),
             ))),
+            fonts: matsu_platform::print::PrintFonts::default(),
         }
     }
 

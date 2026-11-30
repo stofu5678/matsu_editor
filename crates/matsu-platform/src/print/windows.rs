@@ -437,7 +437,7 @@ impl Device {
 /// footer's. The height of a print font is the height of the cell of the GDI font (ascent plus
 /// descent), as in Sakura (`lfHeight` positive), and that is the height the layout measured the
 /// characters at (`gdi_measure`); the header's and the footer's own fonts are sized in points.
-/// The preview draws the same size (`super::drawn_em_height`).
+/// The preview draws the same size (`PrintJob::drawn_em_height`).
 ///
 /// Color printing also needs the bold and underlined variants of the print fonts
 /// (`m_hFontHan_b`, `_u` and `_bu`); they are made when a text asks for one.

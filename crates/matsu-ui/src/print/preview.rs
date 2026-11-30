@@ -137,10 +137,10 @@ struct PrintEms {
 }
 
 impl PrintEms {
-    fn of(setting: &PrintSetting) -> Self {
+    fn of(job: &PrintJob) -> Self {
         let em = |kind| {
-            let spec = font_spec(setting, kind);
-            matsu_platform::print::drawn_em_height(spec.face, spec.height)
+            let spec = font_spec(&job.setting, kind);
+            job.drawn_em_height(spec.face, spec.height)
         };
         Self {
             han: em(FontKind::Han),
@@ -182,7 +182,7 @@ impl PrintPreview {
     /// (`CPrintPreview::OnChangePrintSetting`). A big document is laid out on its own thread
     /// ([`BACKGROUND_LINES`]); the layout that was running is cancelled.
     fn relayout(&mut self, cx: &mut Context<Self>) {
-        self.ems = PrintEms::of(&self.job.setting);
+        self.ems = PrintEms::of(&self.job);
         let paper = self.job.setting_paper();
         if self.job.source.line_count() <= BACKGROUND_LINES {
             self.layout = Pages::Ready(self.job.layout(paper).map(Box::new));
@@ -781,6 +781,7 @@ mod tests {
             header: HeaderContext::default(),
             title: "t".into(),
             styler: None,
+            fonts: matsu_platform::print::PrintFonts::default(),
         }
     }
 

@@ -45,11 +45,6 @@ fn points(tenth_mm: i32) -> CGFloat {
     CGFloat::from(super::draw::points(tenth_mm))
 }
 
-/// [`points`] of a length that is not a whole 0.1 mm.
-fn points_f(tenth_mm: f32) -> CGFloat {
-    CGFloat::from(tenth_mm) * 72.0 / 254.0
-}
-
 fn tenth_mm(points: CGFloat) -> i32 {
     (points * 254.0 / 72.0).round() as i32
 }
@@ -210,7 +205,7 @@ define_class!(
             let height = points(layout.paper().height);
             let first = (dirty.origin.y / height).floor().max(0.) as usize;
             let last = ((dirty.origin.y + dirty.size.height) / height).ceil() as usize;
-            let fonts = Fonts::new(layout);
+            let fonts = Fonts::new(layout, &state.job.fonts.mac);
             for index in first..last.min(layout.page_count()) {
                 let Some(page) = state.job.page(layout, index) else {
                     continue;
@@ -297,22 +292,28 @@ struct Fonts {
 }
 
 impl Fonts {
-    fn new(layout: &Layout) -> Self {
+    fn new(layout: &Layout, store: &super::mac_measure::FaceStore) -> Self {
         let setting = layout.setting();
         let font = |kind| {
             let spec = font_spec(setting, kind);
-            // Sakura gives the print font's height as the height of a cell (GDI's positive
-            // `lfHeight`); the font is drawn at the em that makes its cell that high, the size
-            // that the layout measured it at (`mac_measure`). The header's and the footer's own
-            // fonts are sized by the em.
-            let size = match kind {
-                FontKind::Han | FontKind::Zen => {
-                    points_f(super::mac_measure::em_height(spec.face, spec.height))
+            match kind {
+                // Sakura gives the print font's height as the height of a cell (GDI's positive
+                // `lfHeight`); the font is drawn at the em that makes its cell that high. It is
+                // the very face that the layout measured (`mac_measure`), from the store of
+                // the job.
+                FontKind::Han | FontKind::Zen => store.face(spec.face, spec.height).drawn(),
+                // The header's and the footer's own fonts are sized by the em.
+                FontKind::Header | FontKind::Footer => {
+                    // SAFETY: no transform; Core Text finds the font by name, or a fallback.
+                    unsafe {
+                        CTFont::with_name(
+                            &CFString::from_str(spec.face),
+                            points(spec.height),
+                            std::ptr::null(),
+                        )
+                    }
                 }
-                FontKind::Header | FontKind::Footer => points(spec.height),
-            };
-            // SAFETY: no transform; Core Text finds the font by name, or a fallback.
-            unsafe { CTFont::with_name(&CFString::from_str(spec.face), size, std::ptr::null()) }
+            }
         };
         let own = |f: &Option<matsu_print::HeaderFooterFont>| {
             f.as_ref().is_some_and(|f| !f.face.is_empty())
@@ -501,6 +502,12 @@ fn draw_glyphs(context: &CGContext, text: &PlacedText, layout: &Layout, fonts: &
 
 /// Shapes text in a font, without ligatures, so that each character keeps its own glyph.
 pub(super) fn shape(text: &str, font: &CTFont) -> Option<CFRetained<CTLine>> {
+    shape_with(text, &attributes(font))
+}
+
+/// The attributes of text in `font` without ligatures; made once for a font that shapes many
+/// pieces of text ([`shape_with`]).
+pub(super) fn attributes(font: &CTFont) -> CFRetained<CFDictionary<CFString, CFType>> {
     let no_ligatures = CFNumber::new_i32(0);
     // SAFETY: Core Text's constants, valid for the life of the process.
     let font_key = unsafe { kCTFontAttributeName };
@@ -508,7 +515,14 @@ pub(super) fn shape(text: &str, font: &CTFont) -> Option<CFRetained<CTLine>> {
     let ligature_key = unsafe { kCTLigatureAttributeName };
     let keys: [&CFString; 2] = [font_key, ligature_key];
     let values: [&CFType; 2] = [font, &no_ligatures];
-    let attributes = CFDictionary::<CFString, CFType>::from_slices(&keys, &values);
+    CFDictionary::<CFString, CFType>::from_slices(&keys, &values)
+}
+
+/// [`shape`] with the attributes of [`attributes`].
+pub(super) fn shape_with(
+    text: &str,
+    attributes: &CFDictionary<CFString, CFType>,
+) -> Option<CFRetained<CTLine>> {
     // SAFETY: the attributes are Core Text's, with values of the types it takes.
     let string = unsafe {
         CFAttributedString::new(

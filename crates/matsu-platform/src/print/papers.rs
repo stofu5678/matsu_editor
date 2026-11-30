@@ -183,6 +183,7 @@ mod tests {
             header: HeaderContext::default(),
             title: "t".into(),
             styler: None,
+            fonts: crate::print::PrintFonts::default(),
         };
         (job, reads)
     }
