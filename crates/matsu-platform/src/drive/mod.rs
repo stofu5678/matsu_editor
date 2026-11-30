@@ -9,8 +9,12 @@
 //!   is not local.
 //! * macOS: the file system is local when it has the flag `MNT_LOCAL` (`statfs`).
 //! * Linux: the file system is not local when it is a network one (NFS, SMB, CIFS, 9P, Ceph, AFS,
-//!   Coda, NCP; by the type that `statfs` says). Removable disks cannot be told from the others.
+//!   Coda, NCP; by the type that `statfs` says), or when its disk is removable (`removable.rs`:
+//!   sysfs `removable`, or a USB bus on the way; followed through device-mapper).
+//!   macOS does not tell removable disks (it would need IOKit; ADR-0018 type D).
 
+#[cfg(target_os = "linux")]
+mod removable;
 #[cfg(unix)]
 mod unix;
 #[cfg(windows)]
