@@ -107,6 +107,12 @@ impl ReadTable {
         None
     }
 
+    /// Whether some entry starts with `byte`. A text without such a byte reads as it does without
+    /// this table.
+    pub fn starts_with(&self, byte: u8) -> bool {
+        self.first.get(usize::from(byte)).copied().unwrap_or(false)
+    }
+
     /// The text of exactly `bytes`.
     pub fn get(&self, bytes: &[u8]) -> Option<&str> {
         let sequence = Sequence::new(bytes)?;
@@ -330,9 +336,14 @@ macro_rules! embedded {
 }
 
 embedded! {
-    write: [936 950 10000 10007 10017 28597 28598 28599 38598 51949 54936],
-    read: [936 949 950 10000 10007 10017 28597 28598 28599 38598 51949 54936]
+    write: [28597 28599 51949 54936],
+    read: [28597 28599 51949 54936]
 }
+
+/// The code pages whose measured differences MATSU Editor applies: the ones where the user's
+/// rules were decided (the coordinator, 2026-12-01). The generator measures every code page and
+/// reports the others, but makes files only for these. The lists above are these pages.
+pub const APPLIED_PAGES: [u16; 4] = [28597, 28599, 51949, 54936];
 
 /// The code pages that have a writing file.
 pub fn write_pages() -> &'static [u16] {

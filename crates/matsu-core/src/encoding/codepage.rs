@@ -39,10 +39,12 @@
 //! WHATWG Encoding Standard, which is close to the Windows code pages but not the same.
 //!
 //! `cargo xtask bestfit` asked Windows about every byte sequence and every character of every code
-//! page here. What differs from `encoding_rs` is in [`super::winmap`] (read and written as Windows
-//! does; it wins over the table of `encoding_rs`) and [`super::bestfit`] (what Windows writes for
-//! a character that the table cannot write). Where the notes below speak of a difference of the
-//! table, the files say what is done about it.
+//! page here. What differs from `encoding_rs` is applied for 28597, 28599, 51949 and 54936, in
+//! [`super::winmap`] (read and written as Windows does where both map and differ, or only Windows
+//! maps; it wins over the table of `encoding_rs`) and [`super::bestfit`] (what Windows writes for a
+//! character that the table cannot write). Where only `encoding_rs` maps, it keeps its mapping in
+//! both directions (no byte is lost). The differences of the other pages were measured and are
+//! not applied; the notes below say which.
 //!
 //! # Mapping and known differences
 //!
@@ -52,8 +54,8 @@
 //! - 28592 to 28598 are ISO-8859-2 to -8 (28598 and 38598 decode the same; the standard only
 //!   differs in the direction of display). WHATWG ISO-8859-7 is the 2003 version, Windows 28597
 //!   is older: Windows reads 0xA1 and 0xA2 as U+02BD and U+02BC and writes U+2018 and U+2019 as
-//!   `'` (`winmap`); 0xA4, 0xA5 and 0xAA, which Windows does not know, are still read as the 2003
-//!   version reads them. Windows 28598 reads 0xAF as U+203E (`winmap`).
+//!   `'` (`winmap`); 0xA4, 0xA5 and 0xAA, which Windows does not know, are still read and written
+//!   as the 2003 version has them. Windows 28598 reads 0xAF as U+203E (not applied).
 //! - 28599 (ISO-8859-9) is windows-1254 in `encoding_rs`, as the WHATWG standard has it. The two
 //!   only differ in 0x80..=0x9F, which ISO-8859-9 keeps as C1 controls, and that is what Windows
 //!   does: `winmap` reads them as C1 controls, writes the characters of windows-1254 there as the
@@ -64,28 +66,26 @@
 //!   (ISO-8859-10, -14, -16) follow the numbering "28590 + the part number"; Windows has no such
 //!   code pages, so these numbers are only used by MATSU Editor.
 //! - 936 is GBK in `encoding_rs`, which decodes like GB18030: it also accepts the four-byte
-//!   sequences and 0x80 as the euro sign. Windows 936 has no four-byte sequences; they are still
-//!   read, so that no byte is lost. `winmap` has the 101 two-byte sequences that Windows reads as
-//!   private use characters where the WHATWG table has other characters (0xA2E3 is U+E76C, not
-//!   the euro sign).
+//!   sequences and 0x80 as the euro sign. Windows 936 has no four-byte sequences. Windows reads 101
+//!   two-byte sequences as private use characters where the WHATWG table has other characters
+//!   (0xA2E3 is U+E76C, not the euro sign); not applied.
 //! - 950 (Big5) in `encoding_rs` includes the Hong Kong extension and the ETEN extension; Windows 950
 //!   does not. Writing follows Windows: the characters that only those extensions have become `?`
-//!   (`is_beyond_windows_950`). Reading is the WHATWG table, except what `winmap` says Windows
-//!   reads differently: 0x80 is U+0080, and the pairs of the Hong Kong range and the user-defined
-//!   area are the private use characters that Windows reads. Some byte pairs decode to two
-//!   characters (Big5 U+00CA U+0304 and the like).
+//!   (`is_beyond_windows_950`). Reading is the WHATWG table. Windows reads 0x80 as U+0080 and the
+//!   pairs of the Hong Kong range and the user-defined area as private use characters; not
+//!   applied. Some byte pairs decode to two characters (Big5 U+00CA U+0304 and the like).
 //! - 949 is the UHC table. Windows 949 also reads 0x80 as U+0080 and the user-defined area as
-//!   private use characters (`winmap`). 51949 (EUC-KR) has no strict form in `encoding_rs`; it is
-//!   read and written as 949. Windows 51949 has no UHC extension, and the UHC bytes are still read
-//!   and written, so that no byte is lost; `winmap` has what Windows reads or writes differently
-//!   (0xB4D3 is U+B2D6; 0x80..=0x9F are U+0080..=U+009F).
+//!   private use characters (not applied). 51949 (EUC-KR) has no strict form in `encoding_rs`; it
+//!   is read and written as 949. Windows 51949 has no UHC extension, and the UHC bytes are still
+//!   read and written, so that no byte is lost; `winmap` has what Windows reads or writes
+//!   differently (0xB4D3 is U+B2D6; 0x80..=0x9F are U+0080..=U+009F).
 //! - 54936 is GB18030. Windows 10.0.26300 reads 0x8135F437 as U+1E3F and writes 20 characters as
 //!   other bytes than the WHATWG table does (U+1E3F, U+9FB4 to U+9FBB, U+E7C7 and U+FE10 to
 //!   U+FE19); they are in `winmap`. The measurement is of that Windows version: other builds map
 //!   GB18030 a little differently.
 //! - 10000 is `macintosh`. 10007 and 10017 are both `x-mac-cyrillic`, which is the Ukrainian
 //!   variant (it has U+0490 and U+0491). Windows 10007 differs from it at 0xA2, 0xB6 and 0xFF, and
-//!   Windows 10000 at 0xBD, and 10017 at 0xFF (`winmap`).
+//!   Windows 10000 at 0xBD, and 10017 at 0xFF (not applied).
 //! - 51932 and 20932 are Japanese EUC. `encoding_rs` has no table for them as Windows has (its
 //!   EUC-JP is the WHATWG one), so they are read and written by the codecs of `euc.rs` (51932) and
 //!   `cp20932.rs` (20932), which build them from the CP932, JIS X 0208 and JIS X 0212 tables of
@@ -95,9 +95,8 @@
 //!   on). `CODE_CPACP` and `CODE_CPOEM` (the system code page) are not supported; on macOS and
 //!   Linux the system code page is UTF-8 anyway.
 //!
-//! What is left of the differences: where the table of `encoding_rs` reads or writes more than
-//! Windows does (the four-byte sequences of 936, the UHC extension in 51949, the 2003 additions of
-//! 28597, 0xFD and 0xFE of 28598), it keeps doing so. Bytes that the table does not map are kept as
+//! Where the table of `encoding_rs` reads or writes more than Windows does (the UHC extension in
+//! 51949, the 2003 additions of 28597), it keeps doing so. Bytes that the table does not map are kept as
 //! they are (stand-ins).
 //!
 //! # Contract
@@ -407,7 +406,10 @@ impl std::fmt::Debug for CodePageInfo {
 
 impl Codec for CodePageInfo {
     fn decode(&self, bytes: &[u8], out: &mut String) {
-        let overrides = winmap::read_table(self.number).is_some();
+        // The whole range is read at once unless a byte can start a sequence that Windows reads
+        // differently: then it is read character by character.
+        let overrides = winmap::read_table(self.number)
+            .is_some_and(|table| bytes.iter().any(|&b| table.starts_with(b)));
         if !overrides && let Some(text) = self.decode_strict(bytes) {
             out.push_str(&text);
             return;

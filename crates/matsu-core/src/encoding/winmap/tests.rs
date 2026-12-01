@@ -264,3 +264,9 @@ fn writing_a_character_that_the_page_writes_exactly_is_unchanged_by_the_tables()
         assert!(offsets.is_empty());
     }
 }
+
+#[test]
+fn the_files_are_the_applied_pages() {
+    assert_eq!(write_pages(), APPLIED_PAGES);
+    assert_eq!(read_pages(), APPLIED_PAGES);
+}

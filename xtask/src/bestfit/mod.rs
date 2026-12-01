@@ -190,7 +190,8 @@ impl Measured {
                     text: bestfit::format(result.page, &header, &result.entries),
                 });
             }
-            if !result.write_entries.is_empty() {
+            let applied = winmap::APPLIED_PAGES.contains(&result.page);
+            if applied && !result.write_entries.is_empty() {
                 let mut header =
                     top("table of characters written to other bytes than encoding_rs does");
                 header.push(format!(
@@ -204,7 +205,7 @@ impl Measured {
                     text: bestfit::format(result.page, &header, &result.write_entries),
                 });
             }
-            if !result.read.entries.is_empty() {
+            if applied && !result.read.entries.is_empty() {
                 let mut header = top("table of byte sequences read differently from encoding_rs");
                 header.push(
                     "# MultiByteToWideChar flags: 0 (Sakura's nToWideCharFlags); valid = also ok with MB_ERR_INVALID_CHARS"

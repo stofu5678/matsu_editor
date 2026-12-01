@@ -145,30 +145,31 @@ fn gb18030_reads_the_four_byte_sequence_that_windows_reads_differently() {
 }
 
 #[test]
-fn big5_950_reads_what_windows_reads() {
-    let encoding = cp(950);
-    assert_eq!(decode(encoding, b"\x80"), "\u{80}");
-    // The end-user defined area, which the WHATWG table reads as Hong Kong characters.
-    assert_eq!(decode(encoding, b"\x81\x40\x87\x40"), "\u{EEB8}\u{F266}");
-    // The bytes that both read are the same.
-    assert_eq!(decode(encoding, b"\xA4\x40"), "\u{4E00}");
+fn the_other_code_pages_are_read_and_written_as_before() {
+    // The measurement found differences in these too, which are not applied (the user decides).
+    assert_eq!(decode(cp(950), b"\x80"), "\u{10FF80}");
+    assert_eq!(decode(cp(949), b"\x80"), "\u{10FF80}");
+    assert_eq!(decode(cp(936), b"\xA2\xE3"), "\u{20AC}");
+    assert_eq!(decode(cp(10007), b"\xA2"), "\u{490}");
+    assert_eq!(decode(cp(28598), b"\xAF"), "\u{AF}");
+    let (bytes, offsets) = encode(cp(936), "\u{1E3F}");
+    assert_eq!(bytes, b"\xA8\xBC");
+    assert!(offsets.is_empty());
 }
 
 #[test]
-fn gbk_936_and_uhc_949_read_what_windows_reads() {
-    assert_eq!(decode(cp(936), b"\xA2\xE3\xA3\xA0"), "\u{E76C}\u{E5E5}");
-    assert_eq!(decode(cp(936), b"\xB0\xA1"), "\u{554A}");
-    assert_eq!(decode(cp(949), b"\x80\xC9\xA1"), "\u{80}\u{E000}");
-}
-
-#[test]
-fn the_mac_and_hebrew_code_pages_read_what_windows_reads() {
-    assert_eq!(decode(cp(10000), b"\xBD"), "\u{2126}");
-    assert_eq!(decode(cp(10007), b"\xA2\xB6\xFF"), "\u{A2}\u{2202}\u{A4}");
-    // Ukrainian keeps its own letters at 0xA2 and 0xB6.
-    assert_eq!(decode(cp(10017), b"\xA2\xB6\xFF"), "\u{490}\u{491}\u{A4}");
-    assert_eq!(decode(cp(28598), b"\xAF"), "\u{203E}");
-    assert_eq!(decode(cp(38598), b"\xAF"), "\u{203E}");
+fn the_characters_that_only_matsu_reads_are_still_read_and_written() {
+    // 28597: Windows does not read 0xA4, 0xA5 and 0xAA; the characters are written as before.
+    let (bytes, offsets) = encode(cp(28597), "\u{20AC}\u{20AF}\u{37A}");
+    assert_eq!(bytes, b"\xA4\xA5\xAA");
+    assert!(offsets.is_empty());
+    // 51949: a UHC extension character that Windows 51949 does not have.
+    let (bytes, offsets) = encode(cp(51949), "\u{AC02}");
+    assert_ne!(bytes, b"?");
+    assert!(offsets.is_empty());
+    assert_eq!(decode(cp(51949), &bytes), "\u{AC02}");
+    // 54936: the euro sign at 0x80.
+    assert_eq!(decode(cp(54936), b"\x80"), "\u{20AC}");
 }
 
 #[test]
@@ -185,13 +186,11 @@ fn code_pages_without_a_difference_are_the_same_as_before() {
 /// `codepage.rs`), with the tables of `winmap` in the way.
 #[test]
 fn decoding_the_whole_text_is_decoding_it_character_by_character() {
-    let samples: [(u16, &[u8]); 5] = [
+    let samples: [(u16, &[u8]); 3] = [
         (
             54936,
             b"ab\x81\x35\xF4\x37\xD6\xD0\x81\x30\x81\x30\x95\x32\x82\r\n\xFFz",
         ),
-        (950, b"\x80\x81\x40\xA4\x40\x87\x40\xFF\r\nx\x81"),
-        (949, b"\x80\xC9\xA1\xB0\xA1\xC7\xFE\xA1"),
         (28599, b"abc\x80\x9F\xD0\r\n"),
         (51949, b"\xB4\xD3\x80\xC9\xB0\xA1"),
     ];
