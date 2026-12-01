@@ -2,8 +2,7 @@
 # generator: cargo xtask bestfit
 # windows: 10.0.26300 (major.minor.build)
 # MultiByteToWideChar flags: 0 (Sakura's nToWideCharFlags); valid = also ok with MB_ERR_INVALID_CHARS
-# entries: 34
+# entries: 33
 # codepage: 51949
 80-9F 80
-C9 0
 B4D3 B2D6
