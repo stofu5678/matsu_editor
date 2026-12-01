@@ -3088,8 +3088,10 @@ fn best_fit_save_reloads(encoding: Encoding, typed: &str, written: &[u8]) {
 }
 
 fn whole_lines_in(path: &Path, encoding: Encoding) -> Vec<String> {
-    let mut options = OpenOptions::default();
-    options.encoding = Some(encoding);
+    let options = OpenOptions {
+        encoding: Some(encoding),
+        ..OpenOptions::default()
+    };
     all_lines(&open_file(path, &options).unwrap().document)
 }
 
@@ -3108,8 +3110,10 @@ fn a_best_fit_character_in_a_huge_shift_jis_file_reloads_without_a_warning() {
 fn a_best_fit_character_in_a_file_read_whole_stays_as_typed() {
     let dir = TempDir::new();
     let path = dir.write("w.txt", &encode(Encoding::Latin1, "a\nb\n"));
-    let mut options = OpenOptions::default();
-    options.encoding = Some(Encoding::Latin1);
+    let options = OpenOptions {
+        encoding: Some(Encoding::Latin1),
+        ..OpenOptions::default()
+    };
     let mut file = open_file(&path, &options).unwrap();
     file.document.insert(Pos::new(0, 0), "\u{FF21}").unwrap();
     let save_options = SaveOptions::keep(&file);

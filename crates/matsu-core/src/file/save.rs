@@ -982,7 +982,8 @@ fn count_approximated(codec: &dyn Codec, text: &str, scratch: &mut Vec<u8>) -> u
         .filter(|c| !c.is_ascii())
         .filter(|c| {
             let one = c.to_string();
-            (with.clear(), without.clear());
+            with.clear();
+            without.clear();
             let reported = codec.encode(&one, &mut with).is_err();
             let _ = codec.encode_exact(&one, &mut without);
             !reported && with != without
