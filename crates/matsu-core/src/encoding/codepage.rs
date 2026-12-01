@@ -220,23 +220,13 @@ impl CodePageInfo {
     }
 
     /// The length of the character at `bytes[i]` and its text, or None for an invalid byte.
-    /// A byte sequence that Windows reads differently ([`winmap::read_table`]) is read as Windows
+    /// A byte that Windows reads as another character ([`winmap::read_table`]) is read as Windows
     /// reads it.
     fn next_char<'a>(&self, bytes: &'a [u8], i: usize) -> (usize, Option<Cow<'a, str>>) {
         if bytes[i] >= 0x80
-            && let Some(table) = winmap::read_table(self.number)
-            && let Some((len, text)) = table.match_at(bytes, i)
+            && let Some(c) = winmap::read_table(self.number).and_then(|table| table.get(bytes[i]))
         {
-            // A byte that Windows reads alone (0x81 in 51949) can be the lead byte of a pair that
-            // only `encoding_rs` has (the UHC extension): that pair is kept, so that no byte is
-            // lost and what MATSU Editor writes reads back.
-            if len == 1 {
-                let raw = self.next_char_raw(bytes, i);
-                if raw.0 > 1 && raw.1.is_some() {
-                    return raw;
-                }
-            }
-            return (len, Some(Cow::Borrowed(text)));
+            return (1, Some(Cow::Owned(c.to_string())));
         }
         self.next_char_raw(bytes, i)
     }
@@ -303,7 +293,14 @@ impl CodePageInfo {
                     out.push(b'?');
                     offsets.push(base + offset);
                 }
-                Some(bytes) => out.extend_from_slice(bytes.as_slice()),
+                // Windows writes bytes that read back as another character (U+0152 as `O`):
+                // Sakura's read-back check warns about it, so MATSU Editor reports it.
+                Some(bytes) => {
+                    out.extend_from_slice(bytes.as_slice());
+                    if !self.reads_back(bytes.as_slice(), c) {
+                        offsets.push(base + offset);
+                    }
+                }
                 None => self.write_lost(c, base + offset, windows, out, offsets),
             }
             run_start = offset + c.len_utf8();
@@ -415,26 +412,26 @@ impl std::fmt::Debug for CodePageInfo {
 
 impl Codec for CodePageInfo {
     fn decode(&self, bytes: &[u8], out: &mut String) {
-        // The whole range is read at once unless a byte can start a sequence that Windows reads
-        // differently: then it is read character by character.
-        let overrides = winmap::read_table(self.number)
-            .is_some_and(|table| bytes.iter().any(|&b| table.starts_with(b)));
-        if !overrides && let Some(text) = self.decode_strict(bytes) {
+        // A page with a reading table has one byte per character. Unless a byte is in the table,
+        // the range is read as `encoding_rs` reads it; otherwise through the map of its bytes.
+        if let Some(table) = winmap::read_table(self.number)
+            && bytes.iter().any(|&b| table.contains(b))
+        {
+            // What Windows reads, else what `encoding_rs` reads, else the stand-in of the byte.
+            let map = table.chars_of_bytes(|byte| {
+                self.decode_strict(&[byte])
+                    .and_then(|text| text.chars().next())
+                    .unwrap_or_else(|| stand_in(byte))
+            });
+            out.extend(bytes.iter().map(|&b| map[usize::from(b)]));
+            return;
+        }
+        if let Some(text) = self.decode_strict(bytes) {
             out.push_str(&text);
             return;
         }
         let mut i = 0;
         while i < bytes.len() {
-            if overrides && bytes[i] < 0x80 {
-                // ASCII is the same everywhere (the contract above): take the whole run.
-                let end = bytes[i..]
-                    .iter()
-                    .position(|&b| b >= 0x80)
-                    .map_or(bytes.len(), |at| i + at);
-                out.extend(bytes[i..end].iter().map(|&b| char::from(b)));
-                i = end;
-                continue;
-            }
             let (len, text) = self.next_char(bytes, i);
             match text {
                 Some(text) => out.push_str(&text),
@@ -453,6 +450,9 @@ impl Codec for CodePageInfo {
     }
 
     fn char_len(&self, bytes: &[u8], i: usize) -> usize {
+        if self.shape == Shape::Single {
+            return 1;
+        }
         self.next_char(bytes, i).0
     }
 

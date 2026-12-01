@@ -70,8 +70,7 @@ impl Kind {
     pub(crate) fn embedded(self) -> &'static [u16] {
         match self {
             Kind::BestFit => bestfit::embedded_pages(),
-            Kind::Write => winmap::write_pages(),
-            Kind::Read => winmap::read_pages(),
+            Kind::Write | Kind::Read => winmap::APPLIED_PAGES,
         }
     }
 }
@@ -206,16 +205,38 @@ impl Measured {
                 });
             }
             if applied && !result.read.entries.is_empty() {
-                let mut header = top("table of byte sequences read differently from encoding_rs");
+                let mut header = top("table of bytes read differently from encoding_rs");
                 header.push(
                     "# MultiByteToWideChar flags: 0 (Sakura's nToWideCharFlags); valid = also ok with MB_ERR_INVALID_CHARS"
                         .to_string(),
                 );
+                header.push(
+                    "# a line is `<code point> <byte>`: the byte is read as the character"
+                        .to_string(),
+                );
                 header.push(format!("# entries: {}", result.read.entries.len()));
+                // One line per character, as in the other tables (a code page of `APPLIED_PAGES`
+                // has one byte per character).
+                let mut lines: Vec<(char, Vec<u8>)> = result
+                    .read
+                    .entries
+                    .iter()
+                    .map(|(bytes, text)| {
+                        let mut chars = text.chars();
+                        match (chars.next(), chars.next(), bytes.len()) {
+                            (Some(c), None, 1) => (c, bytes.clone()),
+                            _ => panic!(
+                                "code page {}: {bytes:02X?} is not one byte and one character",
+                                result.page
+                            ),
+                        }
+                    })
+                    .collect();
+                lines.sort();
                 files.push(TableFile {
                     kind: Kind::Read,
                     page: result.page,
-                    text: winmap::format_read(result.page, &header, &result.read.entries),
+                    text: bestfit::format(result.page, &header, &lines),
                 });
             }
         }

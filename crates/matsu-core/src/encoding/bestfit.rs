@@ -55,8 +55,6 @@
 //! `codeutil.h` line 156, for Shift_JIS, EUC and ISO-2022-JP). The tables are parsed on first
 //! use, one code page at a time.
 
-use std::sync::OnceLock;
-
 /// How many bytes one entry holds at most.
 const MAX_BYTES: usize = 4;
 
@@ -196,12 +194,7 @@ fn hex_code(text: &str, line: usize) -> Result<u32, String> {
     Ok(code)
 }
 
-/// A code point in hexadecimal, as a character.
-pub(super) fn hex_char(text: &str, line: usize) -> Result<char, String> {
-    hex_code(text, line).map(|code| char::from_u32(code).expect("hex_code checks it"))
-}
-
-pub(super) fn hex_bytes(text: &str, line: usize) -> Result<Vec<u8>, String> {
+fn hex_bytes(text: &str, line: usize) -> Result<Vec<u8>, String> {
     if text.is_empty()
         || !text.len().is_multiple_of(2)
         || text.len() > 2 * MAX_BYTES
@@ -264,22 +257,24 @@ fn next_bytes(bytes: &[u8]) -> Option<Vec<u8>> {
     None
 }
 
+/// Makes `$list` (the pages that have a file in `$dir`, one `<page>.txt` each) and `$table`, which
+/// parses the file of a page on first use. `winmap` uses it for its two directories too.
 macro_rules! embedded {
-    ($($page:literal)*) => {
+    ($dir:literal, $table:ident, $list:ident, $($page:literal)*) => {
         /// The code pages that have a table file.
-        const EMBEDDED: &[u16] = &[$($page),*];
+        const $list: &[u16] = &[$($page),*];
 
         /// The table of `page`, parsed on first use; None when the page has no file.
-        pub fn table(page: u16) -> Option<&'static Table> {
+        pub fn $table(page: u16) -> Option<&'static $crate::encoding::bestfit::Table> {
             match page {
                 $($page => {
-                    static TABLE: OnceLock<Table> = OnceLock::new();
+                    static TABLE: std::sync::OnceLock<$crate::encoding::bestfit::Table> = std::sync::OnceLock::new();
                     Some(TABLE.get_or_init(|| {
-                        parse(
+                        $crate::encoding::bestfit::parse(
                             $page,
-                            include_str!(concat!("bestfit/", $page, ".txt")),
+                            include_str!(concat!($dir, $page, ".txt")),
                         )
-                        .unwrap_or_else(|e| panic!("bestfit/{}.txt: {e}", $page))
+                        .unwrap_or_else(|e| panic!("{}{}.txt: {e}", $dir, $page))
                     }))
                 })*
                 _ => None,
@@ -287,8 +282,10 @@ macro_rules! embedded {
         }
     };
 }
+pub(super) use embedded;
 
 embedded! {
+    "bestfit/", table, EMBEDDED,
     866 874 932 936 949 950 1250 1251 1252 1253 1254 1255 1256 1257 1258 10000 10007 10017
     20866 21866 28592 28593 28594 28595 28596 28597 28598 28599 28603 28605 38598 51949
     54936
