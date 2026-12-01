@@ -968,32 +968,65 @@ fn copy_chunks(doc: &Document, encoding: Encoding) -> crate::buffer::Chunks<'_> 
     doc.chunks_raw(encoding == Encoding::Utf8)
 }
 
+/// Whether a save counts the silent best-fit characters: only for a document read by ranges (the
+/// others report them in the check before the save) and only for an encoding that has a best-fit
+/// table (for any other `encode_exact` is `encode`, so the count would encode every piece twice
+/// for nothing).
+pub(super) fn counts_best_fit(ranged: bool, codec: &dyn Codec) -> bool {
+    ranged && codec.has_best_fit()
+}
+
+/// Buffers that `count_approximated` reuses from one piece to the next.
+#[derive(Default)]
+struct FitBuffers {
+    exact: Vec<u8>,
+    with: Vec<u8>,
+    without: Vec<u8>,
+}
+
 /// How many characters `codec` writes as a best-fit character (silently) in `text`: the ones that
-/// its exact encoding refuses and its encoding writes without a report. `scratch` is reused.
-fn count_approximated(codec: &dyn Codec, text: &str, scratch: &mut Vec<u8>) -> usize {
-    let mut exact = Vec::new();
+/// its exact encoding refuses and its encoding writes without a report. `scratch` holds the
+/// encoding of `text`.
+fn count_approximated(
+    codec: &dyn Codec,
+    text: &str,
+    scratch: &[u8],
+    buffers: &mut FitBuffers,
+) -> usize {
+    let FitBuffers {
+        exact,
+        with,
+        without,
+    } = buffers;
     // Most text has none: one comparison of the whole piece says so.
-    let _ = codec.encode_exact(text, &mut exact);
-    if exact == *scratch {
+    exact.clear();
+    let _ = codec.encode_exact(text, exact);
+    if exact.as_slice() == scratch {
         return 0;
     }
-    let (mut with, mut without) = (Vec::new(), Vec::new());
     text.chars()
         .filter(|c| !c.is_ascii())
         .filter(|c| {
-            let one = c.to_string();
+            let mut buf = [0u8; 4];
+            let one = c.encode_utf8(&mut buf);
             with.clear();
             without.clear();
-            let reported = codec.encode(&one, &mut with).is_err();
-            let _ = codec.encode_exact(&one, &mut without);
+            let reported = codec.encode(one, with).is_err();
+            let _ = codec.encode_exact(one, without);
             !reported && with != without
         })
         .count()
 }
 
-/// Writes the content of the document into `out`. Returns how many characters became `?`, and how
-/// many were written as a best-fit character without a report (only for a document read by
-/// ranges).
+/// What `write_body` counted: the characters that became `?`, and the ones written as a best-fit
+/// character without a report (only for a document read by ranges).
+#[derive(Clone, Copy, Default)]
+struct Counts {
+    substituted: usize,
+    approximated: usize,
+}
+
+/// Writes the content of the document into `out`, and counts the characters that did not fit.
 fn write_body(
     doc: &Document,
     source: Encoding,
@@ -1001,11 +1034,11 @@ fn write_body(
     out: &mut dyn Write,
     progress: Progress<'_>,
     invalid_original: &mut bool,
-) -> Result<(usize, usize)> {
+) -> Result<Counts> {
     let codec = options.encoding.codec();
-    let mut substituted = 0;
-    let mut approximated = 0;
-    let count_fits = doc.is_ranged();
+    let mut counts = Counts::default();
+    let count_fits = counts_best_fit(doc.is_ranged(), codec);
+    let mut fit_buffers = FitBuffers::default();
     // Added text can hold stand-ins for invalid bytes too (pasted from the document): they are
     // written as the raw bytes, which can join with what is next to them.
     let mut invalid_added = false;
@@ -1023,10 +1056,10 @@ fn write_body(
         }
         scratch.clear();
         if let Err(e) = codec.encode(pending, &mut scratch) {
-            substituted += e.offsets.len();
+            counts.substituted += e.offsets.len();
         }
         if count_fits {
-            approximated += count_approximated(codec, pending, &mut scratch);
+            counts.approximated += count_approximated(codec, pending, &scratch, &mut fit_buffers);
         }
         out.write_all(&scratch)?;
         pending.clear();
@@ -1075,7 +1108,7 @@ fn write_body(
         }
         flush(&mut pending, out)?;
         *invalid_original |= invalid_added;
-        return Ok((substituted, approximated));
+        return Ok(counts);
     }
 
     let total = total_len(doc)?;
@@ -1090,7 +1123,7 @@ fn write_body(
         Ok(())
     })?;
     flush(&mut pending, out)?;
-    Ok((substituted, approximated))
+    Ok(counts)
 }
 
 /// Follows symbolic links (also dangling ones) so that the link itself is kept and the file it
@@ -1197,8 +1230,7 @@ fn choose_mode(
 /// What writing the content of a document into a file gave (the bytes are in the file already).
 struct Emitted {
     written: u64,
-    substituted: usize,
-    approximated: usize,
+    counts: Counts,
     /// The index of the new file, when it is the text of the document (see `rebase`).
     scan: Option<StreamScanner>,
 }
@@ -1221,8 +1253,7 @@ fn emit<W: Write>(
         StreamScanner::new(Arc::new(EncodingCodec(options.encoding)), scan_options).ok()
     });
     let mut invalid_original = false;
-    let (substituted, approximated) =
-        write_body(doc, source, options, out, progress, &mut invalid_original)?;
+    let counts = write_body(doc, source, options, out, progress, &mut invalid_original)?;
     out.flush()?;
     let written = out.written;
     // The last chance to cancel, before the target is touched. (A short document may have
@@ -1236,8 +1267,7 @@ fn emit<W: Write>(
     let scan = out.scan.take().filter(|_| !invalid_original);
     Ok(Emitted {
         written,
-        substituted,
-        approximated,
+        counts,
         scan,
     })
 }
@@ -1295,7 +1325,7 @@ fn write_file(
     } else {
         0
     };
-    let (written, substituted, approximated, generation, linked, replaced) = match mode {
+    let (report, generation) = match mode {
         Mode::InPlace(why) => {
             // The document is read whole (a huge file is never written into), so nothing reads
             // the target while it is written: the copy is made, and then the new content goes
@@ -1323,12 +1353,13 @@ fn write_file(
                 Ok((emitted, written))
             })?;
             (
-                emitted.written,
-                emitted.substituted,
-                emitted.approximated,
+                save_report(
+                    emitted.written,
+                    emitted.counts,
+                    false,
+                    ReplaceReport::default(),
+                ),
                 None,
-                false,
-                ReplaceReport::default(),
             )
         }
         Mode::Replace(Replace {
@@ -1375,27 +1406,30 @@ fn write_file(
             let replaced = replace::over(&mut temp, &real, existing.is_some(), !doc.is_ranged())?;
             sync_dir(dir);
             (
-                written,
-                emitted.substituted,
-                emitted.approximated,
+                save_report(written, emitted.counts, linked, replaced),
                 generation,
-                linked,
-                replaced,
             )
         }
     };
-    Ok((
-        SaveReport {
-            bytes_written: written,
-            rebased: false,
-            reloaded: false,
-            substituted,
-            approximated,
-            other_names_keep_old: linked,
-            replace: replaced,
-        },
-        generation,
-    ))
+    Ok((report, generation))
+}
+
+/// The report of a save that wrote `written` bytes (it has not been rebased or reloaded yet).
+fn save_report(
+    written: u64,
+    counts: Counts,
+    other_names_keep_old: bool,
+    replace: ReplaceReport,
+) -> SaveReport {
+    SaveReport {
+        bytes_written: written,
+        rebased: false,
+        reloaded: false,
+        substituted: counts.substituted,
+        approximated: counts.approximated,
+        other_names_keep_old,
+        replace,
+    }
 }
 
 /// The document over the file `path` that a save wrote, with the index the scan made as it was

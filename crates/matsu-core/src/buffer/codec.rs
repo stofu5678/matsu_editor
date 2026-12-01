@@ -40,6 +40,10 @@ impl Codec for EncodingCodec {
         self.0.codec().encode_exact(text, out)
     }
 
+    fn has_best_fit(&self) -> bool {
+        self.0.codec().has_best_fit()
+    }
+
     fn is_stateless(&self) -> bool {
         self.0.codec().is_stateless()
     }
