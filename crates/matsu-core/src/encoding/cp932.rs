@@ -397,6 +397,10 @@ impl Codec for ShiftJis {
     fn encode_exact(&self, text: &str, out: &mut Vec<u8>) -> Result<(), Unmappable> {
         self.encode_with(text, out, encode_char)
     }
+
+    fn has_best_fit(&self) -> bool {
+        true
+    }
 }
 
 impl ShiftJis {

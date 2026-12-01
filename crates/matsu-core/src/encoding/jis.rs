@@ -179,6 +179,10 @@ impl Codec for Jis {
         self.encode_with(text, out, cp932::encode_char)
     }
 
+    fn has_best_fit(&self) -> bool {
+        true
+    }
+
     fn is_stateless(&self) -> bool {
         false
     }

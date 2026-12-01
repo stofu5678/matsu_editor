@@ -80,6 +80,10 @@ impl Codec for Latin1 {
     fn encode_exact(&self, text: &str, out: &mut Vec<u8>) -> Result<(), Unmappable> {
         self.encode_with(text, out, false)
     }
+
+    fn has_best_fit(&self) -> bool {
+        true
+    }
 }
 
 impl Latin1 {

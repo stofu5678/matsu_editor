@@ -142,6 +142,10 @@ impl Codec for EucJp {
     fn encode_exact(&self, text: &str, out: &mut Vec<u8>) -> Result<(), Unmappable> {
         self.encode_with(text, out, cp932::encode_char)
     }
+
+    fn has_best_fit(&self) -> bool {
+        true
+    }
 }
 
 impl EucJp {
