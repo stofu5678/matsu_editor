@@ -196,7 +196,12 @@ fn hex_code(text: &str, line: usize) -> Result<u32, String> {
     Ok(code)
 }
 
-fn hex_bytes(text: &str, line: usize) -> Result<Vec<u8>, String> {
+/// A code point in hexadecimal, as a character.
+pub(super) fn hex_char(text: &str, line: usize) -> Result<char, String> {
+    hex_code(text, line).map(|code| char::from_u32(code).expect("hex_code checks it"))
+}
+
+pub(super) fn hex_bytes(text: &str, line: usize) -> Result<Vec<u8>, String> {
     if text.is_empty()
         || !text.len().is_multiple_of(2)
         || text.len() > 2 * MAX_BYTES

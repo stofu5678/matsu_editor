@@ -87,12 +87,12 @@
 use std::borrow::Cow;
 
 use super::{
-    Codec, Eol, Unmappable, ascii_eol_bytes, bestfit, find_cr_lf, stand_in, stand_in_byte,
+    Codec, Eol, Unmappable, ascii_eol_bytes, bestfit, find_cr_lf, stand_in, stand_in_byte, winmap,
 };
 
-/// How the characters of a code page are made of bytes.
+/// How the characters of a code page are made of bytes (the shape `encoding_rs` reads).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Shape {
+pub enum Shape {
     /// One byte per character.
     Single,
     /// One byte, or a lead byte (0x81..=0xFE) and a trail byte.
@@ -185,6 +185,10 @@ impl CodePageInfo {
         self.number
     }
 
+    pub(crate) fn shape(&self) -> Shape {
+        self.shape
+    }
+
     /// Decodes `bytes` as a whole, or None if any of it is not valid.
     fn decode_strict<'a>(&self, bytes: &'a [u8]) -> Option<Cow<'a, str>> {
         self.encoding
@@ -192,7 +196,20 @@ impl CodePageInfo {
     }
 
     /// The length of the character at `bytes[i]` and its text, or None for an invalid byte.
+    /// A byte sequence that Windows reads differently ([`winmap::read_table`]) is read as Windows
+    /// reads it.
     fn next_char<'a>(&self, bytes: &'a [u8], i: usize) -> (usize, Option<Cow<'a, str>>) {
+        if bytes[i] >= 0x80
+            && let Some(table) = winmap::read_table(self.number)
+            && let Some((len, text)) = table.match_at(bytes, i)
+        {
+            return (len, Some(Cow::Borrowed(text)));
+        }
+        self.next_char_raw(bytes, i)
+    }
+
+    /// [`CodePageInfo::next_char`] with the table of `encoding_rs` alone.
+    fn next_char_raw<'a>(&self, bytes: &'a [u8], i: usize) -> (usize, Option<Cow<'a, str>>) {
         if bytes[i] < 0x80 {
             return (1, self.decode_strict(&bytes[i..=i]));
         }
@@ -215,38 +232,47 @@ impl CodePageInfo {
     }
 
     /// Appends the bytes of `segment`, which holds no stand-ins. `base` is the offset of the
-    /// segment in the whole text.
+    /// segment in the whole text. With `windows`, the characters that Windows writes to other
+    /// bytes than `encoding_rs` ([`winmap::write_table`]) are written as Windows writes them.
     fn encode_segment(
         &self,
         segment: &str,
         base: usize,
-        best_fit: bool,
+        windows: bool,
         out: &mut Vec<u8>,
         offsets: &mut Vec<usize>,
     ) {
-        if self.number != 950 {
-            return self.encode_run(segment, base, best_fit, out, offsets);
+        let table = winmap::write_table(self.number).filter(|_| windows);
+        if self.number != 950 && table.is_none() {
+            return self.encode_run(segment, base, windows, out, offsets);
         }
         // Code page 950: the characters that only the WHATWG table has are `?`, as in Windows.
         let mut run_start = 0;
         for (offset, c) in segment.char_indices() {
-            if c.is_ascii() || !is_beyond_windows_950(c) {
+            if c.is_ascii() {
+                continue;
+            }
+            let written = table.and_then(|table| table.get(c));
+            if written.is_none() && !(self.number == 950 && is_beyond_windows_950(c)) {
                 continue;
             }
             self.encode_run(
                 &segment[run_start..offset],
                 base + run_start,
-                best_fit,
+                windows,
                 out,
                 offsets,
             );
-            self.write_lost(c, base + offset, best_fit, out, offsets);
+            match written {
+                Some(bytes) => out.extend_from_slice(bytes.as_slice()),
+                None => self.write_lost(c, base + offset, windows, out, offsets),
+            }
             run_start = offset + c.len_utf8();
         }
         self.encode_run(
             &segment[run_start..],
             base + run_start,
-            best_fit,
+            windows,
             out,
             offsets,
         );
@@ -257,7 +283,7 @@ impl CodePageInfo {
         &self,
         segment: &str,
         base: usize,
-        best_fit: bool,
+        windows: bool,
         out: &mut Vec<u8>,
         offsets: &mut Vec<usize>,
     ) {
@@ -281,29 +307,43 @@ impl CodePageInfo {
             out.truncate(start + written);
             pos += read;
             if let encoding_rs::EncoderResult::Unmappable(c) = result {
-                self.write_lost(c, base + pos - c.len_utf8(), best_fit, out, offsets);
+                self.write_lost(c, base + pos - c.len_utf8(), windows, out, offsets);
             }
         }
     }
 
-    /// Writes what Sakura writes for `c`, which the code page cannot hold: the bytes Windows
-    /// approximates it with if the best-fit table has them, else `?`. Both are reported at
-    /// `offset`: Sakura's save check (`_CheckSavingCharcode`) reads the converted text back and
-    /// compares it, for a code page, so an approximation is a loss it warns about
-    /// (`CCodePage` never returns `RESULT_LOSESOME` itself).
+    /// Writes what Sakura writes for `c`, which the table of the code page cannot hold: the bytes
+    /// Windows approximates it with if the best-fit table has them, else `?`. An approximation is
+    /// reported at `offset`: Sakura's save check (`_CheckSavingCharcode`) reads the converted text
+    /// back and compares it, for a code page, so an approximation is a loss it warns about
+    /// (`CCodePage` never returns `RESULT_LOSESOME` itself). Bytes that read back as `c` (Windows
+    /// writes the C1 controls in ISO-8859-9 as they are, for one) are not a loss.
     fn write_lost(
         &self,
         c: char,
         offset: usize,
-        best_fit: bool,
+        windows: bool,
         out: &mut Vec<u8>,
         offsets: &mut Vec<usize>,
     ) {
-        match bestfit::lookup(self.number, c).filter(|_| best_fit) {
-            Some(bytes) => out.extend_from_slice(bytes.as_slice()),
-            None => out.push(b'?'),
+        match bestfit::lookup(self.number, c).filter(|_| windows) {
+            Some(bytes) => {
+                out.extend_from_slice(bytes.as_slice());
+                if !self.reads_back(bytes.as_slice(), c) {
+                    offsets.push(offset);
+                }
+            }
+            None => {
+                out.push(b'?');
+                offsets.push(offset);
+            }
         }
-        offsets.push(offset);
+    }
+
+    /// Whether `bytes` are read as the one character `c`.
+    fn reads_back(&self, bytes: &[u8], c: char) -> bool {
+        let (len, text) = self.next_char(bytes, 0);
+        len == bytes.len() && text.is_some_and(|text| text.chars().eq([c]))
     }
 }
 
@@ -336,12 +376,23 @@ impl std::fmt::Debug for CodePageInfo {
 
 impl Codec for CodePageInfo {
     fn decode(&self, bytes: &[u8], out: &mut String) {
-        if let Some(text) = self.decode_strict(bytes) {
+        let overrides = winmap::read_table(self.number).is_some();
+        if !overrides && let Some(text) = self.decode_strict(bytes) {
             out.push_str(&text);
             return;
         }
         let mut i = 0;
         while i < bytes.len() {
+            if overrides && bytes[i] < 0x80 {
+                // ASCII is the same everywhere (the contract above): take the whole run.
+                let end = bytes[i..]
+                    .iter()
+                    .position(|&b| b >= 0x80)
+                    .map_or(bytes.len(), |at| i + at);
+                out.extend(bytes[i..end].iter().map(|&b| char::from(b)));
+                i = end;
+                continue;
+            }
             let (len, text) = self.next_char(bytes, i);
             match text {
                 Some(text) => out.push_str(&text),
@@ -363,6 +414,18 @@ impl Codec for CodePageInfo {
         self.next_char(bytes, i).0
     }
 
+    fn decode_exact(&self, bytes: &[u8]) -> Option<String> {
+        if bytes.is_empty() {
+            return None;
+        }
+        let (len, text) = self.next_char_raw(bytes, 0);
+        if len == bytes.len() {
+            text.map(Cow::into_owned)
+        } else {
+            None
+        }
+    }
+
     fn encode(&self, text: &str, out: &mut Vec<u8>) -> Result<(), Unmappable> {
         self.encode_with(text, out, true)
     }
@@ -373,7 +436,8 @@ impl Codec for CodePageInfo {
 }
 
 impl CodePageInfo {
-    fn encode_with(&self, text: &str, out: &mut Vec<u8>, best_fit: bool) -> Result<(), Unmappable> {
+    /// `windows`: with the tables measured on Windows ([`bestfit`] and [`winmap`]).
+    fn encode_with(&self, text: &str, out: &mut Vec<u8>, windows: bool) -> Result<(), Unmappable> {
         let mut offsets = Vec::new();
         let mut segment_start = 0;
         for (offset, c) in text.char_indices() {
@@ -381,7 +445,7 @@ impl CodePageInfo {
                 self.encode_segment(
                     &text[segment_start..offset],
                     segment_start,
-                    best_fit,
+                    windows,
                     out,
                     &mut offsets,
                 );
@@ -392,7 +456,7 @@ impl CodePageInfo {
         self.encode_segment(
             &text[segment_start..],
             segment_start,
-            best_fit,
+            windows,
             out,
             &mut offsets,
         );

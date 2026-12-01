@@ -115,6 +115,7 @@ mod utf16;
 mod utf32;
 mod utf7;
 mod utf8;
+pub mod winmap;
 
 use std::fmt;
 
@@ -206,11 +207,22 @@ pub trait Codec: Send + Sync + std::fmt::Debug {
     /// the error (their byte offsets in `text`), so the caller can warn and still save.
     fn encode(&self, text: &str, out: &mut Vec<u8>) -> Result<(), Unmappable>;
 
-    /// [`Codec::encode`] without the best-fit tables: a character that the encoding cannot write
-    /// exactly is `?` and reported. `cargo xtask bestfit` uses it to tell what the tables are for.
-    /// The same as `encode` for an encoding that has no best-fit table.
+    /// [`Codec::encode`] without the tables measured on Windows ([`bestfit`] and [`winmap`]): what
+    /// the table of the encoding alone writes. A character that it cannot write is `?` and
+    /// reported. `cargo xtask bestfit` uses it to tell what the measured tables are for. The same
+    /// as `encode` for an encoding that has no such table.
     fn encode_exact(&self, text: &str, out: &mut Vec<u8>) -> Result<(), Unmappable> {
         self.encode(text, out)
+    }
+
+    /// The text of `bytes` read as exactly one character by the table of the encoding alone,
+    /// without [`winmap`]; None when `bytes` are not one valid character. `cargo xtask bestfit`
+    /// uses it to tell what the reading tables are for. The default is `decode`.
+    fn decode_exact(&self, bytes: &[u8]) -> Option<String> {
+        let mut text = String::new();
+        self.decode(bytes, &mut text);
+        let invalid = text.chars().any(|c| stand_in_byte(c).is_some());
+        (!bytes.is_empty() && !invalid && self.char_len(bytes, 0) == bytes.len()).then_some(text)
     }
 
     /// False for encodings whose meaning depends on earlier bytes (ISO-2022-JP, UTF-7). The buffer
@@ -591,6 +603,14 @@ pub fn best_fit_measured_pages() -> Vec<u16> {
     pages.dedup();
     pages
 }
+
+/// How the characters of the code page `page` are made of bytes, or None if MATSU Editor has no
+/// such code page. `cargo xtask bestfit` asks Windows about every byte sequence of that shape.
+pub fn code_page_shape(page: u16) -> Option<CodePageShape> {
+    codepage::CodePageInfo::find(page).map(|info| info.shape())
+}
+
+pub use codepage::Shape as CodePageShape;
 
 /// Whether Sakura does not ask Windows about `c` for `page` at all, so that no best-fit table may
 /// answer: code page 932 (`IsWctombcNonroundtrip`: U+3094 and most of U+00A0..=U+00FF).
