@@ -141,6 +141,22 @@ fn update_profile_within(
     Ok(())
 }
 
+/// The section of the key that stops MATSU Editor from writing the settings file (`ShareData_IO_Other`,
+/// `CShareData_IO.cpp:2393`).
+pub const READ_ONLY_SECTION: &str = "Other";
+/// The key: `bIniReadOnly` (`CShareData_IO.cpp:2434`).
+pub const READ_ONLY_KEY: &str = "bIniReadOnly";
+
+/// Whether the settings file asks not to be written: `bIniReadOnly` in `[Other]`. Sakura reads it as a
+/// `bool` through `TryParse<bool>` (`CDataProfile.h`): the number at the start of the value (`wcstol`,
+/// base 10) is true when it is not zero, so `1`, `2`, `-1` and `1abc` are true; `0`, an empty value and
+/// text that does not start with a number leave the default, `false` (`CShareData.cpp:638`).
+pub fn ini_read_only(profile: &Profile) -> bool {
+    profile
+        .get_bool(READ_ONLY_SECTION, READ_ONLY_KEY)
+        .unwrap_or(false)
+}
+
 /// Whether the store writes the settings file.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Writing {
@@ -190,6 +206,21 @@ impl IniStore {
         let mode = match writing {
             Writing::On => Mode::On,
             Writing::Off => Mode::Off(Mutex::new(Profile::load(&path).unwrap_or_default())),
+        };
+        Self {
+            inner: Arc::new(Inner { path, mode }),
+        }
+    }
+
+    /// The store of the settings file at `path`, with the mode that the file itself asks for: `[Other]`
+    /// `bIniReadOnly` ([`ini_read_only`]). The file is read once; with writing off that read is the
+    /// session's copy, and with writing on it is dropped (a file that is missing or cannot be read
+    /// means writing on, as for Sakura, whose default is `false`).
+    pub fn open_as_file_says(path: impl Into<PathBuf>) -> Self {
+        let path = path.into();
+        let mode = match Profile::load(&path) {
+            Ok(profile) if ini_read_only(&profile) => Mode::Off(Mutex::new(profile)),
+            _ => Mode::On,
         };
         Self {
             inner: Arc::new(Inner { path, mode }),

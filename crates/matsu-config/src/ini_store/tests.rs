@@ -233,3 +233,104 @@ fn writing_off_keeps_the_changes_of_threads_that_write_different_sections() {
     }
     assert!(names(folder.path()).is_empty());
 }
+
+fn ini_with(folder: &Path, text: &[u8]) -> PathBuf {
+    let path = folder.join("matsu.ini");
+    std::fs::write(&path, text).unwrap();
+    path
+}
+
+/// `bIniReadOnly` as Sakura reads it (`TryParse<bool>`, `CDataProfile.h`): the number at the start of
+/// the value, true when it is not zero; anything else leaves the default, false.
+#[test]
+fn the_key_is_read_as_sakura_reads_a_bool() {
+    for (value, expected) in [
+        ("1", true),
+        ("2", true),
+        ("-1", true),
+        ("+1", true),
+        (" 1", true),
+        ("1abc", true),
+        ("99999999999", true),
+        ("0", false),
+        ("-0", false),
+        ("00", false),
+        ("0x1", false),
+        ("", false),
+        ("abc", false),
+        ("true", false),
+        ("yes", false),
+    ] {
+        let mut profile = Profile::new();
+        profile.set("Other", "bIniReadOnly", value).unwrap();
+        assert_eq!(ini_read_only(&profile), expected, "value {value:?}");
+    }
+    // not set, or in another section
+    assert!(!ini_read_only(&Profile::new()));
+    let mut elsewhere = Profile::new();
+    elsewhere.set("Common", "bIniReadOnly", "1").unwrap();
+    assert!(!ini_read_only(&elsewhere));
+}
+
+#[test]
+fn the_file_decides_the_mode_when_the_store_is_opened() {
+    let dir = dir("mode");
+    for (text, expected) in [
+        ("[Other]\r\nbIniReadOnly=1\r\n", Writing::Off),
+        ("[Other]\r\nbIniReadOnly=0\r\n", Writing::On),
+        ("[Other]\r\nnExecFlgOpt=1\r\n", Writing::On),
+        ("[Common]\r\nbIniReadOnly=1\r\n", Writing::On),
+        ("", Writing::On),
+    ] {
+        let path = ini_with(dir.path(), text.as_bytes());
+        assert_eq!(
+            IniStore::open_as_file_says(&path).writing(),
+            expected,
+            "{text:?}"
+        );
+    }
+    // a file that is missing or cannot be read (here a folder): writing on, as before
+    let missing = dir.path().join("none").join("matsu.ini");
+    assert_eq!(IniStore::open_as_file_says(missing).writing(), Writing::On);
+    let folder = dir.path().join("folder.ini");
+    std::fs::create_dir(&folder).unwrap();
+    assert_eq!(IniStore::open_as_file_says(folder).writing(), Writing::On);
+}
+
+/// The one read that decides is the session's copy: what the session changes is not written.
+#[test]
+fn with_the_key_set_the_copy_is_the_one_read_of_the_start() {
+    let dir = dir("copy");
+    let path = ini_with(
+        dir.path(),
+        b"[Other]\r\nbIniReadOnly=1\r\n[Common]\r\nnA=1\r\n",
+    );
+    let past = SystemTime::now() - Duration::from_secs(3600);
+    std::fs::File::options()
+        .write(true)
+        .open(&path)
+        .unwrap()
+        .set_modified(past)
+        .unwrap();
+    let bytes = std::fs::read(&path).unwrap();
+    let before = names(dir.path());
+    let store = IniStore::open_as_file_says(&path);
+    assert_eq!(store.writing(), Writing::Off);
+    store.update(set("Common", "nB", "2")).unwrap();
+    let seen = store.read().unwrap();
+    assert_eq!(seen.get("Common", "nA"), Some("1"));
+    assert_eq!(seen.get("Common", "nB"), Some("2"));
+    assert_eq!(std::fs::read(&path).unwrap(), bytes);
+    assert_eq!(modified(&path), past);
+    assert_eq!(names(dir.path()), before);
+}
+
+#[test]
+fn without_the_key_everything_is_written() {
+    let dir = dir("on");
+    let path = ini_with(dir.path(), b"[Other]\r\nbIniReadOnly=0\r\n");
+    let store = IniStore::open_as_file_says(&path);
+    assert_eq!(store.writing(), Writing::On);
+    store.update(set("Common", "nB", "2")).unwrap();
+    assert_eq!(Profile::load(&path).unwrap().get("Common", "nB"), Some("2"));
+}

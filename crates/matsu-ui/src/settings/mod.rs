@@ -45,7 +45,7 @@ use std::sync::Arc;
 use matsu_commands::keymap::user::parse_entries;
 use matsu_commands::keymap::{KeyMap, Platform, UserRow};
 use matsu_config::Profile;
-use matsu_config::ini_store::{IniStore, Writing};
+use matsu_config::ini_store::IniStore;
 use matsu_config::location::{Environment, Os, candidate_paths, find_existing};
 use matsu_config::settings::DocumentTypes;
 
@@ -457,10 +457,15 @@ pub fn function_code_of_name(name: &str) -> Option<u16> {
 /// The store of the settings file of this session, made once at the start (`launch`): at the place
 /// where writers put the file, even when it does not exist yet, so that the first run saves
 /// (`history_file`). `None` if the OS has no such place; then nothing is saved and nothing is read.
-/// Writing is on; reading `bIniReadOnly` is for the next change.
 pub(crate) fn open_store() -> Option<IniStore> {
     matsu_config::location::settings_file(Os::current(), &Environment::from_process())
-        .map(|path| IniStore::open(path, Writing::On))
+        .map(open_store_at)
+}
+
+/// The store of the settings file at `path`. `[Other]` `bIniReadOnly` in the file decides, from the one
+/// read that opens the store, whether the session writes anything (`IniStore::open_as_file_says`).
+pub(crate) fn open_store_at(path: PathBuf) -> IniStore {
+    IniStore::open_as_file_says(path)
 }
 
 #[cfg(test)]
@@ -471,7 +476,7 @@ pub(crate) mod off_check;
 /// A store of the settings file at `path` with writing on, for the tests.
 #[cfg(test)]
 pub(crate) fn test_store(path: impl Into<PathBuf>) -> IniStore {
-    IniStore::open(path, Writing::On)
+    IniStore::open(path, matsu_config::ini_store::Writing::On)
 }
 
 /// The store the tests of the windows give the history: at the file `user` was read from, as
