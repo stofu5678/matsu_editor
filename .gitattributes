@@ -5,3 +5,5 @@ crates/matsu/tests/sakura_oracle/** -text
 crates/matsu-plugin/samples/plugins/**/*.def -text
 # The best-fit tables are compared line by line with what Windows writes: no line ending conversion.
 crates/matsu-core/src/encoding/bestfit/*.txt -text
+# The tables where Windows and encoding_rs differ (writing and reading), compared line by line with what Windows says.
+crates/matsu-core/src/encoding/winmap/**/*.txt -text

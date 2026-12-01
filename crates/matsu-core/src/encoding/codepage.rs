@@ -38,6 +38,14 @@
 //! Windows, so the same files open the same way on every OS. `encoding_rs` implements the
 //! WHATWG Encoding Standard, which is close to the Windows code pages but not the same.
 //!
+//! `cargo xtask bestfit` asked Windows about every byte sequence and every character of every code
+//! page here. What differs from `encoding_rs` is applied for 28597 and 28599 only, in
+//! [`super::winmap`] (read and written as Windows does where both map and differ, or only Windows
+//! maps; it wins over the table of `encoding_rs`) and [`super::bestfit`] (what Windows writes for a
+//! character that the table cannot write). Where only `encoding_rs` maps, it keeps its mapping in
+//! both directions (no byte is lost). The differences of the other pages were measured and are
+//! not applied; the notes below say which.
+//!
 //! # Mapping and known differences
 //!
 //! - 874, 1250, 1251, 1253 to 1258 are `windows-NNN`. 1252 is not here: it is Sakura's Latin1
@@ -45,24 +53,40 @@
 //! - 866 is IBM866, 20866 KOI8-R, 21866 KOI8-U (the WHATWG KOI8-U table).
 //! - 28592 to 28598 are ISO-8859-2 to -8 (28598 and 38598 decode the same; the standard only
 //!   differs in the direction of display). WHATWG ISO-8859-7 is the 2003 version, Windows 28597
-//!   is older (it differs at a few bytes such as 0xA4, 0xA5 and 0xAA).
-//! - 28599 (ISO-8859-9) is read as windows-1254, as the WHATWG standard does. The two only differ
-//!   in 0x80..=0x9F, which ISO-8859-9 keeps as C1 controls. 28591 (ISO-8859-1) is not here for
-//!   the same reason; use Latin1.
+//!   is older: Windows reads 0xA1 and 0xA2 as U+02BD and U+02BC and writes U+2018 and U+2019 as
+//!   `'` (`winmap`); 0xA4, 0xA5 and 0xAA, which Windows does not know, are still read and written
+//!   as the 2003 version has them. Windows 28598 reads 0xAF as U+203E (not applied).
+//! - 28599 (ISO-8859-9) is windows-1254 in `encoding_rs`, as the WHATWG standard has it. The two
+//!   only differ in 0x80..=0x9F, which ISO-8859-9 keeps as C1 controls, and that is what Windows
+//!   does: `winmap` reads them as C1 controls, writes the characters of windows-1254 there as the
+//!   nearest ASCII letter (U+0152 as `O`) and the ones with no such letter (the euro sign, the
+//!   dagger and the per mille sign) as `?`. 28591 (ISO-8859-1) is not here for the same reason;
+//!   use Latin1.
 //! - 28603 and 28605 (ISO-8859-13, -15) are Windows code pages. 28600, 28604 and 28606
 //!   (ISO-8859-10, -14, -16) follow the numbering "28590 + the part number"; Windows has no such
 //!   code pages, so these numbers are only used by MATSU Editor.
 //! - 936 is GBK in `encoding_rs`, which decodes like GB18030: it also accepts the four-byte
-//!   sequences and 0x80 as the euro sign. Windows 936 has no four-byte sequences.
+//!   sequences and 0x80 as the euro sign. Windows 936 has no four-byte sequences. Windows reads 101
+//!   two-byte sequences as private use characters where the WHATWG table has other characters
+//!   (0xA2E3 is U+E76C, not the euro sign); not applied.
 //! - 950 (Big5) in `encoding_rs` includes the Hong Kong extension and the ETEN extension; Windows 950
 //!   does not. Writing follows Windows: the characters that only those extensions have become `?`
-//!   (`is_beyond_windows_950`). Reading is the WHATWG table. Some
-//!   byte pairs decode to two characters (Big5 U+00CA U+0304 and the like).
-//! - 949 is the UHC table (the same as Windows 949). 51949 (EUC-KR) has no strict form in
-//!   `encoding_rs`; it is read and written as 949. Windows 51949 has no UHC extension.
-//! - 54936 is GB18030.
+//!   (`is_beyond_windows_950`). Reading is the WHATWG table. Windows reads 0x80 as U+0080 and the
+//!   pairs of the Hong Kong range and the user-defined area as private use characters; not
+//!   applied. Some byte pairs decode to two characters (Big5 U+00CA U+0304 and the like).
+//! - 949 is the UHC table. Windows 949 also reads 0x80 as U+0080 and the user-defined area as
+//!   private use characters (not applied). 51949 (EUC-KR) has no strict form in `encoding_rs`; it
+//!   is read and written as 949. Windows 51949 has no UHC extension, and the UHC bytes are still
+//!   read and written, so that no byte is lost. Windows reads 0xB4D3 as U+B2D6 and 0x80..=0x9F as
+//!   U+0080..=U+009F, which collides with the UHC pairs that start with those bytes (not applied:
+//!   it needs a design that looks at the bytes around).
+//! - 54936 is GB18030. Windows 10.0.26300 reads 0x8135F437 as U+1E3F and writes 20 characters as
+//!   other bytes than the WHATWG table does (U+1E3F, U+9FB4 to U+9FBB, U+E7C7 and U+FE10 to
+//!   U+FE19); not applied: the GB18030 table differs between Windows builds (the Sakura oracle on
+//!   GitHub's Windows read 0x8135F437 otherwise), and Windows itself does not round-trip U+E7C7.
 //! - 10000 is `macintosh`. 10007 and 10017 are both `x-mac-cyrillic`, which is the Ukrainian
-//!   variant (it has U+0490 and U+0491). Windows 10007 differs from it at a few bytes.
+//!   variant (it has U+0490 and U+0491). Windows 10007 differs from it at 0xA2, 0xB6 and 0xFF, and
+//!   Windows 10000 at 0xBD, and 10017 at 0xFF (not applied).
 //! - 51932 and 20932 are Japanese EUC. `encoding_rs` has no table for them as Windows has (its
 //!   EUC-JP is the WHATWG one), so they are read and written by the codecs of `euc.rs` (51932) and
 //!   `cp20932.rs` (20932), which build them from the CP932, JIS X 0208 and JIS X 0212 tables of
@@ -72,8 +96,9 @@
 //!   on). `CODE_CPACP` and `CODE_CPOEM` (the system code page) are not supported; on macOS and
 //!   Linux the system code page is UTF-8 anyway.
 //!
-//! Where the standard and Windows differ, a file written here can differ from what Sakura writes
-//! for the same text. Bytes that the table does not map are kept as they are (stand-ins).
+//! Where the table of `encoding_rs` reads or writes more than Windows does (the 2003 additions of
+//! 28597), it keeps doing so. Bytes that the table does not map are kept as
+//! they are (stand-ins).
 //!
 //! # Contract
 //!
@@ -87,12 +112,12 @@
 use std::borrow::Cow;
 
 use super::{
-    Codec, Eol, Unmappable, ascii_eol_bytes, bestfit, find_cr_lf, stand_in, stand_in_byte,
+    Codec, Eol, Unmappable, ascii_eol_bytes, bestfit, find_cr_lf, stand_in, stand_in_byte, winmap,
 };
 
-/// How the characters of a code page are made of bytes.
+/// How the characters of a code page are made of bytes (the shape `encoding_rs` reads).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Shape {
+pub enum Shape {
     /// One byte per character.
     Single,
     /// One byte, or a lead byte (0x81..=0xFE) and a trail byte.
@@ -185,6 +210,10 @@ impl CodePageInfo {
         self.number
     }
 
+    pub(crate) fn shape(&self) -> Shape {
+        self.shape
+    }
+
     /// Decodes `bytes` as a whole, or None if any of it is not valid.
     fn decode_strict<'a>(&self, bytes: &'a [u8]) -> Option<Cow<'a, str>> {
         self.encoding
@@ -192,7 +221,19 @@ impl CodePageInfo {
     }
 
     /// The length of the character at `bytes[i]` and its text, or None for an invalid byte.
+    /// A byte that Windows reads as another character ([`winmap::read_table`]) is read as Windows
+    /// reads it.
     fn next_char<'a>(&self, bytes: &'a [u8], i: usize) -> (usize, Option<Cow<'a, str>>) {
+        if bytes[i] >= 0x80
+            && let Some(c) = winmap::read_table(self.number).and_then(|table| table.get(bytes[i]))
+        {
+            return (1, Some(Cow::Owned(c.to_string())));
+        }
+        self.next_char_raw(bytes, i)
+    }
+
+    /// [`CodePageInfo::next_char`] with the table of `encoding_rs` alone.
+    fn next_char_raw<'a>(&self, bytes: &'a [u8], i: usize) -> (usize, Option<Cow<'a, str>>) {
         if bytes[i] < 0x80 {
             return (1, self.decode_strict(&bytes[i..=i]));
         }
@@ -215,38 +256,60 @@ impl CodePageInfo {
     }
 
     /// Appends the bytes of `segment`, which holds no stand-ins. `base` is the offset of the
-    /// segment in the whole text.
+    /// segment in the whole text. With `windows`, the characters that Windows writes to other
+    /// bytes than `encoding_rs` ([`winmap::write_table`]) are written as Windows writes them.
     fn encode_segment(
         &self,
         segment: &str,
         base: usize,
-        best_fit: bool,
+        windows: bool,
         out: &mut Vec<u8>,
         offsets: &mut Vec<usize>,
     ) {
-        if self.number != 950 {
-            return self.encode_run(segment, base, best_fit, out, offsets);
+        let table = winmap::write_table(self.number).filter(|_| windows);
+        if self.number != 950 && table.is_none() {
+            return self.encode_run(segment, base, windows, out, offsets);
         }
         // Code page 950: the characters that only the WHATWG table has are `?`, as in Windows.
         let mut run_start = 0;
         for (offset, c) in segment.char_indices() {
-            if c.is_ascii() || !is_beyond_windows_950(c) {
+            if c.is_ascii() {
+                continue;
+            }
+            let written = table.and_then(|table| table.get(c));
+            if written.is_none() && !(self.number == 950 && is_beyond_windows_950(c)) {
                 continue;
             }
             self.encode_run(
                 &segment[run_start..offset],
                 base + run_start,
-                best_fit,
+                windows,
                 out,
                 offsets,
             );
-            self.write_lost(c, base + offset, best_fit, out, offsets);
+            match written {
+                // Windows' default character for a character that the table of `encoding_rs`
+                // would write as bytes that MATSU Editor now reads as another character: a loss.
+                Some(bytes) if bytes.as_slice() == b"?" => {
+                    out.push(b'?');
+                    offsets.push(base + offset);
+                }
+                // Windows writes bytes that read back as another character (U+0152 as `O`):
+                // Sakura's read-back check warns about it, so MATSU Editor reports it.
+                Some(bytes) => {
+                    out.extend_from_slice(bytes.as_slice());
+                    if !self.reads_back(bytes.as_slice(), c) {
+                        offsets.push(base + offset);
+                    }
+                }
+                None => self.write_lost(c, base + offset, windows, out, offsets),
+            }
             run_start = offset + c.len_utf8();
         }
         self.encode_run(
             &segment[run_start..],
             base + run_start,
-            best_fit,
+            windows,
             out,
             offsets,
         );
@@ -257,7 +320,7 @@ impl CodePageInfo {
         &self,
         segment: &str,
         base: usize,
-        best_fit: bool,
+        windows: bool,
         out: &mut Vec<u8>,
         offsets: &mut Vec<usize>,
     ) {
@@ -281,29 +344,43 @@ impl CodePageInfo {
             out.truncate(start + written);
             pos += read;
             if let encoding_rs::EncoderResult::Unmappable(c) = result {
-                self.write_lost(c, base + pos - c.len_utf8(), best_fit, out, offsets);
+                self.write_lost(c, base + pos - c.len_utf8(), windows, out, offsets);
             }
         }
     }
 
-    /// Writes what Sakura writes for `c`, which the code page cannot hold: the bytes Windows
-    /// approximates it with if the best-fit table has them, else `?`. Both are reported at
-    /// `offset`: Sakura's save check (`_CheckSavingCharcode`) reads the converted text back and
-    /// compares it, for a code page, so an approximation is a loss it warns about
-    /// (`CCodePage` never returns `RESULT_LOSESOME` itself).
+    /// Writes what Sakura writes for `c`, which the table of the code page cannot hold: the bytes
+    /// Windows approximates it with if the best-fit table has them, else `?`. An approximation is
+    /// reported at `offset`: Sakura's save check (`_CheckSavingCharcode`) reads the converted text
+    /// back and compares it, for a code page, so an approximation is a loss it warns about
+    /// (`CCodePage` never returns `RESULT_LOSESOME` itself). Bytes that read back as `c` (Windows
+    /// writes the C1 controls in ISO-8859-9 as they are, for one) are not a loss.
     fn write_lost(
         &self,
         c: char,
         offset: usize,
-        best_fit: bool,
+        windows: bool,
         out: &mut Vec<u8>,
         offsets: &mut Vec<usize>,
     ) {
-        match bestfit::lookup(self.number, c).filter(|_| best_fit) {
-            Some(bytes) => out.extend_from_slice(bytes.as_slice()),
-            None => out.push(b'?'),
+        match bestfit::lookup(self.number, c).filter(|_| windows) {
+            Some(bytes) => {
+                out.extend_from_slice(bytes.as_slice());
+                if !self.reads_back(bytes.as_slice(), c) {
+                    offsets.push(offset);
+                }
+            }
+            None => {
+                out.push(b'?');
+                offsets.push(offset);
+            }
         }
-        offsets.push(offset);
+    }
+
+    /// Whether `bytes` are read as the one character `c`.
+    fn reads_back(&self, bytes: &[u8], c: char) -> bool {
+        let (len, text) = self.next_char(bytes, 0);
+        len == bytes.len() && text.is_some_and(|text| text.chars().eq([c]))
     }
 }
 
@@ -336,6 +413,20 @@ impl std::fmt::Debug for CodePageInfo {
 
 impl Codec for CodePageInfo {
     fn decode(&self, bytes: &[u8], out: &mut String) {
+        // A page with a reading table has one byte per character. Unless a byte is in the table,
+        // the range is read as `encoding_rs` reads it; otherwise through the map of its bytes.
+        if let Some(table) = winmap::read_table(self.number)
+            && bytes.iter().any(|&b| table.contains(b))
+        {
+            // What Windows reads, else what `encoding_rs` reads, else the stand-in of the byte.
+            let map = table.chars_of_bytes(|byte| {
+                self.decode_strict(&[byte])
+                    .and_then(|text| text.chars().next())
+                    .unwrap_or_else(|| stand_in(byte))
+            });
+            out.extend(bytes.iter().map(|&b| map[usize::from(b)]));
+            return;
+        }
         if let Some(text) = self.decode_strict(bytes) {
             out.push_str(&text);
             return;
@@ -360,7 +451,22 @@ impl Codec for CodePageInfo {
     }
 
     fn char_len(&self, bytes: &[u8], i: usize) -> usize {
+        if self.shape == Shape::Single {
+            return 1;
+        }
         self.next_char(bytes, i).0
+    }
+
+    fn decode_exact(&self, bytes: &[u8]) -> Option<String> {
+        if bytes.is_empty() {
+            return None;
+        }
+        let (len, text) = self.next_char_raw(bytes, 0);
+        if len == bytes.len() {
+            text.map(Cow::into_owned)
+        } else {
+            None
+        }
     }
 
     fn encode(&self, text: &str, out: &mut Vec<u8>) -> Result<(), Unmappable> {
@@ -377,7 +483,8 @@ impl Codec for CodePageInfo {
 }
 
 impl CodePageInfo {
-    fn encode_with(&self, text: &str, out: &mut Vec<u8>, best_fit: bool) -> Result<(), Unmappable> {
+    /// `windows`: with the tables measured on Windows ([`bestfit`] and [`winmap`]).
+    fn encode_with(&self, text: &str, out: &mut Vec<u8>, windows: bool) -> Result<(), Unmappable> {
         let mut offsets = Vec::new();
         let mut segment_start = 0;
         for (offset, c) in text.char_indices() {
@@ -385,7 +492,7 @@ impl CodePageInfo {
                 self.encode_segment(
                     &text[segment_start..offset],
                     segment_start,
-                    best_fit,
+                    windows,
                     out,
                     &mut offsets,
                 );
@@ -396,7 +503,7 @@ impl CodePageInfo {
         self.encode_segment(
             &text[segment_start..],
             segment_start,
-            best_fit,
+            windows,
             out,
             &mut offsets,
         );

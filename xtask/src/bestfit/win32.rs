@@ -9,7 +9,9 @@ use std::ptr::{null, null_mut};
 
 use windows_sys::Wdk::System::SystemServices::RtlGetVersion;
 use windows_sys::Win32::Foundation::GetLastError;
-use windows_sys::Win32::Globalization::{CPINFO, GetCPInfo, IsValidCodePage, WideCharToMultiByte};
+use windows_sys::Win32::Globalization::{
+    CPINFO, GetCPInfo, IsValidCodePage, MultiByteToWideChar, WideCharToMultiByte,
+};
 use windows_sys::Win32::System::SystemInformation::OSVERSIONINFOW;
 
 /// What `WideCharToMultiByte` wrote for a piece of text.
@@ -33,9 +35,9 @@ pub(super) fn is_valid_code_page(page: u32) -> bool {
     unsafe { IsValidCodePage(page) != 0 }
 }
 
-/// The default character (`CPINFO.DefaultChar`) and the longest character, in bytes, of a code
-/// page.
-pub(super) fn code_page_info(page: u32) -> Option<([u8; 2], u32)> {
+/// The default character (`CPINFO.DefaultChar`), the longest character in bytes and the lead
+/// byte ranges (`CPINFO.LeadByte`, pairs of first and last byte) of a code page.
+pub(super) fn code_page_info(page: u32) -> Option<CodePageInfo> {
     let mut info = CPINFO {
         MaxCharSize: 0,
         DefaultChar: [0; 2],
@@ -43,7 +45,67 @@ pub(super) fn code_page_info(page: u32) -> Option<([u8; 2], u32)> {
     };
     // SAFETY: `info` is a valid `CPINFO` that lives until the call returns.
     let ok = unsafe { GetCPInfo(page, &mut info) };
-    (ok != 0).then_some((info.DefaultChar, info.MaxCharSize))
+    if ok == 0 {
+        return None;
+    }
+    // The ranges end with a pair of zeros.
+    let leads = info
+        .LeadByte
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .take_while(|pair| pair[0] != 0 || pair[1] != 0)
+        .map(|pair| (pair[0], pair[1]))
+        .collect();
+    Some(CodePageInfo {
+        default_char: info.DefaultChar,
+        max_char_size: info.MaxCharSize,
+        leads,
+    })
+}
+
+/// What `GetCPInfo` says about a code page.
+pub(super) struct CodePageInfo {
+    pub(super) default_char: [u8; 2],
+    pub(super) max_char_size: u32,
+    /// The lead byte ranges: first and last byte.
+    pub(super) leads: Vec<(u8, u8)>,
+}
+
+/// What `MultiByteToWideChar` wrote for a byte sequence.
+pub(super) struct Wide {
+    units: [u16; 8],
+    len: usize,
+}
+
+impl Wide {
+    pub(super) fn as_slice(&self) -> &[u16] {
+        &self.units[..self.len]
+    }
+}
+
+/// `MultiByteToWideChar(page, flags, bytes, ...)`. The error is the value of `GetLastError`.
+pub(super) fn to_wide(page: u32, flags: u32, bytes: &[u8]) -> Result<Wide, u32> {
+    let mut units = [0u16; 8];
+    // SAFETY: `bytes` and `units` are valid for the lengths that are passed.
+    let written = unsafe {
+        MultiByteToWideChar(
+            page,
+            flags,
+            bytes.as_ptr(),
+            bytes.len() as i32,
+            units.as_mut_ptr(),
+            units.len() as i32,
+        )
+    };
+    if written <= 0 {
+        // SAFETY: reads the thread's last error.
+        return Err(unsafe { GetLastError() });
+    }
+    Ok(Wide {
+        units,
+        len: written as usize,
+    })
 }
 
 /// `WideCharToMultiByte(page, flags, units, ...)` with the default default character. With

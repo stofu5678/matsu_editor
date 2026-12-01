@@ -1,0 +1,4 @@
+// input: cp28599.write.utf8.lf
+// code: 4
+FileSaveAs('@OUT@', 28599, 0);
+ExitAll();

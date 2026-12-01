@@ -13,7 +13,8 @@
 //!
 //! - `bestfit` (Windows only): measures what `WideCharToMultiByte` writes for the characters that a code
 //!   page cannot hold and writes the best-fit tables of `matsu-core` (`crates/matsu-core/src/encoding/bestfit/`).
-//!   See `bestfit/mod.rs`. Its test (`cargo test -p xtask bestfit`, Windows only) measures again and compares.
+//!   It also measures what `WideCharToMultiByte` and `MultiByteToWideChar` do differently from `encoding_rs` for the
+//!   characters and byte sequences that both know (`crates/matsu-core/src/encoding/winmap/`). See `bestfit/mod.rs`. Its test (`cargo test -p xtask bestfit`, Windows only) measures again and compares.
 //!
 //! To check that the committed tables are up to date, run the test with the path of the clone:
 //! `SAKURA_DIR=<path> cargo test -p xtask`. Without `SAKURA_DIR` that test is skipped.

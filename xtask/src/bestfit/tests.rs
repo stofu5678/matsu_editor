@@ -3,8 +3,7 @@
 
 use std::fs;
 
-use super::{body, committed, measure, measured_dir};
-use matsu_core::encoding::bestfit::embedded_pages;
+use super::{Kind, body, committed, measure, measured_dir};
 
 /// The first differences between the lines of two table bodies, for the message of a failure.
 fn first_differences(committed: &[&str], measured: &[&str]) -> Vec<String> {
@@ -32,39 +31,45 @@ fn bestfit_tables_match_what_windows_writes() {
     let measured = measure();
     let files = measured.files();
     let mut problems = Vec::new();
-    for result in &measured.pages {
-        let new = files
-            .iter()
-            .find(|(page, _)| *page == result.page)
-            .map(|(_, text)| text.as_str());
-        let old = committed(result.page);
-        let new_body = new.map(body).unwrap_or_default();
-        let old_body = old.as_deref().map(body).unwrap_or_default();
-        if old_body != new_body {
+    for kind in Kind::ALL {
+        for result in &measured.pages {
+            let new = files
+                .iter()
+                .find(|file| file.kind == kind && file.page == result.page)
+                .map(|file| file.text.as_str());
+            let old = committed(kind, result.page);
+            let new_body = new.map(body).unwrap_or_default();
+            let old_body = old.as_deref().map(body).unwrap_or_default();
+            if old_body != new_body {
+                problems.push(format!(
+                    "{kind:?}, code page {}: committed {} line(s), measured {}\n{}",
+                    result.page,
+                    old_body.len(),
+                    new_body.len(),
+                    first_differences(&old_body, &new_body).join("\n")
+                ));
+            }
+        }
+        // The files that the program embeds are the pages that have entries.
+        let measured_pages = measured.embedded_pages(kind);
+        if kind.embedded() != measured_pages.as_slice() {
             problems.push(format!(
-                "code page {}: committed {} line(s), measured {}\n{}",
-                result.page,
-                old_body.len(),
-                new_body.len(),
-                first_differences(&old_body, &new_body).join("\n")
+                "the embedded! list of {kind:?} is {:?}, the pages with entries are {measured_pages:?}",
+                kind.embedded()
             ));
         }
-    }
-    // The files that the program embeds are the pages that have entries.
-    let measured_pages = measured.embedded_pages();
-    if embedded_pages() != measured_pages.as_slice() {
-        problems.push(format!(
-            "the embedded! list of bestfit.rs is {:?}, the pages with entries are {measured_pages:?}",
-            embedded_pages()
-        ));
     }
     if problems.is_empty() {
         return;
     }
     let dir = measured_dir();
-    fs::create_dir_all(&dir).expect("create target/bestfit-measured");
-    for (page, text) in &files {
-        fs::write(dir.join(format!("{page}.txt")), text).expect("write a measured table");
+    for kind in Kind::ALL {
+        let sub = dir.join(format!("{kind:?}"));
+        fs::create_dir_all(&sub).expect("create target/bestfit-measured");
+        for file in files.iter().filter(|file| file.kind == kind) {
+            fs::write(sub.join(format!("{}.txt", file.page)), &file.text)
+                .expect("write a measured table");
+        }
     }
     fs::write(dir.join("report.txt"), measured.report()).expect("write the report");
     panic!(
