@@ -1,2 +1,10 @@
-# placeholder until `cargo xtask bestfit` has run on Windows
+# MATSU Editor best-fit table, measured on Windows. Do not edit by hand.
+# generator: cargo xtask bestfit
+# windows: 10.0.26300 (major.minor.build)
+# WideCharToMultiByte flags: 0x0; default character: 3F
+# entries: 7
 # codepage: 932
+80 80
+3099-309A 814A
+F8F0 A0
+F8F1-F8F3 FD

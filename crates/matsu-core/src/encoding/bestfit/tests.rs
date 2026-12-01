@@ -240,14 +240,22 @@ fn a_stand_in_between_approximated_characters_is_still_its_byte() {
 
 #[test]
 fn shift_jis_writes_an_approximation_without_reporting_it() {
-    // U+2212 is not in the CP932 table (U+FF0D is); Windows writes 0x817C for it
-    // (`MyWideCharToMultiByte_JP`, no `blost`).
-    let (bytes, offsets) = encode(Encoding::ShiftJis, "a\u{2212}b");
-    assert_eq!(bytes, [b'a', 0x81, 0x7C, b'b']);
+    // U+3099 (a combining mark) is not in the CP932 table; Windows writes 0x814A, the voiced-sound
+    // mark, for it (`MyWideCharToMultiByte_JP`, no `blost`; the table of code page 932).
+    let (bytes, offsets) = encode(Encoding::ShiftJis, "a\u{3099}b");
+    assert_eq!(bytes, [b'a', 0x81, 0x4A, b'b']);
     assert!(offsets.is_empty());
-    let (bytes, offsets) = encode_exact(Encoding::ShiftJis, "a\u{2212}b");
+    let (bytes, offsets) = encode_exact(Encoding::ShiftJis, "a\u{3099}b");
     assert_eq!(bytes, *b"a?b");
     assert_eq!(offsets, [1]);
+    // A single byte that Windows answers is written as it is (U+0080 is 0x80), but EUC and
+    // ISO-2022-JP take only ASCII and half-width katakana there.
+    let (bytes, offsets) = encode(Encoding::ShiftJis, "\u{0080}");
+    assert_eq!(bytes, [0x80]);
+    assert!(offsets.is_empty());
+    let (bytes, offsets) = encode(Encoding::EucJp, "\u{0080}");
+    assert_eq!(bytes, *b"?");
+    assert_eq!(offsets, [0]);
 }
 
 #[test]

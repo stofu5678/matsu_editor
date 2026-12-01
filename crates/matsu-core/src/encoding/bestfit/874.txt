@@ -1,2 +1,78 @@
-# placeholder until `cargo xtask bestfit` has run on Windows
+# MATSU Editor best-fit table, measured on Windows. Do not edit by hand.
+# generator: cargo xtask bestfit
+# windows: 10.0.26300 (major.minor.build)
+# WideCharToMultiByte flags: 0x0 (Sakura passes 0x20; Windows refuses it with ERROR_INVALID_FLAGS and Sakura calls again with 0, CCodePage.cpp line 471); default character: 3F
+# entries: 172
 # codepage: 874
+A7 15
+B6 14
+2000 20
+2001 20
+2002 20
+2003 20
+2004 20
+2005 20
+2006 20
+2007 A0
+2008 20
+2009 20
+200A 20
+2010 2D
+2011 2D
+2012 2D
+2015 2D
+201A 2C
+201B 27
+201E 22
+201F 22
+2024 2E
+202F A0
+2032 27
+2033 22
+2035 27
+2036 22
+203C 13
+2044 2F
+2190 1B
+2191 18
+2192 1A
+2193 19
+2194 1D
+2195 12
+21A8 17
+221F 1C
+2236 3A
+2302 7F
+2500 C4
+2502 B3
+250C DA
+2510 BF
+2514 C0
+2518 D9
+2550 CD
+2551 BA
+2554 C9
+2557 BB
+255A C8
+255D BC
+2584 DC
+25AC 16
+25B2 1E
+25BA 10
+25BC 1F
+25C4 11
+25CB 09
+25D8 08
+25D9 0A
+263A-263B 01
+263C 0F
+2640 0C
+2642 0B
+2660 06
+2663 05
+2665-2666 03
+266A-266B 0D
+F8C1-F8C4 DB
+F8C5-F8C8 FC
+FF01-FF1E 21
+FF20-FF5E 40

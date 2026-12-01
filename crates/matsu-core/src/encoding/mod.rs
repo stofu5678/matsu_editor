@@ -71,7 +71,7 @@
 //! 1. **Stand-ins** are U+10FF00.. instead of U+DC00.. (see above).
 //! 2. **Windows best-fit conversions.** Sakura calls `WideCharToMultiByte` without
 //!    `WC_NO_BEST_FIT_CHARS`, so Windows writes a similar character for one that the code page
-//!    lacks (full-width `Ａ` as `A`, U+2212 as 0x817C in code page 932). We do not call Windows;
+//!    lacks (full-width `Ａ` as `A`; the combining U+3099 as 0x814A in code page 932). We do not call Windows;
 //!    the answers were measured once, on Windows, and are in `bestfit/<page>.txt`
 //!    ([`bestfit`]). A character that is in the table is written with those bytes, and any other
 //!    character that the encoding cannot write is `?`. Windows' default character is not always
