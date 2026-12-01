@@ -269,12 +269,13 @@ impl Measured {
             } else if code_page_shape(result.page).is_some() {
                 let _ = writeln!(
                     out,
-                    "reading: same {}, differs {}, only Windows reads it {}, only MATSU reads it {}, neither {}, not scalar {}, differs at an ASCII byte {}; entries {}",
+                    "reading: same {}, differs {}, only Windows reads it {}, only MATSU reads it {}, neither {}, Windows' default character {}, not scalar {}, differs at an ASCII byte {}; entries {}",
                     read.same,
                     read.differ,
                     read.matsu_missing,
                     read.windows_missing,
                     read.both_invalid,
+                    read.default_read,
                     read.not_scalar,
                     read.ascii_differs,
                     read.entries.len()

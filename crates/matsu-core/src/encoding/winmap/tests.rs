@@ -46,6 +46,36 @@ fn parse_read_reads_sequences_of_each_length() {
 }
 
 #[test]
+fn parse_read_counts_up_a_range() {
+    let table = parse_read(950, "# codepage: 950\nFE-FF 0100\n8140-8142 EEB8\n").expect("valid");
+    assert_eq!(table.len(), 5);
+    assert_eq!(table.get(&[0x81, 0x40]), Some("\u{EEB8}"));
+    assert_eq!(table.get(&[0x81, 0x41]), Some("\u{EEB9}"));
+    assert_eq!(table.get(&[0x81, 0x42]), Some("\u{EEBA}"));
+    assert_eq!(table.get(&[0xFE]), Some("\u{100}"));
+    assert_eq!(table.get(&[0xFF]), Some("\u{101}"));
+    // The bytes are one number: the trail byte runs over into the lead byte.
+    let table = parse_read(950, "# codepage: 950\n81FE-8200 0041\n").expect("valid");
+    assert_eq!(table.get(&[0x81, 0xFF]), Some("B"));
+    assert_eq!(table.get(&[0x82, 0x00]), Some("C"));
+}
+
+#[test]
+fn parse_read_rejects_bad_ranges() {
+    let bad = [
+        ("# codepage: 1\n8142-8140 41\n", "backwards"),
+        ("# codepage: 1\n81-8140 41\n", "two widths"),
+        ("# codepage: 1\n80-82 41+42\n", "two code points"),
+        ("# codepage: 1\n80-82 D7FE\n", "across the surrogates"),
+        ("# codepage: 1\n80-82 41\n81 42\n", "overlap"),
+        ("# codepage: 1\n818181-818183 41\n", "three bytes"),
+    ];
+    for (text, why) in bad {
+        assert!(parse_read(1, text).is_err(), "{why}: {text:?}");
+    }
+}
+
+#[test]
 fn match_at_takes_the_longest_entry_that_starts_there() {
     let table = parse_read(1, "# codepage: 1\n81 0001\n8140 0002\n81308130 0003\n").expect("valid");
     assert_eq!(
@@ -105,13 +135,18 @@ fn format_read_and_parse_read_agree() {
     let entries = vec![
         (vec![0x8C], "\u{152}".to_string()),
         (vec![0x81, 0x40], "\u{3000}".to_string()),
+        (vec![0x81, 0x41], "\u{3001}".to_string()),
+        (vec![0x81, 0x42], "\u{3002}".to_string()),
+        (vec![0x81, 0x43], "\u{3004}".to_string()),
+        (vec![0x81, 0x44], "\u{3005}".to_string()),
         (vec![0x81, 0x30, 0x81, 0x30], "\u{80}A".to_string()),
+        (vec![0x81, 0x30, 0x81, 0x31], "\u{81}".to_string()),
     ];
     let header = vec!["# one".to_string()];
     let text = format_read(54936, &header, &entries);
     assert_eq!(
         text,
-        "# one\n# codepage: 54936\n8C 152\n8140 3000\n81308130 80+41\n"
+        "# one\n# codepage: 54936\n8C 152\n8140-8142 3000\n8143-8144 3004\n81308130 80+41\n81308131 81\n"
     );
     let table = parse_read(54936, &text).expect("valid");
     let back: Vec<(Vec<u8>, String)> = table

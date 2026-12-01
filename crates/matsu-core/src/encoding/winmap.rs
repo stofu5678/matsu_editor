@@ -26,10 +26,13 @@
 //!
 //! Lines that start with `#` are comments, except `# codepage: <number>`, which is required. An
 //! entry is `<bytes> <code points>`: 1, 2 or 4 bytes in hexadecimal, and 1 to 4 code points in
-//! hexadecimal joined by `+`. The entries are sorted by length and then by bytes, each once.
+//! hexadecimal joined by `+`. The entries are sorted by length and then by bytes, each once. A
+//! run of entries of one code point each, whose bytes (as a big-endian number) and code points
+//! both count up by one, is a range: `<first bytes>-<last bytes> <first code point>`.
 //!
 //! ```text
 //! 8C 0152
+//! 8140-8142 EEB8
 //! 81308130 0080
 //! ```
 //!
@@ -153,13 +156,15 @@ pub fn parse_read(page: u16, text: &str) -> Result<ReadTable, String> {
         let (bytes, codes) = line
             .split_once(' ')
             .ok_or_else(|| format!("line {number}: expected `<bytes> <code points>`"))?;
-        let bytes = bestfit::hex_bytes(bytes, number)?;
-        if !matches!(bytes.len(), 1 | 2 | 4) {
+        let (first, last) = match bytes.split_once('-') {
+            Some((first, last)) => (
+                bestfit::hex_bytes(first, number)?,
+                Some(bestfit::hex_bytes(last, number)?),
+            ),
+            None => (bestfit::hex_bytes(bytes, number)?, None),
+        };
+        if !matches!(first.len(), 1 | 2 | 4) {
             return Err(format!("line {number}: a sequence is 1, 2 or 4 bytes"));
-        }
-        let sequence = Sequence::new(&bytes).expect("1, 2 or 4 bytes");
-        if entries.last().is_some_and(|(last, _)| *last >= sequence) {
-            return Err(format!("line {number}: not in ascending order"));
         }
         let mut text = String::new();
         for (count, code) in codes.trim().split('+').enumerate() {
@@ -168,7 +173,40 @@ pub fn parse_read(page: u16, text: &str) -> Result<ReadTable, String> {
             }
             text.push(bestfit::hex_char(code, number)?);
         }
-        entries.push((sequence, text));
+        let start = first.iter().fold(0u64, |acc, &b| (acc << 8) | u64::from(b));
+        let steps = match &last {
+            None => 0,
+            Some(last) if last.len() == first.len() => {
+                let end = last.iter().fold(0u64, |acc, &b| (acc << 8) | u64::from(b));
+                end.checked_sub(start)
+                    .ok_or_else(|| format!("line {number}: the range ends before it starts"))?
+            }
+            Some(_) => return Err(format!("line {number}: the range has two widths")),
+        };
+        if steps > 0 && text.chars().count() != 1 {
+            return Err(format!("line {number}: a range has one code point"));
+        }
+        for step in 0..=steps {
+            let value = start + step;
+            let mut written = [0u8; MAX_SEQUENCE];
+            let width = first.len();
+            for (place, slot) in written[..width].iter_mut().enumerate() {
+                *slot = (value >> (8 * (width - 1 - place))) as u8;
+            }
+            let sequence = Sequence::new(&written[..width]).expect("1, 2 or 4 bytes");
+            if entries.last().is_some_and(|(last, _)| *last >= sequence) {
+                return Err(format!("line {number}: not in ascending order"));
+            }
+            let entry_text = if steps == 0 {
+                text.clone()
+            } else {
+                let code = text.chars().next().expect("one code point") as u32 + step as u32;
+                char::from_u32(code)
+                    .ok_or_else(|| format!("line {number}: the range holds a surrogate"))?
+                    .to_string()
+            };
+            entries.push((sequence, entry_text));
+        }
     }
     match declared {
         Some(declared) if declared == page => {}
@@ -189,7 +227,8 @@ pub fn parse_read(page: u16, text: &str) -> Result<ReadTable, String> {
 }
 
 /// The text of a reading file: the comment lines `header` (written as they are),
-/// `# codepage: <page>`, and the entries, which must be sorted by length and bytes.
+/// `# codepage: <page>`, and the entries, which must be sorted by length and bytes. A run of
+/// entries whose bytes and (single) code points both count up by one is written as a range.
 pub fn format_read(page: u16, header: &[String], entries: &[(Vec<u8>, String)]) -> String {
     let mut out = String::new();
     for line in header {
@@ -197,12 +236,52 @@ pub fn format_read(page: u16, header: &[String], entries: &[(Vec<u8>, String)]) 
         out.push('\n');
     }
     out.push_str(&format!("# codepage: {page}\n"));
-    for (bytes, text) in entries {
-        let hex: String = bytes.iter().map(|b| format!("{b:02X}")).collect();
+    let hex = |bytes: &[u8]| -> String { bytes.iter().map(|b| format!("{b:02X}")).collect() };
+    let single = |text: &str| -> Option<u32> {
+        let mut chars = text.chars();
+        let c = chars.next()?;
+        chars.next().is_none().then_some(c as u32)
+    };
+    let follows = |previous: &(Vec<u8>, String), next: &(Vec<u8>, String)| -> bool {
+        let (Some(a), Some(b)) = (single(&previous.1), single(&next.1)) else {
+            return false;
+        };
+        b == a + 1 && next_bytes(&previous.0).as_ref() == Some(&next.0)
+    };
+    let mut index = 0;
+    while index < entries.len() {
+        let mut end = index;
+        while end + 1 < entries.len() && follows(&entries[end], &entries[end + 1]) {
+            end += 1;
+        }
+        let (bytes, text) = &entries[index];
         let codes: Vec<String> = text.chars().map(|c| format!("{:X}", c as u32)).collect();
-        out.push_str(&format!("{hex} {}\n", codes.join("+")));
+        if end == index {
+            out.push_str(&format!("{} {}\n", hex(bytes), codes.join("+")));
+        } else {
+            out.push_str(&format!(
+                "{}-{} {}\n",
+                hex(bytes),
+                hex(&entries[end].0),
+                codes.join("+")
+            ));
+        }
+        index = end + 1;
     }
     out
+}
+
+/// `bytes` counted up by one as a big-endian number of the same width; None if it would overflow.
+fn next_bytes(bytes: &[u8]) -> Option<Vec<u8>> {
+    let mut next = bytes.to_vec();
+    for byte in next.iter_mut().rev() {
+        let (value, carry) = byte.overflowing_add(1);
+        *byte = value;
+        if !carry {
+            return Some(next);
+        }
+    }
+    None
 }
 
 macro_rules! embedded {

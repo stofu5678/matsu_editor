@@ -36,6 +36,9 @@ pub(crate) struct ReadResult {
     pub(crate) windows_missing: u64,
     /// Neither reads it.
     pub(crate) both_invalid: u64,
+    /// Windows answered its default character (`?` or U+FFFD) for a sequence that it called
+    /// valid; counted as not read by Windows.
+    pub(crate) default_read: u64,
     /// Windows' text is not a valid scalar sequence (not an entry).
     pub(crate) not_scalar: u64,
     /// Sequences that start with an ASCII byte and differ (not an entry: ASCII is the same in
@@ -119,6 +122,12 @@ pub(crate) fn measure_read(page: u16, shape: CodePageShape, leads: &[(u8, u8)]) 
                 match char::decode_utf16(wide.as_slice().iter().copied())
                     .collect::<Result<String, _>>()
                 {
+                    // Windows answers its default character for some sequences that it still
+                    // calls valid (the unassigned four-byte sequences of GB18030): not a reading.
+                    Ok(text) if (text == "?" && bytes != b"?") || text == "\u{FFFD}" => {
+                        result.default_read += 1;
+                        None
+                    }
                     Ok(text) => Some(text),
                     Err(_) => {
                         result.not_scalar += 1;
