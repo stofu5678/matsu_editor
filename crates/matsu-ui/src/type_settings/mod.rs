@@ -132,7 +132,7 @@ pub(crate) fn dialog_window(cx: &App) -> Option<AnyWindowHandle> {
 /// The settings file as it is now (another window may have written it), or what the application
 /// read when there is no file on disk.
 pub(crate) fn current_profile(cx: &App) -> Profile {
-    crate::history::ini_store(cx)
+    crate::settings::ini_store(cx)
         .and_then(|store| store.read().ok())
         .or_else(|| {
             cx.try_global::<UserSettings>()

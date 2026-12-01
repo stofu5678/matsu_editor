@@ -10,7 +10,7 @@ use gpui::{AnyWindowHandle, Context, Entity, TestAppContext, VisualTestContext, 
 use matsu_commands::edit_options::{self, EditOptions};
 use matsu_commands::sakura::FUNCTIONS;
 use matsu_config::Profile;
-use matsu_config::history::{FileEntry, HistoryStore};
+use matsu_config::history::FileEntry;
 
 use super::dialog::CommonSettingsDialog;
 use super::model::{Kind, controls};
@@ -105,10 +105,7 @@ pub(super) fn setup(cx: &mut TestAppContext, text: &str) -> (Ini, AnyWindowHandl
     std::fs::write(&path, with_bom(text)).unwrap();
     cx.update(|cx| {
         let user = UserSettings::load_from(std::slice::from_ref(&path));
-        cx.set_global(HistoryState::on_disk(
-            HistoryStore::new(path.clone(), false),
-            HistoryOptions::default(),
-        ));
+        crate::history::set_on_disk(cx, path.clone(), false, HistoryOptions::default());
         crate::tabs::settings::install(cx, &user);
         super::install(cx, &user);
         crate::saved_state::install(cx, &user);

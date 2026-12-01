@@ -1053,7 +1053,7 @@ impl OutlinePane {
         let type_index = self.file_tree_type_index(cx);
         let base_dir = self.file_tree_base_dir(cx);
         // the file as it is now (another window may have written it), else what was read at start
-        let store = crate::history::ini_store(cx);
+        let store = crate::settings::ini_store(cx);
         let fallback =
             crate::doc_types::with_user(cx, |user| user.profile().cloned()).unwrap_or_default();
         let meta = crate::file_dialog::Meta::new(cx);
@@ -1120,7 +1120,7 @@ impl OutlinePane {
         let Some(view) = self.view.upgrade() else {
             return;
         };
-        let store = crate::history::ini_store(cx);
+        let store = crate::settings::ini_store(cx);
         let fallback =
             crate::doc_types::with_user(cx, |user| user.profile().cloned()).unwrap_or_default();
         let type_index = self.file_tree_type_index(cx);

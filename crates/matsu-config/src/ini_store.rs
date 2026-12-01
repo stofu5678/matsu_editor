@@ -180,6 +180,9 @@ impl std::fmt::Debug for IniStore {
 
 impl IniStore {
     /// The store of the settings file at `path`, which may not exist yet (the first run writes it).
+    /// A session makes exactly one store for its file (the application, at the start) and hands
+    /// out clones of it; a second `open` of the same file is a second store, with its own copy
+    /// when writing is off.
     /// With [`Writing::Off`] the file is read now, once, into the session's copy; a file that is
     /// missing or cannot be read starts an empty copy.
     pub fn open(path: impl Into<PathBuf>, writing: Writing) -> Self {

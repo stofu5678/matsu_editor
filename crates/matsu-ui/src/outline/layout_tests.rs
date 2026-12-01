@@ -56,7 +56,8 @@ impl Drop for TempIni {
 pub(super) fn start(cx: &mut TestAppContext, ini: &TempIni) -> UserSettings {
     let user = UserSettings::load_from(std::slice::from_ref(&ini.0));
     cx.update(|cx| {
-        crate::history::install(cx, &user, crate::settings::test_store_of(&user));
+        crate::settings::install_test_store(cx, &user);
+        crate::history::install(cx, &user);
         crate::saved_state::install(cx, &user);
     });
     user

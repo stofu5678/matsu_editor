@@ -182,14 +182,13 @@ fn the_window_list_starts_on_the_active_tab(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn the_tab_settings_are_written_to_the_settings_file(cx: &mut TestAppContext) {
-    use crate::history::{HistoryOptions, HistoryState};
+    use crate::history::HistoryOptions;
     let dir = std::env::temp_dir().join(format!("matsu-ui-tabs-ini-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("matsu.ini");
     std::fs::write(&path, "[Common]\r\nm_bRestoreCurPosition=1\r\n").unwrap();
     cx.update(|app| {
-        let store = matsu_config::history::HistoryStore::new(&path, false);
-        app.set_global(HistoryState::on_disk(store, HistoryOptions::default()));
+        crate::history::set_on_disk(app, &path, false, HistoryOptions::default());
         super::settings::update(app, |s| {
             s.show_bar = true;
             s.grouped = false;

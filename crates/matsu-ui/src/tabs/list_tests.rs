@@ -136,7 +136,7 @@ fn the_paths_follow_the_file_name_display(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn the_switch_changes_the_display_and_keeps_the_choice_in_the_file(cx: &mut TestAppContext) {
-    use crate::history::{HistoryOptions, HistoryState};
+    use crate::history::HistoryOptions;
 
     let dir = temp_dir("list-switch");
     let ini = dir.join("matsu.ini");
@@ -145,8 +145,7 @@ fn the_switch_changes_the_display_and_keeps_the_choice_in_the_file(cx: &mut Test
     std::fs::write(&file, "text").unwrap();
     let handle = window(cx, true);
     cx.update(|app| {
-        let store = matsu_config::history::HistoryStore::new(&ini, false);
-        app.set_global(HistoryState::on_disk(store, HistoryOptions::default()));
+        crate::history::set_on_disk(app, &ini, false, HistoryOptions::default());
     });
     open_file(cx, handle, &file);
     run(cx, handle, "F_WINLIST");

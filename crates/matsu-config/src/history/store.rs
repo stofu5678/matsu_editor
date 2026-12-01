@@ -12,11 +12,11 @@
 //!   instead and nothing is written.
 
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::time::Duration;
 
 use super::History;
-use crate::ini_store::{IniStore, LOCK_TIMEOUT, Writing};
+use crate::ini_store::{IniStore, LOCK_TIMEOUT};
 
 /// The history in a settings file.
 #[derive(Clone, Debug)]
@@ -26,10 +26,16 @@ pub struct HistoryStore {
 }
 
 impl HistoryStore {
-    /// The history in `path`. `case_insensitive` says whether two paths that differ in case are the
-    /// same file (Windows and macOS: yes).
-    pub fn new(path: impl Into<PathBuf>, case_insensitive: bool) -> Self {
-        Self::over(IniStore::open(path, Writing::On), case_insensitive)
+    /// The history in `path`, with a store of its own. A session has one store for the file
+    /// (`IniStore::open`), and its history is made with [`over`](Self::over); this is for tests.
+    /// `case_insensitive` says whether two paths that differ in case are the same file (Windows and
+    /// macOS: yes).
+    #[cfg(test)]
+    pub fn new(path: impl Into<std::path::PathBuf>, case_insensitive: bool) -> Self {
+        Self::over(
+            IniStore::open(path, crate::ini_store::Writing::On),
+            case_insensitive,
+        )
     }
 
     /// The history in the settings file of `ini`, the store of the session.
@@ -50,7 +56,7 @@ impl HistoryStore {
     }
 
     #[cfg(test)]
-    pub(super) fn lock_path(&self) -> PathBuf {
+    pub(super) fn lock_path(&self) -> std::path::PathBuf {
         crate::ini_store::lock_path(self.ini.path())
     }
 

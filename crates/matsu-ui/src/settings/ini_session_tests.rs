@@ -23,8 +23,10 @@ fn with_writing_off_the_history_and_the_settings_stay_in_the_session(cx: &mut Te
     let dir = tempfile::tempdir().unwrap();
     let frozen = Frozen::new(dir.path(), "[Common]\r\nnMRUArrNum_MAX=5\r\n");
     cx.update(|cx| {
+        let session = frozen.store();
+        super::install_store(cx, Some(session.clone()));
         cx.set_global(HistoryState::on_disk(
-            HistoryStore::over(frozen.store(), false),
+            HistoryStore::over(session, false),
             HistoryOptions::default(),
         ));
         history::update(cx, |h| h.add_file(FileEntry::new("/a/b.txt")));
@@ -36,7 +38,7 @@ fn with_writing_off_the_history_and_the_settings_stay_in_the_session(cx: &mut Te
         assert_eq!(profile.get("Common", "nMRUArrNum_MAX"), Some("5"));
         // the history and the settings are in the same copy
         assert!(profile.entries("MRU").count() > 0);
-        assert!(history::ini_store(cx).is_some());
+        assert!(super::ini_store(cx).is_some());
     });
     cx.run_until_parked();
     frozen.assert_untouched();
@@ -47,10 +49,7 @@ fn with_writing_on_the_first_run_saves_to_a_file_that_is_not_there_yet(cx: &mut 
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("new").join("matsu.ini");
     cx.update(|cx| {
-        cx.set_global(HistoryState::on_disk(
-            HistoryStore::new(&path, false),
-            HistoryOptions::default(),
-        ));
+        crate::history::set_on_disk(cx, &path, false, HistoryOptions::default());
         set_key(cx, "Common", "bDispTabWnd", "1");
         history::update(cx, |h| h.add_file(FileEntry::new("/a/b.txt")));
     });
@@ -69,10 +68,7 @@ fn with_writing_on_a_failed_read_is_as_it_was_before_the_store(cx: &mut TestAppC
     let mut known = Profile::new();
     known.set("Common", "bDispTabWnd", "1").unwrap();
     cx.update(|cx| {
-        cx.set_global(HistoryState::on_disk(
-            HistoryStore::new(&path, false),
-            HistoryOptions::default(),
-        ));
+        crate::history::set_on_disk(cx, &path, false, HistoryOptions::default());
         cx.set_global(UserSettings::from_profile(known, None));
         // the history is empty, not an error
         assert!(history::current(cx).unwrap().files.is_empty());

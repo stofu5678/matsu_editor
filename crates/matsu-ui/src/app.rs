@@ -152,7 +152,8 @@ pub(crate) fn run(
     // The key bindings and the menus name the commands of the plugins that are enabled.
     crate::plugin_commands::refresh_for(&user);
     let keymap = user.key_map(matsu_commands::keymap::Platform::current());
-    // The search and replace strings of the last runs (`[Keys]`), saved to the same file.
+    // The search and replace strings of the last runs (`[Keys]`), saved to the same file. The three preferences below
+    // take a handle (a clone) of the session's store, which the `Global` set in `app.run` owns.
     let search_history = crate::search::history::SearchHistory::load(store.clone());
     // The commands and folders of 外部コマンド実行 (`[Cmd]`), saved to the same file.
     let exec_prefs = crate::exec::ExecPrefs::load(store.clone());
@@ -173,6 +174,8 @@ pub(crate) fn run(
     app.on_reopen(reopen);
     app.run(move |cx: &mut App| {
         gpui_component::init(cx);
+        // The owner of the store: before the history and everything that reads or writes `matsu.ini`.
+        crate::settings::install_store(cx, store);
         // `MATSU_FONT_DIAGNOSTICS`: how the text font is chosen (nothing without the variable).
         crate::font_diagnostics::report(cx, &user);
         // `MATSU_GPU_DIAGNOSTICS`: what the windows should take of the graphics memory (nothing without it).
@@ -183,7 +186,7 @@ pub(crate) fn run(
         crate::terminal::bind_keys(cx);
         // the title of the confirmation boxes (Windows), as Sakura's: the name of the application
         matsu_platform::dialog_title::install();
-        crate::history::install(cx, &user, store);
+        crate::history::install(cx, &user);
         crate::tabs::settings::install(cx, &user);
         crate::bars::install(cx, &user);
         crate::minimap::install(cx, &user);

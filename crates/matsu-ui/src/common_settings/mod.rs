@@ -303,7 +303,7 @@ pub(crate) fn current_dialog(cx: &App) -> Option<Entity<CommonSettingsDialog>> {
 /// written it), with what the windows hold in their own state: the tab mode, the quote string, and
 /// the status bar of the window the dialog was opened from.
 fn start_profile(cx: &mut App, opener: Option<AnyWindowHandle>) -> Profile {
-    let mut profile = crate::history::ini_store(cx)
+    let mut profile = crate::settings::ini_store(cx)
         .and_then(|store| store.read().ok())
         .or_else(|| {
             cx.try_global::<crate::settings::UserSettings>()

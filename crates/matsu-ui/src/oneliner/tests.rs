@@ -867,7 +867,8 @@ fn the_history_and_a_registration_are_written_to_the_settings_file(cx: &mut Test
     std::fs::write(&file, "[Other]\r\nkeep=1\r\n").unwrap();
     let user = UserSettings::from_profile(Profile::load(&file).unwrap(), Some(file.clone()));
     cx.update(|app| {
-        crate::history::install(app, &user, crate::settings::test_store_of(&user));
+        crate::settings::install_test_store(app, &user);
+        crate::history::install(app, &user);
         app.set_global(user);
     });
     cx.update(|app| {

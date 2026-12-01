@@ -8,6 +8,7 @@ use gpui::{AppContext as _, Entity, TestAppContext, VisualTestContext};
 use matsu_commands::command::Arg;
 use matsu_commands::sakura::FUNCTIONS;
 use matsu_config::history::{FileEntry, History, HistoryStore};
+use matsu_config::ini_store::{IniStore, Writing};
 use matsu_core::buffer::Pos;
 use matsu_core::encoding::Encoding;
 
@@ -692,22 +693,25 @@ fn windows_that_open_files_at_once_all_get_in_the_file(cx: &mut TestAppContext) 
     let a = dir.write("a.txt", THREE_LINES);
     let b = dir.write("b.txt", THREE_LINES);
     let c = dir.write("c.txt", THREE_LINES);
+    let session = IniStore::open(&ini, Writing::On);
     let state = HistoryState::on_disk(
-        HistoryStore::new(&ini, super::CASE_INSENSITIVE),
+        HistoryStore::over(session.clone(), super::CASE_INSENSITIVE),
         HistoryOptions::default(),
     );
     let (f, cx) = setup_with(cx, state);
+    cx.update(|_, app| crate::settings::install_store(app, Some(session)));
     // Three files, three windows (the first takes the untitled window).
     f.run(cx, "F_FILEOPEN", &[Arg::Text(a.display().to_string())]);
     f.run(cx, "F_FILEOPEN", &[Arg::Text(b.display().to_string())]);
     // Another process adds a file in between; the window that adds the next one keeps it.
-    let other = HistoryStore::new(&ini, super::CASE_INSENSITIVE);
+    let other = HistoryStore::over(IniStore::open(&ini, Writing::On), super::CASE_INSENSITIVE);
     other
         .update(|h| h.add_file(FileEntry::new("/other/process.txt")))
         .unwrap();
     f.run(cx, "F_FILEOPEN", &[Arg::Text(c.display().to_string())]);
     assert_eq!(cx.windows().len(), 3);
-    let on_disk = HistoryStore::new(&ini, super::CASE_INSENSITIVE).load();
+    let on_disk =
+        HistoryStore::over(IniStore::open(&ini, Writing::On), super::CASE_INSENSITIVE).load();
     let paths = on_disk.file_paths().join("|");
     for p in [&a, &b, &c] {
         assert!(paths.contains(&path_text(p)), "{p:?} in {paths}");
