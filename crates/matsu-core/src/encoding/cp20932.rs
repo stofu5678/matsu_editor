@@ -339,6 +339,10 @@ impl Codec for Cp20932 {
     fn encode_exact(&self, text: &str, out: &mut Vec<u8>) -> Result<(), Unmappable> {
         self.encode_with(text, out, false)
     }
+
+    fn has_best_fit(&self) -> bool {
+        true
+    }
 }
 
 impl Cp20932 {

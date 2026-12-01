@@ -300,3 +300,25 @@ fn the_embedded_list_is_the_files_of_the_folder() {
     listed.sort_unstable();
     assert_eq!(files, listed);
 }
+
+/// A save skips the count of silent best-fit characters for an encoding that says it has no table:
+/// for those, the exact encoding must be the encoding itself.
+#[test]
+fn an_encoding_without_best_fit_encodes_exactly_as_it_encodes() {
+    let text: String = ('\u{80}'..='\u{3200}')
+        .chain('\u{ff00}'..='\u{ff5f}')
+        .filter(|c| !(0xd800..0xe000).contains(&u32::from(*c)))
+        .collect();
+    for encoding in Encoding::choices() {
+        if !encoding.codec().has_best_fit() {
+            assert_eq!(
+                encode(encoding, &text),
+                encode_exact(encoding, &text),
+                "{encoding:?} says it has no best-fit table"
+            );
+        }
+    }
+    assert!(!Encoding::Utf8.codec().has_best_fit());
+    assert!(Encoding::Latin1.codec().has_best_fit());
+    assert!(Encoding::ShiftJis.codec().has_best_fit());
+}

@@ -213,6 +213,12 @@ pub trait Codec: Send + Sync + std::fmt::Debug {
         self.encode(text, out)
     }
 
+    /// Whether `encode` and `encode_exact` can differ: the encoding has a best-fit table. A save
+    /// skips the count of silent best-fit characters for an encoding that has none.
+    fn has_best_fit(&self) -> bool {
+        false
+    }
+
     /// False for encodings whose meaning depends on earlier bytes (ISO-2022-JP, UTF-7). The buffer
     /// cannot decode a range of those from the middle, so it converts the whole file at load time.
     fn is_stateless(&self) -> bool {
