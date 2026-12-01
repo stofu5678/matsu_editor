@@ -827,9 +827,14 @@ fn a_text_list_edit_is_saved_in_the_settings_file_and_does_not_come_back(cx: &mu
     cx.update(|app| {
         crate::search::history::install(
             app,
-            crate::search::history::SearchHistory::load(None, Some(path.clone())),
+            crate::search::history::SearchHistory::load(Some(crate::settings::test_store(
+                path.clone(),
+            ))),
         );
-        crate::exec::install(app, crate::exec::ExecPrefs::load(None, Some(path.clone())));
+        crate::exec::install(
+            app,
+            crate::exec::ExecPrefs::load(Some(crate::settings::test_store(path.clone()))),
+        );
     });
     let (dialog, cx) = setup(cx, sample());
     fill(cx);
@@ -901,9 +906,14 @@ fn strings_only_in_memory_survive_edits_and_can_be_edited_and_deleted(cx: &mut T
     cx.update(|app| {
         crate::search::history::install(
             app,
-            crate::search::history::SearchHistory::load(None, Some(path.clone())),
+            crate::search::history::SearchHistory::load(Some(crate::settings::test_store(
+                path.clone(),
+            ))),
         );
-        crate::exec::install(app, crate::exec::ExecPrefs::load(None, Some(path.clone())));
+        crate::exec::install(
+            app,
+            crate::exec::ExecPrefs::load(Some(crate::settings::test_store(path.clone()))),
+        );
     });
     let (dialog, cx) = setup(cx, sample());
     fill(cx);
@@ -954,9 +964,14 @@ fn editing_a_string_only_in_memory_into_a_savable_one_saves_the_result(cx: &mut 
     cx.update(|app| {
         crate::search::history::install(
             app,
-            crate::search::history::SearchHistory::load(None, Some(path.clone())),
+            crate::search::history::SearchHistory::load(Some(crate::settings::test_store(
+                path.clone(),
+            ))),
         );
-        crate::exec::install(app, crate::exec::ExecPrefs::load(None, Some(path.clone())));
+        crate::exec::install(
+            app,
+            crate::exec::ExecPrefs::load(Some(crate::settings::test_store(path.clone()))),
+        );
     });
     let (dialog, cx) = setup(cx, sample());
     fill(cx);
@@ -1000,9 +1015,14 @@ fn an_edit_the_dialog_refuses_does_not_touch_a_file_that_differs_from_memory(
     cx.update(|app| {
         crate::search::history::install(
             app,
-            crate::search::history::SearchHistory::load(None, Some(path.clone())),
+            crate::search::history::SearchHistory::load(Some(crate::settings::test_store(
+                path.clone(),
+            ))),
         );
-        crate::exec::install(app, crate::exec::ExecPrefs::load(None, Some(path.clone())));
+        crate::exec::install(
+            app,
+            crate::exec::ExecPrefs::load(Some(crate::settings::test_store(path.clone()))),
+        );
     });
     let (dialog, cx) = setup(cx, sample());
     cx.update(|_, app| {
@@ -1016,16 +1036,17 @@ fn an_edit_the_dialog_refuses_does_not_touch_a_file_that_differs_from_memory(
         });
     });
     // As after a failed save: memory has [b, a] and the file only [a].
-    matsu_config::history::update_profile(&path, |profile| {
-        let mut keys = matsu_config::settings::SearchKeys::default();
-        keys.search.add("a");
-        let mut exec = matsu_config::settings::ExecHistory::default();
-        exec.add_command("a");
-        keys.write_to(profile).unwrap();
-        exec.write_to(profile).unwrap();
-        Ok(true)
-    })
-    .unwrap();
+    crate::settings::test_store(&path)
+        .update(|profile| {
+            let mut keys = matsu_config::settings::SearchKeys::default();
+            keys.search.add("a");
+            let mut exec = matsu_config::settings::ExecHistory::default();
+            exec.add_command("a");
+            keys.write_to(profile).unwrap();
+            exec.write_to(profile).unwrap();
+            Ok(true)
+        })
+        .unwrap();
     dialog.update(cx, |d, cx| d.reload(cx));
     for (tab, to) in [(Tab::Search, "b"), (Tab::Command, "b")] {
         dialog.update(cx, |d, cx| d.select_tab(tab, cx));
@@ -1097,9 +1118,14 @@ fn editing_into_a_string_the_file_has_already_removes_the_old_one_there(cx: &mut
     cx.update(|app| {
         crate::search::history::install(
             app,
-            crate::search::history::SearchHistory::load(None, Some(path.clone())),
+            crate::search::history::SearchHistory::load(Some(crate::settings::test_store(
+                path.clone(),
+            ))),
         );
-        crate::exec::install(app, crate::exec::ExecPrefs::load(None, Some(path.clone())));
+        crate::exec::install(
+            app,
+            crate::exec::ExecPrefs::load(Some(crate::settings::test_store(path.clone()))),
+        );
     });
     let (dialog, cx) = setup(cx, sample());
     cx.update(|_, app| {
@@ -1112,18 +1138,19 @@ fn editing_into_a_string_the_file_has_already_removes_the_old_one_there(cx: &mut
     });
     dialog.update(cx, |d, cx| d.reload(cx));
     // Another process saved `a` and `b`.
-    matsu_config::history::update_profile(&path, |profile| {
-        let mut keys = matsu_config::settings::SearchKeys::default();
-        keys.search.add("a");
-        keys.search.add("b");
-        let mut exec = matsu_config::settings::ExecHistory::default();
-        exec.add_command("a");
-        exec.add_command("b");
-        keys.write_to(profile).unwrap();
-        exec.write_to(profile).unwrap();
-        Ok(true)
-    })
-    .unwrap();
+    crate::settings::test_store(&path)
+        .update(|profile| {
+            let mut keys = matsu_config::settings::SearchKeys::default();
+            keys.search.add("a");
+            keys.search.add("b");
+            let mut exec = matsu_config::settings::ExecHistory::default();
+            exec.add_command("a");
+            exec.add_command("b");
+            keys.write_to(profile).unwrap();
+            exec.write_to(profile).unwrap();
+            Ok(true)
+        })
+        .unwrap();
     // Here only `a` is shown, so `a` can become `b`.
     for (tab, to) in [(Tab::Search, "b"), (Tab::Command, "b")] {
         dialog.update(cx, |d, cx| d.select_tab(tab, cx));
@@ -1159,9 +1186,14 @@ fn adding_to_a_full_list_whose_file_order_differs_loses_only_the_files_oldest(
     cx.update(|app| {
         crate::search::history::install(
             app,
-            crate::search::history::SearchHistory::load(None, Some(path.clone())),
+            crate::search::history::SearchHistory::load(Some(crate::settings::test_store(
+                path.clone(),
+            ))),
         );
-        crate::exec::install(app, crate::exec::ExecPrefs::load(None, Some(path.clone())));
+        crate::exec::install(
+            app,
+            crate::exec::ExecPrefs::load(Some(crate::settings::test_store(path.clone()))),
+        );
     });
     let (dialog, cx) = setup(cx, sample());
     // Full lists (30 searches, 32 commands): `1` is the oldest in memory.
@@ -1178,20 +1210,21 @@ fn adding_to_a_full_list_whose_file_order_differs_loses_only_the_files_oldest(
         });
     });
     // In the file another process used `1` last, so `2` is the oldest there.
-    matsu_config::history::update_profile(&path, |profile| {
-        let mut keys = matsu_config::settings::SearchKeys::default();
-        for i in (2..=30).chain([1]) {
-            keys.search.add(&i.to_string());
-        }
-        let mut exec = matsu_config::settings::ExecHistory::default();
-        for i in (2..=32).chain([1]) {
-            exec.add_command(&i.to_string());
-        }
-        keys.write_to(profile).unwrap();
-        exec.write_to(profile).unwrap();
-        Ok(true)
-    })
-    .unwrap();
+    crate::settings::test_store(&path)
+        .update(|profile| {
+            let mut keys = matsu_config::settings::SearchKeys::default();
+            for i in (2..=30).chain([1]) {
+                keys.search.add(&i.to_string());
+            }
+            let mut exec = matsu_config::settings::ExecHistory::default();
+            for i in (2..=32).chain([1]) {
+                exec.add_command(&i.to_string());
+            }
+            keys.write_to(profile).unwrap();
+            exec.write_to(profile).unwrap();
+            Ok(true)
+        })
+        .unwrap();
     dialog.update(cx, |d, cx| d.reload(cx));
     for tab in [Tab::Search, Tab::Command] {
         dialog.update(cx, |d, cx| d.select_tab(tab, cx));

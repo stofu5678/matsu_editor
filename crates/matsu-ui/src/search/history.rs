@@ -12,11 +12,8 @@
 //! reading the file again first so that the other sections (written by other parts of the
 //! application) are not overwritten. Without a place to write (the tests) nothing is written.
 
-use std::path::{Path, PathBuf};
-
 use gpui::{App, BorrowAppContext as _, Global};
-use matsu_config::Profile;
-use matsu_config::history::update_profile;
+use matsu_config::ini_store::IniStore;
 use matsu_config::settings::{EditableList as _, KeyList, SearchKeys};
 
 use crate::view::EditorView;
@@ -30,17 +27,17 @@ pub struct SearchHistory {
     /// `m_nReplaceKeySequence`.
     replace_sequence: u64,
     /// The settings file to write the strings to.
-    store: Option<PathBuf>,
+    store: Option<IniStore>,
 }
 
 impl Global for SearchHistory {}
 
 impl SearchHistory {
-    /// The history in `settings` (the file the application read, if there was one), to be saved to
-    /// `store`.
-    pub fn load(settings: Option<&Path>, store: Option<PathBuf>) -> Self {
-        let keys = settings
-            .and_then(|path| Profile::load(path).ok())
+    /// The history in the settings of `store` (if there is a file), saved to it.
+    pub fn load(store: Option<IniStore>) -> Self {
+        let keys = store
+            .as_ref()
+            .and_then(|store| store.read().ok())
             .map(|profile| SearchKeys::from_profile(&profile))
             .unwrap_or_default();
         Self {
@@ -56,7 +53,7 @@ impl SearchHistory {
 
     /// Changes where the strings are saved (a test makes a save fail, then work).
     #[cfg(test)]
-    pub(super) fn set_store(&mut self, store: Option<PathBuf>) {
+    pub(super) fn set_store(&mut self, store: Option<IniStore>) {
         self.store = store;
     }
 
@@ -67,7 +64,7 @@ impl SearchHistory {
 
     /// Adds a string to the history in the settings file, leaving the rest of the file alone.
     ///
-    /// Under the lock that every writer of the file takes (`matsu_config::history::update_profile`)
+    /// Under the lock that every writer of the file takes (`matsu_config::ini_store::IniStore::update`)
     /// the strings the file has *now* are merged into ours ([`SearchKeys::merge_from`]) and `add`
     /// is applied, so what another window or process saved at the same moment is not lost. The
     /// file is not the whole local history: strings that only we have (a save that failed
@@ -76,13 +73,13 @@ impl SearchHistory {
     /// changed counts as news for the windows, so its sequence number advances. A file that
     /// cannot be read is not touched.
     pub(crate) fn persist(&mut self, add: impl FnOnce(&mut SearchKeys)) {
-        let Some(path) = self.store.clone() else {
+        let Some(store) = self.store.clone() else {
             return;
         };
         let local = self.keys.clone();
         let mut merged = None;
         // A history that cannot be saved is not worth stopping a search for.
-        let saved = update_profile(&path, |profile| {
+        let saved = store.update(|profile| {
             let mut keys = local.clone();
             keys.merge_from(&SearchKeys::from_profile(profile));
             add(&mut keys);
@@ -124,11 +121,11 @@ impl SearchHistory {
         if self.keys == before {
             return;
         }
-        let Some(path) = self.store.clone() else {
+        let Some(store) = self.store.clone() else {
             return;
         };
         // A history that cannot be saved is not worth an error here.
-        let _ = update_profile(&path, |profile| {
+        let _ = store.update(|profile| {
             let mut keys = SearchKeys::from_profile(profile);
             change(&mut keys);
             // An edit of a string only we have (one with a line break, or kept after a failed

@@ -3,14 +3,12 @@
 //! Sakura keeps them in the shared data (`m_PrintSettingArr`) and the number in the settings of the
 //! document type (`m_nCurrentPrintSetting`). They are saved to `[Print]` of the settings file by
 //! OK of the dialog, under the lock every writer of the file takes
-//! (`matsu_config::history::update_profile`).
+//! (`matsu_config::ini_store::IniStore::update`).
 
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
 
 use gpui::{App, Global};
-use matsu_config::Profile;
-use matsu_config::history::update_profile;
+use matsu_config::ini_store::IniStore;
 use matsu_config::settings::TypeSettings;
 use matsu_config::settings::print::{self, MAX_PRINT_SETTINGS, PrintSettings};
 use matsu_platform::print::default_setting;
@@ -24,7 +22,7 @@ pub struct PrintPrefs {
     /// written to the file, but this window needs it at once and without a file.
     chosen: HashMap<usize, usize>,
     /// The settings file to save to; nothing is saved without one (the tests).
-    store: Option<PathBuf>,
+    store: Option<IniStore>,
 }
 
 impl Global for PrintPrefs {}
@@ -42,8 +40,8 @@ impl Default for PrintPrefs {
 impl PrintPrefs {
     /// What the file the application read has, to be saved to `store`. What the file does not
     /// have is Sakura's default in the Mincho font of the OS.
-    pub fn load(settings: Option<&Path>, store: Option<PathBuf>) -> Self {
-        let profile = settings.and_then(|path| Profile::load(path).ok());
+    pub fn load(store: Option<IniStore>) -> Self {
+        let profile = store.as_ref().and_then(|store| store.read().ok());
         let base = default_setting();
         let settings = match &profile {
             Some(profile) => PrintSettings::from_profile(&base, profile),
@@ -60,7 +58,7 @@ impl PrintPrefs {
     /// update of the file, so what another process saved meanwhile (margins, fonts, paper) stays;
     /// the settings are then what the file has.
     fn set_printer(&mut self, index: usize, printer: Printer) {
-        let Some(path) = self.store.clone() else {
+        let Some(store) = self.store.clone() else {
             self.settings.get_mut(index).printer = Some(printer);
             return;
         };
@@ -69,7 +67,7 @@ impl PrintPrefs {
         // byte comparison below writes nothing when it is the same).
         let base = default_setting();
         let mut merged = None;
-        let saved = update_profile(&path, |profile| {
+        let saved = store.update(|profile| {
             let before = profile.to_bytes();
             print::write_printer(Some(&printer), profile, index)
                 .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e.to_string()))?;
@@ -103,13 +101,13 @@ impl PrintPrefs {
                 slot.printer = printer;
             }
         };
-        let Some(path) = self.store.clone() else {
+        let Some(store) = self.store.clone() else {
             apply(self.settings.get_mut(index), printer);
             return;
         };
         let base = default_setting();
         let mut merged = None;
-        let saved = update_profile(&path, |profile| {
+        let saved = store.update(|profile| {
             let before = profile.to_bytes();
             let on_disk = PrintSettings::from_profile(&base, profile);
             let mut now = on_disk.clone();
@@ -141,7 +139,7 @@ impl PrintPrefs {
         if let Some((type_index, number)) = current {
             self.chosen.insert(type_index, number);
         }
-        let Some(path) = self.store.clone() else {
+        let Some(store) = self.store.clone() else {
             // the slots another dialog changed meanwhile stay
             let mut now = self.settings.clone();
             replace_changed(&mut now, new, &before);
@@ -150,7 +148,7 @@ impl PrintPrefs {
         };
         let base = default_setting();
         let mut merged = None;
-        let saved = update_profile(&path, |profile| {
+        let saved = store.update(|profile| {
             (|| -> Result<bool, matsu_config::ProfileError> {
                 let on_disk = PrintSettings::from_profile(&base, profile);
                 let mut now = on_disk.clone();
@@ -256,6 +254,10 @@ pub(crate) fn remember_choice(cx: &mut App, index: usize, choice: PrinterChoice)
 
 #[cfg(test)]
 mod tests {
+    use std::path::{Path, PathBuf};
+
+    use matsu_config::Profile;
+
     use super::*;
 
     fn printer(name: &str) -> Printer {
@@ -272,12 +274,16 @@ mod tests {
         let defaults = PrintSettings::new(&default_setting());
         let mut changed = defaults.clone();
         changed.get_mut(0).print_dansuu = 2;
-        update_profile(&path, |profile| {
-            changed.write_changed(&defaults, profile).unwrap();
-            Ok(true)
-        })
-        .unwrap();
-        (PrintPrefs::load(Some(&path), Some(path.clone())), path)
+        crate::settings::test_store(&path)
+            .update(|profile| {
+                changed.write_changed(&defaults, profile).unwrap();
+                Ok(true)
+            })
+            .unwrap();
+        (
+            PrintPrefs::load(Some(crate::settings::test_store(path.clone()))),
+            path,
+        )
     }
 
     fn on_disk(path: &Path) -> PrintSettings {
@@ -313,11 +319,12 @@ mod tests {
         let mut theirs = before.clone();
         theirs.get_mut(0).print_margin_lx = 330;
         theirs.get_mut(0).print_font_height = 40;
-        update_profile(&path, |profile| {
-            theirs.write_changed(&before, profile).unwrap();
-            Ok(true)
-        })
-        .unwrap();
+        crate::settings::test_store(&path)
+            .update(|profile| {
+                theirs.write_changed(&before, profile).unwrap();
+                Ok(true)
+            })
+            .unwrap();
         prefs.set_printer(0, printer("PDF"));
         let now = on_disk(&path);
         assert_eq!(now.get(0).print_margin_lx, 330);
@@ -333,7 +340,7 @@ mod tests {
     fn the_dialog_does_not_put_an_old_printer_back_when_the_file_cannot_be_written() {
         let dir = tempfile::tempdir().unwrap();
         // A directory is not a file that can be written.
-        let mut prefs = PrintPrefs::load(None, Some(dir.path().to_owned()));
+        let mut prefs = PrintPrefs::load(Some(crate::settings::test_store(dir.path().to_owned())));
         let original = prefs.settings.clone();
         prefs.set_printer(0, printer("PDF"));
         let mut new = original.clone();
@@ -350,7 +357,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let (mut mine, path) = prefs_with_file(&dir);
         mine.set_printer(0, printer("A"));
-        let mut other = PrintPrefs::load(Some(&path), Some(path.clone()));
+        let mut other = PrintPrefs::load(Some(crate::settings::test_store(path.clone())));
         other.set_printer(0, printer("B"));
         assert_eq!(on_disk(&path).get(0).printer, Some(printer("B")));
         // this process still has A cached and prints on A again
@@ -379,7 +386,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let (mut mine, path) = prefs_with_file(&dir);
         // another process changes a margin after this one loaded
-        let mut other = PrintPrefs::load(Some(&path), Some(path.clone()));
+        let mut other = PrintPrefs::load(Some(crate::settings::test_store(path.clone())));
         let original = other.settings.clone();
         let mut new = original.clone();
         new.get_mut(0).print_margin_lx = 150;
@@ -428,7 +435,7 @@ mod tests {
     fn the_choice_stays_in_the_session_when_the_file_cannot_be_written() {
         let dir = tempfile::tempdir().unwrap();
         // A directory is not a file that can be written.
-        let mut prefs = PrintPrefs::load(None, Some(dir.path().to_owned()));
+        let mut prefs = PrintPrefs::load(Some(crate::settings::test_store(dir.path().to_owned())));
         prefs.set_choice(
             2,
             choice(
@@ -466,5 +473,28 @@ mod tests {
         let bytes = std::fs::read(&path).unwrap();
         prefs.set_printer(0, printer("PDF"));
         assert_eq!(std::fs::read(&path).unwrap(), bytes);
+    }
+
+    /// Writing off: the printer and the dialog's changes stay in the session, and the file is
+    /// as it was.
+    #[test]
+    fn with_writing_off_the_settings_stay_in_the_session_and_the_file_is_untouched() {
+        use crate::settings::off_check::Frozen;
+        let dir = tempfile::tempdir().unwrap();
+        let frozen = Frozen::new(dir.path(), "[Common]\r\nbDispTabWnd=1\r\n");
+        let store = frozen.store();
+        let mut prefs = PrintPrefs::load(Some(store.clone()));
+        let original = prefs.settings.clone();
+        prefs.set_printer(0, printer("PDF"));
+        let mut new = original.clone();
+        new.get_mut(0).print_margin_lx = 150;
+        prefs.change(&new, &original, Some((1, 2)));
+        assert_eq!(prefs.settings.get(0).printer, Some(printer("PDF")));
+        assert_eq!(prefs.settings.get(0).print_margin_lx, 150);
+        // what the next reader of the session sees
+        let again = PrintPrefs::load(Some(store));
+        assert_eq!(again.settings.get(0).printer, Some(printer("PDF")));
+        assert_eq!(again.settings.get(0).print_margin_lx, 150);
+        frozen.assert_untouched();
     }
 }

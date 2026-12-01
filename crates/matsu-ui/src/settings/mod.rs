@@ -45,6 +45,7 @@ use std::sync::Arc;
 use matsu_commands::keymap::user::parse_entries;
 use matsu_commands::keymap::{KeyMap, Platform, UserRow};
 use matsu_config::Profile;
+use matsu_config::ini_store::{IniStore, Writing};
 use matsu_config::location::{Environment, Os, candidate_paths, find_existing};
 use matsu_config::settings::DocumentTypes;
 
@@ -189,20 +190,30 @@ impl UserSettings {
         Self::default()
     }
 
-    /// Reads the file from where `matsu-config` looks for it on this OS.
-    pub fn load() -> Self {
-        Self::load_from(&candidate_paths(
-            Os::current(),
-            &Environment::from_process(),
-        ))
+    /// Reads the file from where `matsu-config` looks for it on this OS, through `store` (the one
+    /// read of the session: with writing off it is the session's copy, not the disk). Without a
+    /// store (no place for the file) there is nothing to read.
+    pub fn load(store: Option<&IniStore>) -> Self {
+        Self::load_through(
+            &candidate_paths(Os::current(), &Environment::from_process()),
+            store,
+        )
     }
 
     /// Reads the first of `candidates` that is a file.
     pub fn load_from(candidates: &[PathBuf]) -> Self {
+        Self::load_through(candidates, None)
+    }
+
+    fn load_through(candidates: &[PathBuf], store: Option<&IniStore>) -> Self {
         let Some(path) = find_existing(candidates) else {
             return Self::none();
         };
-        match Profile::load(path) {
+        let read = match store {
+            Some(store) => store.read(),
+            None => Profile::load(path),
+        };
+        match read {
             Ok(profile) => Self::from_profile(profile, Some(path.to_owned())),
             Err(e) => Self {
                 warnings: vec![format!("{}: {e}", path.display())],
@@ -426,6 +437,33 @@ pub fn function_code_of_name(name: &str) -> Option<u16> {
         return matsu_commands::plugin_commands::by_name(name);
     }
     matsu_commands::macro_names::by_name(name).map(|f| f.code)
+}
+
+/// The store of the settings file of this session, made once at the start (`launch`): at the place
+/// where writers put the file, even when it does not exist yet, so that the first run saves
+/// (`history_file`). `None` if the OS has no such place; then nothing is saved and nothing is read.
+/// Writing is on; reading `bIniReadOnly` is for the next change.
+pub(crate) fn open_store() -> Option<IniStore> {
+    matsu_config::location::settings_file(Os::current(), &Environment::from_process())
+        .map(|path| IniStore::open(path, Writing::On))
+}
+
+#[cfg(test)]
+mod ini_session_tests;
+#[cfg(test)]
+pub(crate) mod off_check;
+
+/// A store of the settings file at `path` with writing on, for the tests.
+#[cfg(test)]
+pub(crate) fn test_store(path: impl Into<PathBuf>) -> IniStore {
+    IniStore::open(path, Writing::On)
+}
+
+/// The store the tests of the windows give the history: at the file `user` was read from, as
+/// `launch` does (and, as it does, at the place for a new file when there is none).
+#[cfg(test)]
+pub(crate) fn test_store_of(user: &UserSettings) -> Option<IniStore> {
+    history_file(user).map(test_store)
 }
 
 /// The settings file the history is written to: the file that was read, or else the place where

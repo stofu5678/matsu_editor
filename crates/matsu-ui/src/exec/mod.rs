@@ -16,11 +16,8 @@
 //!
 //! The process is `matsu_platform::exec`; the rules without a window are `matsu_core::exec`.
 
-use std::path::{Path, PathBuf};
-
 use gpui::{App, Global};
-use matsu_config::Profile;
-use matsu_config::history::update_profile;
+use matsu_config::ini_store::IniStore;
 use matsu_config::settings::{EditableList as _, ExecHistory};
 use matsu_core::exec::ExecFlags;
 
@@ -36,16 +33,17 @@ mod tests;
 pub struct ExecPrefs {
     history: ExecHistory,
     /// The settings file to save to; nothing is saved without one (the tests).
-    store: Option<PathBuf>,
+    store: Option<IniStore>,
 }
 
 impl Global for ExecPrefs {}
 
 impl ExecPrefs {
     /// What the file the application read has, to be saved to `store`.
-    pub fn load(settings: Option<&Path>, store: Option<PathBuf>) -> Self {
-        let history = settings
-            .and_then(|path| Profile::load(path).ok())
+    pub fn load(store: Option<IniStore>) -> Self {
+        let history = store
+            .as_ref()
+            .and_then(|store| store.read().ok())
             .map(|profile| ExecHistory::from_profile(&profile))
             .unwrap_or_default();
         Self { history, store }
@@ -57,17 +55,17 @@ impl ExecPrefs {
     }
 
     /// Changes the history and saves it, under the lock that every writer of the file takes
-    /// (`matsu_config::history::update_profile`): the file is read again and merged first, so what
+    /// (`matsu_config::ini_store::IniStore::update`): the file is read again and merged first, so what
     /// another window saved at the same moment is not lost. A history that cannot be saved is
     /// kept in memory and is not worth stopping a command for.
     fn change(&mut self, change: impl Fn(&mut ExecHistory)) {
         change(&mut self.history);
-        let Some(path) = self.store.clone() else {
+        let Some(store) = self.store.clone() else {
             return;
         };
         let local = self.history.clone();
         let mut merged = None;
-        let saved = update_profile(&path, |profile| {
+        let saved = store.update(|profile| {
             let mut history = local.clone();
             history.merge_from(&ExecHistory::from_profile(profile));
             change(&mut history);
@@ -97,10 +95,10 @@ impl ExecPrefs {
         if self.history == before {
             return;
         }
-        let Some(path) = self.store.clone() else {
+        let Some(store) = self.store.clone() else {
             return;
         };
-        let _ = update_profile(&path, |profile| {
+        let _ = store.update(|profile| {
             let mut history = ExecHistory::from_profile(profile);
             change(&mut history);
             // A string only we had, edited into one the file can hold: the file did not have the

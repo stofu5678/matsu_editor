@@ -373,10 +373,10 @@ fn recent_files_and_search_keys_written_at_the_same_time_are_both_kept() {
         }
     });
     let keys = std::thread::spawn({
-        let path = path.clone();
+        let ini = store.ini().clone();
         move || {
             for n in 0..25 {
-                super::update_profile_within(&path, FIGHT, |profile| {
+                ini.update_within(FIGHT, |profile| {
                     let mut keys = SearchKeys::from_profile(profile);
                     keys.add_search(&format!("検索{n}"));
                     keys.write_to(profile).unwrap();

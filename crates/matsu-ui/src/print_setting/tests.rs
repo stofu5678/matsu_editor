@@ -90,7 +90,12 @@ fn saved(cx: &mut VisualTestContext) -> matsu_config::settings::print::PrintSett
 }
 
 fn install_file(cx: &mut VisualTestContext, file: &Path) {
-    cx.update(|_, app| prefs::install(app, PrintPrefs::load(None, Some(file.to_owned()))));
+    cx.update(|_, app| {
+        prefs::install(
+            app,
+            PrintPrefs::load(Some(crate::settings::test_store(file.to_owned()))),
+        )
+    });
 }
 
 fn file_in(dir: &tempfile::TempDir) -> PathBuf {
@@ -428,7 +433,12 @@ fn the_settings_of_the_file_are_what_the_dialog_starts_with(cx: &mut TestAppCont
     )
     .unwrap();
     let (view, cx) = setup(cx, "abc");
-    cx.update(|_, app| prefs::install(app, PrintPrefs::load(Some(&file), None)));
+    cx.update(|_, app| {
+        prefs::install(
+            app,
+            PrintPrefs::load(Some(crate::settings::test_store(&file))),
+        )
+    });
     let dialog = open(&view, cx);
     assert_eq!(dialog.read_with(cx, |d, _| d.name_of(5)), "縦書き用");
     dialog.update_in(cx, |d, window, cx| d.select_setting(5, window, cx));

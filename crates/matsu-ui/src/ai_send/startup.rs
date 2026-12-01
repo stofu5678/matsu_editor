@@ -3,7 +3,7 @@
 //! [`move_at_start`] runs once when the program starts, after the profile is chosen and before the settings are read
 //! (`crate::launch`), so the first read already sees `[AI]`. The change itself is `matsu_config::settings::ai::migrate`,
 //! a pure change of the profile in memory; here it is put in the file the way the program writes other sections
-//! (`matsu_config::history::update_profile`: under the lock of the file, read again, written once with the unknown
+//! (`IniStore::update` of the session's store: under the lock of the file, read again, written once with the unknown
 //! keys kept).
 //!
 //! * Nothing marked: nothing is written, not even the lock file.
@@ -18,40 +18,36 @@
 //! number is not known to them); the message says that they no longer reach it.
 
 use std::io;
-use std::path::{Path, PathBuf};
 
-use matsu_config::Profile;
-use matsu_config::history::update_profile;
-use matsu_config::location::{Environment, Os, candidate_paths, find_existing};
+use matsu_config::ini_store::IniStore;
 use matsu_config::settings::ai::{AiMigration, migrate};
 use matsu_config::settings::oneliner::OneLiners;
 
 /// Moves the AI one-liners of the settings file of this process, and keeps the message for the status bar.
-pub(crate) fn move_at_start() {
-    let candidates = candidate_paths(Os::current(), &Environment::from_process());
-    if let Some(notice) = move_at(&candidates) {
+pub(crate) fn move_at_start(store: Option<&IniStore>) {
+    if let Some(notice) = move_at(store) {
         eprintln!("matsu: {notice}");
         crate::settings::set_startup_notice(&notice);
     }
 }
 
-/// [`move_at_start`] for the first of `candidates` that is a file: returns the message for the user, if there is
-/// one. A file that does not exist or cannot be read has nothing to move.
-pub(crate) fn move_at(candidates: &[PathBuf]) -> Option<String> {
-    let path = find_existing(candidates)?;
-    // Look first, without the lock and without writing: most starts have nothing marked.
-    let profile = Profile::load(path).ok()?;
+/// [`move_at_start`] for the settings file of `store`: returns the message for the user, if there is one. A file that
+/// does not exist or cannot be read has nothing to move.
+pub(crate) fn move_at(store: Option<&IniStore>) -> Option<String> {
+    let store = store?;
+    // Look first, without writing: most starts have nothing marked.
+    let profile = store.read().ok()?;
     if OneLiners::from_profile(&profile).ai_marked().is_empty() {
         return None;
     }
-    move_in(path)
+    move_in(store)
 }
 
-/// The move in the file `path`, which has marked slots when it is read first. `None` when the file turned out to have
-/// none by the time it was locked (another window moved them).
-fn move_in(path: &Path) -> Option<String> {
+/// The move in the settings of `store`, which has marked slots when they are read first. `None` when the file turned
+/// out to have none by the time it was locked (another window moved them).
+fn move_in(store: &IniStore) -> Option<String> {
     let mut outcome = AiMigration::NothingToMove;
-    let result = update_profile(path, |profile| {
+    let result = store.update(|profile| {
         outcome = migrate(profile)
             .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e.to_string()))?;
         Ok(outcome.changed())
@@ -84,6 +80,10 @@ fn notice(outcome: AiMigration) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::PathBuf;
+
+    use matsu_config::Profile;
+
     use crate::settings::UserSettings;
     use matsu_config::settings::ai::{AiDestinations, MAX_AI};
 
@@ -114,6 +114,10 @@ mod tests {
         (dir, path)
     }
 
+    fn on(path: &std::path::Path) -> IniStore {
+        IniStore::open(path, matsu_config::ini_store::Writing::On)
+    }
+
     fn names_of_dir(dir: &tempfile::TempDir) -> Vec<String> {
         let mut names: Vec<_> = std::fs::read_dir(dir.path())
             .unwrap()
@@ -133,7 +137,7 @@ mod tests {
             ],
             0,
         ));
-        let notice = move_at(std::slice::from_ref(&path)).expect("a message");
+        let notice = move_at(Some(&on(&path))).expect("a message");
         assert!(notice.contains("2 個"), "{notice}");
         assert!(
             notice.contains("キー割り当て") && notice.contains("マクロ"),
@@ -165,23 +169,53 @@ mod tests {
         assert_eq!(names_of_dir(&dir), ["matsu.ini"]);
         // the next start finds nothing marked: no message, and the file is not written
         let bytes = std::fs::read(&path).unwrap();
-        assert_eq!(move_at(std::slice::from_ref(&path)), None);
+        assert_eq!(move_at(Some(&on(&path))), None);
         assert_eq!(std::fs::read(&path).unwrap(), bytes);
         assert_eq!(names_of_dir(&dir), ["matsu.ini"]);
+    }
+
+    /// Writing off: the move is made in the session's copy, `UserSettings` is built from it, and
+    /// the file is as it was.
+    #[test]
+    fn with_writing_off_the_move_stays_in_the_session_and_the_file_is_untouched() {
+        use crate::settings::off_check::Frozen;
+        let dir = tempfile::tempdir().unwrap();
+        let frozen = Frozen::new(
+            dir.path(),
+            &file(
+                &[("up", "tr a-z A-Z", false), ("ask", "claude -p", true)],
+                0,
+            ),
+        );
+        let store = frozen.store();
+        let notice = move_at(Some(&store)).expect("a message");
+        assert!(notice.contains("1 個"), "{notice}");
+        // the next reader of the session sees the destination, and the mark is gone
+        let profile = store.read().unwrap();
+        assert_eq!(profile.get("OneLiner", "AI[001]"), None);
+        assert_eq!(profile.get("AI", "Command[001]"), Some("claude -p"));
+        let settings = UserSettings::from_profile(store.read().unwrap(), None);
+        assert_eq!(
+            settings.shared_ai_destinations().slots[1].command,
+            "claude -p"
+        );
+        // the second start of the session has nothing to move
+        assert_eq!(move_at(Some(&store)), None);
+        frozen.assert_untouched();
     }
 
     #[test]
     fn nothing_is_written_when_nothing_is_marked() {
         let (dir, path) = folder_with(&file(&[("up", "tr a-z A-Z", false)], 3));
         let bytes = std::fs::read(&path).unwrap();
-        assert_eq!(move_at(std::slice::from_ref(&path)), None);
+        assert_eq!(move_at(Some(&on(&path))), None);
         assert_eq!(std::fs::read(&path).unwrap(), bytes);
         assert_eq!(names_of_dir(&dir), ["matsu.ini"], "not even the lock file");
         // no file at all
         let missing = dir.path().join("none.ini");
-        assert_eq!(move_at(std::slice::from_ref(&missing)), None);
+        assert_eq!(move_at(Some(&on(&missing))), None);
         assert!(!missing.exists());
-        assert_eq!(move_at(&[]), None);
+        assert_eq!(move_at(None), None);
     }
 
     #[test]
@@ -191,7 +225,7 @@ mod tests {
             MAX_AI - 1,
         ));
         let bytes = std::fs::read(&path).unwrap();
-        let notice = move_at(std::slice::from_ref(&path)).expect("a message");
+        let notice = move_at(Some(&on(&path))).expect("a message");
         assert!(
             notice.contains("満杯") && notice.contains("2 個"),
             "{notice}"
@@ -212,10 +246,7 @@ mod tests {
             MAX_AI - 1
         );
         // every start says it again, until there is room
-        assert_eq!(
-            move_at(std::slice::from_ref(&path)).as_deref(),
-            Some(notice.as_str())
-        );
+        assert_eq!(move_at(Some(&on(&path))).as_deref(), Some(notice.as_str()));
         // and once there is room, the next start moves them
         let mut profile = Profile::load(&path).unwrap();
         let mut table = AiDestinations::from_profile(&profile);
@@ -223,17 +254,13 @@ mod tests {
         table.slots[11] = Default::default();
         table.store(&mut profile).unwrap();
         profile.save(&path).unwrap();
-        assert!(
-            move_at(std::slice::from_ref(&path))
-                .unwrap()
-                .contains("2 個を")
-        );
+        assert!(move_at(Some(&on(&path))).unwrap().contains("2 個を"));
     }
 
     #[test]
     fn a_file_with_nothing_in_it_has_nothing_to_move() {
         let (_dir, path) = folder_with("");
-        assert_eq!(move_at(&[path]), None);
+        assert_eq!(move_at(Some(&on(&path))), None);
     }
 
     #[test]

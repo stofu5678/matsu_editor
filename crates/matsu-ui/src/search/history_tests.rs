@@ -133,7 +133,10 @@ fn the_history_is_written_to_the_file_and_read_back(cx: &mut TestAppContext) {
     // a file that has other sections already
     std::fs::write(&path, "\u{feff}[Other]\r\nkey=value\r\n").unwrap();
     cx.update(|_, app| {
-        history::install(app, SearchHistory::load(Some(&path), Some(path.clone())));
+        history::install(
+            app,
+            SearchHistory::load(Some(crate::settings::test_store(path.clone()))),
+        );
     });
     other_window(cx, "b+", Some(""));
     other_window(cx, "検索 文字列", Some("置換\\1"));
@@ -142,7 +145,7 @@ fn the_history_is_written_to_the_file_and_read_back(cx: &mut TestAppContext) {
     assert!(written.contains("[Other]\r\nkey=value\r\n"), "{written}");
     assert!(written.contains("SEARCHKEY[00]=^a=b;c$"), "{written}");
     // a new run reads the same strings, newest first
-    let again = SearchHistory::load(Some(&path), None);
+    let again = SearchHistory::load(Some(crate::settings::test_store(&path)));
     assert_eq!(
         again.keys().search.items(),
         ["^a=b;c$", "検索 文字列", "b+"]
@@ -156,15 +159,15 @@ fn two_processes_with_the_same_file_do_not_lose_each_others_strings(cx: &mut Tes
     let (_f, _cx) = setup(cx, "");
     let path = temp_ini("two");
     // both started with an empty file
-    let mut a = SearchHistory::load(None, Some(path.clone()));
-    let mut b = SearchHistory::load(None, Some(path.clone()));
+    let mut a = SearchHistory::load(Some(crate::settings::test_store(path.clone())));
+    let mut b = SearchHistory::load(Some(crate::settings::test_store(path.clone())));
     a.persist(|keys| {
         keys.add_search("from a");
     });
     b.persist(|keys| {
         keys.add_replace("from b");
     });
-    let file = SearchHistory::load(Some(&path), None);
+    let file = SearchHistory::load(Some(crate::settings::test_store(&path)));
     assert_eq!(file.keys().search.items(), ["from a"]);
     assert_eq!(file.keys().replace.items(), ["from b"]);
     // and b now knows what a saved
@@ -179,16 +182,21 @@ fn a_string_whose_save_failed_is_saved_with_the_next_one(cx: &mut TestAppContext
     // the first save cannot work: the place of the file is a folder
     let folder = path.parent().unwrap().join("folder");
     std::fs::create_dir_all(&folder).unwrap();
-    cx.update(|_, app| history::install(app, SearchHistory::load(None, Some(folder.clone()))));
+    cx.update(|_, app| {
+        history::install(
+            app,
+            SearchHistory::load(Some(crate::settings::test_store(folder.clone()))),
+        )
+    });
     other_window(cx, "first", None);
     assert_eq!(search_keys(cx), ["first"]);
     cx.update(|_, app| {
         app.global_mut::<SearchHistory>()
-            .set_store(Some(path.clone()))
+            .set_store(Some(crate::settings::test_store(path.clone())))
     });
     other_window(cx, "second", None);
     assert_eq!(search_keys(cx), ["second", "first"]);
-    let file = SearchHistory::load(Some(&path), None);
+    let file = SearchHistory::load(Some(crate::settings::test_store(&path)));
     assert_eq!(file.keys().search.items(), ["second", "first"]);
     std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
 }
@@ -197,11 +205,16 @@ fn a_string_whose_save_failed_is_saved_with_the_next_one(cx: &mut TestAppContext
 fn a_string_the_file_cannot_hold_stays_in_memory(cx: &mut TestAppContext) {
     let (_f, cx) = setup(cx, "");
     let path = temp_ini("multiline");
-    cx.update(|_, app| history::install(app, SearchHistory::load(None, Some(path.clone()))));
+    cx.update(|_, app| {
+        history::install(
+            app,
+            SearchHistory::load(Some(crate::settings::test_store(path.clone()))),
+        )
+    });
     other_window(cx, "a\nb", None);
     other_window(cx, "c", None);
     assert_eq!(search_keys(cx), ["c", "a\nb"]);
-    let file = SearchHistory::load(Some(&path), None);
+    let file = SearchHistory::load(Some(crate::settings::test_store(&path)));
     assert_eq!(file.keys().search.items(), ["c"]);
     std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
 }
@@ -210,14 +223,19 @@ fn a_string_the_file_cannot_hold_stays_in_memory(cx: &mut TestAppContext) {
 fn what_another_process_saved_is_news_to_the_windows(cx: &mut TestAppContext) {
     let (f, cx) = setup(cx, "");
     let path = temp_ini("news");
-    cx.update(|_, app| history::install(app, SearchHistory::load(None, Some(path.clone()))));
+    cx.update(|_, app| {
+        history::install(
+            app,
+            SearchHistory::load(Some(crate::settings::test_store(path.clone()))),
+        )
+    });
     // this window searched, so nothing is news to it
     f.view.update(cx, |v, cx| {
         v.search.set_pattern("mine");
         v.remember_search_key(cx);
     });
     // another process saves a search string
-    SearchHistory::load(None, Some(path.clone())).persist(|keys| {
+    SearchHistory::load(Some(crate::settings::test_store(path.clone()))).persist(|keys| {
         keys.add_search("theirs");
     });
     let before = cx.update(|_, app| app.global::<SearchHistory>().search_sequence());
@@ -238,15 +256,20 @@ fn what_another_process_saved_is_news_to_the_windows(cx: &mut TestAppContext) {
 fn searching_again_for_the_newest_string_puts_it_on_top_in_the_file(cx: &mut TestAppContext) {
     let (_f, cx) = setup(cx, "");
     let path = temp_ini("again");
-    cx.update(|_, app| history::install(app, SearchHistory::load(None, Some(path.clone()))));
+    cx.update(|_, app| {
+        history::install(
+            app,
+            SearchHistory::load(Some(crate::settings::test_store(path.clone()))),
+        )
+    });
     other_window(cx, "x", None);
     // another process saves "y" after "x"
-    SearchHistory::load(Some(&path), Some(path.clone())).persist(|keys| {
+    SearchHistory::load(Some(crate::settings::test_store(path.clone()))).persist(|keys| {
         keys.add_search("y");
     });
     // this process searches for "x" again, which it has as the newest
     other_window(cx, "x", None);
-    let file = SearchHistory::load(Some(&path), None);
+    let file = SearchHistory::load(Some(crate::settings::test_store(&path)));
     assert_eq!(file.keys().search.items(), ["x", "y"]);
     std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
 }
@@ -255,9 +278,14 @@ fn searching_again_for_the_newest_string_puts_it_on_top_in_the_file(cx: &mut Tes
 fn a_file_that_does_not_exist_yet_is_made(cx: &mut TestAppContext) {
     let (_f, cx) = setup(cx, "");
     let path = temp_ini("new");
-    cx.update(|_, app| history::install(app, SearchHistory::load(None, Some(path.clone()))));
+    cx.update(|_, app| {
+        history::install(
+            app,
+            SearchHistory::load(Some(crate::settings::test_store(path.clone()))),
+        )
+    });
     other_window(cx, "x", None);
-    let again = SearchHistory::load(Some(&path), None);
+    let again = SearchHistory::load(Some(crate::settings::test_store(&path)));
     assert_eq!(again.keys().search.items(), ["x"]);
     std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
 }
@@ -768,4 +796,26 @@ fn an_arrow_after_typing_in_the_open_list_starts_from_the_text(cx: &mut TestAppC
     cx.simulate_keystrokes("down");
     assert_eq!(f.pattern(cx), "ccc");
     assert!(list_open(&f, cx));
+}
+
+#[test]
+fn with_writing_off_the_strings_stay_in_the_session_and_the_file_is_untouched() {
+    use crate::settings::off_check::Frozen;
+    let dir = tempfile::tempdir().unwrap();
+    let frozen = Frozen::new(dir.path(), "[Common]\r\nbDispTabWnd=1\r\n");
+    let store = frozen.store();
+    let mut history = SearchHistory::load(Some(store.clone()));
+    history.persist(|keys| {
+        keys.add_search("kept");
+    });
+    history.edit(false, |keys| {
+        keys.add_replace("also kept");
+    });
+    assert_eq!(history.keys().search.items(), ["kept"]);
+    assert_eq!(history.keys().replace.items(), ["also kept"]);
+    // another window of the session reads the same copy
+    let again = SearchHistory::load(Some(store));
+    assert_eq!(again.keys().search.items(), ["kept"]);
+    assert_eq!(again.keys().replace.items(), ["also kept"]);
+    frozen.assert_untouched();
 }
