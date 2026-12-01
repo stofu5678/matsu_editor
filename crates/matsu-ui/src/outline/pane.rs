@@ -1053,7 +1053,7 @@ impl OutlinePane {
         let type_index = self.file_tree_type_index(cx);
         let base_dir = self.file_tree_base_dir(cx);
         // the file as it is now (another window may have written it), else what was read at start
-        let settings_file = crate::history::settings_path(cx);
+        let store = crate::settings::ini_store(cx);
         let fallback =
             crate::doc_types::with_user(cx, |user| user.profile().cloned()).unwrap_or_default();
         let meta = crate::file_dialog::Meta::new(cx);
@@ -1065,8 +1065,8 @@ impl OutlinePane {
             let model = cx
                 .background_executor()
                 .spawn(async move {
-                    let mut profile = settings_file
-                        .and_then(|path| matsu_config::Profile::load(&path).ok())
+                    let mut profile = store
+                        .and_then(|store| store.read().ok())
                         .unwrap_or(fallback);
                     // the choice of this session (it is not in a file that cannot be written)
                     if let Some(set) = dock_set {
@@ -1120,7 +1120,7 @@ impl OutlinePane {
         let Some(view) = self.view.upgrade() else {
             return;
         };
-        let settings_file = crate::history::settings_path(cx);
+        let store = crate::settings::ini_store(cx);
         let fallback =
             crate::doc_types::with_user(cx, |user| user.profile().cloned()).unwrap_or_default();
         let type_index = self.file_tree_type_index(cx);
@@ -1136,8 +1136,8 @@ impl OutlinePane {
             let (setting, inputs) = cx
                 .background_executor()
                 .spawn(async move {
-                    let mut profile = settings_file
-                        .and_then(|path| matsu_config::Profile::load(&path).ok())
+                    let mut profile = store
+                        .and_then(|store| store.read().ok())
                         .unwrap_or(fallback);
                     // the choice of this session (it is not in a file that cannot be written)
                     if let Some(set) = dock_set {

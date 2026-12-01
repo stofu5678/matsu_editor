@@ -545,7 +545,10 @@ fn a_run_leaves_no_trace_in_the_history_of_commands(cx: &mut TestAppContext) {
     let (dir, _file, w) = setup(cx, Some(ECHO), "a.sql", "select 1;\n");
     let ini = dir.path().join("matsu.ini");
     cx.update(|app| {
-        crate::exec::install(app, crate::exec::ExecPrefs::load(None, Some(ini.clone())))
+        crate::exec::install(
+            app,
+            crate::exec::ExecPrefs::load(Some(crate::settings::test_store(ini.clone()))),
+        )
     });
     w.run(cx);
     w.wait_for_end(cx);

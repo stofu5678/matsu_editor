@@ -200,11 +200,15 @@ pub fn launch(args: Vec<OsString>) {
     crate::profile_manager::in_use::mark_this_process();
     // The settings of the old name are copied to the new places before the file is read.
     crate::settings::migrate_old_settings();
+    // The store of the settings file: the one way every reader and writer of `matsu.ini` goes through while the program
+    // runs (`matsu_config::ini_store`). Made here, where the file is first read.
+    let store = crate::settings::open_store();
     // The one-liners that were marked for a generative AI move to `[AI]` (ADR-0035), still before the file is read.
-    crate::ai_send::startup::move_at_start();
+    crate::ai_send::startup::move_at_start(store.as_ref());
     // The files of this command line come first, through the entry that the others use.
     tx.send_blocking(first).ok();
-    let user = crate::settings::UserSettings::load();
+    // The one read of the file at the start: `UserSettings` is built from what the store reads.
+    let user = crate::settings::UserSettings::load(store.as_ref());
     let _receiver = if separate {
         None
     } else {
@@ -232,7 +236,7 @@ pub fn launch(args: Vec<OsString>) {
     };
     // The `PATH` of the login shell is read while the window is made (macOS, not from a terminal).
     matsu_platform::login_path::start();
-    crate::app::run(user, tx, rx);
+    crate::app::run(user, store, tx, rx);
 }
 
 /// `-PROF=name`: the settings file of the profile, a sub folder of the places for `matsu.ini`

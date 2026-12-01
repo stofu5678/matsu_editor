@@ -24,7 +24,7 @@
 //!
 //! The keys are Sakura's (`CShareData_IO::ShareData_IO_Type_One`) in `[Types(N)]`, written by
 //! `TypeSettings::write` under the lock every writer of the file takes
-//! (`matsu_config::history::update_profile`), so the other sections and the other windows' changes
+//! (`matsu_config::ini_store::IniStore::update`), so the other sections and the other windows' changes
 //! stay. A type of MATSU Editor's own (ADR-0017) in a number the file does not use yet is written
 //! with all its keys, so that the next read gives the same type.
 
@@ -132,8 +132,8 @@ pub(crate) fn dialog_window(cx: &App) -> Option<AnyWindowHandle> {
 /// The settings file as it is now (another window may have written it), or what the application
 /// read when there is no file on disk.
 pub(crate) fn current_profile(cx: &App) -> Profile {
-    crate::history::settings_path(cx)
-        .and_then(|path| Profile::load(&path).ok())
+    crate::settings::ini_store(cx)
+        .and_then(|store| store.read().ok())
         .or_else(|| {
             cx.try_global::<UserSettings>()
                 .and_then(|user| user.profile().cloned())

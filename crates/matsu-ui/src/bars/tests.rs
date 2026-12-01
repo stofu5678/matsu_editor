@@ -8,13 +8,12 @@ use gpui::{AnyWindowHandle, Bounds, Entity, Modifiers, Pixels, TestAppContext, V
 use matsu_commands::keymap::{Key, KeyMap, KeyMapOptions, Platform, UserRow};
 use matsu_commands::sakura::FUNCTIONS;
 use matsu_config::Profile;
-use matsu_config::history::HistoryStore;
 
 use super::{BarSettings, FuncKeyPlace};
 use crate::app::Workspace;
 use crate::document::SharedDocument;
 use crate::file_ops::windows::{editors, open_editor_window, workspace_of};
-use crate::history::{HistoryOptions, HistoryState};
+use crate::history::HistoryOptions;
 use crate::settings::UserSettings;
 use crate::view::EditorView;
 
@@ -62,10 +61,7 @@ fn setup(cx: &mut TestAppContext, text: &str) -> (Ini, AnyWindowHandle) {
     std::fs::write(ini.path(), bytes).unwrap();
     cx.update(|cx| {
         let user = UserSettings::load_from(&[ini.path()]);
-        cx.set_global(HistoryState::on_disk(
-            HistoryStore::new(ini.path(), false),
-            HistoryOptions::default(),
-        ));
+        crate::history::set_on_disk(cx, ini.path(), false, HistoryOptions::default());
         super::install(cx, &user);
         cx.set_global(user);
     });

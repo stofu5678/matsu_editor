@@ -533,7 +533,12 @@ fn file_in(dir: &Path) -> PathBuf {
 }
 
 fn set_history(cx: &mut TestAppContext, file: &Path) {
-    cx.update(|app| install(app, ExecPrefs::load(None, Some(file.to_owned()))));
+    cx.update(|app| {
+        install(
+            app,
+            ExecPrefs::load(Some(crate::settings::test_store(file.to_owned()))),
+        )
+    });
 }
 
 /// Types into the dialog's boxes and checks what the test asks for.
@@ -610,7 +615,12 @@ fn the_dialog_starts_with_the_last_command_and_choices(cx: &mut TestAppContext) 
          nCurDirArrNum=1\r\nszCurDirArr[00]=/some/dir\r\n[Other]\r\nnExecFlgOpt=517\r\n",
     )
     .unwrap();
-    cx.update(|app| install(app, ExecPrefs::load(Some(&ini), None)));
+    cx.update(|app| {
+        install(
+            app,
+            ExecPrefs::load(Some(crate::settings::test_store(&ini))),
+        )
+    });
     w.call(cx, "F_EXECMD_DIALOG", &[]);
     let dialog = w.dialog(cx).unwrap();
     let (command, dir, flags) = dialog.read_with(cx, |d, app| {
@@ -678,7 +688,12 @@ fn a_document_in_view_mode_does_not_offer_the_window(cx: &mut TestAppContext) {
     let (dir, w) = open(cx, "");
     let ini = file_in(dir.path());
     std::fs::write(&ini, "[Other]\r\nnExecFlgOpt=3\r\n").unwrap();
-    cx.update(|app| install(app, ExecPrefs::load(Some(&ini), None)));
+    cx.update(|app| {
+        install(
+            app,
+            ExecPrefs::load(Some(crate::settings::test_store(&ini))),
+        )
+    });
     w.view.update(cx, |view, cx| {
         view.document()
             .clone()
@@ -735,7 +750,12 @@ fn the_history_list_puts_a_row_in_the_box(cx: &mut TestAppContext) {
         "[Cmd]\r\nnCmdArrNum=2\r\nszCmdArr[00]=newest\r\nszCmdArr[01]=older\r\n",
     )
     .unwrap();
-    cx.update(|app| install(app, ExecPrefs::load(Some(&ini), None)));
+    cx.update(|app| {
+        install(
+            app,
+            ExecPrefs::load(Some(crate::settings::test_store(&ini))),
+        )
+    });
     w.call(cx, "F_EXECMD_DIALOG", &[]);
     let dialog = w.dialog(cx).unwrap();
     w.handle
@@ -763,7 +783,12 @@ fn dialog_with_history(
          nCurDirArrNum=2\r\nszCurDirArr[00]=dir-new\r\nszCurDirArr[01]=dir-old\r\n",
     )
     .unwrap();
-    cx.update(|app| install(app, ExecPrefs::load(Some(&ini), None)));
+    cx.update(|app| {
+        install(
+            app,
+            ExecPrefs::load(Some(crate::settings::test_store(&ini))),
+        )
+    });
     w.call(cx, "F_EXECMD_DIALOG", &[]);
     let dialog = w.dialog(cx).unwrap();
     dialog.update(cx, |d, cx| {
@@ -1247,4 +1272,25 @@ fn an_access_key_or_a_click_chooses_a_redirect_button_and_takes_the_focus(cx: &m
     assert_eq!(before.1, None);
     press(&w, cx, "alt-o");
     assert_eq!(redirect_state(&w, cx, &dialog), before);
+}
+
+#[test]
+fn with_writing_off_the_history_stays_in_the_session_and_the_file_is_untouched() {
+    use crate::settings::off_check::Frozen;
+    let dir = tempfile::tempdir().unwrap();
+    let frozen = Frozen::new(dir.path(), "[Common]\r\nbDispTabWnd=1\r\n");
+    let store = frozen.store();
+    let mut prefs = ExecPrefs::load(Some(store.clone()));
+    prefs.change(|h| {
+        h.add_command("echo kept");
+    });
+    prefs.edit(false, |h| {
+        h.add_cur_dir("/kept");
+    });
+    assert_eq!(prefs.history.commands.items(), ["echo kept"]);
+    assert_eq!(prefs.history.cur_dirs.items(), ["/kept"]);
+    let again = ExecPrefs::load(Some(store));
+    assert_eq!(again.history.commands.items(), ["echo kept"]);
+    assert_eq!(again.history.cur_dirs.items(), ["/kept"]);
+    frozen.assert_untouched();
 }

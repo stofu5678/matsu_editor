@@ -581,10 +581,12 @@ fn with_ini(cx: &mut TestAppContext, text: &str) -> (tempfile::TempDir, PathBuf)
     std::fs::write(&path, bytes).unwrap();
     cx.update(|app| {
         let user = crate::settings::UserSettings::load_from(std::slice::from_ref(&path));
-        app.set_global(crate::history::HistoryState::on_disk(
-            matsu_config::history::HistoryStore::new(path.clone(), false),
+        crate::history::set_on_disk(
+            app,
+            path.clone(),
+            false,
             crate::history::HistoryOptions::default(),
-        ));
+        );
         crate::saved_state::install(app, &user);
         app.set_global(user);
     });

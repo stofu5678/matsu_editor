@@ -9,7 +9,6 @@ use gpui::{AnyWindowHandle, Context, Entity, TestAppContext, VisualTestContext, 
 use matsu_commands::command::Arg;
 use matsu_commands::sakura::FUNCTIONS;
 use matsu_config::Profile;
-use matsu_config::history::HistoryStore;
 use matsu_config::settings::{ColorSet, DocumentTypes, TypeSettings};
 
 use super::ids::*;
@@ -21,7 +20,7 @@ use crate::common_settings::CommonSettingsDialog;
 use crate::common_settings::model::{Kind, Value, controls};
 use crate::document::SharedDocument;
 use crate::file_ops::windows::open_editor_window;
-use crate::history::{HistoryOptions, HistoryState};
+use crate::history::HistoryOptions;
 use crate::settings::UserSettings;
 use crate::view::EditorView;
 
@@ -97,10 +96,7 @@ fn setup(cx: &mut TestAppContext, text: &str) -> (Ini, AnyWindowHandle) {
     std::fs::write(&path, with_bom(text)).unwrap();
     cx.update(|cx| {
         let user = UserSettings::load_from(std::slice::from_ref(&path));
-        cx.set_global(HistoryState::on_disk(
-            HistoryStore::new(path.clone(), false),
-            HistoryOptions::default(),
-        ));
+        crate::history::set_on_disk(cx, path.clone(), false, HistoryOptions::default());
         crate::tabs::settings::install(cx, &user);
         cx.set_global(user);
     });
@@ -1642,10 +1638,7 @@ fn setup_with_complement_plugin(
     std::fs::write(&path, with_bom(&text)).unwrap();
     cx.update(|cx| {
         let user = UserSettings::load_from(std::slice::from_ref(&path));
-        cx.set_global(HistoryState::on_disk(
-            HistoryStore::new(path.clone(), false),
-            HistoryOptions::default(),
-        ));
+        crate::history::set_on_disk(cx, path.clone(), false, HistoryOptions::default());
         crate::tabs::settings::install(cx, &user);
         cx.set_global(user);
     });

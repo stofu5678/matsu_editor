@@ -45,6 +45,7 @@ use std::sync::Arc;
 use matsu_commands::keymap::user::parse_entries;
 use matsu_commands::keymap::{KeyMap, Platform, UserRow};
 use matsu_config::Profile;
+use matsu_config::ini_store::{IniStore, Writing};
 use matsu_config::location::{Environment, Os, candidate_paths, find_existing};
 use matsu_config::settings::DocumentTypes;
 
@@ -52,9 +53,16 @@ pub use mac_key_layout::MacKeyLayout;
 pub use new_document::NewDocumentDefaults;
 pub use view_settings::{Colors, DiffColor, Marks, ViewSettings, WrapMethod};
 
-/// The settings file, read once at startup.
+/// The settings file, read once at startup. This is the start-up copy of the content: it is made
+/// again only by the writers that rebuild it (the dialogs that write the file), and what other
+/// writers changed since is not in it. The live content is `IniStore::read` of the session's
+/// store (`settings::ini_store`).
 #[derive(Clone, Debug, Default)]
 pub struct UserSettings {
+    /// Where writers put the file: the path of the session's store (`IniStore::path`), the one
+    /// source of it, even when the file is not there yet. `None` without a store; then
+    /// [`history_file`] asks `matsu-config` for the place.
+    destination: Option<PathBuf>,
     profile: Option<Profile>,
     /// The document types: Sakura's built-in ones with what the file overrides and adds.
     types: Arc<DocumentTypes>,
@@ -189,24 +197,41 @@ impl UserSettings {
         Self::default()
     }
 
-    /// Reads the file from where `matsu-config` looks for it on this OS.
-    pub fn load() -> Self {
-        Self::load_from(&candidate_paths(
-            Os::current(),
-            &Environment::from_process(),
-        ))
+    /// Reads the file from where `matsu-config` looks for it on this OS, through `store` (the one
+    /// read of the session: with writing off it is the session's copy, not the disk). Without a
+    /// store (no place for the file) there is nothing to read.
+    pub fn load(store: Option<&IniStore>) -> Self {
+        Self::load_through(
+            &candidate_paths(Os::current(), &Environment::from_process()),
+            store,
+        )
     }
 
     /// Reads the first of `candidates` that is a file.
     pub fn load_from(candidates: &[PathBuf]) -> Self {
-        let Some(path) = find_existing(candidates) else {
-            return Self::none();
+        Self::load_through(candidates, None)
+    }
+
+    fn load_through(candidates: &[PathBuf], store: Option<&IniStore>) -> Self {
+        let destination = store.map(|store| store.path().to_owned());
+        let Some(found) = find_existing(candidates) else {
+            return Self {
+                destination,
+                ..Self::none()
+            };
         };
-        match Profile::load(path) {
-            Ok(profile) => Self::from_profile(profile, Some(path.to_owned())),
+        // The path is the store's when there is one (it is the file that `find_existing` found).
+        let path = destination.clone().unwrap_or_else(|| found.to_owned());
+        let read = match store {
+            Some(store) => store.read(),
+            None => Profile::load(&path),
+        };
+        match read {
+            Ok(profile) => Self::from_profile(profile, Some(path)),
             Err(e) => Self {
                 warnings: vec![format!("{}: {e}", path.display())],
-                path: Some(path.to_owned()),
+                path: Some(path),
+                destination,
                 ..Self::none()
             },
         }
@@ -225,6 +250,7 @@ impl UserSettings {
                 &profile,
             )),
             profile: Some(profile),
+            destination: path.clone(),
             path,
             warnings,
         }
@@ -428,12 +454,60 @@ pub fn function_code_of_name(name: &str) -> Option<u16> {
     matsu_commands::macro_names::by_name(name).map(|f| f.code)
 }
 
-/// The settings file the history is written to: the file that was read, or else the place where
-/// `matsu-config` writes a new one. `None` if the OS has no such place.
+/// The store of the settings file of this session, made once at the start (`launch`): at the place
+/// where writers put the file, even when it does not exist yet, so that the first run saves
+/// (`history_file`). `None` if the OS has no such place; then nothing is saved and nothing is read.
+/// Writing is on; reading `bIniReadOnly` is for the next change.
+pub(crate) fn open_store() -> Option<IniStore> {
+    matsu_config::location::settings_file(Os::current(), &Environment::from_process())
+        .map(|path| IniStore::open(path, Writing::On))
+}
+
+#[cfg(test)]
+mod ini_session_tests;
+#[cfg(test)]
+pub(crate) mod off_check;
+
+/// A store of the settings file at `path` with writing on, for the tests.
+#[cfg(test)]
+pub(crate) fn test_store(path: impl Into<PathBuf>) -> IniStore {
+    IniStore::open(path, Writing::On)
+}
+
+/// The store the tests of the windows give the history: at the file `user` was read from, as
+/// `launch` does (and, as it does, at the place for a new file when there is none).
+#[cfg(test)]
+pub(crate) fn install_test_store(cx: &mut gpui::App, user: &UserSettings) {
+    install_store(cx, history_file(user).map(test_store));
+}
+
+/// The owner of the session's store: one app-wide `Global`, set once at the start (`app::run`)
+/// before the history and the preferences are made. Everything that reads or writes `matsu.ini`
+/// reaches the store through it (a handle is a clone of the same `Arc`, not another store).
+/// `None` inside: there is no place for the file, in this run or in this test.
+struct SessionStore(Option<IniStore>);
+
+impl gpui::Global for SessionStore {}
+
+/// Makes `store` the store of this session.
+pub(crate) fn install_store(cx: &mut gpui::App, store: Option<IniStore>) {
+    cx.set_global(SessionStore(store));
+}
+
+/// The store of the settings file of this session, if there is a place for the file.
+pub(crate) fn ini_store(cx: &gpui::App) -> Option<IniStore> {
+    cx.try_global::<SessionStore>()?.0.clone()
+}
+
+/// The settings file the writers write to: the path of the session's store when `user` was made
+/// with one, else the file that was read, or else the place where `matsu-config` writes a new one.
+/// `None` if the OS has no such place.
 pub fn history_file(user: &UserSettings) -> Option<PathBuf> {
-    user.path().map(Path::to_owned).or_else(|| {
-        matsu_config::location::settings_file(Os::current(), &Environment::from_process())
-    })
+    (user.destination.clone())
+        .or_else(|| user.path().map(Path::to_owned))
+        .or_else(|| {
+            matsu_config::location::settings_file(Os::current(), &Environment::from_process())
+        })
 }
 
 #[cfg(test)]

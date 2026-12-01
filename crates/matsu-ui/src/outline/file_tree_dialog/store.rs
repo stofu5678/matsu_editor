@@ -68,8 +68,8 @@ pub(crate) fn commit(cx: &mut App, outcome: &Outcome) -> bool {
     });
     // written: the file now says what the outcome says. Otherwise nothing changes for the windows
     // either, so that キャンセル after the message leaves no trace.
-    let persisted = match crate::history::settings_path(cx) {
-        Some(file) => Profile::load(&file).is_ok_and(|mut on_disk| {
+    let persisted = match crate::settings::ini_store(cx) {
+        Some(store) => store.read().is_ok_and(|mut on_disk| {
             write_outcome(&mut on_disk, outcome).is_ok_and(|changed| !changed)
         }),
         None => true,

@@ -182,7 +182,10 @@ fn the_histories_are_written_to_the_file_with_sakuras_keys(cx: &mut TestAppConte
     let path = temp_ini("file");
     std::fs::write(&path, "\u{feff}[Other]\r\nnExecFlgOpt=1\r\n").unwrap();
     cx.update(|_, app| {
-        history::install(app, SearchHistory::load(Some(&path), Some(path.clone())));
+        history::install(
+            app,
+            SearchHistory::load(Some(crate::settings::test_store(path.clone()))),
+        );
         history::remember_grep_boxes(
             app,
             &GrepBoxes {
@@ -222,7 +225,7 @@ fn the_histories_are_written_to_the_file_with_sakuras_keys(cx: &mut TestAppConte
         "{written}"
     );
     // a new run reads them back
-    let again = SearchHistory::load(Some(&path), None);
+    let again = SearchHistory::load(Some(crate::settings::test_store(&path)));
     assert_eq!(again.keys().grep_file.items(), ["*.h", "*.c"]);
     assert_eq!(again.keys().tag_keyword.items(), ["WinMain"]);
     std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
@@ -233,15 +236,15 @@ fn two_windows_share_the_histories(cx: &mut TestAppContext) {
     let (_f, cx) = setup(cx);
     let path = temp_ini("two");
     // another process saved a folder after this one started
-    let mut a = SearchHistory::load(None, Some(path.clone()));
-    let mut b = SearchHistory::load(None, Some(path.clone()));
+    let mut a = SearchHistory::load(Some(crate::settings::test_store(path.clone())));
+    let mut b = SearchHistory::load(Some(crate::settings::test_store(path.clone())));
     a.persist(|keys| {
         keys.add_grep_folder("from a");
     });
     b.persist(|keys| {
         keys.add_exclude_file("from b");
     });
-    let file = SearchHistory::load(Some(&path), None);
+    let file = SearchHistory::load(Some(crate::settings::test_store(&path)));
     assert_eq!(file.keys().grep_folder.items(), ["from a"]);
     assert_eq!(file.keys().exclude_file.items(), ["from b"]);
     assert_eq!(b.keys().grep_folder.items(), ["from a"]);

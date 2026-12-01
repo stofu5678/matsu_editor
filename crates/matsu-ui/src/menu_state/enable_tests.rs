@@ -334,10 +334,7 @@ fn the_search_functions_follow_the_search_history_of_the_application(cx: &mut Te
     let (f, cx) = setup(cx, "abc");
     assert!(!f.states(cx).is_enabled(code("F_SEARCH_NEXT")));
     cx.update(|_, app| {
-        crate::search::history::install(
-            app,
-            crate::search::history::SearchHistory::load(None, None),
-        );
+        crate::search::history::install(app, crate::search::history::SearchHistory::load(None));
         crate::search::history::remember_search(app, "abc");
     });
     let states = f.states(cx);

@@ -388,6 +388,7 @@ fn the_instructions_are_never_written_to_a_file(cx: &mut TestAppContext) {
         Some(file.clone()),
     );
     cx.update(|app| {
+        crate::settings::install_test_store(app, &user);
         crate::history::install(app, &user);
         app.set_global(user);
     });

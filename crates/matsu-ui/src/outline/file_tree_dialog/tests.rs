@@ -8,7 +8,6 @@ use gpui::{AnyWindowHandle, Context, Entity, TestAppContext, VisualTestContext, 
 use matsu_commands::command::Arg;
 use matsu_commands::sakura::FUNCTIONS;
 use matsu_config::Profile;
-use matsu_config::history::HistoryStore;
 use matsu_config::settings::file_tree::{FileTreeItem, ItemType};
 use matsu_core::buffer::Document;
 use matsu_core::model::DocumentModel;
@@ -17,7 +16,7 @@ use super::{FileTreeDialog, Kind};
 use crate::app::Workspace;
 use crate::document::SharedDocument;
 use crate::file_ops::windows::{open_editor_window, workspace_of};
-use crate::history::{HistoryOptions, HistoryState};
+use crate::history::HistoryOptions;
 use crate::outline::file_tree::source::SettingFrom;
 use crate::outline::pane::OutlinePane;
 use crate::settings::UserSettings;
@@ -60,10 +59,7 @@ fn setup(cx: &mut TestAppContext, text: &str, document: Option<&str>) -> (Ini, A
     let doc_path = document.map(|name| dir.path().join(name));
     cx.update(|cx| {
         let user = UserSettings::load_from(std::slice::from_ref(&path));
-        cx.set_global(HistoryState::on_disk(
-            HistoryStore::new(path.clone(), false),
-            HistoryOptions::default(),
-        ));
+        crate::history::set_on_disk(cx, path.clone(), false, HistoryOptions::default());
         cx.set_global(user);
         cx.set_global(TabSettings {
             show_bar: true,

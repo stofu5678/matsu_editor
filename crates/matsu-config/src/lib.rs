@@ -12,6 +12,7 @@
 pub mod databases;
 pub mod dialog_dir;
 pub mod history;
+pub mod ini_store;
 pub mod location;
 /// Temporary (ADR-0021): takes the settings of the old name over. Delete at 1.0.
 pub mod migrate_old_name;

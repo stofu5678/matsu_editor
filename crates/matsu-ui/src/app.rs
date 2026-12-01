@@ -145,55 +145,23 @@ pub(crate) fn refresh_menus(cx: &mut App) {
 /// unreadable one shows its error in its own window.
 pub(crate) fn run(
     user: crate::settings::UserSettings,
+    store: Option<matsu_config::ini_store::IniStore>,
     sender: async_channel::Sender<OpenRequest>,
     requests: async_channel::Receiver<OpenRequest>,
 ) {
     // The key bindings and the menus name the commands of the plugins that are enabled.
     crate::plugin_commands::refresh_for(&user);
     let keymap = user.key_map(matsu_commands::keymap::Platform::current());
-    // The search and replace strings of the last runs (`[Keys]`), saved to the same file.
-    let search_history = {
-        let candidates = matsu_config::location::candidate_paths(
-            matsu_config::location::Os::current(),
-            &matsu_config::location::Environment::from_process(),
-        );
-        crate::search::history::SearchHistory::load(
-            user.path(),
-            matsu_config::location::write_path(&candidates).map(std::path::Path::to_path_buf),
-        )
-    };
+    // The search and replace strings of the last runs (`[Keys]`), saved to the same file. The three preferences below
+    // take a handle (a clone) of the session's store, which the `Global` set in `app.run` owns.
+    let search_history = crate::search::history::SearchHistory::load(store.clone());
     // The commands and folders of 外部コマンド実行 (`[Cmd]`), saved to the same file.
-    let exec_prefs = {
-        let candidates = matsu_config::location::candidate_paths(
-            matsu_config::location::Os::current(),
-            &matsu_config::location::Environment::from_process(),
-        );
-        crate::exec::ExecPrefs::load(
-            user.path(),
-            matsu_config::location::write_path(&candidates).map(std::path::Path::to_path_buf),
-        )
-    };
+    let exec_prefs = crate::exec::ExecPrefs::load(store.clone());
     // The connections of the database functions (`databases.ini`), next to the settings file.
-    let database_prefs = {
-        let candidates = matsu_config::location::candidate_paths(
-            matsu_config::location::Os::current(),
-            &matsu_config::location::Environment::from_process(),
-        );
-        crate::database::DatabasePrefs::beside(
-            matsu_config::location::write_path(&candidates).map(std::path::Path::to_path_buf),
-        )
-    };
+    let database_prefs =
+        crate::database::DatabasePrefs::beside(store.as_ref().map(|s| s.path().to_path_buf()));
     // The eight print settings (`[Print]`), saved to the same file.
-    let print_prefs = {
-        let candidates = matsu_config::location::candidate_paths(
-            matsu_config::location::Os::current(),
-            &matsu_config::location::Environment::from_process(),
-        );
-        crate::print_setting::PrintPrefs::load(
-            user.path(),
-            matsu_config::location::write_path(&candidates).map(std::path::Path::to_path_buf),
-        )
-    };
+    let print_prefs = crate::print_setting::PrintPrefs::load(store.clone());
     // gpui-component's icons (check marks, menu arrows, title bar buttons), on every OS.
     let app = application().with_assets(gpui_kit_assets::Assets);
     // macOS: the files that Finder and the Dock open in the running application.
@@ -206,6 +174,8 @@ pub(crate) fn run(
     app.on_reopen(reopen);
     app.run(move |cx: &mut App| {
         gpui_component::init(cx);
+        // The owner of the store: before the history and everything that reads or writes `matsu.ini`.
+        crate::settings::install_store(cx, store);
         // `MATSU_FONT_DIAGNOSTICS`: how the text font is chosen (nothing without the variable).
         crate::font_diagnostics::report(cx, &user);
         // `MATSU_GPU_DIAGNOSTICS`: what the windows should take of the graphics memory (nothing without it).

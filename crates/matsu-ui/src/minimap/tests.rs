@@ -10,7 +10,6 @@ use gpui::{
 };
 use gpui_component::Root;
 use matsu_config::Profile;
-use matsu_config::history::HistoryStore;
 use matsu_core::buffer::{Document, Pos};
 use matsu_core::model::DocumentModel;
 
@@ -18,7 +17,7 @@ use super::MiniMapSettings;
 use crate::app::Workspace;
 use crate::document::SharedDocument;
 use crate::geometry::Metrics;
-use crate::history::{HistoryOptions, HistoryState};
+use crate::history::HistoryOptions;
 use crate::settings::UserSettings;
 use crate::view::{EditorView, RunFunction};
 
@@ -165,10 +164,7 @@ impl Ini {
         std::fs::write(&path, bytes).unwrap();
         cx.update(|cx| {
             let user = UserSettings::load_from(std::slice::from_ref(&path));
-            cx.set_global(HistoryState::on_disk(
-                HistoryStore::new(path.clone(), false),
-                HistoryOptions::default(),
-            ));
+            crate::history::set_on_disk(cx, path.clone(), false, HistoryOptions::default());
             super::install(cx, &user);
             cx.set_global(user);
         });

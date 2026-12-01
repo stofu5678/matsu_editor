@@ -115,12 +115,16 @@ impl HistoryState {
 
 /// Starts the history of the application from the settings that were read: the settings file's
 /// `[MRU]` section. Call it before the menus are made.
+///
+/// The history is in the settings file of the session's store (`crate::settings::install_store`, which is
+/// owned by its own `Global` and set first); without a store there is no place for a file, and the
+/// history is kept in memory.
 pub(crate) fn install(cx: &mut App, user: &UserSettings) {
     let options = user
         .profile()
         .map_or_else(HistoryOptions::default, HistoryOptions::from_profile);
-    let state = match crate::settings::history_file(user) {
-        Some(path) => HistoryState::on_disk(HistoryStore::new(path, CASE_INSENSITIVE), options),
+    let state = match crate::settings::ini_store(cx) {
+        Some(ini) => HistoryState::on_disk(HistoryStore::over(ini, CASE_INSENSITIVE), options),
         None => HistoryState::in_memory(options),
     };
     cx.set_global(state);
@@ -147,10 +151,24 @@ pub(crate) fn set_options(cx: &mut App, options: HistoryOptions) {
 
 /// The settings file the history is kept in, if it is kept in a file.
 pub(crate) fn settings_path(cx: &App) -> Option<std::path::PathBuf> {
-    cx.try_global::<HistoryState>()?
-        .store
-        .as_ref()
-        .map(|store| store.path().to_owned())
+    crate::settings::ini_store(cx).map(|store| store.path().to_owned())
+}
+
+/// Starts the history with `store` (a test: the history in the file at `path`, and the session's
+/// store the same).
+#[cfg(test)]
+pub(crate) fn set_on_disk(
+    cx: &mut App,
+    path: impl Into<std::path::PathBuf>,
+    case_insensitive: bool,
+    options: HistoryOptions,
+) {
+    let ini = matsu_config::ini_store::IniStore::open(path, matsu_config::ini_store::Writing::On);
+    crate::settings::install_store(cx, Some(ini.clone()));
+    cx.set_global(HistoryState::on_disk(
+        HistoryStore::over(ini, case_insensitive),
+        options,
+    ));
 }
 
 /// Changes the history and brings the menus up to date. Without a history nothing happens.
@@ -166,18 +184,15 @@ pub(crate) fn update(cx: &mut App, change: impl FnOnce(&mut History)) -> Option<
     result
 }
 
-/// Writes keys of the settings file besides the history (the tab settings of `[Common]`), under
-/// the lock of the history store. Without a file on disk nothing is written.
+/// Writes keys of the settings file besides the history (the tab settings of `[Common]`), through
+/// the store of the session (`matsu_config::ini_store`). Without a store nothing is written.
 pub(crate) fn write_settings(
     cx: &App,
     change: impl FnOnce(&mut Profile) -> Result<bool, matsu_config::ProfileError>,
 ) {
-    if let Some(store) = cx
-        .try_global::<HistoryState>()
-        .and_then(|state| state.store.as_ref())
-    {
+    if let Some(store) = crate::settings::ini_store(cx) {
         // A file that cannot be written has nowhere to say so; the setting stays for the session.
-        let _ = matsu_config::history::update_profile(store.path(), |profile| {
+        let _ = store.update(|profile| {
             change(profile)
                 .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e.to_string()))
         });
