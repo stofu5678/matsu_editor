@@ -1,8 +1,9 @@
-# MATSU Editor table of byte sequences read differently from encoding_rs, measured on Windows. Do not edit by hand.
+# MATSU Editor table of bytes read differently from encoding_rs, measured on Windows. Do not edit by hand.
 # generator: cargo xtask bestfit
 # windows: 10.0.26300 (major.minor.build)
 # MultiByteToWideChar flags: 0 (Sakura's nToWideCharFlags); valid = also ok with MB_ERR_INVALID_CHARS
+# a line is `<code point> <byte>`: the byte is read as the character
 # entries: 2
 # codepage: 28597
-A1 2BD
-A2 2BC
+2BC A2
+2BD A1

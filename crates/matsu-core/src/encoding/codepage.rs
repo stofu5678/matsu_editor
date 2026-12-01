@@ -39,7 +39,7 @@
 //! WHATWG Encoding Standard, which is close to the Windows code pages but not the same.
 //!
 //! `cargo xtask bestfit` asked Windows about every byte sequence and every character of every code
-//! page here. What differs from `encoding_rs` is applied for 28597, 28599, 51949 and 54936, in
+//! page here. What differs from `encoding_rs` is applied for 28597 and 28599 only, in
 //! [`super::winmap`] (read and written as Windows does where both map and differ, or only Windows
 //! maps; it wins over the table of `encoding_rs`) and [`super::bestfit`] (what Windows writes for a
 //! character that the table cannot write). Where only `encoding_rs` maps, it keeps its mapping in
@@ -77,12 +77,13 @@
 //! - 949 is the UHC table. Windows 949 also reads 0x80 as U+0080 and the user-defined area as
 //!   private use characters (not applied). 51949 (EUC-KR) has no strict form in `encoding_rs`; it
 //!   is read and written as 949. Windows 51949 has no UHC extension, and the UHC bytes are still
-//!   read and written, so that no byte is lost; `winmap` has what Windows reads or writes
-//!   differently (0xB4D3 is U+B2D6; 0x80..=0x9F are U+0080..=U+009F).
+//!   read and written, so that no byte is lost. Windows reads 0xB4D3 as U+B2D6 and 0x80..=0x9F as
+//!   U+0080..=U+009F, which collides with the UHC pairs that start with those bytes (not applied:
+//!   it needs a design that looks at the bytes around).
 //! - 54936 is GB18030. Windows 10.0.26300 reads 0x8135F437 as U+1E3F and writes 20 characters as
 //!   other bytes than the WHATWG table does (U+1E3F, U+9FB4 to U+9FBB, U+E7C7 and U+FE10 to
-//!   U+FE19); they are in `winmap`. The measurement is of that Windows version: other builds map
-//!   GB18030 a little differently.
+//!   U+FE19); not applied: the GB18030 table differs between Windows builds (the Sakura oracle on
+//!   GitHub's Windows read 0x8135F437 otherwise), and Windows itself does not round-trip U+E7C7.
 //! - 10000 is `macintosh`. 10007 and 10017 are both `x-mac-cyrillic`, which is the Ukrainian
 //!   variant (it has U+0490 and U+0491). Windows 10007 differs from it at 0xA2, 0xB6 and 0xFF, and
 //!   Windows 10000 at 0xBD, and 10017 at 0xFF (not applied).
@@ -95,8 +96,8 @@
 //!   on). `CODE_CPACP` and `CODE_CPOEM` (the system code page) are not supported; on macOS and
 //!   Linux the system code page is UTF-8 anyway.
 //!
-//! Where the table of `encoding_rs` reads or writes more than Windows does (the UHC extension in
-//! 51949, the 2003 additions of 28597), it keeps doing so. Bytes that the table does not map are kept as
+//! Where the table of `encoding_rs` reads or writes more than Windows does (the 2003 additions of
+//! 28597), it keeps doing so. Bytes that the table does not map are kept as
 //! they are (stand-ins).
 //!
 //! # Contract
