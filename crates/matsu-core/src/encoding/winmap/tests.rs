@@ -98,6 +98,21 @@ fn a_reading_entry_is_a_byte_that_encoding_rs_reads_otherwise() {
 }
 
 #[test]
+fn the_map_of_every_byte_agrees_with_decoding_each_byte_alone() {
+    for &page in APPLIED_PAGES {
+        let map = read_table(page).expect("applied").chars_of_bytes();
+        for byte in 0..=255u8 {
+            let alone = decode(cp(page), &[byte]);
+            assert_eq!(
+                alone,
+                map[usize::from(byte)].to_string(),
+                "page {page}: {byte:#04X}"
+            );
+        }
+    }
+}
+
+#[test]
 fn a_writing_entry_is_a_character_that_encoding_rs_writes_to_other_bytes() {
     for &page in APPLIED_PAGES {
         let encoding = cp(page);
