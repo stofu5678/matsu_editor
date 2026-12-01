@@ -5,8 +5,23 @@
 //! Sakura calls it that way, so what it saves in a code page depends on those approximations.
 //! These tables are what Windows answered when `cargo xtask bestfit` asked it for every
 //! character, one file per code page (`bestfit/<number>.txt`). They are MATSU Editor's own
-//! measurement; no table of Microsoft, Unicode or ICU was read or copied (the user's decision of
-//! 2026-11-29, ADR-0010).
+//! measurement; no table of Microsoft, Unicode or ICU was read or copied.
+//!
+//! # How the tables are made and checked
+//!
+//! `cargo xtask bestfit` (Windows only, `xtask/src/bestfit/`) calls `WideCharToMultiByte` with the
+//! flags Sakura uses for each code page on every character from U+0000 to U+10FEFF, and keeps the
+//! characters that [`Codec::encode_exact`](super::Codec::encode_exact) cannot write and for which
+//! Windows did not write its default character. A test of `xtask` (`cargo test -p xtask bestfit`,
+//! Windows only; CI runs it on windows-x64 and windows-arm64) measures again and compares the
+//! entries with the committed files, and a test of this module checks on every OS that the files
+//! in `bestfit/` and the `embedded!` list below are the same set.
+//!
+//! # Licence
+//!
+//! The tables are MATSU Editor's own measurement of the Windows API. No table of Microsoft
+//! (`WindowsBestFit`), Unicode, ICU or .NET was downloaded, read or copied, so nothing is added to
+//! `THIRD_PARTY_NOTICES.txt`.
 //!
 //! # What a table holds
 //!
@@ -276,29 +291,12 @@ pub fn embedded_pages() -> &'static [u16] {
     EMBEDDED
 }
 
-/// The code pages `cargo xtask bestfit` measures: the ones MATSU Editor can write that Sakura
-/// converts with `WideCharToMultiByte`. Some of them do not exist in Windows (the generator
-/// skips those) and some have no best-fit character (they have no file).
-pub fn measured_pages() -> Vec<u16> {
-    let mut pages = vec![932, 1252];
-    pages.extend(super::codepage::CODE_PAGES.iter().map(|info| info.number()));
-    pages.sort_unstable();
-    pages.dedup();
-    pages
-}
-
 /// Whether Sakura passes characters above U+FFFF to Windows for `page`, as a whole string, so that
 /// Windows sees the surrogate pair. It does for `CCodePage`. `CLatin1` (1252) and `CShiftJis` and
 /// `CEuc` (932) write `?` for them without asking (`_UniToLatin1_char`, `_UniToSjis_char` and
 /// `_UniToEucjp_char`: `CHARSET_UNI_SURROG`).
 pub fn passes_pairs_to_windows(page: u16) -> bool {
     page != 1252 && page != 932
-}
-
-/// Whether Sakura does not ask Windows about `c` for `page` at all, so that no table may answer:
-/// code page 932 (`IsWctombcNonroundtrip`: U+3094 and most of U+00A0..=U+00FF).
-pub fn rejected_before_windows(page: u16, c: char) -> bool {
-    page == 932 && super::cp932::is_wctomb_nonroundtrip(c)
 }
 
 /// The bytes Windows writes for `c` in `page`, if the table has it. A character above U+FFFF

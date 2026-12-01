@@ -151,7 +151,7 @@ fn every_embedded_file_parses_and_names_its_page() {
 fn every_measured_page_with_a_file_is_embedded() {
     for &page in embedded_pages() {
         assert!(
-            measured_pages().contains(&page),
+            crate::encoding::best_fit_measured_pages().contains(&page),
             "page {page} is embedded but not measured"
         );
     }
@@ -277,4 +277,22 @@ fn supplementary_characters_use_a_table_only_where_sakura_asks_windows() {
     let (bytes, offsets) = encode(Encoding::Latin1, "\u{1F600}");
     assert_eq!(bytes, b"?");
     assert_eq!(offsets, [0]);
+}
+
+#[test]
+fn the_embedded_list_is_the_files_of_the_folder() {
+    // A file that nobody lists is never used, and a listed file that is missing does not build;
+    // this catches the first kind on every OS.
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/encoding/bestfit");
+    let mut files: Vec<u16> = std::fs::read_dir(&dir)
+        .expect("the folder of the tables")
+        .filter_map(|entry| {
+            let name = entry.expect("an entry").file_name().into_string().ok()?;
+            name.strip_suffix(".txt")?.parse().ok()
+        })
+        .collect();
+    files.sort_unstable();
+    let mut listed = embedded_pages().to_vec();
+    listed.sort_unstable();
+    assert_eq!(files, listed);
 }

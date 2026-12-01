@@ -580,3 +580,20 @@ mod codepage_tests;
 mod euc_tests;
 #[cfg(test)]
 mod tests;
+
+/// The code pages `cargo xtask bestfit` measures: the ones MATSU Editor can write that Sakura
+/// converts with `WideCharToMultiByte`. Some of them do not exist in Windows (the generator
+/// skips those) and some have no best-fit character (they have no file, see [`bestfit`]).
+pub fn best_fit_measured_pages() -> Vec<u16> {
+    let mut pages = vec![932, 1252];
+    pages.extend(codepage::CODE_PAGES.iter().map(|info| info.number()));
+    pages.sort_unstable();
+    pages.dedup();
+    pages
+}
+
+/// Whether Sakura does not ask Windows about `c` for `page` at all, so that no best-fit table may
+/// answer: code page 932 (`IsWctombcNonroundtrip`: U+3094 and most of U+00A0..=U+00FF).
+pub fn best_fit_rejected_before_windows(page: u16, c: char) -> bool {
+    page == 932 && cp932::is_wctomb_nonroundtrip(c)
+}

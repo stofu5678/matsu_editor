@@ -11,7 +11,7 @@
 //! report.
 //!
 //! The measurement is MATSU's own. No table of Microsoft, Unicode or ICU is read (the user's
-//! decision of 2026-11-29, ADR-0010).
+//! decision of 2026-11-29).
 
 mod win32;
 
@@ -22,7 +22,8 @@ use std::fmt::Write as _;
 use std::fs;
 
 use matsu_core::encoding::Encoding;
-use matsu_core::encoding::bestfit::{self, measured_pages, passes_pairs_to_windows};
+use matsu_core::encoding::bestfit::{self, passes_pairs_to_windows};
+use matsu_core::encoding::{best_fit_measured_pages, best_fit_rejected_before_windows};
 
 use crate::repository_root;
 
@@ -296,10 +297,14 @@ fn measure_page(page: u16) -> PageResult {
             result.default_written += 1;
             continue;
         }
-        if bestfit::rejected_before_windows(page, c) {
+        if best_fit_rejected_before_windows(page, c) {
             // Sakura does not ask Windows for this character (`IsWctombcNonroundtrip`).
             continue;
         }
+        // The exact encoder allocates a report for a character it refuses; only the characters
+        // that Windows approximates get here (a few hundred to a few thousand per page, not the
+        // 1.1M that are tried), so a cheaper check is not worth a method of `Codec`. The whole
+        // measurement takes about 10 s on the Windows ARM64 host.
         text.clear();
         text.push(c);
         ours.clear();
@@ -359,11 +364,14 @@ fn odd_bytes(page: u16, code: u32, bytes: &[u8]) -> Option<String> {
     })
 }
 
-/// Measures every code page of [`measured_pages`].
+/// Measures every code page of [`best_fit_measured_pages`].
 pub(crate) fn measure() -> Measured {
     Measured {
         windows: win32::windows_version(),
-        pages: measured_pages().into_iter().map(measure_page).collect(),
+        pages: best_fit_measured_pages()
+            .into_iter()
+            .map(measure_page)
+            .collect(),
     }
 }
 
