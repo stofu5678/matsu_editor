@@ -56,7 +56,7 @@ pub use view_settings::{Colors, DiffColor, Marks, ViewSettings, WrapMethod};
 /// The settings file, read once at startup. This is the start-up copy of the content: it is made
 /// again only by the writers that rebuild it (the dialogs that write the file), and what other
 /// writers changed since is not in it. The live content is `IniStore::read` of the session's
-/// store ([`ini_store`]).
+/// store (`settings::ini_store`).
 #[derive(Clone, Debug, Default)]
 pub struct UserSettings {
     /// Where writers put the file: the path of the session's store (`IniStore::path`), the one
