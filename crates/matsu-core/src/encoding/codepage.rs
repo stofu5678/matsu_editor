@@ -220,6 +220,14 @@ impl CodePageInfo {
             .decode_without_bom_handling_and_without_replacement(bytes)
     }
 
+    /// The character of one byte as `encoding_rs` reads it, else the stand-in of the byte.
+    /// Only for a single-byte page.
+    pub(super) fn raw_byte_char(&self, byte: u8) -> char {
+        self.decode_strict(&[byte])
+            .and_then(|text| text.chars().next())
+            .unwrap_or_else(|| stand_in(byte))
+    }
+
     /// The length of the character at `bytes[i]` and its text, or None for an invalid byte.
     /// A byte that Windows reads as another character ([`winmap::read_table`]) is read as Windows
     /// reads it.
@@ -418,12 +426,7 @@ impl Codec for CodePageInfo {
         if let Some(table) = winmap::read_table(self.number)
             && bytes.iter().any(|&b| table.contains(b))
         {
-            // What Windows reads, else what `encoding_rs` reads, else the stand-in of the byte.
-            let map = table.chars_of_bytes(|byte| {
-                self.decode_strict(&[byte])
-                    .and_then(|text| text.chars().next())
-                    .unwrap_or_else(|| stand_in(byte))
-            });
+            let map = table.chars_of_bytes();
             out.extend(bytes.iter().map(|&b| map[usize::from(b)]));
             return;
         }

@@ -57,8 +57,9 @@ pub const APPLIED_PAGES: &[u16] = WRITE_PAGES;
 #[derive(Debug)]
 pub struct ReadTable {
     chars: [Option<char>; 256],
-    /// The character of every byte, built on first use by `chars_of_bytes`.
-    all: std::sync::OnceLock<[char; 256]>,
+    /// The character of every byte: Windows' where the table has one, else what `encoding_rs`
+    /// reads, else the stand-in of the byte. Built with the table, from the decoder of its page.
+    all: [char; 256],
 }
 
 impl ReadTable {
@@ -67,15 +68,10 @@ impl ReadTable {
         self.chars[usize::from(byte)]
     }
 
-    /// The character of every byte: this table's, else `other(byte)`. Built on the first call; the
-    /// later calls give the same map whatever `other` is.
-    pub fn chars_of_bytes(&self, other: impl Fn(u8) -> char) -> &[char; 256] {
-        self.all.get_or_init(|| {
-            std::array::from_fn(|index| {
-                let byte = index as u8;
-                self.get(byte).unwrap_or_else(|| other(byte))
-            })
-        })
+    /// The character of every byte: this table's, else what `encoding_rs` reads, else the
+    /// stand-in of the byte.
+    pub fn chars_of_bytes(&self) -> &[char; 256] {
+        &self.all
     }
 
     /// Whether `byte` is in the table.
@@ -95,13 +91,16 @@ pub fn read_table(page: u16) -> Option<&'static ReadTable> {
         [const { std::sync::OnceLock::new() }; READ_PAGES.len()];
     let index = READ_PAGES.iter().position(|&p| p == page)?;
     Some(TABLES[index].get_or_init(|| {
-        invert(read_inverse(page).expect("a page of the list has a file"))
-            .unwrap_or_else(|e| panic!("winmap/read/{page}.txt: {e}"))
+        invert(
+            page,
+            read_inverse(page).expect("a page of the list has a file"),
+        )
+        .unwrap_or_else(|e| panic!("winmap/read/{page}.txt: {e}"))
     }))
 }
 
-/// The table of bytes for the lines of a file (character, byte).
-fn invert(inverse: &bestfit::Table) -> Result<ReadTable, String> {
+/// The table of bytes for the lines of a file (character, byte) of `page`.
+fn invert(page: u16, inverse: &bestfit::Table) -> Result<ReadTable, String> {
     let mut chars = [None; 256];
     for (c, bytes) in inverse.iter() {
         let &[byte] = bytes.as_slice() else {
@@ -111,10 +110,13 @@ fn invert(inverse: &bestfit::Table) -> Result<ReadTable, String> {
             return Err(format!("byte {byte:#04X}: not above ASCII, or twice"));
         }
     }
-    Ok(ReadTable {
-        chars,
-        all: std::sync::OnceLock::new(),
-    })
+    let info = super::codepage::CodePageInfo::find(page)
+        .ok_or_else(|| format!("page {page} is not supported"))?;
+    let all = std::array::from_fn(|index| {
+        let byte = index as u8;
+        chars[index].unwrap_or_else(|| info.raw_byte_char(byte))
+    });
+    Ok(ReadTable { chars, all })
 }
 
 #[cfg(test)]
