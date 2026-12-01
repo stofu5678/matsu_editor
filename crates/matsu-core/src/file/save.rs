@@ -75,7 +75,7 @@ use crate::buffer::{
     Chunk, Document, EncodingCodec, INVALID_BYTE_BASE, Pos, ScanOptions, StreamScanner,
     col_to_utf16, utf16_len,
 };
-use crate::encoding::{Encoding, Eol};
+use crate::encoding::{Codec, Encoding, Eol};
 use std::sync::Arc;
 
 /// How many unmappable characters a report lists (the total is always counted).
@@ -322,6 +322,11 @@ pub struct SaveReport {
     /// How many characters were written as `?` because the encoding cannot write them (only with
     /// `allow_unmappable`; Sakura's `SAVED_LOSESOME`).
     pub substituted: usize,
+    /// How many characters were silently written as the nearest character that Windows gives
+    /// (the best-fit tables of Latin1, Shift_JIS, EUC and ISO-2022-JP; Sakura does not warn about
+    /// them, so nothing shows it to the user). Only counted for a document read by ranges, where
+    /// it makes the document the new file read again (`reloaded`).
+    pub approximated: usize,
     /// The file has two or more names (hard links) and a huge file is replaced, never written
     /// into: the other names keep the old content. The caller tells the user.
     pub other_names_keep_old: bool,
@@ -426,6 +431,7 @@ impl TextFile {
             // not: the file is read again then.
             report.reloaded = !copies_original(self.source_encoding(), options)
                 || report.substituted > 0
+                || report.approximated > 0
                 || !pieces_never_join(options.encoding);
             report.rebased = true;
             self.document = document;
@@ -962,7 +968,31 @@ fn copy_chunks(doc: &Document, encoding: Encoding) -> crate::buffer::Chunks<'_> 
     doc.chunks_raw(encoding == Encoding::Utf8)
 }
 
-/// Writes the content of the document into `out`. Returns how many characters became `?`.
+/// How many characters `codec` writes as a best-fit character (silently) in `text`: the ones that
+/// its exact encoding refuses and its encoding writes without a report. `scratch` is reused.
+fn count_approximated(codec: &dyn Codec, text: &str, scratch: &mut Vec<u8>) -> usize {
+    let mut exact = Vec::new();
+    // Most text has none: one comparison of the whole piece says so.
+    let _ = codec.encode_exact(text, &mut exact);
+    if exact == *scratch {
+        return 0;
+    }
+    let (mut with, mut without) = (Vec::new(), Vec::new());
+    text.chars()
+        .filter(|c| !c.is_ascii())
+        .filter(|c| {
+            let one = c.to_string();
+            (with.clear(), without.clear());
+            let reported = codec.encode(&one, &mut with).is_err();
+            let _ = codec.encode_exact(&one, &mut without);
+            !reported && with != without
+        })
+        .count()
+}
+
+/// Writes the content of the document into `out`. Returns how many characters became `?`, and how
+/// many were written as a best-fit character without a report (only for a document read by
+/// ranges).
 fn write_body(
     doc: &Document,
     source: Encoding,
@@ -970,9 +1000,11 @@ fn write_body(
     out: &mut dyn Write,
     progress: Progress<'_>,
     invalid_original: &mut bool,
-) -> Result<usize> {
+) -> Result<(usize, usize)> {
     let codec = options.encoding.codec();
     let mut substituted = 0;
+    let mut approximated = 0;
+    let count_fits = doc.is_ranged();
     // Added text can hold stand-ins for invalid bytes too (pasted from the document): they are
     // written as the raw bytes, which can join with what is next to them.
     let mut invalid_added = false;
@@ -991,6 +1023,9 @@ fn write_body(
         scratch.clear();
         if let Err(e) = codec.encode(pending, &mut scratch) {
             substituted += e.offsets.len();
+        }
+        if count_fits {
+            approximated += count_approximated(codec, pending, &mut scratch);
         }
         out.write_all(&scratch)?;
         pending.clear();
@@ -1039,7 +1074,7 @@ fn write_body(
         }
         flush(&mut pending, out)?;
         *invalid_original |= invalid_added;
-        return Ok(substituted);
+        return Ok((substituted, approximated));
     }
 
     let total = total_len(doc)?;
@@ -1054,7 +1089,7 @@ fn write_body(
         Ok(())
     })?;
     flush(&mut pending, out)?;
-    Ok(substituted)
+    Ok((substituted, approximated))
 }
 
 /// Follows symbolic links (also dangling ones) so that the link itself is kept and the file it
@@ -1162,6 +1197,7 @@ fn choose_mode(
 struct Emitted {
     written: u64,
     substituted: usize,
+    approximated: usize,
     /// The index of the new file, when it is the text of the document (see `rebase`).
     scan: Option<StreamScanner>,
 }
@@ -1184,7 +1220,8 @@ fn emit<W: Write>(
         StreamScanner::new(Arc::new(EncodingCodec(options.encoding)), scan_options).ok()
     });
     let mut invalid_original = false;
-    let substituted = write_body(doc, source, options, out, progress, &mut invalid_original)?;
+    let (substituted, approximated) =
+        write_body(doc, source, options, out, progress, &mut invalid_original)?;
     out.flush()?;
     let written = out.written;
     // The last chance to cancel, before the target is touched. (A short document may have
@@ -1199,6 +1236,7 @@ fn emit<W: Write>(
     Ok(Emitted {
         written,
         substituted,
+        approximated,
         scan,
     })
 }
@@ -1256,7 +1294,7 @@ fn write_file(
     } else {
         0
     };
-    let (written, substituted, generation, linked, replaced) = match mode {
+    let (written, substituted, approximated, generation, linked, replaced) = match mode {
         Mode::InPlace(why) => {
             // The document is read whole (a huge file is never written into), so nothing reads
             // the target while it is written: the copy is made, and then the new content goes
@@ -1286,6 +1324,7 @@ fn write_file(
             (
                 emitted.written,
                 emitted.substituted,
+                emitted.approximated,
                 None,
                 false,
                 ReplaceReport::default(),
@@ -1334,7 +1373,14 @@ fn write_file(
             // replace (replace.rs): its save is the plain rename on Windows.
             let replaced = replace::over(&mut temp, &real, existing.is_some(), !doc.is_ranged())?;
             sync_dir(dir);
-            (written, emitted.substituted, generation, linked, replaced)
+            (
+                written,
+                emitted.substituted,
+                emitted.approximated,
+                generation,
+                linked,
+                replaced,
+            )
         }
     };
     Ok((
@@ -1343,6 +1389,7 @@ fn write_file(
             rebased: false,
             reloaded: false,
             substituted,
+            approximated,
             other_names_keep_old: linked,
             replace: replaced,
         },

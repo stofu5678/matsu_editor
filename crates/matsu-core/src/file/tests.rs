@@ -3049,3 +3049,73 @@ mod kept_by_replace {
         assert_eq!(dir.names(), ["a.txt"]);
     }
 }
+
+// ---- best-fit characters that are written without a warning ----
+
+/// A file opened by ranges in `encoding`, with `text` in it.
+fn open_ranged_in(dir: &TempDir, encoding: Encoding, text: &str) -> (PathBuf, TextFile) {
+    let path = dir.write("fit.txt", &encode(encoding, text));
+    let mut options = huge_options(10);
+    options.encoding = Some(encoding);
+    let mut file = open_file(&path, &options).unwrap();
+    if let Some(scan) = file.take_scan() {
+        file.document = scan.finish().unwrap();
+    }
+    assert!(file.is_ranged());
+    (path, file)
+}
+
+fn best_fit_save_reloads(encoding: Encoding, typed: &str, written: &[u8]) {
+    let dir = TempDir::new();
+    let text = "alpha\r\nbeta\r\ngamma\r\n".repeat(20);
+    let (path, mut file) = open_ranged_in(&dir, encoding, &text);
+    file.document.insert(Pos::new(1, 0), typed).unwrap();
+    let options = SaveOptions::keep(&file);
+    // No warning: the check before the save finds nothing, and nothing was written as `?`.
+    assert_eq!(
+        file.check_save(&options, &mut no_progress).unwrap().total,
+        0
+    );
+    let report = file.save(&options, &mut no_progress).unwrap();
+    assert_eq!(report.substituted, 0);
+    assert_eq!(report.approximated, typed.chars().count());
+    assert!(report.rebased && report.reloaded);
+    let bytes = fs::read(&path).unwrap();
+    assert!(bytes.windows(written.len()).any(|w| w == written));
+    // The document is the file's text now: the typed character is its best fit.
+    assert_eq!(all_lines(&file.document), whole_lines_in(&path, encoding));
+    assert!(!all_lines(&file.document)[1].starts_with(typed));
+}
+
+fn whole_lines_in(path: &Path, encoding: Encoding) -> Vec<String> {
+    let mut options = OpenOptions::default();
+    options.encoding = Some(encoding);
+    all_lines(&open_file(path, &options).unwrap().document)
+}
+
+#[test]
+fn a_best_fit_character_in_a_huge_latin1_file_reloads_without_a_warning() {
+    best_fit_save_reloads(Encoding::Latin1, "\u{FF21}", b"Abeta");
+}
+
+#[test]
+fn a_best_fit_character_in_a_huge_shift_jis_file_reloads_without_a_warning() {
+    // U+3099 is one of the seven entries of code page 932: 0x814A.
+    best_fit_save_reloads(Encoding::ShiftJis, "\u{3099}", b"\x81\x4Abeta");
+}
+
+#[test]
+fn a_best_fit_character_in_a_file_read_whole_stays_as_typed() {
+    let dir = TempDir::new();
+    let path = dir.write("w.txt", &encode(Encoding::Latin1, "a\nb\n"));
+    let mut options = OpenOptions::default();
+    options.encoding = Some(Encoding::Latin1);
+    let mut file = open_file(&path, &options).unwrap();
+    file.document.insert(Pos::new(0, 0), "\u{FF21}").unwrap();
+    let save_options = SaveOptions::keep(&file);
+    let report = file.save(&save_options, &mut no_progress).unwrap();
+    assert_eq!((report.substituted, report.approximated), (0, 0));
+    assert!(!report.reloaded);
+    assert_eq!(fs::read(&path).unwrap(), b"Aa\nb\n");
+    assert!(all_lines(&file.document)[0].starts_with('\u{FF21}'));
+}

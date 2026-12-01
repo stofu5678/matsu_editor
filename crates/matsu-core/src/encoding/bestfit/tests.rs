@@ -80,6 +80,10 @@ fn parse_rejects_bad_files() {
         ("# codepage: 1252\n3000-3003 20\n3002 20\n", "overlap"),
         ("# codepage: 1252\n3002-3000 20\n", "backwards range"),
         (
+            "# codepage: 1252\nD7FF-E000 00000000\n",
+            "a range across the surrogates",
+        ),
+        (
             "# codepage: 1252\n3000-3002 FF\n",
             "bytes run past the width",
         ),

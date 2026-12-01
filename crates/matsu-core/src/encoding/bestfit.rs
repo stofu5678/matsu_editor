@@ -173,6 +173,9 @@ pub fn parse(page: u16, text: &str) -> Result<Table, String> {
                 *slot = (value >> (8 * (width - 1 - place))) as u8;
             }
             let code = first + step as u32;
+            if char::from_u32(code).is_none() {
+                return Err(format!("line {number}: the range holds a surrogate"));
+            }
             let bytes = Bytes::new(&written[..width]).expect("width is 1 to 4");
             entries.push((code, bytes));
         }
