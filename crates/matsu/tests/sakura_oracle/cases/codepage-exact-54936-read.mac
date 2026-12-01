@@ -1,0 +1,4 @@
+// input: gb18030.read.lf
+// code: 54936
+FileSaveAs('@OUT@', 4, 0);
+ExitAll();

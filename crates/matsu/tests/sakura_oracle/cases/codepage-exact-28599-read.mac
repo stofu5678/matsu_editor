@@ -1,0 +1,4 @@
+// input: cp28599.read.lf
+// code: 28599
+FileSaveAs('@OUT@', 4, 0);
+ExitAll();

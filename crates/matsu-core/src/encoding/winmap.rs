@@ -198,7 +198,7 @@ pub fn parse_read(page: u16, text: &str) -> Result<ReadTable, String> {
                 return Err(format!("line {number}: not in ascending order"));
             }
             let entry_text = if steps == 0 {
-                text.clone()
+                std::mem::take(&mut text)
             } else {
                 let code = text.chars().next().expect("one code point") as u32 + step as u32;
                 char::from_u32(code)
