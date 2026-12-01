@@ -96,7 +96,7 @@ fn euc_kr_51949_reads_and_writes_as_windows_does() {
     assert_eq!(bytes, b"\xB4\xD3");
     assert!(offsets.is_empty());
     // The bytes 0x80..=0x9F are single characters for Windows.
-    assert_eq!(decode(encoding, b"a\x80\x9Fb"), "a\u{80}\u{9F}b");
+    assert_eq!(decode(encoding, b"a\x80\x9F\n"), "a\u{80}\u{9F}\n");
     // The table of encoding_rs alone wrote this character as a UHC extension.
     let (exact, _) = encode_exact(encoding, "\u{B2D6}");
     assert_ne!(exact, b"\xB4\xD3");

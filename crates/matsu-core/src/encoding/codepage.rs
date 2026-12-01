@@ -227,6 +227,15 @@ impl CodePageInfo {
             && let Some(table) = winmap::read_table(self.number)
             && let Some((len, text)) = table.match_at(bytes, i)
         {
+            // A byte that Windows reads alone (0x81 in 51949) can be the lead byte of a pair that
+            // only `encoding_rs` has (the UHC extension): that pair is kept, so that no byte is
+            // lost and what MATSU Editor writes reads back.
+            if len == 1 {
+                let raw = self.next_char_raw(bytes, i);
+                if raw.0 > 1 && raw.1.is_some() {
+                    return raw;
+                }
+            }
             return (len, Some(Cow::Borrowed(text)));
         }
         self.next_char_raw(bytes, i)

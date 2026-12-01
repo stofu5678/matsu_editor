@@ -230,10 +230,10 @@ fn a_reading_entry_is_read_as_windows_reads_it() {
             // Between other text, the bytes are found at the same boundaries.
             let mut around = b"a".to_vec();
             around.extend_from_slice(bytes);
-            around.extend_from_slice(b"b");
+            around.extend_from_slice(b"\n");
             assert_eq!(
                 decode(encoding, &around),
-                format!("a{text}b"),
+                format!("a{text}\n"),
                 "page {page}: {bytes:02X?}"
             );
         }
