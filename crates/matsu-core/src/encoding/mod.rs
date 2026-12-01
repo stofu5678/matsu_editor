@@ -69,13 +69,15 @@
 //! Differences that remain, with the reason. Each is also commented next to the code.
 //!
 //! 1. **Stand-ins** are U+10FF00.. instead of U+DC00.. (see above).
-//! 2. **Windows best-fit conversions.** Sakura calls `WideCharToMultiByte(932, ...)` and only
-//!    rejects the characters it knows are silently approximated (U+3094 and part of
-//!    U+00A0..=U+00FF). Characters that Windows approximates without reporting (for example
-//!    U+2212 MINUS SIGN to 0x817C, U+203E OVERLINE to 0x7E) are encoded by Sakura on Windows.
-//!    We only encode characters that have an exact CP932 mapping and write `?` for the rest, so
-//!    that the result does not depend on the OS. The best-fit table is not available outside
-//!    Windows.
+//! 2. **Windows best-fit conversions.** Sakura calls `WideCharToMultiByte` without
+//!    `WC_NO_BEST_FIT_CHARS`, so Windows writes a similar character for one that the code page
+//!    lacks (full-width `Ａ` as `A`; the combining U+3099 as 0x814A in code page 932). We do not call Windows;
+//!    the answers were measured once, on Windows, and are in `bestfit/<page>.txt`
+//!    ([`bestfit`]). A character that is in the table is written with those bytes, and any other
+//!    character that the encoding cannot write is `?`. Windows' default character is not always
+//!    `?` (the generator's report lists the pages where it is not); we always write `?`. For
+//!    Shift_JIS, EUC and ISO-2022-JP the characters that Sakura does not hand to Windows
+//!    (U+3094 and most of U+00A0..=U+00FF, `IsWctombcNonroundtrip`) stay `?`.
 //! 3. **UTF-16** (also UTF-7 inside its Base64 runs): a lone surrogate cannot be held by a Rust
 //!    `String`. In UTF-16 it becomes two stand-ins (the contract). A byte count that is odd
 //!    becomes one stand-in for the last byte (Sakura pads a 0x00 and reports a loss). In UTF-7 a
@@ -98,6 +100,7 @@
 //! in UTF-16), so that decoding a range that starts at a boundary gives the same result as
 //! decoding the whole.
 
+pub mod bestfit;
 mod char_code;
 mod codepage;
 mod cp20932;
@@ -202,6 +205,13 @@ pub trait Codec: Send + Sync + std::fmt::Debug {
     /// Characters this encoding cannot represent are written as Sakura writes them and reported in
     /// the error (their byte offsets in `text`), so the caller can warn and still save.
     fn encode(&self, text: &str, out: &mut Vec<u8>) -> Result<(), Unmappable>;
+
+    /// [`Codec::encode`] without the best-fit tables: a character that the encoding cannot write
+    /// exactly is `?` and reported. `cargo xtask bestfit` uses it to tell what the tables are for.
+    /// The same as `encode` for an encoding that has no best-fit table.
+    fn encode_exact(&self, text: &str, out: &mut Vec<u8>) -> Result<(), Unmappable> {
+        self.encode(text, out)
+    }
 
     /// False for encodings whose meaning depends on earlier bytes (ISO-2022-JP, UTF-7). The buffer
     /// cannot decode a range of those from the middle, so it converts the whole file at load time.
@@ -570,3 +580,20 @@ mod codepage_tests;
 mod euc_tests;
 #[cfg(test)]
 mod tests;
+
+/// The code pages `cargo xtask bestfit` measures: the ones MATSU Editor can write that Sakura
+/// converts with `WideCharToMultiByte`. Some of them do not exist in Windows (the generator
+/// skips those) and some have no best-fit character (they have no file, see [`bestfit`]).
+pub fn best_fit_measured_pages() -> Vec<u16> {
+    let mut pages = vec![932, 1252];
+    pages.extend(codepage::CODE_PAGES.iter().map(|info| info.number()));
+    pages.sort_unstable();
+    pages.dedup();
+    pages
+}
+
+/// Whether Sakura does not ask Windows about `c` for `page` at all, so that no best-fit table may
+/// answer: code page 932 (`IsWctombcNonroundtrip`: U+3094 and most of U+00A0..=U+00FF).
+pub fn best_fit_rejected_before_windows(page: u16, c: char) -> bool {
+    page == 932 && cp932::is_wctomb_nonroundtrip(c)
+}

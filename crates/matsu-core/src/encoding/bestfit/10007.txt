@@ -1,0 +1,9 @@
+# MATSU Editor best-fit table, measured on Windows. Do not edit by hand.
+# generator: cargo xtask bestfit
+# windows: 10.0.26300 (major.minor.build)
+# WideCharToMultiByte flags: 0x0 (Sakura passes 0x20; Windows refuses it with ERROR_INVALID_FLAGS and Sakura calls again with 0, CCodePage.cpp line 471); default character: 3F
+# entries: 3
+# codepage: 10007
+A2 A2
+A4 FF
+2202 B6

@@ -16,3 +16,14 @@ workspace = true
 # 0.13.6 is the newest 0.13), so that the help check reads
 # pages the way the book does. No default features: no command-line tool, no SIMD, no HTML writer.
 pulldown-cmark = { version = "=0.13.6", default-features = false }
+
+# The best-fit generator (`cargo xtask bestfit`) runs on Windows only: it asks `WideCharToMultiByte` and
+# asks MATSU's exact encoders what they write. The version of windows-sys the program uses.
+[target.'cfg(windows)'.dependencies]
+matsu-core = { path = "../crates/matsu-core" }
+windows-sys = { version = "0.61", features = [
+    "Wdk_System_SystemServices",
+    "Win32_Foundation",
+    "Win32_Globalization",
+    "Win32_System_SystemInformation",
+] }

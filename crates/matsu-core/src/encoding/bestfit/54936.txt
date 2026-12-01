@@ -1,0 +1,7 @@
+# MATSU Editor best-fit table, measured on Windows. Do not edit by hand.
+# generator: cargo xtask bestfit
+# windows: 10.0.26300 (major.minor.build)
+# WideCharToMultiByte flags: 0x0 (lpUsedDefaultChar refused: the default character is told by its bytes); default character: 3F
+# entries: 1
+# codepage: 54936
+E5E5 A3A0

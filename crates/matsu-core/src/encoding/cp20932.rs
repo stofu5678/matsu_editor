@@ -68,6 +68,7 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
 
+use super::bestfit;
 use super::cp932;
 use super::{Codec, Eol, Unmappable, ascii_eol_bytes, find_cr_lf, stand_in, stand_in_byte};
 
@@ -332,6 +333,18 @@ impl Codec for Cp20932 {
     }
 
     fn encode(&self, text: &str, out: &mut Vec<u8>) -> Result<(), Unmappable> {
+        self.encode_with(text, out, true)
+    }
+
+    fn encode_exact(&self, text: &str, out: &mut Vec<u8>) -> Result<(), Unmappable> {
+        self.encode_with(text, out, false)
+    }
+}
+
+impl Cp20932 {
+    /// With `best_fit`, what Windows approximates a character with is written (and the character
+    /// is still reported: Sakura's save check compares the text read back with the text).
+    fn encode_with(&self, text: &str, out: &mut Vec<u8>, best_fit: bool) -> Result<(), Unmappable> {
         let mut offsets = Vec::new();
         for (offset, c) in text.char_indices() {
             if let Some(byte) = stand_in_byte(c) {
@@ -342,6 +355,9 @@ impl Codec for Cp20932 {
                 out.extend_from_slice(&[0x8E, (c as u32 - 0xFF61) as u8 + 0xA1]);
             } else if let Some(bytes) = table().reverse.get(&c) {
                 out.extend_from_slice(bytes);
+            } else if let Some(bytes) = bestfit::lookup(20932, c).filter(|_| best_fit) {
+                out.extend_from_slice(bytes.as_slice());
+                offsets.push(offset);
             } else {
                 // `WideCharToMultiByte` writes `?` for each UTF-16 unit of a character that the
                 // code page does not have: two for a character outside the BMP.

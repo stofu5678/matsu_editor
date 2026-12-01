@@ -11,9 +11,15 @@
 //! - `names-check`: the old product name (before MATSU) is only where the allow-list says (ADR-0021). See
 //!   `names_check.rs`.
 //!
+//! - `bestfit` (Windows only): measures what `WideCharToMultiByte` writes for the characters that a code
+//!   page cannot hold and writes the best-fit tables of `matsu-core` (`crates/matsu-core/src/encoding/bestfit/`).
+//!   See `bestfit/mod.rs`. Its test (`cargo test -p xtask bestfit`, Windows only) measures again and compares.
+//!
 //! To check that the committed tables are up to date, run the test with the path of the clone:
 //! `SAKURA_DIR=<path> cargo test -p xtask`. Without `SAKURA_DIR` that test is skipped.
 
+#[cfg(windows)]
+mod bestfit;
 mod help_check;
 mod help_links;
 mod help_shared;
@@ -58,7 +64,13 @@ fn run(args: &[String]) -> Result<(), String> {
         }
         Some("help-check") => help_check::run(&args[1..], &repository_root()),
         Some("names-check") => names_check::run(&repository_root()),
-        _ => Err("tasks: sakura-tables, help-check, names-check".into()),
+        #[cfg(windows)]
+        Some("bestfit") => bestfit::run(),
+        #[cfg(not(windows))]
+        Some("bestfit") => {
+            Err("bestfit measures Windows' WideCharToMultiByte: run it on Windows".into())
+        }
+        _ => Err("tasks: sakura-tables, help-check, names-check, bestfit".into()),
     }
 }
 

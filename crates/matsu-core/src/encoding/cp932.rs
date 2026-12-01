@@ -179,8 +179,8 @@ pub(crate) fn roundtrip_decode(lead: u8, trail: u8) -> Option<char> {
 
 /// `MyWideCharToMultiByte_JP`: the CP932 code of a char, if it has an exact one.
 ///
-/// Difference from Sakura: Windows also approximates some other characters (see the
-/// module documentation of `encoding`); we do not.
+/// Exact only: what Windows approximates is [`encode_char_best_fit`]. This one is also what the
+/// decoder uses to check that a code writes back to itself.
 pub(crate) fn encode_char(c: char) -> Option<Mapped> {
     let value = c as u32;
     if value < 0x80 {
@@ -191,6 +191,51 @@ pub(crate) fn encode_char(c: char) -> Option<Mapped> {
     }
     let &(lead, trail) = tables().encode.get(&c)?;
     Some(Mapped::Double(lead, trail))
+}
+
+/// `IsWctombcNonroundtrip` (`codeutil.h`, `TABLE_WctombSpec` in `codeutil.cpp`): the characters
+/// that Sakura does not even hand to `WideCharToMultiByte(932, ...)`, because Windows would
+/// approximate them: U+3094 and U+00A0..=U+00FF except the ones the table marks `bNA`
+/// (U+00A0, A4, A7, A8, B0, B1, B4, B6, BC to BF, D7, F7). They stay unmappable even when the
+/// best-fit table of code page 932 has them.
+pub(crate) fn is_wctomb_nonroundtrip(c: char) -> bool {
+    const NOT_APPLICABLE: [u32; 14] = [
+        0xA0, 0xA4, 0xA7, 0xA8, 0xB0, 0xB1, 0xB4, 0xB6, 0xBC, 0xBD, 0xBE, 0xBF, 0xD7, 0xF7,
+    ];
+    let value = c as u32;
+    value == 0x3094 || ((0xA0..=0xFF).contains(&value) && !NOT_APPLICABLE.contains(&value))
+}
+
+/// `MyWideCharToMultiByte_JP` as Sakura on Windows runs it: [`encode_char`], and for the
+/// characters that code page 932 does not have, what Windows approximates them with (the
+/// best-fit table of code page 932; `WideCharToMultiByte(932, 0, ...)` without a flag against
+/// best fit, and `blost` stays false for them). None when Windows writes its default character
+/// (`blost`), when Sakura rejects the character before asking, or when the answer is a pair of
+/// bytes that is not a lead and a trail byte. A single byte is written as it is, as
+/// `CShiftJis::_UniToSjis_char` does (Windows answers 0x80 for U+0080, and 0xA0, 0xFD, 0xFE and
+/// 0xFF for U+F8F0..=U+F8F3).
+pub(crate) fn encode_char_best_fit(c: char) -> Option<Mapped> {
+    if let Some(mapped) = encode_char(c) {
+        return Some(mapped);
+    }
+    if is_wctomb_nonroundtrip(c) {
+        return None;
+    }
+    match *super::bestfit::lookup(932, c)?.as_slice() {
+        [b] => Some(Mapped::Single(b)),
+        [lead, trail] if is_lead(lead) && is_trail(trail) => Some(Mapped::Double(lead, trail)),
+        _ => None,
+    }
+}
+
+/// [`encode_char_best_fit`] for the codes that go on to EUC and ISO-2022-JP, which take a single
+/// byte only if it is ASCII or half-width katakana (`CEuc::_UniToEucjp_char` writes `?` for any
+/// other, and so does the JIS code's `_SjisToJis_char`).
+pub(crate) fn encode_char_best_fit_for_jis(c: char) -> Option<Mapped> {
+    match encode_char_best_fit(c)? {
+        Mapped::Single(b) if b >= 0x80 && !is_hankata(b) => None,
+        mapped => Some(mapped),
+    }
 }
 
 /// SJIS to JIS X 0208 code (`_mbcjmstojis`). None if the code is outside the JIS X 0208 plane.
@@ -346,7 +391,22 @@ impl Codec for ShiftJis {
     }
 
     fn encode(&self, text: &str, out: &mut Vec<u8>) -> Result<(), Unmappable> {
-        encode_chars(text, out, |c, out| match encode_char(c) {
+        self.encode_with(text, out, encode_char_best_fit)
+    }
+
+    fn encode_exact(&self, text: &str, out: &mut Vec<u8>) -> Result<(), Unmappable> {
+        self.encode_with(text, out, encode_char)
+    }
+}
+
+impl ShiftJis {
+    fn encode_with(
+        &self,
+        text: &str,
+        out: &mut Vec<u8>,
+        map: fn(char) -> Option<Mapped>,
+    ) -> Result<(), Unmappable> {
+        encode_chars(text, out, |c, out| match map(c) {
             Some(Mapped::Single(b)) => {
                 out.push(b);
                 true
