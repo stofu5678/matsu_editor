@@ -1,0 +1,26 @@
+# MATSU Editor table of characters written to other bytes than encoding_rs does, measured on Windows. Do not edit by hand.
+# generator: cargo xtask bestfit
+# windows: 10.0.26300 (major.minor.build)
+# WideCharToMultiByte flags: 0x0; entries: 21
+# codepage: 28599
+152 4F
+153 6F
+160 53
+161 73
+178 59
+192 66
+2C6 5E
+2DC 7E
+2013 2D
+2014 2D
+2018 27
+2019 27
+201A 2C
+201C 22
+201D 22
+201E 22
+2022 2E
+2026 2E
+2039 3C
+203A 3E
+2122 54

@@ -5,17 +5,17 @@
 use super::*;
 use crate::encoding::{CodePage, Encoding};
 
-fn cp(number: u16) -> Encoding {
+pub(super) fn cp(number: u16) -> Encoding {
     Encoding::CodePage(CodePage::new(number).expect("supported code page"))
 }
 
-fn decode(encoding: Encoding, bytes: &[u8]) -> String {
+pub(super) fn decode(encoding: Encoding, bytes: &[u8]) -> String {
     let mut out = String::new();
     encoding.codec().decode(bytes, &mut out);
     out
 }
 
-fn encode(encoding: Encoding, text: &str) -> (Vec<u8>, Vec<usize>) {
+pub(super) fn encode(encoding: Encoding, text: &str) -> (Vec<u8>, Vec<usize>) {
     let mut out = Vec::new();
     let offsets = match encoding.codec().encode(text, &mut out) {
         Ok(()) => Vec::new(),
@@ -24,7 +24,7 @@ fn encode(encoding: Encoding, text: &str) -> (Vec<u8>, Vec<usize>) {
     (out, offsets)
 }
 
-fn encode_exact(encoding: Encoding, text: &str) -> (Vec<u8>, Vec<usize>) {
+pub(super) fn encode_exact(encoding: Encoding, text: &str) -> (Vec<u8>, Vec<usize>) {
     let mut out = Vec::new();
     let offsets = match encoding.codec().encode_exact(text, &mut out) {
         Ok(()) => Vec::new(),

@@ -131,6 +131,10 @@ pub(crate) struct PageResult {
     differ_examples: Vec<String>,
     /// Windows wrote its default character.
     default_written: u64,
+    /// Windows wrote its default character, and MATSU Editor's exact encoder writes the
+    /// character: the characters that MATSU writes and Windows does not (only the pages of
+    /// `code_page_shape`).
+    pub(crate) rejected: Vec<char>,
     /// The call failed.
     failed: u64,
     /// The BMP entries whose bytes are not what Sakura can write (see `odd_bytes`).
@@ -151,15 +155,13 @@ impl Measured {
         for result in &self.pages {
             let top = |what: &str| {
                 vec![
-                    format!(
-                        "# MATSU Editor table, measured on Windows ({what}). Do not edit by hand."
-                    ),
+                    format!("# MATSU Editor {what}, measured on Windows. Do not edit by hand."),
                     "# generator: cargo xtask bestfit".to_string(),
                     format!("# windows: {major}.{minor}.{build} (major.minor.build)"),
                 ]
             };
             if !result.entries.is_empty() {
-                let mut header = top("best-fit characters");
+                let mut header = top("best-fit table");
                 header.push(format!(
                     "# WideCharToMultiByte flags: {:#x}{}{}; default character: {}",
                     result.flags,
@@ -186,7 +188,8 @@ impl Measured {
                 });
             }
             if !result.write_entries.is_empty() {
-                let mut header = top("characters written to other bytes than encoding_rs does");
+                let mut header =
+                    top("table of characters written to other bytes than encoding_rs does");
                 header.push(format!(
                     "# WideCharToMultiByte flags: {:#x}; entries: {}",
                     result.flags,
@@ -199,7 +202,7 @@ impl Measured {
                 });
             }
             if !result.read.entries.is_empty() {
-                let mut header = top("byte sequences read differently from encoding_rs");
+                let mut header = top("table of byte sequences read differently from encoding_rs");
                 header.push(
                     "# MultiByteToWideChar flags: 0 (Sakura's nToWideCharFlags); valid = also ok with MB_ERR_INVALID_CHARS"
                         .to_string(),
@@ -286,8 +289,15 @@ impl Measured {
             }
             let _ = writeln!(
                 out,
-                "writing to other bytes: {} entr(ies) in winmap/write",
-                result.write_entries.len()
+                "writing to other bytes: {} entr(ies) in winmap/write; MATSU writes it and Windows writes its default character: {}{}",
+                result.write_entries.len(),
+                result.rejected.len(),
+                result
+                    .rejected
+                    .iter()
+                    .take(EXAMPLES)
+                    .map(|c| format!(" U+{:04X}", *c as u32))
+                    .collect::<String>()
             );
             for odd in &result.odd {
                 let _ = writeln!(out, "  odd: {odd}");
@@ -362,6 +372,7 @@ fn measure_page(page: u16) -> PageResult {
         differ: 0,
         differ_examples: Vec::new(),
         default_written: 0,
+        rejected: Vec::new(),
         failed: 0,
         odd: Vec::new(),
     };
@@ -418,6 +429,14 @@ fn measure_page(page: u16) -> PageResult {
         };
         if used_default {
             result.default_written += 1;
+            if shape.is_some() && !best_fit_rejected_before_windows(page, c) {
+                text.clear();
+                text.push(c);
+                ours.clear();
+                if codec.encode_exact(&text, &mut ours).is_ok() {
+                    result.rejected.push(c);
+                }
+            }
             continue;
         }
         if best_fit_rejected_before_windows(page, c) {

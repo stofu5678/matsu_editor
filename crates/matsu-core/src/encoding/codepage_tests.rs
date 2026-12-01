@@ -110,11 +110,9 @@ fn invalid_double_byte_sequences_become_stand_ins() {
         decode(cp(936), b"\xFF\xB0\xA1"),
         format!("{}\u{554A}", s(0xFF))
     );
-    // Big5 and EUC-KR: 0x80 and 0xFF are not characters.
-    assert_eq!(
-        decode(cp(950), b"\x80\xFFa"),
-        format!("{}{}a", s(0x80), s(0xFF))
-    );
+    // Big5 and EUC-KR: 0xFF is not a character. 0x80 is U+0080 for Windows (the table of
+    // winmap/read), which MATSU Editor follows.
+    assert_eq!(decode(cp(950), b"\x80\xFFa"), format!("\u{80}{}a", s(0xFF)));
     assert_eq!(decode(cp(949), b"\xC7"), s(0xC7));
     // GB18030: a truncated four-byte sequence.
     assert_eq!(

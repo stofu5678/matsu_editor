@@ -1,0 +1,10 @@
+# MATSU Editor table of byte sequences read differently from encoding_rs, measured on Windows. Do not edit by hand.
+# generator: cargo xtask bestfit
+# windows: 10.0.26300 (major.minor.build)
+# MultiByteToWideChar flags: 0 (Sakura's nToWideCharFlags); valid = also ok with MB_ERR_INVALID_CHARS
+# entries: 25
+# codepage: 28599
+80 80
+82-8C 82
+91-9C 91
+9F 9F

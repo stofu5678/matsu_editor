@@ -330,8 +330,8 @@ macro_rules! embedded {
 }
 
 embedded! {
-    write: [],
-    read: []
+    write: [28597 28599 51949 54936],
+    read: [936 949 950 10000 10007 10017 28597 28598 28599 38598 51949 54936]
 }
 
 /// The code pages that have a writing file.
@@ -344,5 +344,7 @@ pub fn read_pages() -> &'static [u16] {
     READ_PAGES
 }
 
+#[cfg(test)]
+mod known_entries;
 #[cfg(test)]
 mod tests;

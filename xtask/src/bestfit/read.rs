@@ -122,9 +122,14 @@ pub(crate) fn measure_read(page: u16, shape: CodePageShape, leads: &[(u8, u8)]) 
                 match char::decode_utf16(wide.as_slice().iter().copied())
                     .collect::<Result<String, _>>()
                 {
-                    // Windows answers its default character for some sequences that it still
-                    // calls valid (the unassigned four-byte sequences of GB18030): not a reading.
-                    Ok(text) if (text == "?" && bytes != b"?") || text == "\u{FFFD}" => {
+                    // Windows answers its default character, or U+0000, for some sequences that
+                    // it still calls valid (the unassigned four-byte sequences of GB18030, a lone
+                    // lead byte of EUC-KR): not a reading.
+                    Ok(text)
+                        if (text == "?" && bytes != b"?")
+                            || text == "\u{FFFD}"
+                            || (text == "\0" && bytes != [0]) =>
+                    {
                         result.default_read += 1;
                         None
                     }
