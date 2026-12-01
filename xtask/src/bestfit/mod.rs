@@ -1,0 +1,403 @@
+//! `cargo xtask bestfit` (Windows only): measures what `WideCharToMultiByte` writes for every
+//! character that a code page cannot hold, and writes the best-fit tables of
+//! `matsu_core::encoding::bestfit` (`crates/matsu-core/src/encoding/bestfit/<page>.txt`).
+//!
+//! For each code page that MATSU Editor can write and Sakura converts with Windows, it calls
+//! `WideCharToMultiByte` with the flags Sakura uses for that page on every character from U+0000 to
+//! U+10FEFF (the surrogates are not characters; U+10FF00.. are MATSU's stand-ins for invalid
+//! bytes). A character goes into the table when both hold: MATSU Editor's exact encoder cannot
+//! write it, and Windows did not write its default character (`lpUsedDefaultChar` is false). Where
+//! both write a character but with different bytes, nothing is changed; the count is in the
+//! report.
+//!
+//! The measurement is MATSU's own. No table of Microsoft, Unicode or ICU is read (the user's
+//! decision of 2026-11-29, ADR-0010).
+
+mod win32;
+
+#[cfg(test)]
+mod tests;
+
+use std::fmt::Write as _;
+use std::fs;
+
+use matsu_core::encoding::Encoding;
+use matsu_core::encoding::bestfit::{self, measured_pages, passes_pairs_to_windows};
+
+use crate::repository_root;
+
+/// Where the table files are, from the repository root.
+pub(crate) const DATA_DIR: &str = "crates/matsu-core/src/encoding/bestfit";
+
+/// `WC_SEPCHARS`: the flag `CCodePage` passes (`nToMultiByteFlags`, CCodePage.cpp line 24).
+const WC_SEPCHARS: u32 = 0x20;
+/// `ERROR_INVALID_FLAGS`.
+const ERROR_INVALID_FLAGS: u32 = 1004;
+/// The last code point that is measured: the stand-ins start at U+10FF00.
+const LAST_CODE_POINT: u32 = 0x10_FEFF;
+/// How many characters whose bytes differ the report lists for a page.
+const EXAMPLES: usize = 8;
+
+/// What was measured for one code page.
+pub(crate) struct PageResult {
+    pub(crate) page: u16,
+    /// Why nothing was measured, if so.
+    pub(crate) skipped: Option<String>,
+    flags: u32,
+    asked_default: bool,
+    default_char: [u8; 2],
+    max_char_size: u32,
+    /// The entries of the table, in code point order.
+    pub(crate) entries: Vec<(char, Vec<u8>)>,
+    /// Characters above U+FFFF that Windows approximates for a page where Sakura does not ask.
+    pairs_not_asked: usize,
+    /// Characters from the BMP and from the other planes that went into the table.
+    bmp_entries: usize,
+    pair_entries: usize,
+    /// Both encoders write the character, with the same bytes / with different bytes.
+    same: u64,
+    differ: u64,
+    differ_examples: Vec<String>,
+    /// Windows wrote its default character.
+    default_written: u64,
+    /// The call failed.
+    failed: u64,
+    /// The BMP entries whose bytes are not what Sakura can write (see `odd_bytes`).
+    odd: Vec<String>,
+}
+
+/// Everything that was measured: the files that would be written and the report.
+pub(crate) struct Measured {
+    pub(crate) windows: (u32, u32, u32),
+    pub(crate) pages: Vec<PageResult>,
+}
+
+impl Measured {
+    /// The text of the file of each page that has entries.
+    pub(crate) fn files(&self) -> Vec<(u16, String)> {
+        let (major, minor, build) = self.windows;
+        self.pages
+            .iter()
+            .filter(|result| !result.entries.is_empty())
+            .map(|result| {
+                let header = vec![
+                    "# MATSU Editor best-fit table, measured on Windows. Do not edit by hand.".to_string(),
+                    "# generator: cargo xtask bestfit".to_string(),
+                    format!("# windows: {major}.{minor}.{build} (major.minor.build)"),
+                    format!(
+                        "# WideCharToMultiByte flags: {:#x}{}; default character: {}",
+                        result.flags,
+                        if result.asked_default {
+                            ""
+                        } else {
+                            " (lpUsedDefaultChar refused: the default character is told by its bytes)"
+                        },
+                        hex(&result.default_char[..usize::from(result.max_char_size >= 2) + 1]),
+                    ),
+                    format!("# entries: {}", result.entries.len()),
+                ];
+                (
+                    result.page,
+                    bestfit::format(result.page, &header, &result.entries),
+                )
+            })
+            .collect()
+    }
+
+    /// The code pages that have a file, as the `embedded!` list of `bestfit.rs` wants them.
+    pub(crate) fn embedded_pages(&self) -> Vec<u16> {
+        self.pages
+            .iter()
+            .filter(|result| !result.entries.is_empty())
+            .map(|result| result.page)
+            .collect()
+    }
+
+    /// A report of the whole measurement, for the pull request.
+    pub(crate) fn report(&self) -> String {
+        let (major, minor, build) = self.windows;
+        let mut out = format!("Windows {major}.{minor}.{build}\n\n");
+        for result in &self.pages {
+            let _ = writeln!(out, "== code page {}", result.page);
+            if let Some(why) = &result.skipped {
+                let _ = writeln!(out, "skipped: {why}\n");
+                continue;
+            }
+            let _ = writeln!(
+                out,
+                "flags {:#x}, lpUsedDefaultChar {}, default character {}, longest character {} byte(s)",
+                result.flags,
+                if result.asked_default {
+                    "asked"
+                } else {
+                    "refused"
+                },
+                hex(&result.default_char),
+                result.max_char_size
+            );
+            let _ = writeln!(
+                out,
+                "entries {} (BMP {}, above U+FFFF {}), above U+FFFF approximated but not asked by Sakura {}",
+                result.entries.len(),
+                result.bmp_entries,
+                result.pair_entries,
+                result.pairs_not_asked
+            );
+            let _ = writeln!(
+                out,
+                "both write it: same bytes {}, different bytes {}; Windows wrote the default character {}; call failed {}",
+                result.same, result.differ, result.default_written, result.failed
+            );
+            for example in &result.differ_examples {
+                let _ = writeln!(out, "  differs: {example}");
+            }
+            for odd in &result.odd {
+                let _ = writeln!(out, "  odd: {odd}");
+            }
+            out.push('\n');
+        }
+        out
+    }
+}
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02X}")).collect()
+}
+
+/// The flags Sakura converts `page` with: `MyWideCharToMultiByte_JP` (932) and `CLatin1` (1252) pass
+/// 0; `CCodePage` passes `WC_SEPCHARS` except where the code page needs 0 (`GetMultiByteFlgas`:
+/// 54936 is the one of ours).
+fn sakura_flags(page: u16) -> u32 {
+    match page {
+        932 | 1252 | 54936 => 0,
+        _ => WC_SEPCHARS,
+    }
+}
+
+/// How `WideCharToMultiByte` is called for a page.
+struct Setup {
+    flags: u32,
+    asked_default: bool,
+}
+
+/// Finds out how to call Windows for `page`: Sakura's flags, and retried the way
+/// `CCodePage::WideCharToMultiByte2` does (flags 0 after `ERROR_INVALID_FLAGS`), then without
+/// `lpUsedDefaultChar`.
+fn probe(page: u16) -> Result<Setup, String> {
+    let sample = [u16::from(b'A')];
+    let mut setup = Setup {
+        flags: sakura_flags(page),
+        asked_default: true,
+    };
+    let mut last = 0;
+    for _ in 0..3 {
+        match win32::convert(u32::from(page), setup.flags, &sample, setup.asked_default) {
+            Ok(_) => return Ok(setup),
+            Err(ERROR_INVALID_FLAGS) if setup.flags != 0 => setup.flags = 0,
+            Err(error) if setup.asked_default => {
+                last = error;
+                setup.asked_default = false;
+            }
+            Err(error) => return Err(format!("WideCharToMultiByte fails (error {error})")),
+        }
+    }
+    Err(format!("WideCharToMultiByte fails (error {last})"))
+}
+
+/// Measures one code page.
+fn measure_page(page: u16) -> PageResult {
+    let mut result = PageResult {
+        page,
+        skipped: None,
+        flags: 0,
+        asked_default: true,
+        default_char: [0; 2],
+        max_char_size: 0,
+        entries: Vec::new(),
+        pairs_not_asked: 0,
+        bmp_entries: 0,
+        pair_entries: 0,
+        same: 0,
+        differ: 0,
+        differ_examples: Vec::new(),
+        default_written: 0,
+        failed: 0,
+        odd: Vec::new(),
+    };
+    let number = u32::from(page);
+    if !win32::is_valid_code_page(number) {
+        result.skipped = Some("Windows has no such code page (IsValidCodePage)".into());
+        return result;
+    }
+    let Some((default_char, max_char_size)) = win32::code_page_info(number) else {
+        result.skipped = Some("GetCPInfo fails".into());
+        return result;
+    };
+    result.default_char = default_char;
+    result.max_char_size = max_char_size;
+    let setup = match probe(page) {
+        Ok(setup) => setup,
+        Err(why) => {
+            result.skipped = Some(why);
+            return result;
+        }
+    };
+    result.flags = setup.flags;
+    result.asked_default = setup.asked_default;
+    let Some(encoding) = Encoding::from_sakura_code(i32::from(page)) else {
+        result.skipped = Some("MATSU Editor has no such code page".into());
+        return result;
+    };
+    let codec = encoding.codec();
+    let default_bytes = &default_char[..usize::from(max_char_size >= 2) + 1];
+    let mut text = String::new();
+    let mut ours = Vec::new();
+    for code in (0..=0xFFFFu32)
+        .filter(|code| !(0xD800..0xE000).contains(code))
+        .chain(0x1_0000..=LAST_CODE_POINT)
+    {
+        let c = char::from_u32(code).expect("surrogates are filtered out");
+        let mut units = [0u16; 2];
+        let units = c.encode_utf16(&mut units);
+        let converted = match win32::convert(number, setup.flags, units, setup.asked_default) {
+            Ok(converted) => converted,
+            Err(_) => {
+                result.failed += 1;
+                continue;
+            }
+        };
+        let used_default = if setup.asked_default {
+            converted.used_default
+        } else {
+            converted.as_slice() == default_bytes
+        };
+        if used_default {
+            result.default_written += 1;
+            continue;
+        }
+        if bestfit::rejected_before_windows(page, c) {
+            // Sakura does not ask Windows for this character (`IsWctombcNonroundtrip`).
+            continue;
+        }
+        text.clear();
+        text.push(c);
+        ours.clear();
+        if codec.encode_exact(&text, &mut ours).is_ok() {
+            if ours == converted.as_slice() {
+                result.same += 1;
+            } else {
+                result.differ += 1;
+                if result.differ_examples.len() < EXAMPLES {
+                    result.differ_examples.push(format!(
+                        "U+{code:04X} Windows {} MATSU {}",
+                        hex(converted.as_slice()),
+                        hex(&ours)
+                    ));
+                }
+            }
+            continue;
+        }
+        let is_pair = code > 0xFFFF;
+        if is_pair && !passes_pairs_to_windows(page) {
+            result.pairs_not_asked += 1;
+            continue;
+        }
+        if is_pair {
+            result.pair_entries += 1;
+        } else {
+            result.bmp_entries += 1;
+        }
+        if let Some(odd) = odd_bytes(page, code, converted.as_slice()) {
+            result.odd.push(odd);
+        }
+        result.entries.push((c, converted.as_slice().to_vec()));
+    }
+    result
+}
+
+/// A note for a Shift_JIS-family entry (code page 932) whose bytes the encoders do not write: a
+/// single byte that is neither ASCII nor half-width katakana, or two bytes that are not a lead
+/// and a trail byte (`cp932::encode_char_best_fit` drops those).
+fn odd_bytes(page: u16, code: u32, bytes: &[u8]) -> Option<String> {
+    if page != 932 {
+        return None;
+    }
+    let ok = match *bytes {
+        [b] => b < 0x80 || (0xA1..=0xDF).contains(&b),
+        [lead, trail] => {
+            ((0x81..=0x9F).contains(&lead) || (0xE0..=0xFC).contains(&lead))
+                && (0x40..=0xFC).contains(&trail)
+                && trail != 0x7F
+        }
+        _ => false,
+    };
+    (!ok).then(|| {
+        format!(
+            "U+{code:04X} -> {} is not written for Shift_JIS",
+            hex(bytes)
+        )
+    })
+}
+
+/// Measures every code page of [`measured_pages`].
+pub(crate) fn measure() -> Measured {
+    Measured {
+        windows: win32::windows_version(),
+        pages: measured_pages().into_iter().map(measure_page).collect(),
+    }
+}
+
+#[cfg(test)]
+/// The lines of a table file that count: not the comments (the header holds the Windows version,
+/// which differs between machines).
+pub(crate) fn body(text: &str) -> Vec<&str> {
+    text.lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty() && !line.starts_with('#'))
+        .collect()
+}
+
+/// `cargo xtask bestfit`: measures and writes the files into the repository.
+pub(crate) fn run() -> Result<(), String> {
+    let measured = measure();
+    let dir = repository_root().join(DATA_DIR);
+    let files = measured.files();
+    for (page, text) in &files {
+        let path = dir.join(format!("{page}.txt"));
+        fs::write(&path, text).map_err(|e| format!("{}: {e}", path.display()))?;
+        println!("wrote {}", path.display());
+    }
+    // A page that has no entries has no file.
+    for result in &measured.pages {
+        if result.entries.is_empty() {
+            let path = dir.join(format!("{}.txt", result.page));
+            if path.exists() {
+                fs::remove_file(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+                println!("removed {}", path.display());
+            }
+        }
+    }
+    print!("{}", measured.report());
+    let list: Vec<String> = measured
+        .embedded_pages()
+        .iter()
+        .map(u16::to_string)
+        .collect();
+    println!(
+        "the embedded! list of crates/matsu-core/src/encoding/bestfit.rs must be: {}",
+        list.join(" ")
+    );
+    Ok(())
+}
+
+#[cfg(test)]
+/// Where the Windows test writes what it measured when it differs from the committed files.
+pub(crate) fn measured_dir() -> std::path::PathBuf {
+    repository_root().join("target").join("bestfit-measured")
+}
+
+#[cfg(test)]
+/// The committed table file of `page`, if there is one.
+pub(crate) fn committed(page: u16) -> Option<String> {
+    fs::read_to_string(repository_root().join(DATA_DIR).join(format!("{page}.txt"))).ok()
+}

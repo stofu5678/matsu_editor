@@ -172,6 +172,26 @@ impl Codec for Jis {
     }
 
     fn encode(&self, text: &str, out: &mut Vec<u8>) -> Result<(), Unmappable> {
+        self.encode_with(text, out, cp932::encode_char_best_fit)
+    }
+
+    fn encode_exact(&self, text: &str, out: &mut Vec<u8>) -> Result<(), Unmappable> {
+        self.encode_with(text, out, cp932::encode_char)
+    }
+
+    fn is_stateless(&self) -> bool {
+        false
+    }
+}
+
+impl Jis {
+    /// `map` is the CP932 step of `MyWideCharToMultiByte_JP`: with or without best fit.
+    fn encode_with(
+        &self,
+        text: &str,
+        out: &mut Vec<u8>,
+        map: fn(char) -> Option<Mapped>,
+    ) -> Result<(), Unmappable> {
         let mut offsets = Vec::new();
         let mut mode = Mode::Ascii;
         for (offset, c) in text.char_indices() {
@@ -181,7 +201,7 @@ impl Codec for Jis {
                 out.push(byte);
                 continue;
             }
-            match cp932::encode_char(c) {
+            match map(c) {
                 None => {
                     offsets.push(offset);
                     match mode {
@@ -218,10 +238,6 @@ impl Codec for Jis {
         } else {
             Err(Unmappable { offsets })
         }
-    }
-
-    fn is_stateless(&self) -> bool {
-        false
     }
 }
 

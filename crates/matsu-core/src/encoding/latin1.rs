@@ -39,7 +39,7 @@
 //! undefined (0x81, 0x8D, 0x8F, 0x90, 0x9D) stay as the C1 controls with the same number
 //! (`test-ccodebase.cpp`, `codeLatin1`). There are no invalid bytes.
 
-use super::{Codec, Eol, Unmappable, ascii_eol_bytes, encode_chars, find_cr_lf};
+use super::{Codec, Eol, Unmappable, ascii_eol_bytes, bestfit, encode_chars, find_cr_lf};
 
 /// Windows-1252 for the bytes 0x80..=0x9F.
 const WINDOWS_1252: [char; 32] = [
@@ -74,15 +74,31 @@ impl Codec for Latin1 {
     }
 
     fn encode(&self, text: &str, out: &mut Vec<u8>) -> Result<(), Unmappable> {
+        self.encode_with(text, out, true)
+    }
+
+    fn encode_exact(&self, text: &str, out: &mut Vec<u8>) -> Result<(), Unmappable> {
+        self.encode_with(text, out, false)
+    }
+}
+
+impl Latin1 {
+    /// With `best_fit`, a character that Windows approximates in code page 1252 is written as
+    /// Windows does and is not reported (`blost` is false for it, `CLatin1::_UniToLatin1_char`).
+    fn encode_with(&self, text: &str, out: &mut Vec<u8>, best_fit: bool) -> Result<(), Unmappable> {
         encode_chars(text, out, |c, out| {
             let value = c as u32;
             if value < 0x80 || (0xA0..=0xFF).contains(&value) {
                 out.push(value as u8);
                 return true;
             }
-            match WINDOWS_1252.iter().position(|&w| w == c) {
-                Some(index) => {
-                    out.push(0x80 + index as u8);
+            if let Some(index) = WINDOWS_1252.iter().position(|&w| w == c) {
+                out.push(0x80 + index as u8);
+                return true;
+            }
+            match bestfit::lookup(1252, c).filter(|_| best_fit) {
+                Some(bytes) => {
+                    out.extend_from_slice(bytes.as_slice());
                     true
                 }
                 None => false,

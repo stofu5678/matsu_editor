@@ -136,7 +136,23 @@ impl Codec for EucJp {
     }
 
     fn encode(&self, text: &str, out: &mut Vec<u8>) -> Result<(), Unmappable> {
-        encode_chars(text, out, |c, out| match cp932::encode_char(c) {
+        self.encode_with(text, out, cp932::encode_char_best_fit)
+    }
+
+    fn encode_exact(&self, text: &str, out: &mut Vec<u8>) -> Result<(), Unmappable> {
+        self.encode_with(text, out, cp932::encode_char)
+    }
+}
+
+impl EucJp {
+    /// `map` is the CP932 step of `MyWideCharToMultiByte_JP`: with or without best fit.
+    fn encode_with(
+        &self,
+        text: &str,
+        out: &mut Vec<u8>,
+        map: fn(char) -> Option<Mapped>,
+    ) -> Result<(), Unmappable> {
+        encode_chars(text, out, |c, out| match map(c) {
             Some(Mapped::Single(b)) if b < 0x80 => {
                 out.push(b);
                 true

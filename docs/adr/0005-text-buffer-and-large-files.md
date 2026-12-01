@@ -58,3 +58,13 @@
 - その場に書いて書き込みの権限で setuid・setgid のビットが消える Unix では、書いたあとと書き戻したあとに、元のモードを付け直す（できる範囲で。他人のファイルをグループの書き込み権や ACL で書けても、モードは変えられないので、変えられなくても保存の成否には関係させない）
 
 「保存先のファイルを他のプログラムが書き込みを許さずに開いている」（Windows）ときは、書き込みで開けず、置き換えのときと同じエラーにする。待たない。
+
+## 追記（2026-12-01）: コードページに無い文字を、Windows が近い文字に置き換える表
+
+ユーザーが判断した（2026-11-29。`pending-decisions` の A1: 「Windows の `WideCharToMultiByte` で全部の文字を測り、その表を、作るプログラムと一緒にリポジトリに置く」。2026-12-01 に、今作るよう頼んだ）。サクラは `WideCharToMultiByte` を `WC_NO_BEST_FIT_CHARS` なしで呼ぶので、コードページに無い文字（全角の `Ａ` など）は、Windows が似た文字（`A`）に置き換えて保存する。MATSU は Windows を呼ばないので、置き換え先を表で持つ。
+
+- 表は MATSU の測定結果で、Microsoft・Unicode・ICU・.NET の表は、ダウンロードも読むことも写すこともしない（`THIRD_PARTY_NOTICES.txt` に足すものはない）
+- 作り方: `cargo xtask bestfit`（Windows 専用、`windows-sys` を使う）が、サクラが各コードページに使うフラグで `WideCharToMultiByte` を U+0000〜U+10FEFF の全部の文字に掛ける。MATSU の「置き換えなしの」エンコーダが書けず、Windows がその既定の文字を書かなかった文字だけを、表に残す（`crates/matsu-core/src/encoding/bestfit/<コードページ>.txt`。先頭に、作ったコマンドと Windows のバージョンを書く）。基本の表（MATSU のエンコーダがもう書ける文字）は持たない
+- 確かめ方: Windows の CI（windows-x64・windows-arm64）が、もう一度測って、置いてある表と比べる試験（`cargo test -p xtask bestfit`）を持つ。違えば、測ったファイルを `target/bestfit-measured/` に書いて落ちる
+- 使い方: サクラが Windows に聞くところだけが表を使う（コードページ全部、Latin1 の 1252、Shift_JIS・EUC・ISO-2022-JP の 932）。表にない文字は、これまでどおり `?`
+- 保存前の「書けない文字」の知らせは、サクラに合わせる。コードページは、置き換わる文字も知らせる（サクラは保存前に、変換した結果を読み戻して比べるため。`CCodeChecker.cpp` の `_CheckSavingCharcode`）。Shift_JIS・EUC・JIS・Latin1 は、知らせずに書く（サクラの変換は、置き換えを失敗として返さない）

@@ -86,7 +86,9 @@
 
 use std::borrow::Cow;
 
-use super::{Codec, Eol, Unmappable, ascii_eol_bytes, find_cr_lf, stand_in, stand_in_byte};
+use super::{
+    Codec, Eol, Unmappable, ascii_eol_bytes, bestfit, find_cr_lf, stand_in, stand_in_byte,
+};
 
 /// How the characters of a code page are made of bytes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -218,11 +220,12 @@ impl CodePageInfo {
         &self,
         segment: &str,
         base: usize,
+        best_fit: bool,
         out: &mut Vec<u8>,
         offsets: &mut Vec<usize>,
     ) {
         if self.number != 950 {
-            return self.encode_run(segment, base, out, offsets);
+            return self.encode_run(segment, base, best_fit, out, offsets);
         }
         // Code page 950: the characters that only the WHATWG table has are `?`, as in Windows.
         let mut run_start = 0;
@@ -230,16 +233,34 @@ impl CodePageInfo {
             if c.is_ascii() || !is_beyond_windows_950(c) {
                 continue;
             }
-            self.encode_run(&segment[run_start..offset], base + run_start, out, offsets);
-            out.push(b'?');
-            offsets.push(base + offset);
+            self.encode_run(
+                &segment[run_start..offset],
+                base + run_start,
+                best_fit,
+                out,
+                offsets,
+            );
+            self.write_lost(c, base + offset, best_fit, out, offsets);
             run_start = offset + c.len_utf8();
         }
-        self.encode_run(&segment[run_start..], base + run_start, out, offsets);
+        self.encode_run(
+            &segment[run_start..],
+            base + run_start,
+            best_fit,
+            out,
+            offsets,
+        );
     }
 
     /// `encode_segment` for text the encoder takes as it is.
-    fn encode_run(&self, segment: &str, base: usize, out: &mut Vec<u8>, offsets: &mut Vec<usize>) {
+    fn encode_run(
+        &self,
+        segment: &str,
+        base: usize,
+        best_fit: bool,
+        out: &mut Vec<u8>,
+        offsets: &mut Vec<usize>,
+    ) {
         let mut encoder = self.encoding.new_encoder();
         let mut pos = 0;
         while pos < segment.len() {
@@ -260,11 +281,29 @@ impl CodePageInfo {
             out.truncate(start + written);
             pos += read;
             if let encoding_rs::EncoderResult::Unmappable(c) = result {
-                // Sakura writes `?` for what the code page cannot hold (as for the other encodings).
-                out.push(b'?');
-                offsets.push(base + pos - c.len_utf8());
+                self.write_lost(c, base + pos - c.len_utf8(), best_fit, out, offsets);
             }
         }
+    }
+
+    /// Writes what Sakura writes for `c`, which the code page cannot hold: the bytes Windows
+    /// approximates it with if the best-fit table has them, else `?`. Both are reported at
+    /// `offset`: Sakura's save check (`_CheckSavingCharcode`) reads the converted text back and
+    /// compares it, for a code page, so an approximation is a loss it warns about
+    /// (`CCodePage` never returns `RESULT_LOSESOME` itself).
+    fn write_lost(
+        &self,
+        c: char,
+        offset: usize,
+        best_fit: bool,
+        out: &mut Vec<u8>,
+        offsets: &mut Vec<usize>,
+    ) {
+        match bestfit::lookup(self.number, c).filter(|_| best_fit) {
+            Some(bytes) => out.extend_from_slice(bytes.as_slice()),
+            None => out.push(b'?'),
+        }
+        offsets.push(offset);
     }
 }
 
@@ -325,6 +364,16 @@ impl Codec for CodePageInfo {
     }
 
     fn encode(&self, text: &str, out: &mut Vec<u8>) -> Result<(), Unmappable> {
+        self.encode_with(text, out, true)
+    }
+
+    fn encode_exact(&self, text: &str, out: &mut Vec<u8>) -> Result<(), Unmappable> {
+        self.encode_with(text, out, false)
+    }
+}
+
+impl CodePageInfo {
+    fn encode_with(&self, text: &str, out: &mut Vec<u8>, best_fit: bool) -> Result<(), Unmappable> {
         let mut offsets = Vec::new();
         let mut segment_start = 0;
         for (offset, c) in text.char_indices() {
@@ -332,6 +381,7 @@ impl Codec for CodePageInfo {
                 self.encode_segment(
                     &text[segment_start..offset],
                     segment_start,
+                    best_fit,
                     out,
                     &mut offsets,
                 );
@@ -339,7 +389,13 @@ impl Codec for CodePageInfo {
                 segment_start = offset + c.len_utf8();
             }
         }
-        self.encode_segment(&text[segment_start..], segment_start, out, &mut offsets);
+        self.encode_segment(
+            &text[segment_start..],
+            segment_start,
+            best_fit,
+            out,
+            &mut offsets,
+        );
         if offsets.is_empty() {
             Ok(())
         } else {

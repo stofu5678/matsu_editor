@@ -36,6 +36,10 @@ impl Codec for EncodingCodec {
         self.0.codec().encode(text, out)
     }
 
+    fn encode_exact(&self, text: &str, out: &mut Vec<u8>) -> Result<(), Unmappable> {
+        self.0.codec().encode_exact(text, out)
+    }
+
     fn is_stateless(&self) -> bool {
         self.0.codec().is_stateless()
     }
