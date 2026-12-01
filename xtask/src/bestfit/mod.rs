@@ -38,11 +38,22 @@ const LAST_CODE_POINT: u32 = 0x10_FEFF;
 /// How many characters whose bytes differ the report lists for a page.
 const EXAMPLES: usize = 8;
 
+impl PageResult {
+    /// The default character of the code page: one byte, or two when the second is not 0
+    /// (`CPINFO.DefaultChar` has room for two).
+    fn default_bytes(&self) -> &[u8] {
+        let length = if self.default_char[1] == 0 { 1 } else { 2 };
+        &self.default_char[..length]
+    }
+}
+
 /// What was measured for one code page.
 pub(crate) struct PageResult {
     pub(crate) page: u16,
     /// Why nothing was measured, if so.
     pub(crate) skipped: Option<String>,
+    /// The flags Sakura passes, and the flags the calls used (Windows refuses `WC_SEPCHARS`).
+    requested_flags: u32,
     flags: u32,
     asked_default: bool,
     default_char: [u8; 2],
@@ -85,14 +96,22 @@ impl Measured {
                     "# generator: cargo xtask bestfit".to_string(),
                     format!("# windows: {major}.{minor}.{build} (major.minor.build)"),
                     format!(
-                        "# WideCharToMultiByte flags: {:#x}{}; default character: {}",
+                        "# WideCharToMultiByte flags: {:#x}{}{}; default character: {}",
                         result.flags,
+                        if result.flags == result.requested_flags {
+                            String::new()
+                        } else {
+                            format!(
+                                " (Sakura passes {:#x}; Windows refuses it with ERROR_INVALID_FLAGS and Sakura calls again with 0, CCodePage.cpp line 471)",
+                                result.requested_flags
+                            )
+                        },
                         if result.asked_default {
                             ""
                         } else {
                             " (lpUsedDefaultChar refused: the default character is told by its bytes)"
                         },
-                        hex(&result.default_char[..usize::from(result.max_char_size >= 2) + 1]),
+                        hex(result.default_bytes()),
                     ),
                     format!("# entries: {}", result.entries.len()),
                 ];
@@ -125,14 +144,15 @@ impl Measured {
             }
             let _ = writeln!(
                 out,
-                "flags {:#x}, lpUsedDefaultChar {}, default character {}, longest character {} byte(s)",
+                "flags {:#x} (Sakura passes {:#x}), lpUsedDefaultChar {}, default character {}, longest character {} byte(s)",
                 result.flags,
+                result.requested_flags,
                 if result.asked_default {
                     "asked"
                 } else {
                     "refused"
                 },
-                hex(&result.default_char),
+                hex(result.default_bytes()),
                 result.max_char_size
             );
             let _ = writeln!(
@@ -209,6 +229,7 @@ fn measure_page(page: u16) -> PageResult {
     let mut result = PageResult {
         page,
         skipped: None,
+        requested_flags: sakura_flags(page),
         flags: 0,
         asked_default: true,
         default_char: [0; 2],
@@ -249,7 +270,7 @@ fn measure_page(page: u16) -> PageResult {
         return result;
     };
     let codec = encoding.codec();
-    let default_bytes = &default_char[..usize::from(max_char_size >= 2) + 1];
+    let default_bytes = result.default_bytes().to_vec();
     let mut text = String::new();
     let mut ours = Vec::new();
     for code in (0..=0xFFFFu32)
@@ -269,7 +290,7 @@ fn measure_page(page: u16) -> PageResult {
         let used_default = if setup.asked_default {
             converted.used_default
         } else {
-            converted.as_slice() == default_bytes
+            converted.as_slice() == default_bytes.as_slice()
         };
         if used_default {
             result.default_written += 1;
@@ -315,9 +336,8 @@ fn measure_page(page: u16) -> PageResult {
     result
 }
 
-/// A note for a Shift_JIS-family entry (code page 932) whose bytes the encoders do not write: a
-/// single byte that is neither ASCII nor half-width katakana, or two bytes that are not a lead
-/// and a trail byte (`cp932::encode_char_best_fit` drops those).
+/// A note for an entry of code page 932 that EUC and ISO-2022-JP do not take (they write `?`):
+/// a single byte that is neither ASCII nor half-width katakana. Shift_JIS writes it.
 fn odd_bytes(page: u16, code: u32, bytes: &[u8]) -> Option<String> {
     if page != 932 {
         return None;
@@ -333,7 +353,7 @@ fn odd_bytes(page: u16, code: u32, bytes: &[u8]) -> Option<String> {
     };
     (!ok).then(|| {
         format!(
-            "U+{code:04X} -> {} is not written for Shift_JIS",
+            "U+{code:04X} -> {}: Shift_JIS writes it, EUC and ISO-2022-JP do not",
             hex(bytes)
         )
     })

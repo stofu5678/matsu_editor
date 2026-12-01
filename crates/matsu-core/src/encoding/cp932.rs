@@ -210,9 +210,10 @@ pub(crate) fn is_wctomb_nonroundtrip(c: char) -> bool {
 /// characters that code page 932 does not have, what Windows approximates them with (the
 /// best-fit table of code page 932; `WideCharToMultiByte(932, 0, ...)` without a flag against
 /// best fit, and `blost` stays false for them). None when Windows writes its default character
-/// (`blost`), when Sakura rejects the character before asking, or when the answer is not a
-/// Shift_JIS character (a single byte that is neither ASCII nor half-width katakana, or a pair
-/// that is not lead and trail).
+/// (`blost`), when Sakura rejects the character before asking, or when the answer is a pair of
+/// bytes that is not a lead and a trail byte. A single byte is written as it is, as
+/// `CShiftJis::_UniToSjis_char` does (Windows answers 0x80 for U+0080, and 0xA0, 0xFD, 0xFE and
+/// 0xFF for U+F8F0..=U+F8F3).
 pub(crate) fn encode_char_best_fit(c: char) -> Option<Mapped> {
     if let Some(mapped) = encode_char(c) {
         return Some(mapped);
@@ -221,9 +222,19 @@ pub(crate) fn encode_char_best_fit(c: char) -> Option<Mapped> {
         return None;
     }
     match *super::bestfit::lookup(932, c)?.as_slice() {
-        [b] if b < 0x80 || is_hankata(b) => Some(Mapped::Single(b)),
+        [b] => Some(Mapped::Single(b)),
         [lead, trail] if is_lead(lead) && is_trail(trail) => Some(Mapped::Double(lead, trail)),
         _ => None,
+    }
+}
+
+/// [`encode_char_best_fit`] for the codes that go on to EUC and ISO-2022-JP, which take a single
+/// byte only if it is ASCII or half-width katakana (`CEuc::_UniToEucjp_char` writes `?` for any
+/// other, and so does the JIS code's `_SjisToJis_char`).
+pub(crate) fn encode_char_best_fit_for_jis(c: char) -> Option<Mapped> {
+    match encode_char_best_fit(c)? {
+        Mapped::Single(b) if b >= 0x80 && !is_hankata(b) => None,
+        mapped => Some(mapped),
     }
 }
 
