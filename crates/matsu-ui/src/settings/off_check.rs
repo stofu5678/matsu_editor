@@ -44,6 +44,11 @@ impl Frozen {
         }
     }
 
+    /// The settings file.
+    pub(crate) fn path(&self) -> &Path {
+        &self.file
+    }
+
     /// The store of the file with writing off.
     pub(crate) fn store(&self) -> IniStore {
         IniStore::open(&self.file, Writing::Off)
