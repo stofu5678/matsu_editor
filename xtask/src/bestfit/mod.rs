@@ -135,6 +135,9 @@ pub(crate) struct PageResult {
     /// character: the characters that MATSU writes and Windows does not (only the pages of
     /// `code_page_shape`).
     pub(crate) rejected: Vec<char>,
+    /// Of those, the ones whose bytes the reading table reads as another character: they go
+    /// into `write_entries` with the default character.
+    rejected_and_read_differently: u64,
     /// The call failed.
     failed: u64,
     /// The BMP entries whose bytes are not what Sakura can write (see `odd_bytes`).
@@ -289,9 +292,10 @@ impl Measured {
             }
             let _ = writeln!(
                 out,
-                "writing to other bytes: {} entr(ies) in winmap/write; MATSU writes it and Windows writes its default character: {}{}",
+                "writing to other bytes: {} entr(ies) in winmap/write; MATSU writes it and Windows writes its default character: {} (of which read differently now, and written as the default character: {}){}",
                 result.write_entries.len(),
                 result.rejected.len(),
+                result.rejected_and_read_differently,
                 result
                     .rejected
                     .iter()
@@ -373,6 +377,7 @@ fn measure_page(page: u16) -> PageResult {
         differ_examples: Vec::new(),
         default_written: 0,
         rejected: Vec::new(),
+        rejected_and_read_differently: 0,
         failed: 0,
         odd: Vec::new(),
     };
@@ -433,8 +438,15 @@ fn measure_page(page: u16) -> PageResult {
                 text.clear();
                 text.push(c);
                 ours.clear();
-                if codec.encode_exact(&text, &mut ours).is_ok() {
+                if codec.encode_exact(&text, &mut ours).is_ok() && ours != default_bytes {
                     result.rejected.push(c);
+                    // MATSU Editor writes bytes that it now reads as another character (the
+                    // reading table changed them): write what Windows writes, its default
+                    // character, which `encode` reports as a loss.
+                    if reads_differently(&result.read, &ours, c) {
+                        result.write_entries.push((c, default_bytes.clone()));
+                        result.rejected_and_read_differently += 1;
+                    }
                 }
             }
             continue;
@@ -486,6 +498,13 @@ fn measure_page(page: u16) -> PageResult {
         result.entries.push((c, converted.as_slice().to_vec()));
     }
     result
+}
+
+/// Whether the reading table of the page reads `bytes` as other text than `c`.
+fn reads_differently(read: &read::ReadResult, bytes: &[u8], c: char) -> bool {
+    read.entries
+        .binary_search_by(|(entry, _)| (entry.len(), entry.as_slice()).cmp(&(bytes.len(), bytes)))
+        .is_ok_and(|index| read.entries[index].1.chars().ne([c]))
 }
 
 /// A note for an entry of code page 932 that EUC and ISO-2022-JP do not take (they write `?`):

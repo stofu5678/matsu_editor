@@ -204,7 +204,13 @@ fn a_writing_entry_is_a_character_that_encoding_rs_writes_to_other_bytes() {
             assert_ne!(exact, bytes.as_slice(), "page {page}: U+{:X}", c as u32);
             let (written, offsets) = encode(encoding, &text);
             assert_eq!(written, bytes.as_slice(), "page {page}: U+{:X}", c as u32);
-            assert!(offsets.is_empty(), "page {page}: U+{:X}", c as u32);
+            // Windows' default character is a character that it cannot write: a loss.
+            let lost = if bytes.as_slice() == b"?" {
+                vec![0]
+            } else {
+                vec![]
+            };
+            assert_eq!(offsets, lost, "page {page}: U+{:X}", c as u32);
         }
     }
 }

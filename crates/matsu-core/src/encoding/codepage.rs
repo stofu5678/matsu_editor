@@ -264,6 +264,12 @@ impl CodePageInfo {
                 offsets,
             );
             match written {
+                // Windows' default character for a character that the table of `encoding_rs`
+                // would write as bytes that MATSU Editor now reads as another character: a loss.
+                Some(bytes) if bytes.as_slice() == b"?" => {
+                    out.push(b'?');
+                    offsets.push(base + offset);
+                }
                 Some(bytes) => out.extend_from_slice(bytes.as_slice()),
                 None => self.write_lost(c, base + offset, windows, out, offsets),
             }

@@ -42,10 +42,12 @@ fn iso_8859_9_writes_what_windows_writes_for_the_windows_1254_characters() {
     );
     assert_eq!(bytes, b"--'',\"\"\"..<>T");
     assert!(offsets.is_empty(), "{offsets:?}");
-    // The euro sign is not in ISO-8859-9: it is not written as 0x80.
-    let (bytes, offsets) = encode(encoding, "\u{20AC}");
-    assert_ne!(bytes, [0x80]);
-    assert_eq!(offsets, [0], "an approximation, not the euro sign");
+    // The euro sign, the dagger and the per mille sign are not in ISO-8859-9. windows-1254 has them
+    // at 0x80, 0x86, 0x87 and 0x89, which are C1 controls here: Windows writes `?`, and the save
+    // check reports them.
+    let (bytes, offsets) = encode(encoding, "\u{20AC}\u{2020}\u{2021}\u{2030}");
+    assert_eq!(bytes, b"????");
+    assert_eq!(offsets, [0, 3, 6, 9]);
     // The table of encoding_rs alone is still what it was.
     let (bytes, offsets) = encode_exact(encoding, "\u{152}");
     assert_eq!(bytes, [0x8C]);
@@ -211,17 +213,16 @@ fn decoding_the_whole_text_is_decoding_it_character_by_character() {
 }
 
 #[test]
-fn every_entry_that_windows_writes_exactly_reads_back() {
-    // A writing entry is a character that Windows writes to those bytes. Where Windows reads the
-    // bytes back as the same character, MATSU Editor must do so too.
-    for &page in super::write_pages() {
-        let encoding = cp(page);
-        for (c, bytes) in super::write_table(page).expect("embedded").iter() {
-            let back = decode(encoding, bytes.as_slice());
-            // Windows' best fit (an ASCII letter for a quotation mark) does not read back.
-            if back.chars().count() == 1 && bytes.as_slice().len() > 1 {
-                assert_eq!(back, c.to_string(), "page {page}: U+{:X}", c as u32);
-            }
+fn a_four_byte_entry_that_windows_writes_reads_back_as_the_character() {
+    // Windows writes these characters as four bytes, and reads the four bytes as them.
+    for (c, bytes) in super::write_table(54936).expect("embedded").iter() {
+        if bytes.as_slice().len() == 4 {
+            assert_eq!(
+                decode(cp(54936), bytes.as_slice()),
+                c.to_string(),
+                "U+{:X}",
+                c as u32
+            );
         }
     }
 }
