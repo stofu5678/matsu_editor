@@ -21,7 +21,7 @@ pulldown-cmark = { version = "=0.13.6", default-features = false }
 # asks MATSU's exact encoders what they write. The version of windows-sys the program uses.
 [target.'cfg(windows)'.dependencies]
 matsu-core = { path = "../crates/matsu-core" }
-windows-sys = { version = "0.61", features = [
+windows-sys = { version = "0.101", features = [
     "Wdk_System_SystemServices",
     "Win32_Foundation",
     "Win32_Globalization",
