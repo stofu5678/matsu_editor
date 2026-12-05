@@ -20,7 +20,7 @@ raw-window-handle = "0.6"
 krilla = "0.8.2"
 # The advances of the characters in the font that krilla embeds (src/print/sfnt.rs), for the
 # widths of the print layout. The version krilla uses, so Cargo.lock gets no new crate.
-skrifa = "0.42"
+skrifa = "0.44"
 
 # Linux: the print portal over D-Bus, through the crate and the version that GPUI uses.
 [target.'cfg(not(any(windows, target_os = "macos")))'.dependencies]
