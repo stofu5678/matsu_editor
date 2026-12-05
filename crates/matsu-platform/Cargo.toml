@@ -48,7 +48,7 @@ windows = { version = "0.62", features = [
 ] }
 # The `implement` macro names this crate in what it writes, so it must be a dependency of ours.
 windows-core = "0.62"
-windows-sys = { version = "0.61", features = [
+windows-sys = { version = "0.101", features = [
     # The named pipe of src/instance/windows.rs: the user's SID in its security descriptor.
     "Win32_Foundation",
     "Win32_Security",
