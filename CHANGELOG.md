@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.31.0](https://github.com/stofu5678/matsu_editor/compare/v0.30.0...v0.31.0) (2026-12-01)
+
+
+### Features
+
+* **config:** read bIniReadOnly and never write matsu.ini when it is set ([#648](https://github.com/stofu5678/matsu_editor/issues/648)) ([7211961](https://github.com/stofu5678/matsu_editor/commit/72119614475dd992cce1b1b7833a3cc75774edda))
+* **encoding:** write best-fit characters as Windows does when saving in a code page ([#647](https://github.com/stofu5678/matsu_editor/issues/647)) ([11bca0d](https://github.com/stofu5678/matsu_editor/commit/11bca0df6006eba23d8c9509bb367e973625d87a))
+
+
+### Bug Fixes
+
+* **encoding:** read and write code pages 28597, 28599, 51949 and 54936 as Windows does ([#651](https://github.com/stofu5678/matsu_editor/issues/651)) ([9ed444d](https://github.com/stofu5678/matsu_editor/commit/9ed444d4e4f3e382e143021fbb896863e0ad4a9f))
+
+
+### Performance Improvements
+
+* **save:** count silent best-fit replacements without extra encodes or allocations ([#650](https://github.com/stofu5678/matsu_editor/issues/650)) ([a2c279d](https://github.com/stofu5678/matsu_editor/commit/a2c279dedcdfb8b4aa37a6a7feb01be2ed44ac51))
+
 ## [0.30.0](https://github.com/stofu5678/matsu_editor/compare/v0.29.2...v0.30.0) (2026-11-30)
 
 
