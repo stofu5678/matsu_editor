@@ -987,8 +987,9 @@ fn the_default_message_points_at_the_choosing_command(cx: &mut TestAppContext) {
         .iter()
         .find(|f| f.name == CHOICE)
         .and_then(|f| f.label)
-        .unwrap();
-    assert!(message.contains(label), "{message}");
+        .unwrap()
+        .text();
+    assert!(message.contains(&*label), "{message}");
     w.answer(cx, "OK");
 }
 

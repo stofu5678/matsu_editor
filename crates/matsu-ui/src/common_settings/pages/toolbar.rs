@@ -32,7 +32,7 @@ use matsu_config::{Profile, ProfileError};
 
 use super::super::Env;
 use super::super::dialog::CommonSettingsDialog;
-use super::super::func_lookup::{KINDS, codes_of_kind};
+use super::super::func_lookup::{codes_of_kind, kind_choices, kind_name, kinds};
 use super::super::model::{Control, Item, Value, Values};
 use crate::bars::toolbar::{ToolbarButtons, ToolbarFlat};
 use crate::bars::{self, icons};
@@ -248,7 +248,7 @@ fn clear_function_choice(values: &mut Values, _: &'static str) {
 pub(in crate::common_settings) fn items() -> Vec<Item> {
     vec![
         Item::Hidden(vec![
-            Control::choice("toolbar_kind", "種別(&K)", "", 0, &KINDS)
+            Control::dynamic_choice("toolbar_kind", "種別(&K)", "", 0, kind_choices)
                 .on_change(clear_function_choice),
             Control::choice("toolbar_func_sel", "", "", -1, &[]),
             Control::choice("toolbar_res_sel", "", "", 0, &[]),
@@ -423,10 +423,6 @@ fn draw(dialog: &CommonSettingsDialog, cx: &mut Context<CommonSettingsDialog>) -
     let scale = dialog.scale_factor();
     let edit = edit_of(values);
     let kind = values.int("toolbar_kind");
-    let kind_name = KINDS
-        .iter()
-        .find(|(_, v)| *v == kind)
-        .map_or("", |(name, _)| *name);
     let functions = functions_of_kind(kind);
     let macros = crate::macros::registered_table(cx);
 
@@ -463,18 +459,17 @@ fn draw(dialog: &CommonSettingsDialog, cx: &mut Context<CommonSettingsDialog>) -
         .collect();
 
     let weak = cx.entity().downgrade();
-    let kind_button =
-        Button::new("toolbar-kind")
-            .label(kind_name)
-            .dropdown_menu(move |menu, _, _| {
-                KINDS.iter().fold(menu, |menu, &(name, value)| {
-                    let weak = weak.clone();
-                    menu.item(PopupMenuItem::new(name).on_click(move |_, _, cx| {
-                        weak.update(cx, |this, cx| this.set_int("toolbar_kind", value, cx))
-                            .ok();
-                    }))
-                })
-            });
+    let kind_button = Button::new("toolbar-kind")
+        .label(kind_name(kind))
+        .dropdown_menu(move |menu, _, _| {
+            kinds().fold(menu, |menu, (name, value)| {
+                let weak = weak.clone();
+                menu.item(PopupMenuItem::new(name).on_click(move |_, _, cx| {
+                    weak.update(cx, |this, cx| this.set_int("toolbar_kind", value, cx))
+                        .ok();
+                }))
+            })
+        });
 
     let controls = dialog.page_controls();
     let button = |id: &'static str, cx: &mut Context<CommonSettingsDialog>| -> AnyElement {

@@ -8,12 +8,15 @@
 //! - main menu: 337 lines in `src/main/resources/MainMenu.ini`, minus the first (a flag) = 336.
 //! - groups: 15 `STR_ERR_DLGFUNCLKUP04`..`18` in `sakura_core/func/Funccode.cpp`.
 
+use std::borrow::Cow;
 use std::collections::HashSet;
+
+use matsu_i18n::Language;
 
 use super::modifier::{CTRL, SHIFT};
 use super::{
-    FUNCTION_GROUPS, FUNCTIONS, Function, FunctionKind, KEY_BINDINGS, KEY_PARENTHESES, KeyBinding,
-    MAIN_MENU, MenuKind,
+    FUNCTION_GROUPS, FUNCTIONS, Function, FunctionKind, FunctionLabel, KEY_BINDINGS,
+    KEY_PARENTHESES, KeyBinding, MAIN_MENU, MenuItem, MenuKind,
 };
 
 fn function(name: &str) -> &'static Function {
@@ -21,6 +24,18 @@ fn function(name: &str) -> &'static Function {
         .iter()
         .find(|f| f.name == name)
         .unwrap_or_else(|| panic!("no function {name}"))
+}
+
+/// The label of a function in Japanese, the language of the tests.
+fn label(name: &str) -> Option<Cow<'static, str>> {
+    function(name).label.map(FunctionLabel::text)
+}
+
+/// The label that a menu item shows: its own name, or the label of its function.
+fn label_of(item: &MenuItem) -> Option<Cow<'static, str>> {
+    let function = FUNCTIONS.iter().find(|f| f.code == item.code)?;
+    let own = item.name.map(Cow::Borrowed);
+    own.or_else(|| Some(function.label?.text()))
 }
 
 fn key(name: &str) -> &'static KeyBinding {
@@ -127,15 +142,15 @@ fn function_spot_checks() {
     assert_eq!(function("F_SEPARATOR").code, 1);
     assert_eq!(function("F_FILE_TOPMENU").kind, FunctionKind::MenuLabel);
     // Labels from sakura_core/sakura_rc.rc.
-    assert_eq!(function("F_FILESAVE").label, Some("上書き保存"));
-    assert_eq!(function("F_FILE_TOPMENU").label, Some("ファイル"));
+    assert_eq!(label("F_FILESAVE").as_deref(), Some("上書き保存"));
+    assert_eq!(label("F_FILE_TOPMENU").as_deref(), Some("ファイル"));
     assert_eq!(
-        function("F_SAVEKEYMACRO_APPE").label,
+        label("F_SAVEKEYMACRO_APPE").as_deref(),
         Some("キーマクロの記録終了&&保存")
     );
     // Groups from sakura_core/func/Funccode.cpp (the file-operation list is the first group).
     assert_eq!(function("F_FILESAVE").groups, &[0]);
-    assert_eq!(FUNCTION_GROUPS[0], "ファイル操作系");
+    assert_eq!(FUNCTION_GROUPS[0].text(), "ファイル操作系");
     // F_JUMP_SRCHSTARTPOS is listed in both the cursor-move and the search lists.
     assert_eq!(function("F_JUMP_SRCHSTARTPOS").groups.len(), 2);
     assert!(function("F_CHGMOD_EOL").groups.is_empty());
@@ -206,7 +221,7 @@ fn main_menu_refers_to_known_codes_and_is_a_tree() {
             MenuKind::Special => assert_eq!(f.kind, FunctionKind::MenuSpecial, "item {i}"),
             MenuKind::Separator => {
                 assert_eq!(item.code, 1);
-                assert_eq!(item.label, None);
+                assert_eq!(item.name, None);
             }
             MenuKind::Node => {
                 // A node has at least one child.
@@ -217,7 +232,11 @@ fn main_menu_refers_to_known_codes_and_is_a_tree() {
             }
         }
         if item.kind != MenuKind::Separator {
-            assert!(item.label.is_some(), "item {i}: {} has no label", f.name);
+            assert!(
+                label_of(item).is_some(),
+                "item {i}: {} has no label",
+                f.name
+            );
         }
         previous_level = item.level;
     }
@@ -228,17 +247,17 @@ fn main_menu_spot_checks() {
     // Rows of src/main/resources/MainMenu.ini.
     let top: Vec<_> = MAIN_MENU.iter().filter(|m| m.level == 0).collect();
     assert_eq!(top.len(), 8);
-    assert_eq!(top[0].label, Some("ファイル"));
+    assert_eq!(label_of(top[0]).as_deref(), Some("ファイル"));
     assert_eq!(top[0].access_key, Some('F'));
-    assert_eq!(top[1].label, Some("編集"));
-    assert_eq!(top[7].label, Some("ヘルプ"));
+    assert_eq!(label_of(top[1]).as_deref(), Some("編集"));
+    assert_eq!(label_of(top[7]).as_deref(), Some("ヘルプ"));
     // File > Save ("上書き保存(S)") is the fourth item of the File menu.
     let save = &MAIN_MENU[4];
     assert_eq!(
         (save.level, save.code, save.access_key),
         (1, 30103, Some('S'))
     );
-    assert_eq!(save.label, Some("上書き保存"));
+    assert_eq!(label_of(save).as_deref(), Some("上書き保存"));
 }
 
 #[test]
@@ -250,8 +269,8 @@ fn matsu_only_functions_do_not_use_sakuras_codes() {
         assert!((32700..=32767).contains(&f.code), "{name}: {}", f.code);
         assert_eq!(f.groups, &[5]);
     }
-    assert_eq!(function("F_COPY_LF").label, Some("LF改行でコピー"));
-    assert_eq!(function("F_COPY_CR").label, Some("CR改行でコピー"));
+    assert_eq!(label("F_COPY_LF").as_deref(), Some("LF改行でコピー"));
+    assert_eq!(label("F_COPY_CR").as_deref(), Some("CR改行でコピー"));
 }
 
 #[test]
@@ -260,20 +279,23 @@ fn the_database_functions_are_worded_as_database_functions_and_keep_sakuras_name
     // stay Sakura's, so keys, macros and the menus saved by code keep working.
     let run = function("F_PLSQL_COMPILE_ON_SQLPLUS");
     let show = function("F_ACTIVATE_SQLPLUS");
-    assert_eq!((run.code, run.label), (30171, Some("データベースで実行")));
     assert_eq!(
-        (show.code, show.label),
+        (run.code, label(run.name).as_deref()),
+        (30171, Some("データベースで実行"))
+    );
+    assert_eq!(
+        (show.code, label(show.name).as_deref()),
         (30170, Some("データベースの出力を表示"))
     );
     for f in FUNCTIONS {
         assert!(
-            !f.label.is_some_and(|l| l.contains("SQL*Plus")),
+            !label(f.name).is_some_and(|l| l.contains("SQL*Plus")),
             "{} still says SQL*Plus",
             f.name
         );
     }
     for item in MAIN_MENU {
-        assert!(!item.label.is_some_and(|l| l.contains("SQL*Plus")));
+        assert!(!label_of(item).is_some_and(|l| l.contains("SQL*Plus")));
     }
 }
 
@@ -287,7 +309,10 @@ fn the_choice_command_follows_the_two_database_items_in_the_tools_menu() {
     assert_eq!(MAIN_MENU[run + 1].code, choice.code);
     assert_eq!(MAIN_MENU[run + 1].level, MAIN_MENU[run].level);
     assert!((32700..=32767).contains(&choice.code));
-    assert_eq!(choice.label, Some("接続を選んでデータベースで実行..."));
+    assert_eq!(
+        label(choice.name).as_deref(),
+        Some("接続を選んでデータベースで実行...")
+    );
     // the macro that calls it, recorded by a key macro
     let row = crate::sakura::macro_functions::MACRO_COMMANDS
         .iter()
@@ -332,16 +357,17 @@ const ENCODINGS: [(&str, u16, &str, &str); 6] = [
 
 #[test]
 fn the_encodings_of_the_selection_are_matsu_only_conversions() {
-    for (name, code, id, label) in ENCODINGS {
+    for (name, code, id, text) in ENCODINGS {
         let f = function(name);
-        assert_eq!((f.code, f.id, f.label), (code, id, Some(label)));
+        assert_eq!((f.code, f.id), (code, id));
+        assert_eq!(label(name).as_deref(), Some(text));
         assert_eq!(f.kind, FunctionKind::Command);
         // Group 7 is 変換, where F_TOUPPER is.
         assert_eq!(f.groups, function("F_TOUPPER").groups, "{name}");
     }
     // Sakura's 「Base64デコードして保存」 is another function and keeps its name.
     assert_eq!(
-        function("F_BASE64DECODE").label,
+        label("F_BASE64DECODE").as_deref(),
         Some("Base64デコードして保存")
     );
 }
@@ -351,11 +377,11 @@ fn the_convert_menu_has_the_encodings_as_a_group_of_their_own_after_space_to_tab
     let position = |code| MAIN_MENU.iter().position(|i| i.code == code).unwrap();
     let at = position(function("F_SPACETOTAB").code);
     assert_eq!(MAIN_MENU[at + 1].kind, MenuKind::Separator);
-    for (i, (_, code, _, label)) in ENCODINGS.iter().enumerate() {
+    for (i, (_, code, _, text)) in ENCODINGS.iter().enumerate() {
         let item = &MAIN_MENU[at + 2 + i];
         assert_eq!(
-            (item.code, item.label, item.level),
-            (*code, Some(*label), 1)
+            (item.code, label_of(item).as_deref(), item.level),
+            (*code, Some(*text), 1)
         );
     }
     assert_eq!(MAIN_MENU[at + 8].kind, MenuKind::Separator);
@@ -409,7 +435,7 @@ fn the_ai_prompt_functions_are_in_a_row_have_no_group_or_menu_item_and_leave_roo
         assert_eq!(f.code, 32600 + n);
         assert_eq!(f.id, format!("ai_prompt_{n}"));
         assert_eq!(f.kind, FunctionKind::Command);
-        assert_eq!(f.label, Some(format!("生成 AI に送る {n}").as_str()));
+        assert_eq!(label(f.name), Some(format!("生成 AI に送る {n}").into()));
         assert!(f.groups.is_empty());
         assert!(MAIN_MENU.iter().all(|m| m.code != f.code));
     }
@@ -420,12 +446,16 @@ fn the_ai_prompt_functions_are_in_a_row_have_no_group_or_menu_item_and_leave_roo
     assert!(list.groups.is_empty());
     let ask = function("F_AI_ASK");
     assert_eq!(
-        (ask.code, ask.kind, ask.label),
+        (ask.code, ask.kind, label(ask.name).as_deref()),
         (32651, FunctionKind::Command, Some("指示をつけて送る..."))
     );
     let settings = function("F_AI_SETTINGS");
     assert_eq!(
-        (settings.code, settings.kind, settings.label),
+        (
+            settings.code,
+            settings.kind,
+            label(settings.name).as_deref()
+        ),
         (32652, FunctionKind::Command, Some("生成 AI の設定..."))
     );
     // `matsu_config::settings::ai` has the same codes (a test of matsu-ui checks it)
@@ -458,7 +488,7 @@ fn the_main_menu_has_the_ai_submenu_after_the_oneliners_in_the_tool_menu() {
     );
     // it follows the submenu of the one-liners
     assert_eq!(MAIN_MENU[at - 3].code, 32763);
-    assert_eq!(MAIN_MENU[at - 2].label, Some("生成 AI"));
+    assert_eq!(MAIN_MENU[at - 2].name, Some("生成 AI"));
     // G is free among the rows of the tool menu that it sits in
     let tool = MAIN_MENU[..at - 2]
         .iter()
@@ -487,12 +517,28 @@ fn the_oneliner_functions_are_in_a_row_and_have_no_group_or_menu_item() {
     assert_eq!((list.code, list.kind), (32761, FunctionKind::MenuSpecial));
     let dialog = function("F_ONELINER_DIALOG");
     assert_eq!(
-        (dialog.code, dialog.label),
+        (dialog.code, label(dialog.name).as_deref()),
         (32762, Some("ワンライナーを入力して実行..."))
     );
     let settings = function("F_ONELINER_SETTINGS");
     assert_eq!(
-        (settings.code, settings.label),
+        (settings.code, label(settings.name).as_deref()),
         (32763, Some("ワンライナーの設定..."))
     );
+}
+
+#[test]
+fn a_numbered_label_is_one_text_with_the_number_in_it() {
+    let texts = |name: &str| {
+        let label = function(name).label.unwrap();
+        [Language::Japanese, Language::English].map(|language| label.text_for(language))
+    };
+    assert_eq!(
+        texts("F_CUSTMENU_3"),
+        ["カスタムメニュー3", "Custom Menu 3"]
+    );
+    assert_eq!(texts("F_ONELINER_49"), ["ワンライナー 49", "One-liner 49"]);
+    assert_eq!(texts("F_FILESAVE"), ["上書き保存", "Save"]);
+    // the last custom menu has a label of its own
+    assert_eq!(texts("F_CUSTMENU_24"), ["タブメニュー", "Tab Menu"]);
 }

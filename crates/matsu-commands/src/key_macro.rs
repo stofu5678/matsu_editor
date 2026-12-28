@@ -35,6 +35,7 @@
 //!   file. Here the first error stops the load and is returned.
 //! * A number must fit in 32 bits (Sakura reads it with `_wtoi`).
 
+use std::borrow::Cow;
 use std::fmt::{self, Write as _};
 use std::fs;
 use std::io;
@@ -42,6 +43,7 @@ use std::path::Path;
 
 use matsu_core::buffer::Eol;
 use matsu_core::encoding::decode_cp932_strict;
+use matsu_i18n::Language;
 
 use crate::command::{Arg, CommandError};
 use crate::context::{BoxLock, CommandContext, macro_value_of_eol};
@@ -211,7 +213,7 @@ impl KeyMacro {
                 }
             }
             out.push_str(");\t// ");
-            out.push_str(label(step.code));
+            out.push_str(&label(step.code));
             out.push_str("\r\n");
         }
         out
@@ -270,13 +272,16 @@ impl KeyMacro {
     }
 }
 
-/// The Japanese label that follows a saved call as a comment (`LS(nFuncID)` in `CMacro::Save`).
-fn label(code: u16) -> &'static str {
+/// The label that follows a saved call as a comment (`LS(nFuncID)` in `CMacro::Save`). What goes into a file is
+/// Japanese in every language for now (ADR-0036, stage 2); reading the file skips the comment.
+fn label(code: u16) -> Cow<'static, str> {
     FUNCTIONS
         .iter()
         .find(|f| f.code == code)
         .and_then(|f| f.label)
-        .unwrap_or("")
+        .map_or(Cow::Borrowed(""), |label| {
+            label.text_for(Language::Japanese)
+        })
 }
 
 /// Writes `text` the way `CMacro::Save` does: `\`, `'`, CR, LF and tab get a backslash, and

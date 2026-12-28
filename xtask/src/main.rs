@@ -3,7 +3,7 @@
 //! Tasks:
 //! - `sakura-tables --sakura <path>`: regenerate `crates/matsu-commands/src/sakura/*.rs` from a
 //!   clone of <https://github.com/sakura-editor/sakura> (`macro_functions.rs` comes from
-//!   `macro_table.rs`).
+//!   `macro_table.rs`), and the Japanese names of the functions, `crates/matsu-i18n/locales/ja/commands.ftl`.
 //!
 //! - `help-check [--sakura <path>]`: the checks of the help in `docs/help/` (links, and no text shared with
 //!   Sakura's GFDL help; ADR-0031). See `help_check.rs`.
@@ -88,7 +88,7 @@ fn generate(sakura: &Path) -> Result<Vec<(String, String)>, String> {
     let mut tables = parse::read_tables(sakura)?;
     matsu_extras::apply(&mut tables)?;
     let commit = sakura_commit(sakura)?;
-    let mut files = render::render(&tables, &commit);
+    let mut files = render::render(&tables, &commit)?;
     files.push(macro_table::render(sakura, &tables, &commit)?);
     Ok(files)
 }

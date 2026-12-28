@@ -27,6 +27,7 @@ macro_rules! locale {
     ($tag:literal) => {
         locale!($tag:
             "bars",
+            "commands",
             "common",
             "exec",
             "keys",

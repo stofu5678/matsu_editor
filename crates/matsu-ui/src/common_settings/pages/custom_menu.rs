@@ -38,7 +38,7 @@ use matsu_config::settings::oneliner::OneLiners;
 
 use super::super::Env;
 use super::super::dialog::CommonSettingsDialog;
-use super::super::func_lookup::{KINDS, codes_of_kind};
+use super::super::func_lookup::{SPECIAL_KIND, codes_of_kind, menu_kind_choices};
 use super::super::model::{Control, Item, Value, Values};
 use edit::Edit;
 
@@ -51,22 +51,6 @@ const RES_SEL: &str = "custmenu_res_sel";
 const NAME: &str = "custmenu_name";
 const KEY: &str = "custmenu_key";
 
-/// `STR_SPECIAL_FUNC`: the kind that `CPropCustmenu::SetData` adds after the kinds of `CFuncLookup`.
-const SPECIAL_KIND: i32 = 18;
-/// The kinds the page offers: those of `CFuncLookup`, 特別機能, then MATSU's ワンライナー and 生成 AI (the
-/// last two of `KINDS`, whose values are 19 and 20).
-static PAGE_KINDS: [(&str, i32); 21] = {
-    let mut kinds = [("", 0); 21];
-    let mut i = 0;
-    while i < SPECIAL_KIND as usize {
-        kinds[i] = KINDS[i];
-        i += 1;
-    }
-    kinds[SPECIAL_KIND as usize] = ("特別機能", SPECIAL_KIND);
-    kinds[SPECIAL_KIND as usize + 1] = KINDS[SPECIAL_KIND as usize];
-    kinds[SPECIAL_KIND as usize + 2] = KINDS[SPECIAL_KIND as usize + 1];
-    kinds
-};
 /// The special function list of `sakura_core/func/Funccode.cpp` (`F_WINDOW_LIST` to `F_PLUGIN_LIST`).
 const SPECIAL_CODES: [u16; 6] = [29001, 29002, 29003, 29004, 29005, 29006];
 /// What an item shows for a command that is not known: Sakura shows a separator for it (the function is
@@ -239,7 +223,8 @@ pub(in crate::common_settings) fn items() -> Option<Vec<Item>> {
                 let next = (current_menu(d.values()) + 1) % MAX_CUSTOM_MENU;
                 d.select_menu(next, window, cx)
             }),
-            Control::choice(KIND, "種別(&K)", "", 0, &PAGE_KINDS).on_change(clear_function_choice),
+            Control::dynamic_choice(KIND, "種別(&K)", "", 0, menu_kind_choices)
+                .on_change(clear_function_choice),
             Control::choice(FUNC_SEL, "", "", -1, &[]),
             Control::choice(RES_SEL, "", "", -1, &[]),
             Control::numbers(DATA, data::load, data::store),

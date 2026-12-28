@@ -35,6 +35,7 @@ const LEFT: f32 = 540.0;
 const LIST_WIDTH: f32 = 400.0;
 
 /// One function of the list.
+/// It keeps the text while the list is open: a change of the language (ADR-0036, stage 3) has to make it again.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Row {
     pub code: u16,
@@ -47,6 +48,7 @@ pub(crate) struct Row {
 }
 
 /// One group, with its functions.
+/// It keeps the text while the list is open: a change of the language (ADR-0036, stage 3) has to make it again.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Group {
     pub name: &'static str,
@@ -57,7 +59,7 @@ pub(crate) struct Group {
 fn label_of(code: u16) -> String {
     FUNCTIONS.iter().find(|f| f.code == code).map_or_else(
         || format!("F_{code}"),
-        |f| menu_label(f.label.unwrap_or(f.name), None),
+        |f| menu_label(&f.label_or_name(), None),
     )
 }
 
@@ -71,8 +73,8 @@ pub(crate) fn groups(
     FUNCTION_GROUPS
         .iter()
         .zip(FUNCTION_LISTS.iter())
-        .map(|(&name, codes)| Group {
-            name,
+        .map(|(name, codes)| Group {
+            name: name.text(),
             rows: codes
                 .iter()
                 .copied()
@@ -378,7 +380,8 @@ mod tests {
     fn the_groups_are_sakuras_in_its_order() {
         let groups = all();
         let names: Vec<_> = groups.iter().map(|g| g.name).collect();
-        assert_eq!(names, FUNCTION_GROUPS);
+        let table: Vec<_> = FUNCTION_GROUPS.iter().map(|name| name.text()).collect();
+        assert_eq!(names, table);
         // the Others array of Funccode.cpp holds only F_DISABLE, which the list leaves out
         assert!(group(&groups, "その他").rows.is_empty());
     }

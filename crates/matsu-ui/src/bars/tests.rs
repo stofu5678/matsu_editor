@@ -467,6 +467,6 @@ fn every_default_toolbar_button_has_a_name(cx: &mut TestAppContext) {
     assert!(names.len() > 15, "{names:?}");
     for (code, name) in names {
         assert!(!name.is_empty(), "{code}");
-        assert_ne!(name, crate::func_name::UNKNOWN_NAME, "{code}");
+        assert_ne!(name, matsu_commands::sakura::UNKNOWN_LABEL.text(), "{code}");
     }
 }

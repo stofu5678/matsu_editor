@@ -8,6 +8,7 @@
 //! menu from the table; `CKeyBind::MakeMenuLabel` (`sakura_core/func/CKeyBind.cpp`) puts the access
 //! key in the label; `CKeyBind::GetMenuLabel` adds the shortcut after a tab.
 
+use std::borrow::Cow;
 use std::sync::OnceLock;
 
 use matsu_commands::keymap::{Chord, DisplayStyle, KeyMap};
@@ -77,7 +78,10 @@ pub fn menu_label(name: &str, key: Option<char>) -> String {
 ///
 /// * Without `parentheses`, a name that has the key (or its lower case) as a letter already shows
 ///   it: the label is the name.
-/// * If the name has a `(` followed by the key, the name already says it: `開く(O)` stays.
+/// * A name that ends in the mark `(K)` of this key already shows it: `開く(O)` stays. Other brackets are part of
+///   the name: `入力改行コード指定(CRLF)` becomes `入力改行コード指定(CRLF)(C)`. Sakura takes any `(` followed by
+///   the key and underlines the letter there (`(&CRLF)`), which a GPUI menu cannot; the menus read the key back
+///   from the mark (`a11y::key_hint`), so without one it would not work either.
 /// * A name that ends in `...` gets the key before the dots: `開く...` becomes `開く(O)...`.
 /// * Otherwise `(K)` goes at the end.
 ///
@@ -90,15 +94,19 @@ pub fn menu_label_with(name: &str, key: Option<char>, parentheses: bool) -> Stri
     if !parentheses && (plain.contains(key) || key.to_lowercase().any(|c| plain.contains(c))) {
         return plain;
     }
-    if let Some(open) = plain.find('(')
-        && plain[open..].contains(key)
+    let (stem, dots) = match plain.strip_suffix("...") {
+        Some(stem) => (stem, "..."),
+        None => (plain.as_str(), ""),
+    };
+    // What `split_key_hint` finds, and also the mark of a key that is no letter or digit (`(@)`).
+    let mark = format!("({key})");
+    if stem
+        .to_ascii_uppercase()
+        .ends_with(&mark.to_ascii_uppercase())
     {
         return plain;
     }
-    match plain.strip_suffix("...") {
-        Some(stem) => format!("{stem}({key})..."),
-        None => format!("{plain}({key})"),
-    }
+    format!("{stem}{mark}{dots}")
 }
 
 /// What the program can do for a Sakura function code.
@@ -132,7 +140,7 @@ impl Available for Registered {
 }
 
 /// Sakura's default main menu (`MainMenu.ini`) as rows: nodes and functions take their names from
-/// the function's label, so no row has a name of its own.
+/// the function's label. Only a node of `F_NODE` has a name of its own.
 pub fn default_main_menu() -> &'static MainMenu {
     static DEFAULT: OnceLock<MainMenu> = OnceLock::new();
     DEFAULT.get_or_init(|| MainMenu {
@@ -148,13 +156,7 @@ pub fn default_main_menu() -> &'static MainMenu {
                 },
                 function: item.code,
                 key: item.access_key,
-                // A node of `F_NODE` (the submenu of the one-liners) has its own name.
-                name: match item.kind {
-                    MenuKind::Node if item.code == F_NODE => {
-                        item.label.unwrap_or_default().to_owned()
-                    }
-                    _ => String::new(),
-                },
+                name: item.name.unwrap_or_default().to_owned(),
                 text: None,
             })
             .collect(),
@@ -179,11 +181,9 @@ pub(crate) fn plugin_command_label(code: u16) -> Option<String> {
 }
 
 /// The label of function `code` in the table (`LS(code)`, `Funccode2Name`).
-fn function_label(code: u16) -> Option<&'static str> {
-    FUNCTIONS
-        .iter()
-        .find(|f| f.code == code)
-        .and_then(|f| f.label)
+pub(crate) fn function_label(code: u16) -> Option<Cow<'static, str>> {
+    let function = FUNCTIONS.iter().find(|f| f.code == code)?;
+    Some(function.label?.text())
 }
 
 /// The name of a row as the menu shows it (`LayoutMainMenu`, `InitMenu`, `InitMenu_Function`): a node
@@ -195,8 +195,8 @@ fn name_of(row: &MenuRow, parentheses: bool) -> String {
     if let Some(label) = plugin_command_label(row.function) {
         return menu_label_with(&label, row.key, parentheses);
     }
-    let label = function_label(row.function).unwrap_or("-- undefined name --");
-    menu_label_with(label, row.key, parentheses)
+    let label = function_label(row.function).unwrap_or("-- undefined name --".into());
+    menu_label_with(&label, row.key, parentheses)
 }
 
 /// The items of the lists that Sakura fills in at run time (`MenuKind::Special`): the recent files,
@@ -391,8 +391,10 @@ pub fn label_with_shortcut(item: &Item, style: DisplayStyle) -> String {
 #[cfg(test)]
 mod tests {
     use matsu_commands::keymap::{KeyMapOptions, Platform};
+    use matsu_i18n::Language;
 
     use super::*;
+    use crate::a11y::key_hint;
 
     fn keymap() -> KeyMap {
         KeyMap::new(KeyMapOptions::for_platform(Platform::Other))
@@ -428,6 +430,42 @@ mod tests {
         assert_eq!(menu_label("開く(O)...", Some('O')), "開く(O)...");
         assert_eq!(menu_label("A && B", Some('B')), "A & B(B)");
         assert_eq!(menu_label("UTF-8", None), "UTF-8");
+    }
+
+    #[test]
+    fn brackets_that_are_not_the_mark_of_the_key_are_part_of_the_name() {
+        let label = |name| menu_label(name, Some('C'));
+        assert_eq!(label("指定(CRLF)"), "指定(CRLF)(C)");
+        assert_eq!(label("List(Cmd)..."), "List(Cmd)(C)...");
+        assert_eq!(label("(Sel.)Cursor"), "(Sel.)Cursor(C)");
+        assert_eq!(label("指定(D)"), "指定(D)(C)");
+        // the mark in the other case is the same key
+        assert_eq!(label("指定(c)"), "指定(c)");
+        // a key that is no letter or digit
+        assert_eq!(menu_label("指定(@)...", Some('@')), "指定(@)...");
+    }
+
+    #[test]
+    fn every_letter_and_digit_key_of_the_default_menu_can_be_read_back() {
+        for language in [Language::Japanese, Language::English] {
+            let mut keys = 0;
+            for item in MAIN_MENU {
+                let Some(key) = item.access_key else { continue };
+                let name = match item.name {
+                    Some(name) => name.into(),
+                    None => {
+                        let function = FUNCTIONS.iter().find(|f| f.code == item.code);
+                        function.unwrap().label.unwrap().text_for(language)
+                    }
+                };
+                let label = menu_label(&name, Some(key));
+                // The menus take letters and digits only: another key (`(@)`) is shown and does nothing.
+                let works = key.is_ascii_alphanumeric().then_some(key);
+                assert_eq!(key_hint(&label), works, "{language:?} {label}");
+                keys += 1;
+            }
+            assert!(keys > 200, "{keys}");
+        }
     }
 
     #[test]
@@ -613,15 +651,13 @@ mod tests {
 
     #[test]
     fn the_default_rows_are_the_table() {
-        // A row of the default menu has no name of its own: it shows the label of its function, and
-        // that is the label of the table.
+        // A row of the default menu has no name of its own and shows the label of its function; only a node
+        // of `F_NODE` shows its own name.
         for item in MAIN_MENU {
-            // a node with a name of its own (`F_NODE`) shows that name, not the label of a function
-            if item.code == F_NODE {
-                continue;
-            }
-            if let Some(label) = item.label {
-                assert_eq!(function_label(item.code), Some(label), "{}", item.code);
+            if item.kind != MenuKind::Separator {
+                let own = item.code == F_NODE;
+                assert_eq!(item.name.is_some(), own, "{}", item.code);
+                assert!(own || function_label(item.code).is_some(), "{}", item.code);
             }
         }
         let menu = default_main_menu();

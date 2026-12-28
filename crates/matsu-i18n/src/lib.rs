@@ -44,6 +44,11 @@ pub fn set_language(language: Language) -> bool {
     LANGUAGE.set(language).is_ok()
 }
 
+/// The language of the program: Japanese when none was chosen.
+pub fn language() -> Language {
+    LANGUAGE.get().copied().unwrap_or_default()
+}
+
 /// The key of a text, made with [`key!`]. A type of its own, so that a key is not drawn in place of its text.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Key(&'static str);
@@ -57,16 +62,24 @@ impl Key {
 
     /// The text, in the language of the program.
     pub fn text(self) -> &'static str {
-        self.text_in(program_texts())
+        self.text_for(language())
     }
 
-    /// The text with `values` in it, in the language of the program. Written as `tr!("key", name = value)`.
+    /// The text in another language than the one of the program, for what stays in one language (a file) and for
+    /// tests.
+    pub fn text_for(self, language: Language) -> &'static str {
+        self.text_in(language.texts())
+    }
+
+    /// The text with `values` in it. Written as `tr!("key", name = value)`, and with `; language` at the end for
+    /// another language than the one of the program.
     #[doc(hidden)]
-    pub fn text_with<'a>(
+    pub fn text_with_for<'a>(
         self,
+        language: Language,
         values: impl IntoIterator<Item = (&'static str, Value<'a>)>,
     ) -> String {
-        self.text_with_in(program_texts(), values)
+        self.text_with_in(language.texts(), values)
     }
 
     /// The text in `texts`; if they do not have it, in English (ADR-0036, the user's decision 4). The checks make
@@ -92,11 +105,6 @@ impl Key {
     }
 }
 
-/// The texts of the language of the program: Japanese when none was chosen.
-fn program_texts() -> &'static Texts {
-    LANGUAGE.get().copied().unwrap_or_default().texts()
-}
-
 /// The [`Key`] of a text: `key!("exec-dialog-run")`. Can be used in a `const`.
 #[macro_export]
 macro_rules! key {
@@ -107,12 +115,17 @@ macro_rules! key {
 
 /// The text of a key, in the language of the program: `tr!("exec-dialog-title")` is a `&'static str`, and
 /// `tr!("grep-hits", count = n)`, which puts `n` where the text has `{ $count }`, is a `String`.
+/// `tr!("grep-hits", count = n; language)` is that text in the [`Language`] `language`.
 #[macro_export]
 macro_rules! tr {
     ($key:literal) => {
         $crate::key!($key).text()
     };
     ($key:literal, $($name:ident = $value:expr),+ $(,)?) => {
-        $crate::key!($key).text_with([$((stringify!($name), $crate::Value::from($value))),+])
+        $crate::tr!($key, $($name = $value),+; $crate::language())
+    };
+    ($key:literal, $($name:ident = $value:expr),+; $language:expr) => {
+        $crate::key!($key)
+            .text_with_for($language, [$((stringify!($name), $crate::Value::from($value))),+])
     };
 }

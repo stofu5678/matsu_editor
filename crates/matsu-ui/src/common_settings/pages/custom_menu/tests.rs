@@ -5,6 +5,7 @@ use matsu_config::settings::custom_menu::{CustomMenu, CustomMenuItem};
 use matsu_config::settings::macros::RegisteredMacros;
 
 use super::*;
+use crate::common_settings::func_lookup::menu_kinds;
 use crate::common_settings::model::{Kind, controls};
 use crate::common_settings::tests::{Ini, ok, setup, with_bom, with_dialog};
 use crate::common_settings::{self, Page};
@@ -152,11 +153,12 @@ fn the_access_key_is_set_on_a_function_row_not_on_a_separator() {
 
 #[test]
 fn the_kinds_are_the_function_lookups_and_the_special_functions() {
-    assert_eq!(PAGE_KINDS.len(), 21);
-    assert_eq!(PAGE_KINDS[16].0, "カスタムメニュー");
-    assert_eq!(PAGE_KINDS[18], ("特別機能", 18));
-    assert_eq!(PAGE_KINDS[19], ("ワンライナー", 19));
-    assert_eq!(PAGE_KINDS[20], ("生成 AI", 20));
+    let kinds: Vec<_> = menu_kinds().collect();
+    assert_eq!(kinds.len(), 21);
+    assert_eq!(kinds[16].0, "カスタムメニュー");
+    assert_eq!(kinds[18], ("特別機能", 18));
+    assert_eq!(kinds[19], ("ワンライナー", 19));
+    assert_eq!(kinds[20], ("生成 AI", 20));
     assert_eq!(functions_of_kind(18), SPECIAL_CODES);
     assert_eq!(functions_of_kind(16).len(), 25);
     assert!(functions_of_kind(99).is_empty());

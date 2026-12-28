@@ -19,17 +19,15 @@ use std::cell::OnceCell;
 use std::sync::Arc;
 
 use gpui::App;
-use matsu_commands::sakura::FUNCTIONS;
+use matsu_commands::sakura::{FUNCTIONS, UNKNOWN_LABEL};
 use matsu_config::settings::CustomMenus;
 use matsu_config::settings::ai::{self, AiDestinations};
 use matsu_config::settings::macros::{RegisteredMacros, index_of_function};
 use matsu_config::settings::oneliner::{self, OneLiners};
+use matsu_i18n::tr;
 
 use crate::custom_menu::model::menu_index;
 use crate::settings::UserSettings;
-
-/// `F_DISABLE` in the string table: what a code with no name is.
-pub(crate) const UNKNOWN_NAME: &str = "-- 不明 --";
 
 /// `Funccode2Name` for the given custom menus and registered macros. A one-liner and a destination of sending to a
 /// generative AI are named as not registered here: the callers have no tables of them (see
@@ -58,6 +56,7 @@ pub(crate) fn funccode_to_name_with(
     destinations: &AiDestinations,
 ) -> String {
     resolve(code, &|| menus, &|| macros, &|| oneliners, &|| destinations)
+        .unwrap_or_else(|| UNKNOWN_LABEL.text().to_owned())
 }
 
 /// The name of the function `code` if it is `F_AI_PROMPT_n`: the name of the destination, or its command when
@@ -66,7 +65,7 @@ pub(crate) fn ai_prompt_title(table: &AiDestinations, code: u16) -> Option<Strin
     let index = ai::index_of_prompt_function(code)?;
     Some(match table.get(index).filter(|d| d.is_registered()) {
         Some(destination) => destination.title().to_owned(),
-        None => format!("生成 AI に送る {index} (未登録)"),
+        None => tr!("command-ai-prompt-unregistered", number = index),
     })
 }
 
@@ -78,49 +77,44 @@ pub(crate) fn oneliner_title(table: &OneLiners, code: u16) -> Option<String> {
     Some(if one.is_registered() {
         one.title().to_owned()
     } else {
-        format!("ワンライナー {index} (未登録)")
+        tr!("command-oneliner-unregistered", number = index)
     })
 }
 
+/// The name of the function `code`, or `None` for a code that has none.
 fn resolve<'a>(
     code: u16,
     menus: &dyn Fn() -> &'a CustomMenus,
     macros: &dyn Fn() -> &'a RegisteredMacros,
     oneliners: &dyn Fn() -> &'a OneLiners,
     destinations: &dyn Fn() -> &'a AiDestinations,
-) -> String {
+) -> Option<String> {
     if ai::index_of_prompt_function(code).is_some()
         && let Some(title) = ai_prompt_title(destinations(), code)
     {
-        return title;
+        return Some(title);
     }
     if oneliner::index_of_function(code).is_some()
         && let Some(title) = oneliner_title(oneliners(), code)
     {
-        return title;
+        return Some(title);
     }
     if index_of_function(code).is_some() {
         if let Some(title) = crate::macros::title_of(macros(), code) {
-            return title;
+            return Some(title);
         }
     } else if let Some(index) = menu_index(code) {
-        return menus()
-            .name(index)
-            .unwrap_or_else(|| UNKNOWN_NAME.to_owned());
+        return menus().name(index);
     }
     // A plugin command is named by its label (`CJackManager::GetCommandName`).
     if let Some(label) = matsu_commands::plugin_commands::label(code) {
-        return label;
+        return Some(label);
     }
     // `&&` in the string table is a literal `&`.
     FUNCTIONS
         .iter()
         .find(|f| f.code == code)
-        .map(|f| f.label.filter(|label| !label.is_empty()).unwrap_or(f.name))
-        .map_or_else(
-            || UNKNOWN_NAME.to_owned(),
-            |label| crate::menu::menu_label(label, None),
-        )
+        .map(|f| crate::menu::menu_label(&f.label_or_name(), None))
 }
 
 /// Gives the names of functions from the settings now. The custom menus and the registered macros are
@@ -142,8 +136,14 @@ impl FuncNames {
         }
     }
 
-    /// The name of function `code`.
+    /// The name of function `code`; `-- 不明 --` for a code that has none.
     pub(crate) fn name(&self, cx: &App, code: u16) -> String {
+        self.known_name(cx, code)
+            .unwrap_or_else(|| UNKNOWN_LABEL.text().to_owned())
+    }
+
+    /// The name of function `code`, or `None` for a code that has none (`Funccode2Name` fails).
+    pub(crate) fn known_name(&self, cx: &App, code: u16) -> Option<String> {
         resolve(
             code,
             &|| {
@@ -184,7 +184,10 @@ mod tests {
         let (menus, macros) = (CustomMenus::default(), RegisteredMacros::default());
         // F_FILE_SAVE, then a code that nothing has
         assert_eq!(funccode_to_name(30103, &menus, &macros), "上書き保存");
-        assert_eq!(funccode_to_name(64999, &menus, &macros), UNKNOWN_NAME);
+        assert_eq!(
+            funccode_to_name(64999, &menus, &macros),
+            UNKNOWN_LABEL.text()
+        );
     }
 
     #[test]
@@ -192,7 +195,10 @@ mod tests {
         use matsu_commands::plugin_commands::{self as pc, CommandInfo};
         let (menus, macros) = (CustomMenus::default(), RegisteredMacros::default());
         let code = pc::function_code(39, 49).unwrap();
-        assert_eq!(funccode_to_name(code, &menus, &macros), UNKNOWN_NAME);
+        assert_eq!(
+            funccode_to_name(code, &menus, &macros),
+            UNKNOWN_LABEL.text()
+        );
         pc::add_command(CommandInfo {
             code,
             slot: 39,

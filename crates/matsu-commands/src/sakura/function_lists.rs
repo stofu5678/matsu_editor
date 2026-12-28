@@ -421,7 +421,7 @@ mod tests {
                 assert!(
                     listed,
                     "{code} is not in the group {}",
-                    FUNCTION_GROUPS[group]
+                    FUNCTION_GROUPS[group].text()
                 );
             }
         }

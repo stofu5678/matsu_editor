@@ -13,8 +13,9 @@ use gpui_component::{Disableable as _, h_flex, v_flex};
 use matsu_config::settings::RowKind;
 
 use super::super::super::dialog::CommonSettingsDialog;
+use super::super::super::func_lookup::{kind_name, menu_kinds};
 use super::super::super::model::{Kind, parse_label};
-use super::{KIND, PAGE_KINDS, function_names, functions_of_kind, row_text, state_of, tree_of};
+use super::{KIND, function_names, functions_of_kind, row_text, state_of, tree_of};
 
 const SELECTED_BG: u32 = 0x2f6fd0;
 const LIST_BORDER: u32 = 0xaaaaaa;
@@ -29,22 +30,18 @@ pub(super) fn choosers(
 ) -> AnyElement {
     let values = dialog.values();
     let kind = values.int(KIND);
-    let kind_name = PAGE_KINDS
-        .iter()
-        .find(|(_, v)| *v == kind)
-        .map_or("", |(name, _)| *name);
     let weak = cx.entity().downgrade();
-    let kind_button = Button::new("mainmenu-kind").label(kind_name).dropdown_menu(
-        move |menu: PopupMenu, _, _| {
-            PAGE_KINDS.iter().fold(menu, |menu, &(name, value)| {
+    let kind_button = Button::new("mainmenu-kind")
+        .label(kind_name(kind))
+        .dropdown_menu(move |menu: PopupMenu, _, _| {
+            menu_kinds().fold(menu, |menu, (name, value)| {
                 let weak = weak.clone();
                 menu.item(PopupMenuItem::new(name).on_click(move |_, _, cx| {
                     weak.update(cx, |this, cx| this.set_int(KIND, value, cx))
                         .ok();
                 }))
             })
-        },
-    );
+        });
     let parentheses = Checkbox::new("mainmenu-parentheses")
         .label("アクセスキーを必ず( )付で表示(P)")
         .checked(state_of(values).key_parentheses)
