@@ -14,6 +14,7 @@ use matsu_commands::keymap::{Chord, DisplayStyle, KeyMap};
 use matsu_commands::sakura::{FUNCTIONS, KEY_PARENTHESES, MAIN_MENU, MenuKind};
 use matsu_config::settings::main_menu::{F_NODE, MAX_MAINMENU_TOP};
 use matsu_config::settings::{CustomMenus, MainMenu, MenuRow, RowKind};
+use matsu_i18n::tr;
 
 /// `F_EXITALL`, "マツエディタの全終了" (Sakura: "サクラエディタの全終了"). Until a command implements
 /// it, the item runs the `Exit` action of the application (which the first window already had).
@@ -270,7 +271,7 @@ impl Build<'_> {
             return entries;
         }
         vec![Entry::Item(Item {
-            label: "(なし)".to_owned(),
+            label: tr!("menus-list-empty").to_owned(),
             action: MenuAction::Placeholder,
             shortcut: None,
             enabled: false,

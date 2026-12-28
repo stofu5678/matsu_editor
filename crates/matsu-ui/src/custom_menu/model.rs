@@ -62,6 +62,7 @@ use matsu_config::settings::macros::RegisteredMacros;
 use matsu_config::settings::oneliner::{
     F_AI_LOG_SHOW, F_ONELINER_DIALOG, F_ONELINER_LIST, F_ONELINER_SETTINGS, OneLiners,
 };
+use matsu_i18n::tr;
 
 use crate::menu::{Available, Entry, Item, Lists, MenuAction, menu_label_with};
 
@@ -207,7 +208,7 @@ fn fill(index: usize, open: &mut Vec<u16>, cx: &Context<'_>) -> Vec<Entry> {
             let items = cx.lists.entries(code);
             if items.is_empty() {
                 out.push(Entry::Item(Item {
-                    label: "(なし)".to_owned(),
+                    label: tr!("menus-list-empty").to_owned(),
                     action: MenuAction::Placeholder,
                     shortcut: None,
                     enabled: false,
@@ -229,7 +230,7 @@ fn oneliner_submenu(cx: &Context<'_>) -> Vec<Entry> {
     let mut entries = cx.lists.entries(F_ONELINER_LIST);
     if entries.is_empty() {
         entries.push(Entry::Item(Item {
-            label: "(なし)".to_owned(),
+            label: tr!("menus-list-empty").to_owned(),
             action: MenuAction::Placeholder,
             shortcut: None,
             enabled: false,
@@ -248,7 +249,7 @@ fn ai_submenu(cx: &Context<'_>) -> Vec<Entry> {
     let mut plain = cx.lists.entries(F_AI_PROMPT_LIST);
     if plain.is_empty() {
         plain.push(Entry::Item(Item {
-            label: "(なし)".to_owned(),
+            label: tr!("menus-list-empty").to_owned(),
             action: MenuAction::Placeholder,
             shortcut: None,
             enabled: false,

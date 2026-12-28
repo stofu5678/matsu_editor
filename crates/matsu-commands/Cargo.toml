@@ -19,4 +19,6 @@ test-util = []
 chrono = { version = "0.4.45", default-features = false, features = ["clock"] }
 inventory = "0.3.25"
 matsu-core = { path = "../matsu-core" }
+# The names of the keys, in the language of the program (ADR-0036).
+matsu-i18n = { path = "../matsu-i18n" }
 matsu-layout = { path = "../matsu-layout" }

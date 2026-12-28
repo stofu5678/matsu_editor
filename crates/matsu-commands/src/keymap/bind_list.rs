@@ -36,14 +36,22 @@
 //! has a function, with the function's name, its macro name and number, and whether a key macro
 //! can record it.
 
+use matsu_i18n::{Key, key};
+
 use super::user::UserRow;
 use crate::macro_names;
 use crate::sakura::macro_functions::MACRO_COMMANDS;
 
-/// The first line (`STR_ERR_DLGKEYBIND1`, `sakura_core/sakura_rc.rc`).
-const HEADER: &str = "キー\t機能名\t関数名\t機能番号\tキーマクロ記録可/不可";
+/// The names of the columns, the first line (`STR_ERR_DLGKEYBIND1`, `sakura_core/sakura_rc.rc`).
+const HEADER: [Key; 5] = [
+    key!("keys-list-key"),
+    key!("keys-list-function"),
+    key!("keys-list-macro-name"),
+    key!("keys-list-number"),
+    key!("keys-list-recordable"),
+];
 /// The name of a function that has none (`STR_ERR_DLGKEYBIND2`).
-const NO_NAME: &str = "---名前が定義されていない-----";
+const NO_NAME: Key = key!("keys-list-no-name");
 
 /// Whether the key macro records the function (`CSMacroMgr::CanFuncIsKeyMacro`): a function is
 /// recorded if its row in the table says so.
@@ -67,7 +75,7 @@ fn macro_name(code: u16) -> &'static str {
 pub fn create_key_bind_list(rows: &[UserRow], name_of: &dyn Fn(u16) -> Option<String>) -> String {
     const CR: &str = "\r\n";
     let mut out = String::new();
-    out.push_str(HEADER);
+    out.push_str(&HEADER.map(Key::text).join("\t"));
     out.push_str(CR);
     out.push_str("-----\t-----\t-----\t-----\t-----");
     out.push_str(CR);
@@ -83,9 +91,9 @@ pub fn create_key_bind_list(rows: &[UserRow], name_of: &dyn Fn(u16) -> Option<St
                     out.push_str(prefix);
                 }
             }
-            out.push_str(row.key.name());
+            out.push_str(row.key.shown_name());
             out.push('\t');
-            out.push_str(&name_of(code).unwrap_or_else(|| NO_NAME.to_owned()));
+            out.push_str(&name_of(code).unwrap_or_else(|| NO_NAME.text().to_owned()));
             out.push('\t');
             out.push_str(macro_name(code));
             out.push('\t');
@@ -101,6 +109,7 @@ pub fn create_key_bind_list(rows: &[UserRow], name_of: &dyn Fn(u16) -> Option<St
 #[cfg(test)]
 mod tests {
     use super::*;
+    // `Key` here is a key of the keyboard, not the key of a text.
     use crate::keymap::{Key, KeyMap, KeyMapOptions, Platform};
 
     /// F_COPY, F_FILESAVE and F_UNDO of `Funccode_x.hsrc`.

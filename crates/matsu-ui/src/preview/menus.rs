@@ -3,6 +3,7 @@
 //! [`super`], which the preview handles.
 
 use gpui::{Menu, MenuItem};
+use matsu_i18n::tr;
 
 use super::{AsHtml, AsMarkdown, Close, Refresh, ToSource};
 
@@ -16,13 +17,22 @@ pub(crate) fn menus(with_keys: bool) -> Vec<Menu> {
             String::new()
         }
     };
-    vec![Menu::new("プレビュー(P)").items([
-        MenuItem::action(format!("更新(R){}", key("F5")), Refresh),
-        MenuItem::action(format!("ソースに戻る(S){}", key("Esc")), ToSource),
+    vec![Menu::new(tr!("menus-preview-title")).items([
+        MenuItem::action(
+            format!("{}{}", tr!("menus-preview-refresh"), key("F5")),
+            Refresh,
+        ),
+        MenuItem::action(
+            format!("{}{}", tr!("menus-preview-to-source"), key("Esc")),
+            ToSource,
+        ),
         MenuItem::separator(),
-        MenuItem::action("Markdown として表示(M)", AsMarkdown),
-        MenuItem::action("HTML として表示(H)", AsHtml),
+        MenuItem::action(tr!("menus-preview-as-markdown"), AsMarkdown),
+        MenuItem::action(tr!("menus-preview-as-html"), AsHtml),
         MenuItem::separator(),
-        MenuItem::action(format!("プレビューを閉じる(C){}", key("Ctrl+W")), Close),
+        MenuItem::action(
+            format!("{}{}", tr!("menus-preview-close"), key("Ctrl+W")),
+            Close,
+        ),
     ])]
 }

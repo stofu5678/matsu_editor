@@ -104,22 +104,24 @@ fn values(text: &str) -> BTreeSet<&str> {
 }
 
 /// The access keys of a label: `E` for `実行(E)`, and also for the ways that the settings dialogs write one,
-/// `実行(&E)` and `&Exec`. There, `&&` is an ampersand and marks nothing (`parse_label` in `matsu-ui`).
+/// `実行(&E)` and `&Exec`. What the readers of the labels in `matsu-ui` take counts: a letter or a digit in the
+/// brackets (`split_key_hint`), and after the first `&` any character (`parse_label`: `&...` has the key `.`),
+/// but `&&` is an ampersand and marks nothing.
 fn access_keys(text: &str) -> BTreeSet<char> {
     // a blank in its place, so that `(&&K)` does not become `(K)`
     let letters: Vec<char> = text.replace("&&", " ").chars().collect();
     let in_brackets = letters
         .windows(3)
         .filter(|three| three[0] == '(' && three[2] == ')')
-        .map(|three| three[1]);
+        .map(|three| three[1])
+        .filter(char::is_ascii_alphanumeric);
     let marked = letters
         .windows(2)
-        .filter(|two| two[0] == '&')
+        .find(|two| two[0] == '&')
         .map(|two| two[1]);
     in_brackets
         .chain(marked)
-        .filter(char::is_ascii_alphanumeric)
-        .map(|key| key.to_ascii_uppercase())
+        .map(|key| key.to_uppercase().next().unwrap_or(key))
         .collect()
 }
 
@@ -359,6 +361,7 @@ fn a_text_that_differs_from_the_japanese_one_is_found() {
         ("found", "{ $count } 件"),
         ("run", "実行(E)"),
         ("note", "$F はファイル名"),
+        ("browse", "&..."),
     ]);
     let differences = |key, text| differences(&japanese, &Written::from([(key, text)])).len();
     assert_eq!(
@@ -373,6 +376,9 @@ fn a_text_that_differs_from_the_japanese_one_is_found() {
     assert_eq!(differences("note", "$F is the file name"), 0);
     // a plural written in brackets would be an access key
     assert_eq!(differences("note", "$F are the file(s)"), 1);
+    // a key that is not a letter
+    assert_eq!(differences("browse", "&..."), 0);
+    assert_eq!(differences("browse", "..."), 1);
     assert_eq!(differences("other", "Other"), 1);
 }
 
@@ -399,6 +405,10 @@ fn the_access_keys_of_every_way_to_write_them_are_seen() {
     assert_eq!(keys("&&Save"), "");
     assert_eq!(keys("(&&K)"), "");
     assert_eq!(keys("&&&Save"), "S");
+    assert_eq!(keys("&..."), ".");
+    assert_eq!(keys("&Save &As"), "S");
+    assert_eq!(keys("Save&"), "");
+    assert_eq!(keys("設定(あ)"), "");
     assert_eq!(keys("(履歴なし)"), "");
 }
 

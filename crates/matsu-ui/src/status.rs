@@ -7,6 +7,7 @@
 
 use matsu_core::buffer::Eol;
 use matsu_core::encoding::Encoding;
+use matsu_i18n::tr;
 
 /// What the status bar shows about the editor.
 #[derive(Clone, Debug, PartialEq)]
@@ -89,17 +90,17 @@ impl Part {
         Part::Zoom,
     ];
 
-    /// The widest text of the part, which its width is made from (`pszLabel`). The message part
-    /// takes what is left.
+    /// The widest text of the part in the language of the program, which its width is made from
+    /// (`pszLabel`). The message part takes what is left.
     pub fn width_label(self) -> &'static str {
         match self {
             Part::Message => "",
-            Part::Position => "99999 行 9999 列",
+            Part::Position => tr!("bars-status-width-position"),
             Part::Eol => "CRLF",
             Part::CharCode => "AAAAAAAAAAAA",
-            Part::Charset => "UTF-16 BOM付",
+            Part::Charset => tr!("bars-status-width-charset"),
             Part::Rec => "REC",
-            Part::Mode => "上書",
+            Part::Mode => tr!("bars-status-width-mode"),
             Part::Zoom => "9999 %",
         }
     }
@@ -136,16 +137,24 @@ impl StatusInfo {
     /// `STR_STATUS_ROW_COL`: "%5d 行 %4d 桁".
     pub fn position_text(&self) -> String {
         let line = if self.line_approx {
-            format!("約{}", self.line)
+            tr!("bars-status-line-about", line = self.line)
         } else {
             self.line.to_string()
         };
-        format!("{line:>5} 行 {:>4} 桁", self.column)
+        tr!(
+            "bars-status-position",
+            line = format!("{line:>5}"),
+            column = format!("{:>4}", self.column)
+        )
     }
 
     /// `STR_INS_MODE_INS` and `STR_INS_MODE_OVR`.
     pub fn mode_text(&self) -> &'static str {
-        if self.overwrite { "上書" } else { "挿入" }
+        if self.overwrite {
+            tr!("bars-status-overwrite")
+        } else {
+            tr!("bars-status-insert")
+        }
     }
 
     /// `STR_STATUS_FONTZOOM_0` ("%4.0f %%"), and `STR_STATUS_FONTZOOM_1` ("%4.1f %%") below 5 %.
@@ -168,11 +177,12 @@ impl StatusInfo {
 /// (`CCaret::ShowCaretPosInfo`, `sakura_core/view/CCaret.cpp`; `STR_CARET_WITHBOM` in
 /// `sakura_core/sakura_rc.rc`).
 pub fn charset_label(encoding: Encoding, bom: bool) -> String {
-    format!(
-        "{}{}",
-        encoding.combo_name(),
-        if bom { " BOM付" } else { "" }
-    )
+    let name = encoding.combo_name();
+    if bom {
+        tr!("bars-status-charset-bom", charset = name)
+    } else {
+        name.to_owned()
+    }
 }
 
 /// The name of a line ending (`CEol::GetName`).
