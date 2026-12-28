@@ -39,11 +39,13 @@
 ## 編集 (the dialog IDD_PROP_EDIT)
 
 settings-edit-group-copy = Copy
-settings-edit-add-crlf-when-copy = Insert CR when line-wraps in copied text(&C)
+# Sakura has "Insert CR when line-wraps in copied text", but it is the line ending of the document, not always a CR.
+settings-edit-add-crlf-when-copy = Add line breaks at wraps when copying(&C)
 settings-edit-copy-and-disable-selection = Cancel selection after copying(&R)
 settings-edit-enable-no-select-copy = Selectionless copy copies current line(&E)
 settings-edit-enable-line-mode-paste = Pasting a Line pastes at start of line(&L)
-settings-edit-convert-eol-paste = Pasting Lines with CR Conversion(&P)
+# Sakura has "Pasting Lines with CR Conversion", but every line ending becomes the one of the document.
+settings-edit-convert-eol-paste = Convert line endings when pasting(&P)
 
 settings-edit-group-drag-drop = Drag'n'Drop
 settings-edit-use-ole-drag-drop = Drag'n'Drop editing(&D)
@@ -52,7 +54,9 @@ settings-edit-use-ole-drop-source = Allow dragging text from here(&S)
 
 settings-edit-group-overwrite = Overwrite Mode
 settings-edit-not-overwrite-crlf = Don't overwrite existing line-breaks(&N)
-settings-edit-overwrite-fix-mode = Fill Space when Overwrite 2-bytes by 1-byte(&F)
+# Sakura has "Fill Space when Overwrite 2-bytes by 1-byte", but it goes by the width of the characters, and a wide
+# one over a narrow one takes the next one too.
+settings-edit-overwrite-fix-mode = Keep columns aligned when overwriting(&F)
 # Sakura has "Delete selecting area while box selecting", but it is typing that deletes, not selecting.
 settings-edit-overwrite-box-delete = Delete the box selection when typing over it(&G)
 
@@ -66,12 +70,14 @@ settings-edit-open-dialog-dir-selected = Specific Folder(&F)
 # The button beside the box of the folder
 settings-edit-open-dialog-sel-dir-browse = ...
 # The title of the dialog that the button opens
-settings-edit-open-dialog-sel-dir-title = Select file dialog path
+# Sakura has "Select file dialog path", which does not tell that it is a folder.
+settings-edit-open-dialog-sel-dir-title = Select the folder where file dialogs start
 
 settings-edit-vista-style-file-dialog = Vista style File Dialog(&I)
 
 settings-edit-group-other = Etc
-settings-edit-enable-ext-eol = Enable CR Code NEL, PS, LS(&O)
+# Sakura has "Enable CR Code NEL, PS, LS", but they are line endings of their own.
+settings-edit-enable-ext-eol = Enable the line endings NEL, PS and LS(&O)
 # Sakura has "Lock Move Box Selecting", but it is the selection that is locked, not the move.
 settings-edit-box-select-lock = Lock the selection in box select moves(&B)
 
@@ -107,7 +113,8 @@ settings-file-drop-file-num-max-after = files at once
 settings-file-restore-cur-position = Restore cursor position on open file(&C)
 settings-file-restore-bookmarks = Restore bookmarks on file open(&B)
 settings-file-auto-mime-decode = Decode MIME headers on file open(&D)
-settings-file-query-if-code-change = Display a dialog if char. encoding changes(&Q)
+# Sakura has "Display a dialog if char. encoding changes", but it is compared with the last time the file was open.
+settings-file-query-if-code-change = Ask if char. encoding differs from the last time(&Q)
 settings-file-alert-if-file-not-exist = Alert if file does not Exist(&E)
 settings-file-alert-if-large-file = Alert if file is overly large(&T)
 settings-file-alert-file-size-after = MB

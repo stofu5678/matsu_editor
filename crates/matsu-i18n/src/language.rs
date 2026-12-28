@@ -32,8 +32,8 @@ macro_rules! locale {
             "exec",
             "keys",
             "menus",
-            "settings",
             "settings-edit",
+            "settings",
             "settings-view",
         )
     };
