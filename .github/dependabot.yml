@@ -6,6 +6,11 @@ updates:
       interval: weekly
     commit-message:
       prefix: build
+    ignore:
+      # Raised by hand together with GPUI: the `implement` macro of windows-core needs the same
+      # version as the `windows` crate that GPUI uses (0.62; #658 did not build).
+      - dependency-name: windows
+      - dependency-name: windows-core
   - package-ecosystem: github-actions
     directory: /
     schedule:
