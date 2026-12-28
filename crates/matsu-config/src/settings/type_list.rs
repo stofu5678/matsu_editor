@@ -414,7 +414,7 @@ pub fn reset_type(profile: &mut Profile, index: usize) -> Result<String, ListErr
     let entry = if index == 0 {
         // `CType_Basis::InitTypeConfig`
         Entry {
-            settings: builtin_types().swap_remove(0),
+            settings: builtin_types()[0].clone(),
             raw: Vec::new(),
         }
     } else {

@@ -46,6 +46,7 @@
 //! `sakura_core/types/CType_*.cpp`; they are all in the Sakura clone (none is loaded from a file).
 
 use std::cmp::Ordering;
+use std::sync::{Arc, OnceLock};
 
 use super::extra_types::ExtraSet;
 use super::keyword_data as data;
@@ -147,7 +148,9 @@ pub fn compare_words(a: &str, b: &str, case_sensitive: bool) -> Ordering {
 /// sets ([`ExtraSet`]) in the numbers after the sets of the file (ADR-0017).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct KeywordSets {
-    sets: Vec<KeywordSet>,
+    /// Shared handles: a built-in set is the one of the process ([`KeywordSets::builtin`],
+    /// [`ExtraSet::shared_set`]), not a copy.
+    sets: Vec<Arc<KeywordSet>>,
     /// Where each of [`ExtraSet::ALL`] is, or -1 when there was no number left for it.
     extra: Vec<i32>,
 }
@@ -155,8 +158,14 @@ pub struct KeywordSets {
 impl KeywordSets {
     /// What the editor has without a settings file: the 17 sets of Sakura (`CShareData::InitKeyword`), then
     /// MATSU Editor's own.
+    ///
+    /// Built (the words are sorted) at the first call and shared by all that follow. Only constants of the
+    /// program go in, so the sets never get out of date.
     pub fn builtin() -> Self {
-        Self::with_extras(Self::sakura_sets(), 0)
+        static BUILTIN: OnceLock<KeywordSets> = OnceLock::new();
+        BUILTIN
+            .get_or_init(|| Self::with_extras(Self::sakura_sets(), 0))
+            .clone()
     }
 
     /// Finds MATSU Editor's own sets among `sets` (by name), and puts the ones that are missing after `sets`, as
@@ -167,7 +176,7 @@ impl KeywordSets {
     /// A file that [MATSU Editor wrote](EXTRA_SETS_IN_FILE_KEY) has the sets itself, so a missing one was deleted
     /// by the user and stays gone, unless it is one that came after the `known` sets the writer had (a set of a
     /// later version is added). `known` is 0 for a file that MATSU Editor did not write.
-    fn with_extras(mut sets: Vec<KeywordSet>, known: usize) -> Self {
+    fn with_extras(mut sets: Vec<Arc<KeywordSet>>, known: usize) -> Self {
         let room = sets.len() >= SAKURA_KEYWORD_SET_COUNT;
         let extra = ExtraSet::ALL
             .iter()
@@ -175,7 +184,7 @@ impl KeywordSets {
                 if let Some(at) = sets.iter().position(|set| set.name == s.name()) {
                     i32::try_from(at).unwrap_or(-1)
                 } else if room && s.ordinal() >= known && sets.len() < MAX_KEYWORD_SETS {
-                    sets.push(s.to_set());
+                    sets.push(s.shared_set());
                     i32::try_from(sets.len() - 1).unwrap_or(-1)
                 } else {
                     -1
@@ -191,7 +200,7 @@ impl KeywordSets {
     }
 
     /// `CShareData::InitKeyword`: the 17 sets Sakura starts with.
-    fn sakura_sets() -> Vec<KeywordSet> {
+    fn sakura_sets() -> Vec<Arc<KeywordSet>> {
         // (name, case sensitive, words), in the order of `InitKeyword`.
         let table: [(&str, bool, &[&str]); 17] = [
             ("C/C++", true, data::cpp::WORDS),
@@ -215,7 +224,8 @@ impl KeywordSets {
         table
             .iter()
             .map(|(name, case, words)| {
-                KeywordSet::new(name, *case, words.iter().map(|w| (*w).to_owned()))
+                let words = words.iter().map(|w| (*w).to_owned());
+                Arc::new(KeywordSet::new(name, *case, words))
             })
             .collect()
     }
@@ -249,7 +259,7 @@ impl KeywordSets {
                     .get(S, &format!("szKW[{i:02}]"))
                     .map(|v| split_words(v, num))
                     .unwrap_or_default();
-                KeywordSet::new(&name, case, words)
+                Arc::new(KeywordSet::new(&name, case, words))
             })
             .collect();
         Self::with_extras(sets, known)
@@ -266,11 +276,12 @@ impl KeywordSets {
 
     /// The set at `index`; `None` for `-1` ("none") and for an index that does not exist.
     pub fn get(&self, index: i32) -> Option<&KeywordSet> {
-        usize::try_from(index).ok().and_then(|i| self.sets.get(i))
+        let i = usize::try_from(index).ok()?;
+        self.sets.get(i).map(Arc::as_ref)
     }
 
     pub fn iter(&self) -> impl Iterator<Item = &KeywordSet> {
-        self.sets.iter()
+        self.sets.iter().map(Arc::as_ref)
     }
 
     /// The index of the set called `name`.
@@ -430,6 +441,27 @@ mod tests {
         assert_eq!(sets.get(-1), None);
         assert_eq!(sets.get(33), None);
         assert_eq!(sets.index_of("Perl2"), Some(12));
+    }
+
+    #[test]
+    fn the_builtin_sets_are_built_once_and_shared() {
+        let builtin = KeywordSets::builtin();
+        let shares = |sets: &KeywordSets, i: i32| {
+            std::ptr::eq(sets.get(i).unwrap(), builtin.get(i).unwrap())
+        };
+        for sets in [
+            KeywordSets::builtin(),
+            KeywordSets::from_profile(&Profile::new()),
+        ] {
+            assert_eq!(sets, builtin);
+            assert!((0..33).all(|i| shares(&sets, i)));
+        }
+        // A file with Sakura's 17 sets has its own, and after them the same sets of MATSU Editor.
+        let sets = KeywordSets::from_profile(&profile("[KeyWords]\r\nnKeyWordSetNum=17\r\n"));
+        assert_eq!(sets.len(), 33);
+        for i in 0..33 {
+            assert_eq!(shares(&sets, i), i >= 17, "set {i}");
+        }
     }
 
     #[test]

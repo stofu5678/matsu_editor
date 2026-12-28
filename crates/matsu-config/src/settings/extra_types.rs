@@ -3,7 +3,7 @@
 //! Sakura starts with 17 types and 17 keyword sets. MATSU Editor adds the types below, in this order, to the
 //! numbers after 17 that the settings file does not use for a type of its own (see
 //! [`DocumentTypes::from_profile`](super::DocumentTypes::from_profile)), and the keyword sets below to the
-//! numbers after the sets of the file ([`KeywordSets`]).
+//! numbers after the sets of the file ([`KeywordSets`](super::KeywordSets)).
 //!
 //! | name | extensions | keyword set |
 //! |------|------------|-------------|
@@ -55,10 +55,12 @@
 //! * CSS: the at-rule names with a hyphen (`@font-face`) are not keywords; property names are not keywords
 //! * JSON: `//` and `/* */` are comments for the sake of `.jsonc`
 
+use std::sync::{Arc, OnceLock};
+
 use super::builtin_types::{named, set_disp};
 use super::color::names;
 use super::keyword_data as data;
-use super::keywords::{KeywordSet, KeywordSets, SAKURA_KEYWORD_SET_COUNT};
+use super::keywords::{KeywordSet, SAKURA_KEYWORD_SET_COUNT};
 use super::type_rules::{
     BlockComment, DEFAULT_REGEX_COLOR, LineComment, RegexKeyword, outline_type, smart_indent,
     string_type,
@@ -182,21 +184,35 @@ impl ExtraSet {
         }
     }
 
-    /// The set, ready to be put in [`KeywordSets`].
-    pub(super) fn to_set(self) -> KeywordSet {
-        KeywordSet::new(
-            self.name(),
-            self.case_sensitive(),
-            self.words().iter().map(|w| (*w).to_owned()),
-        )
+    /// The set, ready to be put in [`KeywordSets`](super::KeywordSets): built at the first call for it, then
+    /// shared. Only constants of the program go in, so it never gets out of date.
+    pub(super) fn shared_set(self) -> Arc<KeywordSet> {
+        static SETS: [OnceLock<Arc<KeywordSet>>; ExtraSet::ALL.len()] =
+            [const { OnceLock::new() }; ExtraSet::ALL.len()];
+        let set = SETS[self.ordinal()].get_or_init(|| {
+            Arc::new(KeywordSet::new(
+                self.name(),
+                self.case_sensitive(),
+                self.words().iter().map(|w| (*w).to_owned()),
+            ))
+        });
+        Arc::clone(set)
     }
 }
 
-/// MATSU Editor's own types, in order. `sets` says where each keyword set is (a type whose set did not fit in
-/// the numbers of the file has no keywords). The index and the id of every type are 0: the caller gives the
-/// number of the slot.
-pub(super) fn extra_types(sets: &KeywordSets) -> Vec<TypeSettings> {
-    let kw = |s: ExtraSet| sets.extra_index(s);
+/// MATSU Editor's own types, in order: built at the first call, then shared. Only constants of the program go in,
+/// so they never get out of date.
+///
+/// What depends on the settings file is left to the caller: the index and the id of every type are 0, and the
+/// keyword sets have the indexes of a file with Sakura's 17 sets only ([`ExtraSet::default_index`]), as in
+/// [`builtin_types`](super::builtin_types()).
+pub(super) fn extra_types() -> &'static [TypeSettings] {
+    static TYPES: OnceLock<Vec<TypeSettings>> = OnceLock::new();
+    TYPES.get_or_init(build_extra_types)
+}
+
+fn build_extra_types() -> Vec<TypeSettings> {
+    let kw = ExtraSet::default_index;
     // The values of "C/C++" (`CType_Cpp.cpp`), without the `#if 0` block.
     let c_like = |name: &str, exts: &str, set: ExtraSet| {
         let mut t = named(0, name, exts);
@@ -327,8 +343,8 @@ pub(super) fn extra_types(sets: &KeywordSets) -> Vec<TypeSettings> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::DocumentTypes;
     use super::super::builtin_types::{BUILTIN_TYPE_COUNT, builtin_types};
+    use super::super::{DocumentTypes, KeywordSets};
     use super::*;
     use crate::profile::Profile;
 
@@ -389,7 +405,7 @@ mod tests {
     #[test]
     fn sakuras_17_types_are_not_changed() {
         // Only Python gets a second keyword set; everything else is what `CType_*.cpp` says.
-        let mut before = builtin_types();
+        let mut before = builtin_types().to_vec();
         let python = 13;
         assert_eq!(before[python].keyword_set_idx[1], 17);
         before[python].keyword_set_idx[1] = -1;
@@ -410,9 +426,9 @@ mod tests {
     #[test]
     fn none_of_the_extensions_belongs_to_a_type_of_sakura() {
         let sakura = builtin_types();
-        for t in extra_types(&KeywordSets::builtin()) {
+        for t in extra_types() {
             for ext in t.type_exts.split(',') {
-                for s in &sakura {
+                for s in sakura {
                     assert!(
                         !super::super::doc_types::is_file_name_match(&s.type_exts, ext),
                         "{ext} of {} is taken by {}",
@@ -581,6 +597,12 @@ mod tests {
         assert!(python[1].1.contains("print"));
         let js = types.keyword_sets_of(types.index_of_name("JavaScript").unwrap());
         assert_eq!(js[0].1.name, "JavaScript");
+        // A type with two of the sets finds both.
+        let my = types.keyword_sets_of(types.index_of_name("MySQL").unwrap());
+        assert_eq!(
+            my.iter().map(|(_, s)| s.name.as_str()).collect::<Vec<_>>(),
+            ["SQL", "MySQL"]
+        );
         // A file with 100 sets has no number left: no keywords, and the types still exist.
         let mut text = String::from("[KeyWords]\r\nnKeyWordSetNum=100\r\n");
         for i in 0..100 {

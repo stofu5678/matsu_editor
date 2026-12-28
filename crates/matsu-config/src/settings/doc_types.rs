@@ -61,9 +61,11 @@
 //! list (`szTypeExts`) matches the file name wins. A file that matches no type is type 0, "基本".
 //! "テキスト" (`txt`) comes before the others, so `.log` is テキスト even though TeX lists it too.
 
+use std::sync::{Arc, OnceLock};
+
 use super::builtin_types::{BUILTIN_TYPE_COUNT, added_type_name, builtin_types};
 use super::extra_types::{ExtraSet, extra_types};
-use super::keywords::{KeywordSet, KeywordSets};
+use super::keywords::{self, KeywordSet, KeywordSets};
 use super::types::{TypeSettings, types_count};
 use crate::profile::Profile;
 
@@ -154,10 +156,20 @@ pub fn type_index_for<'a>(type_exts: impl IntoIterator<Item = &'a str>, file_nam
         .unwrap_or(0)
 }
 
+/// Does the settings file have anything that [`DocumentTypes::read`] reads: the number of types, a type, or the
+/// keyword sets?
+fn has_types_or_sets(profile: &Profile) -> bool {
+    profile.get("Other", "nTypesCount").is_some()
+        || profile
+            .section_names()
+            .any(|name| name == keywords::SECTION || name.starts_with("Types("))
+}
+
 /// All document types and keyword sets of the settings.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DocumentTypes {
-    types: Vec<TypeSettings>,
+    /// Shared, as the words of `keywords` are: a clone copies no type.
+    types: Arc<[TypeSettings]>,
     keywords: KeywordSets,
 }
 
@@ -165,8 +177,12 @@ impl DocumentTypes {
     /// What the editor has without a settings file: Sakura's 17 types and keyword sets, MATSU Editor's own types
     /// and sets after them (ADR-0017), and copies of the basic type up to 30 types (as for a file without
     /// `nTypesCount`).
+    ///
+    /// Built at the first call, then shared: an empty settings file and constants of the program go in, so it
+    /// never gets out of date.
     pub fn builtin() -> Self {
-        Self::from_profile(&Profile::new())
+        static BUILTIN: OnceLock<DocumentTypes> = OnceLock::new();
+        BUILTIN.get_or_init(|| Self::read(&Profile::new())).clone()
     }
 
     /// The types of a settings file. Like Sakura (`ShareData_IO_Types`), the number of types is
@@ -181,24 +197,37 @@ impl DocumentTypes {
     /// not read over, because a Sakura file writes an empty section there. A number the file uses is that
     /// type, as in Sakura.
     pub fn from_profile(profile: &Profile) -> Self {
+        if has_types_or_sets(profile) {
+            Self::read(profile)
+        } else {
+            // Nothing to read: the same as without a file.
+            Self::builtin()
+        }
+    }
+
+    /// [`DocumentTypes::from_profile`] for any file. What it reads of the file is what [`has_types_or_sets`]
+    /// looks for.
+    fn read(profile: &Profile) -> Self {
         let count = usize::try_from(types_count(profile)).unwrap_or(1);
         let keywords = KeywordSets::from_profile(profile);
         let builtin = builtin_types();
+        // A copy of a type of the program for this file. The type may use one of MATSU Editor's sets: the file
+        // may have put it elsewhere.
+        let copy_of = |t: &TypeSettings| {
+            let mut t = t.clone();
+            for slot in &mut t.keyword_set_idx {
+                if let Some(set) = ExtraSet::from_default_index(*slot) {
+                    *slot = keywords.extra_index(set);
+                }
+            }
+            t
+        };
         // The type at `i` as Sakura reads it: the built-in type (or a copy of the basic type) with the
         // keys of the file over it.
         let from_file = |i: usize| {
             let index = i32::try_from(i).unwrap_or(0);
             let mut t = match builtin.get(i) {
-                Some(t) => {
-                    let mut t = t.clone();
-                    // A built-in type may use one of MATSU Editor's sets: the file may have put it elsewhere.
-                    for slot in &mut t.keyword_set_idx {
-                        if let Some(set) = ExtraSet::from_default_index(*slot) {
-                            *slot = keywords.extra_index(set);
-                        }
-                    }
-                    t
-                }
+                Some(t) => copy_of(t),
                 None => TypeSettings {
                     idx: index,
                     id: index,
@@ -221,9 +250,9 @@ impl DocumentTypes {
         // MATSU Editor's types, but not the ones the file has: a type that was saved (it has its name in a
         // number of the file), and not the extensions that a type of the file has, because the first
         // matching type wins and the file must keep what it says.
-        let mut extras: Vec<TypeSettings> = extra_types(&keywords)
-            .into_iter()
-            .filter_map(|mut t| {
+        let mut extras: Vec<TypeSettings> = extra_types()
+            .iter()
+            .filter_map(|t| {
                 let used = || types.iter().flatten();
                 if used().any(|u| u.type_name == t.type_name && u.idx >= 17) {
                     return None;
@@ -243,8 +272,10 @@ impl DocumentTypes {
                 if kept.is_empty() {
                     return None;
                 }
-                t.type_exts = kept.join(",");
-                Some(t)
+                Some(TypeSettings {
+                    type_exts: kept.join(","),
+                    ..copy_of(t)
+                })
             })
             .collect::<Vec<_>>();
         extras.reverse();
@@ -278,7 +309,10 @@ impl DocumentTypes {
         {
             plsql.type_exts.push_str(",sql");
         }
-        Self { types, keywords }
+        Self {
+            types: types.into(),
+            keywords,
+        }
     }
 
     /// How many types there are.
@@ -453,6 +487,31 @@ mod tests {
         assert_eq!(types.get(33).unwrap().type_exts, "");
         assert_eq!(types.get(33).unwrap().idx, 33);
         assert_eq!(types.type_index_for_file_name("a.cpp"), 2);
+    }
+
+    #[test]
+    fn a_file_that_says_nothing_of_types_shares_the_builtin_ones() {
+        let builtin = DocumentTypes::builtin();
+        let shares = |types: &DocumentTypes| Arc::ptr_eq(&types.types, &builtin.types);
+        assert!(shares(&DocumentTypes::builtin()));
+        for text in ["", "[Common]\r\nbDispSTATUSBAR=1\r\n[Other]\r\nnX=1\r\n"] {
+            let p = profile(text);
+            assert!(shares(&DocumentTypes::from_profile(&p)), "{text}");
+            // They are what reading the file gives.
+            assert_eq!(DocumentTypes::read(&p), builtin, "{text}");
+        }
+        // Any one of the things that are read is enough for the file to be read.
+        for text in [
+            "[Other]\r\nnTypesCount=36\r\n",
+            "[KeyWords]\r\nnKeyWordSetNum=17\r\n",
+            "[Types(0)]\r\nbInsSpace=1\r\n",
+            "[Types(35)]\r\nszTypeExts=mine\r\n",
+        ] {
+            assert!(
+                !shares(&DocumentTypes::from_profile(&profile(text))),
+                "{text}"
+            );
+        }
     }
 
     #[test]
