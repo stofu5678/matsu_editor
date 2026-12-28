@@ -4,8 +4,8 @@
 
 use matsu_config::Profile;
 
-use super::Page;
 use super::model::{Control, Item, Kind};
+use super::{Page, all_controls};
 
 /// The controls the user types into or picks from.
 fn is_input(control: &Control) -> bool {
@@ -120,7 +120,10 @@ fn a_browse_button_is_named_for_what_it_browses() {
 #[test]
 fn the_exit_all_caption_says_the_katakana_product_name() {
     // Sakura: sakura_core/sakura_rc.rc, IDC_CHECK_EXITCONFIRM of the page 全般.
-    let page = include_str!("pages/general.rs");
-    assert!(page.contains("マツエディタの全終了で編集用\\nウィンドウを閉じるとき確認(&V)"));
-    assert!(!page.contains("MATSU Editor の全終了"));
+    let controls = all_controls();
+    let exit = controls.iter().find(|c| c.id == "exit_confirm").unwrap();
+    assert_eq!(
+        exit.label.text(),
+        "マツエディタの全終了で編集用\nウィンドウを閉じるとき確認(&V)"
+    );
 }
