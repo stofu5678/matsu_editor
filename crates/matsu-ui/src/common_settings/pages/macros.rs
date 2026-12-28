@@ -27,8 +27,10 @@
 mod list;
 mod rows;
 
+use matsu_i18n::key;
+
 use super::super::Env;
-use super::super::label::Choices;
+use super::super::label::{Choices, Label};
 use super::super::model::{Control, Item, Values};
 
 /// `STR_PROPCOMMACR_*` and the dialog `IDD_PROP_MACRO`. The controls with the prefix `macro_` hold
@@ -36,50 +38,57 @@ use super::super::model::{Control, Item, Values};
 pub(in crate::common_settings) fn items() -> Option<Vec<Item>> {
     Some(vec![
         Item::Row(vec![
-            Control::text("macro_dir", "マクロフォルダー", "szMACROFOLDER", "")
+            Control::text("macro_dir", key!("settings-macro-dir"), "szMACROFOLDER", "")
                 .in_section("Folders")
                 .into(),
-            Control::button("macro_dir_ref", "...", list::browse_folder)
-                .named("マクロフォルダーを参照")
-                .into(),
+            Control::button(
+                "macro_dir_ref",
+                key!("settings-macro-dir-ref"),
+                list::browse_folder,
+            )
+            .named(key!("settings-macro-dir-ref-name"))
+            .into(),
         ]),
         Item::Row(vec![
             Control::text(
                 "macro_python_dir",
-                "Pythonフォルダー",
+                key!("settings-macro-python-dir"),
                 "nMacroPythonDirectory",
                 "",
             )
             .in_section("Macro")
             .unavailable()
             .into(),
-            Control::button("macro_python_ref", "...", list::browse_python)
-                .named("Pythonフォルダーを参照")
-                .unavailable()
-                .into(),
+            Control::button(
+                "macro_python_ref",
+                key!("settings-macro-python-ref"),
+                list::browse_python,
+            )
+            .named(key!("settings-macro-python-ref-name"))
+            .unavailable()
+            .into(),
         ]),
         Item::Custom(list::draw),
         Item::Row(vec![
-            Control::text(list::NAME, "名前(&N)", "", "").into(),
-            Control::number(list::ID, "Id:", "", 0, 0, 49).into(),
+            Control::text(list::NAME, key!("settings-macro-name"), "", "").into(),
+            Control::number(list::ID, key!("settings-macro-id"), "", 0, 0, 49).into(),
         ]),
         Item::Row(vec![
-            Control::text(list::FILE, "&File", "", "").into(),
-            Control::button("macro_register", "設定(&A)", list::register).into(),
-        ]),
-        Item::Row(vec![
-            Control::check(
-                list::RELOAD,
-                "マクロを実行するたびにファイルを読み込みなおす（&L）",
-                "",
-                false,
+            Control::text(list::FILE, key!("settings-macro-file"), "", "").into(),
+            Control::button(
+                "macro_register",
+                key!("settings-macro-register"),
+                list::register,
             )
             .into(),
         ]),
         Item::Row(vec![
+            Control::check(list::RELOAD, key!("settings-macro-reload"), "", false).into(),
+        ]),
+        Item::Row(vec![
             Control::number(
                 "macro_cancel_timer",
-                "キャンセル確認待ち時間",
+                key!("settings-macro-cancel-timer"),
                 "nMacroCancelTimer",
                 10,
                 0,
@@ -87,20 +96,27 @@ pub(in crate::common_settings) fn items() -> Option<Vec<Item>> {
             )
             .in_section("Macro")
             .into(),
-            Item::label("秒"),
+            Item::label(key!("settings-macro-cancel-timer-after")),
         ]),
         Item::Row(vec![
-            Item::label("自動実行:"),
-            Control::check(list::ON_OPENED, "新規／開ファイル後(&O)", "", false).into(),
-            Control::check(list::ON_TYPE_CHANGED, "タイプ変更後(&T)", "", false).into(),
-            Control::check(list::ON_SAVE, "ファイル保存前(&S)", "", false).into(),
+            Item::label(key!("settings-macro-auto-run")),
+            Control::check(list::ON_OPENED, key!("settings-macro-on-opened"), "", false).into(),
+            Control::check(
+                list::ON_TYPE_CHANGED,
+                key!("settings-macro-on-type-changed"),
+                "",
+                false,
+            )
+            .into(),
+            Control::check(list::ON_SAVE, key!("settings-macro-on-save"), "", false).into(),
         ]),
         // The state of the list: the rows (`IDC_MACROLIST`), kept in the file as `[Macro]`, and
         // the row that is selected (-1: none). The list is last, so that its write also puts the
         // backslash at the end of the macro folder written before it.
         Item::Hidden(vec![
-            Control::choice(list::SELECTED, "", "", -1, Choices::NONE),
-            Control::table(list::LIST, "", rows::spec()).named("登録マクロ"),
+            Control::choice(list::SELECTED, Label::Empty, "", -1, Choices::NONE),
+            Control::table(list::LIST, Label::Empty, rows::spec())
+                .named(key!("settings-macro-list")),
         ]),
     ])
 }

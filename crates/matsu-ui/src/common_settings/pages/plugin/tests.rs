@@ -468,7 +468,8 @@ fn every_control_of_the_page_is_known_to_the_dialog() {
 // ---- what the user agreed to run (ADR-0026, chapter 4) ----
 
 use super::list::{DISABLE_ONE, ENABLE_ONE, can_disable, can_enable, disable_selected, enable_row};
-use super::rows::{Agreed, Agreement, NOTE, Standing, can_enable as row_can_enable, write_consent};
+use super::rows::{Agreed, Agreement, Note, Standing, can_enable as row_can_enable, write_consent};
+use matsu_config::plugins::Unsupported;
 use matsu_config::plugins::consent::{Consent, ConsentFile};
 
 fn consent_path(ini: &Ini) -> std::path::PathBuf {
@@ -505,7 +506,11 @@ fn a_plugin_that_was_added_is_off_and_enabling_marks_the_row_with_the_files() {
     settings.table[1] = registered("HelloVbs", HELLO_VBS_ID, 1);
     let rows = rows_of(&settings, Some(&dirs));
     assert!(!row_can_enable(&rows[1]));
-    assert_eq!(rows[1][NOTE], "VBScript は使えません");
+    assert_eq!(
+        rows::note(&rows[1]),
+        Note::Unsupported(Unsupported::VbScript)
+    );
+    assert_eq!(rows::shown_state(&rows[1]), "VBScript は使えません");
     // A plugin that is not there cannot either.
     settings.table[2] = registered("Gone", "gone", 0);
     assert!(!row_can_enable(&rows_of(&settings, Some(&dirs))[2]));
@@ -1160,6 +1165,24 @@ fn the_readme_pressed_twice_before_it_has_loaded_is_read_only_in_both_windows(
             "a ReadMe window is editable"
         );
     }
+}
+
+#[test]
+fn a_note_reads_back_from_its_code() {
+    let unknown = |kind: &str| Note::Unsupported(Unsupported::UnknownType(kind.to_owned()));
+    for note in [
+        Note::Usable,
+        Note::NotFound,
+        Note::Unsupported(Unsupported::Dll),
+        Note::Unsupported(Unsupported::VbScript),
+        unknown("perl"),
+        unknown("dll"),
+        unknown(""),
+    ] {
+        assert_eq!(Note::of_code(&note.code()), note);
+    }
+    // What is no code does not make a plugin usable.
+    assert_eq!(Note::of_code("VBScript は使えません"), Note::NotFound);
 }
 
 // ---- the words of 試しに実行 and the state after a change ----

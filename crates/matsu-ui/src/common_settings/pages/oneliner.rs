@@ -29,8 +29,10 @@ mod rows;
 pub(in crate::common_settings) use list::{SlotList, draw_slots};
 pub(in crate::common_settings) use rows::{Problem, index_of, problem};
 
+use matsu_i18n::key;
+
 use super::super::Env;
-use super::super::label::Choices;
+use super::super::label::{Choices, Label};
 use super::super::model::{Control, Item, Values};
 
 /// The controls with the prefix `oneliner_` hold only the state of the page (no key in the file): the list
@@ -39,17 +41,22 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
     vec![
         Item::Custom(list::draw),
         Item::Row(vec![
-            Control::text(list::NAME, "名前(&N)", "", "").into(),
-            Control::number(list::ID, "Id:", "", 0, 0, 49).into(),
+            Control::text(list::NAME, key!("settings-oneliner-name"), "", "").into(),
+            Control::number(list::ID, key!("settings-oneliner-id"), "", 0, 0, 49).into(),
         ]),
         Item::Row(vec![
-            Control::text(list::COMMAND, "コマンド(&C)", "", "").into(),
-            Control::button("oneliner_register", "設定(&A)", list::register).into(),
+            Control::text(list::COMMAND, key!("settings-oneliner-command"), "", "").into(),
+            Control::button(
+                "oneliner_register",
+                key!("settings-oneliner-register"),
+                list::register,
+            )
+            .into(),
         ]),
         Item::Row(vec![
             Control::choice(
                 list::OUTPUT,
-                "結果の置き場所(&O)",
+                key!("settings-oneliner-output"),
                 "",
                 0,
                 &rows::OUTPUT_OPTIONS,
@@ -57,14 +64,13 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
             .into(),
         ]),
         Item::Custom(list::draw_note),
-        Item::label(
-            "選んだ文字列(選んでいないときは文書全体)を標準入力に渡し、出力を結果の置き場所に入れます。\nコマンドは 1 行で書きます。シェルは「シェル」のページのものです。\nコマンドのない番号は、登録されていません。\n生成 AI に送るには、「生成 AI」のページを使います。\n状態が「生成 AI の枠」の枠は、実行されません。生成 AI のページへ移せなかった枠で、ここでは変えられません(「生成 AI」のページに空きを作ると、次の起動で移ります)。",
-        ),
+        Item::label(key!("settings-oneliner-note")),
         // The state of the list: the rows, kept in the file as `[OneLiner]`, and the row that is selected
         // (-1: none).
         Item::Hidden(vec![
-            Control::choice(list::SELECTED, "", "", -1, Choices::NONE),
-            Control::table(list::LIST, "", rows::spec()).named("登録ワンライナー"),
+            Control::choice(list::SELECTED, Label::Empty, "", -1, Choices::NONE),
+            Control::table(list::LIST, Label::Empty, rows::spec())
+                .named(key!("settings-oneliner-list")),
         ]),
     ]
 }

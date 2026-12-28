@@ -21,10 +21,11 @@ use gpui::{
     div, rgb,
 };
 use matsu_config::settings::ai::AiOutput;
+use matsu_i18n::key;
 
 use super::super::Env;
 use super::super::dialog::CommonSettingsDialog;
-use super::super::label::Choices;
+use super::super::label::{Choices, Label};
 use super::super::model::{Control, Item};
 use super::oneliner::{SlotList, draw_slots};
 
@@ -44,37 +45,50 @@ const WARNING: u32 = 0xc00000;
 
 pub(in crate::common_settings) fn items() -> Vec<Item> {
     vec![
-        Item::label(
-            "モード a は、選んだ文字列(選んでいないときは文書全体)をそのまま送ります。モード b は、入れた指示をつけて送ります。\nコマンドは、標準入力からプロンプトを読めるものを書きます。",
-        ),
+        Item::label(key!("settings-ai-modes-note")),
         Item::Custom(draw),
         Item::Row(vec![
-            Control::text(NAME, "名前(&N)", "", "").into(),
-            Control::number(ID, "Id:", "", 0, 0, 49).into(),
+            Control::text(NAME, key!("settings-ai-name"), "", "").into(),
+            Control::number(ID, key!("settings-ai-id"), "", 0, 0, 49).into(),
         ]),
         Item::Row(vec![
-            Control::text(COMMAND, "コマンド(&C)", "", "").into(),
-            Control::button("ai_register", "設定(&A)", register).into(),
+            Control::text(COMMAND, key!("settings-ai-command"), "", "").into(),
+            Control::button("ai_register", key!("settings-ai-register"), register).into(),
         ]),
         Item::Row(vec![
-            Control::choice(OUTPUT, "結果の置き場所(&O)", "", 1, &rows::OUTPUT_OPTIONS).into(),
-            Control::check(ASK, "送る前に確認する(&K)", "", true).into(),
+            Control::choice(
+                OUTPUT,
+                key!("settings-ai-output"),
+                "",
+                1,
+                &rows::OUTPUT_OPTIONS,
+            )
+            .into(),
+            Control::check(ASK, key!("settings-ai-ask"), "", true).into(),
         ]),
         Item::Row(vec![
-            Control::choice(TEMPLATE, "ひな形(&T)", "", 0, &rows::TEMPLATE_OPTIONS).into(),
-            Control::button("ai_put_template", "ひな形を入れる(&I)", put_template).into(),
+            Control::choice(
+                TEMPLATE,
+                key!("settings-ai-template"),
+                "",
+                0,
+                &rows::TEMPLATE_OPTIONS,
+            )
+            .into(),
+            Control::button(
+                "ai_put_template",
+                key!("settings-ai-put-template"),
+                put_template,
+            )
+            .into(),
         ]),
-        Item::label(
-            "ひな形は、コマンドに例を入れ、結果の置き場所を「次の行に入れる」にします。ひな形に指示はありません。\n選んだ文字列が、そのままプロンプトとして標準入力で渡ります。\nひな形の内容は、AI ツールの版で変わることがあります。",
-        ),
+        Item::label(key!("settings-ai-template-note")),
         Item::Custom(draw_note),
-        Item::label(
-            "送る内容と答えは、読み取り専用のログのタブに残ります。本文が外のサービスに出ることがあります。\nコマンドで AI のツールが切られているかは、MATSU Editor には分かりません。\nコマンドは 1 行で書きます。シェルは「シェル」のページのものです。コマンドのない番号は、登録されていません。",
-        ),
+        Item::label(key!("settings-ai-log-note")),
         // The state of the list: the rows, kept in the file as `[AI]`, and the row that is selected (-1: none).
         Item::Hidden(vec![
-            Control::choice(SELECTED, "", "", -1, Choices::NONE),
-            Control::table(LIST, "", rows::spec()).named("生成 AI の送り先"),
+            Control::choice(SELECTED, Label::Empty, "", -1, Choices::NONE),
+            Control::table(LIST, Label::Empty, rows::spec()).named(key!("settings-ai-list")),
         ]),
     ]
 }

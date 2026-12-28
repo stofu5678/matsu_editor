@@ -18,6 +18,7 @@ use std::path::PathBuf;
 use gpui::{Context, PathPromptOptions, PromptLevel, Window};
 use matsu_config::plugins::SearchDirs;
 use matsu_config::plugins::zip::ZipPlugin;
+use matsu_i18n::tr;
 
 use super::super::super::dialog::CommonSettingsDialog;
 use super::super::super::model::Values;
@@ -29,7 +30,11 @@ pub(super) const README: &str = "plugin_readme";
 
 /// What the dialog says when a plugin could not be installed (`STR_PLGMGR_INST_ZIP_ERR`).
 fn install_failed(zip: &str, reason: &str) -> String {
-    format!("プラグイン「{zip}」をインストールできませんでした\n理由：{reason}")
+    tr!(
+        "settings-plugin-zip-not-installed",
+        file = zip,
+        reason = reason,
+    )
 }
 
 /// 「ZIPプラグインを導入」: asks for a file, checks it, asks when the plugin is there already,
@@ -40,14 +45,14 @@ pub(super) fn install_zip(
     cx: &mut Context<CommonSettingsDialog>,
 ) {
     let Some(dirs) = super::search_dirs(cx) else {
-        notice(window, cx, "プラグインフォルダーがありません");
+        notice(window, cx, tr!("settings-plugin-no-folder"));
         return;
     };
     let chosen = cx.prompt_for_paths(PathPromptOptions {
         files: true,
         directories: false,
         multiple: false,
-        prompt: Some("ZIPファイルを選んでください".into()),
+        prompt: Some(tr!("settings-plugin-choose-zip").into()),
     });
     cx.spawn_in(window, async move |this, cx| {
         let Ok(Ok(Some(paths))) = chosen.await else {
@@ -79,14 +84,17 @@ pub(super) fn install_zip(
         };
         if known {
             // `STR_PLGMGR_INST_ZIP_ALREADY`
-            let question = format!("「{shown}」は既にインストールされています\n上書きしますか？");
+            let question = tr!("settings-plugin-zip-question", file = shown.as_str());
             let Ok(answer) = this.update_in(cx, |_, window, cx| {
                 crate::boxes::prompt(
                     window,
                     PromptLevel::Info,
                     &question,
                     None,
-                    &["はい", "いいえ"],
+                    &[
+                        tr!("settings-plugin-box-yes"),
+                        tr!("settings-plugin-box-no"),
+                    ],
                     cx,
                 )
             }) else {
@@ -107,9 +115,10 @@ pub(super) fn install_zip(
             .await;
         let message = match unpacked {
             // `STR_PLGMGR_INST_ZIP_UNZIP`
-            Err(error) => Some(format!(
-                "ZIPプラグイン「{shown}」の解凍に失敗しました\n{}",
-                error.text()
+            Err(error) => Some(tr!(
+                "settings-plugin-zip-not-unpacked",
+                file = shown,
+                reason = error.text(),
             )),
             Ok(()) => this
                 .update_in(cx, |this, _, cx| {
@@ -175,10 +184,10 @@ pub(super) fn open_readme(
         Some(file) => {
             if crate::plugin_options::open_readme_window(cx, &file).is_err() {
                 // `STR_PROPCOMPLG_ERR2`
-                notice(window, cx, "ReadMeファイルが開けません");
+                notice(window, cx, tr!("settings-plugin-cannot-open-readme"));
             }
         }
         // `STR_PROPCOMPLG_ERR3`
-        None => notice(window, cx, "ReadMeファイルが見つかりません "),
+        None => notice(window, cx, tr!("settings-plugin-no-readme")),
     }
 }

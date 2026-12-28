@@ -8,41 +8,41 @@
 use std::path::Path;
 
 use matsu_config::plugins::{Jack, PluginDef};
+use matsu_i18n::{Key, key, tr};
 use matsu_plugin::session::Language;
 
 /// The line that is always on the screen (ADR-0026, chapter 4).
-pub(super) const WARNING: &str = "このプラグインはあなたの権限で、制限なしに動きます。\
-信頼できる配布元のものだけを有効にしてください。";
+pub(super) const WARNING: Key = key!("settings-plugin-confirm-warning");
 
 /// When the jack runs the plugin, in plain words.
 pub(super) fn jack_text(jack: Jack) -> &'static str {
     match jack {
-        Jack::Command => "メニュー・ツールバー・キーで選んだとき（自分で選んだときだけ）",
-        Jack::EditorStart => "ウィンドウを開いたときに自動で動く",
-        Jack::EditorEnd => "ウィンドウを閉じるときに自動で動く",
-        Jack::DocumentOpen => "ファイルを開いた後に自動で動く",
-        Jack::DocumentClose => "ファイルを閉じる前に自動で動く",
-        Jack::DocumentBeforeSave => "ファイルを保存する前に自動で動く",
-        Jack::DocumentAfterSave => "ファイルを保存した後に自動で動く",
-        Jack::Outline => "アウトライン解析のときに動く",
-        Jack::SmartIndent => "改行などを入力した後に自動で動く",
-        Jack::Complement | Jack::ComplementGlobal => "入力補完の候補を探すときに動く",
+        Jack::Command => tr!("settings-plugin-when-command"),
+        Jack::EditorStart => tr!("settings-plugin-when-editor-start"),
+        Jack::EditorEnd => tr!("settings-plugin-when-editor-end"),
+        Jack::DocumentOpen => tr!("settings-plugin-when-document-open"),
+        Jack::DocumentClose => tr!("settings-plugin-when-document-close"),
+        Jack::DocumentBeforeSave => tr!("settings-plugin-when-before-save"),
+        Jack::DocumentAfterSave => tr!("settings-plugin-when-after-save"),
+        Jack::Outline => tr!("settings-plugin-when-outline"),
+        Jack::SmartIndent => tr!("settings-plugin-when-smart-indent"),
+        Jack::Complement | Jack::ComplementGlobal => tr!("settings-plugin-when-complement"),
     }
 }
 
 /// The lines of "when it runs": one for each jack the plugin uses once, in the order of the
 /// jacks, and the commands.
-fn when_lines(def: &PluginDef) -> Vec<String> {
-    let mut lines: Vec<String> = Jack::ALL
+fn when_lines(def: &PluginDef) -> Vec<&'static str> {
+    let mut lines: Vec<&'static str> = Jack::ALL
         .into_iter()
         .filter(|jack| match jack {
             Jack::Command => def.plugs.iter().any(|p| p.jack == *jack) || !def.commands.is_empty(),
             _ => def.plugs.iter().any(|p| p.jack == *jack),
         })
-        .map(|jack| jack_text(jack).to_owned())
+        .map(jack_text)
         .collect();
     if lines.is_empty() {
-        lines.push("（動くときが定義にありません）".to_owned());
+        lines.push(tr!("settings-plugin-when-unknown"));
     }
     lines
 }
@@ -50,14 +50,17 @@ fn when_lines(def: &PluginDef) -> Vec<String> {
 /// The language and the interpreter of a handler file, as the user would call them.
 fn language_of(handler: &str) -> String {
     match Language::of_file(Path::new(handler)) {
-        Some(language) => format!(
-            "{}（{}）",
-            language.display_name(),
-            language.default_interpreter().to_string_lossy()
+        Some(language) => tr!(
+            "settings-plugin-confirm-language",
+            language = language.display_name(),
+            interpreter = language
+                .default_interpreter()
+                .to_string_lossy()
+                .into_owned(),
         ),
         None => {
             let ext = handler.rsplit_once('.').map_or("", |(_, e)| e);
-            format!("MATSU Editor が知らない種類（.{ext}）")
+            tr!("settings-plugin-confirm-unknown-language", extension = ext)
         }
     }
 }
@@ -80,39 +83,49 @@ fn language_lines(def: &PluginDef) -> Vec<String> {
 }
 
 /// The text of the screen. `folder` is the place of the plugin on disk.
-pub(super) fn describe(def: &PluginDef, folder: Option<&Path>) -> String {
-    let field = |text: &str| {
-        if text.is_empty() {
-            "（なし）".to_owned()
-        } else {
-            text.to_owned()
-        }
-    };
+pub(super) fn describe<'a>(def: &'a PluginDef, folder: Option<&Path>) -> String {
+    let none = tr!("settings-plugin-confirm-none");
+    let field = |text: &'a str| if text.is_empty() { none } else { text };
     let mut out = String::new();
-    out += &format!("名前: {}\n", field(&def.name));
-    out += &format!("作者: {}\n", field(&def.author));
-    out += &format!("バージョン: {}\n", field(&def.version));
-    out += &format!("配布元: {}\n", field(&def.url));
-    out += &format!(
-        "フォルダー: {}\n",
-        folder.map_or_else(
-            || "（見つかりません）".to_owned(),
-            |p| p.display().to_string()
-        )
+    let mut line = |text: &str| {
+        out.push_str(text);
+        out.push('\n');
+    };
+    let item = |text: &str| tr!("settings-plugin-confirm-item", text = text);
+    line(&tr!(
+        "settings-plugin-confirm-name",
+        value = field(&def.name)
+    ));
+    line(&tr!(
+        "settings-plugin-confirm-author",
+        value = field(&def.author)
+    ));
+    line(&tr!(
+        "settings-plugin-confirm-version",
+        value = field(&def.version)
+    ));
+    line(&tr!("settings-plugin-confirm-url", value = field(&def.url)));
+    let folder = folder.map_or_else(
+        || tr!("settings-plugin-confirm-folder-not-found").to_owned(),
+        |p| p.display().to_string(),
     );
-    out += "\n動くとき:\n";
-    for line in when_lines(def) {
-        out += &format!("・{line}\n");
+    line(&tr!("settings-plugin-confirm-folder", value = folder));
+    line("");
+    line(tr!("settings-plugin-confirm-when"));
+    for when in when_lines(def) {
+        line(&item(when));
     }
-    out += "\n使う言語（処理系）:\n";
+    line("");
+    line(tr!("settings-plugin-confirm-languages"));
     let languages = language_lines(def);
     if languages.is_empty() {
-        out += "・（なし）\n";
+        line(&item(none));
     }
-    for line in languages {
-        out += &format!("・{line}\n");
+    for language in &languages {
+        line(&item(language));
     }
-    out += &format!("\n{WARNING}");
+    line("");
+    out.push_str(WARNING.text());
     out
 }
 
@@ -143,7 +156,7 @@ mod tests {
             "・ファイルを開いた後に自動で動く",
             "・メニュー・ツールバー・キーで選んだとき",
             "QuickJS (matsu-script)",
-            WARNING,
+            WARNING.text(),
         ] {
             assert!(text.contains(expected), "{expected}\n{text}");
         }

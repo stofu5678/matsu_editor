@@ -18,6 +18,7 @@ use matsu_config::terminal::{
     DEFAULT_SCROLLBACK_LINES, KEY_OPTION_AS_META, KEY_SCROLLBACK_LINES, KEY_SHELL,
     MAX_SCROLLBACK_LINES, SECTION, TerminalSettings,
 };
+use matsu_i18n::{Key, key, tr};
 use matsu_terminal::{CommandLineError, ShellCommand};
 
 use super::super::Env;
@@ -32,10 +33,10 @@ pub(in crate::common_settings) const OPTION_AS_META: &str = "terminal_option_as_
 const WARNING: u32 = 0xc00000;
 
 /// An example of a command line, in the form of this OS.
-const EXAMPLE: &str = if cfg!(windows) {
-    "例: cmd.exe /K title \"マツエディタ\"    pwsh.exe -NoLogo"
+const EXAMPLE: Key = if cfg!(windows) {
+    key!("settings-terminal-example-windows")
 } else {
-    "例: /bin/zsh -l    /usr/bin/fish --login"
+    key!("settings-terminal-example-unix")
 };
 
 pub(in crate::common_settings) fn items() -> Vec<Item> {
@@ -46,24 +47,22 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
 pub(in crate::common_settings) fn items_for(mac: bool) -> Vec<Item> {
     let mut items = vec![
         Item::group(
-            "シェル",
+            key!("settings-terminal-group-shell"),
             vec![
-                Control::text(SHELL, "コマンドライン(&C):", KEY_SHELL, "")
+                Control::text(SHELL, key!("settings-terminal-shell"), KEY_SHELL, "")
                     .in_section(SECTION)
                     .into(),
                 Item::Custom(draw_shell_note),
                 Item::label(EXAMPLE),
-                Item::label(
-                    "プログラムと引数を、コマンドラインのとおりに書きます。\n空のときは、この環境の既定のシェルです\n(Windows は PowerShell、macOS と Linux はログインシェル)。\nmacOS と Linux では、~ や $HOME は展開されません。",
-                ),
+                Item::label(key!("settings-terminal-shell-note")),
             ],
         ),
         Item::group(
-            "スクロールバック",
+            key!("settings-terminal-group-scrollback"),
             vec![
                 Control::number(
                     SCROLLBACK,
-                    "保持する行数(&L):",
+                    key!("settings-terminal-scrollback"),
                     KEY_SCROLLBACK_LINES,
                     DEFAULT_SCROLLBACK_LINES as i32,
                     0,
@@ -71,30 +70,24 @@ pub(in crate::common_settings) fn items_for(mac: bool) -> Vec<Item> {
                 )
                 .in_section(SECTION)
                 .into(),
-                Item::label(
-                    "0 から 50000 行まで。タブ 1 枚あたり、1 万行で約 29 MB のメモリを使います。",
-                ),
+                Item::label(key!("settings-terminal-scrollback-note")),
             ],
         ),
-        Item::label(
-            "シェルと行数は、新しく開くシェルのタブから使われます。\n開いているタブは、そのままです。",
-        ),
+        Item::label(key!("settings-terminal-new-tabs-note")),
     ];
     if mac {
         items.push(Item::group(
-            "キーボード",
+            key!("settings-terminal-group-keyboard"),
             vec![
                 Control::check(
                     OPTION_AS_META,
-                    "Option を Meta として使う(&M)",
+                    key!("settings-terminal-option-as-meta"),
                     KEY_OPTION_AS_META,
                     false,
                 )
                 .in_section(SECTION)
                 .into(),
-                Item::label(
-                    "オンのとき、Option+キーで ESC とそのキーを送ります。\nオフのときは、Option で入る文字を入力します。",
-                ),
+                Item::label(key!("settings-terminal-option-as-meta-note")),
             ],
         ));
     }
@@ -114,9 +107,9 @@ pub(in crate::common_settings) fn problem(line: &str) -> Option<CommandLineError
 pub(in crate::common_settings) fn problem_text(error: CommandLineError) -> &'static str {
     match error {
         CommandLineError::UnclosedQuote => {
-            "引用符が閉じていません。このままでは、既定のシェルを使います。"
+            tr!("settings-terminal-problem-quote")
         }
-        CommandLineError::Empty => "プログラムがありません。このままでは、既定のシェルを使います。",
+        CommandLineError::Empty => tr!("settings-terminal-problem-no-program"),
     }
 }
 

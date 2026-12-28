@@ -173,7 +173,8 @@ fn the_templates_carry_no_instruction_and_read_the_prompt_from_stdin() {
     for (i, template) in TEMPLATES.iter().enumerate() {
         let number = i32::try_from(i + 1).unwrap();
         assert_eq!(template_of(number), Some(template));
-        assert_eq!(TEMPLATE_OPTIONS[i + 1], (template.label, number));
+        let (shown, value) = TEMPLATE_OPTIONS[i + 1];
+        assert_eq!((shown.text(), value), (template.label, number));
         assert!(!template.command.contains(['\r', '\n']));
         // No instruction argument and no way for the text to reach an argument.
         assert!(!template.command.contains("ここに指示"));

@@ -7,6 +7,7 @@ use gpui::{
     prelude::FluentBuilder as _, px, rgb,
 };
 use gpui_component::{h_flex, v_flex};
+use matsu_i18n::tr;
 
 use super::super::super::dialog::CommonSettingsDialog;
 use super::rows::{self, Fields};
@@ -158,9 +159,10 @@ pub(super) fn browse_folder(
     let receiver = file_dialog::ask(
         window,
         cx,
-        Ask::folder()
-            .start(start)
-            .titled("Macroディレクトリの選択", "選択"),
+        Ask::folder().start(start).titled(
+            tr!("settings-macro-choose-dir"),
+            tr!("common-button-select"),
+        ),
     );
     cx.spawn_in(window, async move |this, cx| {
         let chosen = receiver.await.ok().flatten();
