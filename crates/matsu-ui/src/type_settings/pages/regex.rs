@@ -28,6 +28,7 @@ use matsu_config::settings::type_rules::MAX_REGEX_KEYWORDS;
 
 use super::super::ids::{REGEX_EXPORT, REGEX_IMPORT, REGEX_LIST, USE_REGEX};
 use super::color::COLOR_ITEMS;
+use crate::common_settings::label::Label;
 use crate::common_settings::model::{Control, Item};
 use crate::common_settings::table::{Column, Op, Row, Storage, TableSpec};
 
@@ -38,15 +39,15 @@ const KEYWORD_CHARS: usize = 999;
 pub(in crate::type_settings) static LIST: TableSpec = TableSpec {
     columns: &[
         Column {
-            title: "キーワード",
-            edit_label: "正規表現(&N)",
+            title: Label::Raw("キーワード"),
+            edit_label: Label::Raw("正規表現(&N)"),
             key: "",
             width: 54,
             max_chars: KEYWORD_CHARS,
         },
         Column {
-            title: "色指定",
-            edit_label: "色指定(&C)",
+            title: Label::Raw("色指定"),
+            edit_label: Label::Raw("色指定(&C)"),
             key: "",
             width: 38,
             max_chars: 255,
@@ -60,7 +61,7 @@ pub(in crate::type_settings) static LIST: TableSpec = TableSpec {
         store: |_, _| Ok(false),
     },
     // `STR_PROPTYPEREGEX_NOREG`
-    full_message: "これ以上登録できません。",
+    full_message: Label::Raw("これ以上登録できません。"),
     prepare: Some(prepare),
     confirm: Some(confirm),
 };
@@ -99,8 +100,8 @@ const NOT_COMPILED: &str =
     "書式が正しくないか、正規表現ライブラリが見つかりません。\n\n登録しますか？";
 
 /// `CheckKeywordList`: a keyword that does not compile is put in only when the user says so.
-fn confirm(row: &Row) -> Option<&'static str> {
-    (!matsu_coloring::keyword_compiles(&row[0])).then_some(NOT_COMPILED)
+fn confirm(row: &Row) -> Option<Label> {
+    (!matsu_coloring::keyword_compiles(&row[0])).then_some(Label::Raw(NOT_COMPILED))
 }
 
 /// The colors a keyword may have: the items that have both a text color and a background
@@ -144,11 +145,11 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
     vec![
         Item::Row(vec![
             Control::check(USE_REGEX, "正規表現キーワードを使用する(&R)", "", false).into(),
-            Item::Label("正規表現エンジン: Onigmo"),
+            Item::label("正規表現エンジン: Onigmo"),
         ]),
         Control::table(REGEX_LIST, "正規表現キーワード(&K)", &LIST).into(),
         Item::Row(vec![
-            Item::Label("[色指定]で「URL」を選択するとマッチ文字列がクリッカブルになります"),
+            Item::label("[色指定]で「URL」を選択するとマッチ文字列がクリッカブルになります"),
             Control::button(REGEX_IMPORT, "インポート(&I)...", |d, window, cx| {
                 d.regex_import(window, cx)
             })

@@ -31,6 +31,7 @@ use super::super::ids::{
 };
 use super::keyhelp_io;
 use crate::common_settings::CommonSettingsDialog;
+use crate::common_settings::label::Label;
 use crate::common_settings::model::{Control, Item, Values};
 use crate::common_settings::table::{Column, Op, Row, Storage, TableSpec};
 use crate::file_dialog::{self, Ask};
@@ -51,22 +52,22 @@ pub(in crate::type_settings) const NOT_USED: &str = "×";
 pub(in crate::type_settings) static LIST: TableSpec = TableSpec {
     columns: &[
         Column {
-            title: "辞書ファイル",
-            edit_label: "辞書ファイル",
+            title: Label::Raw("辞書ファイル"),
+            edit_label: Label::Raw("辞書ファイル"),
             key: "",
             width: 45,
             max_chars: 259,
         },
         Column {
-            title: "辞書の説明",
-            edit_label: "辞書の説明",
+            title: Label::Raw("辞書の説明"),
+            edit_label: Label::Raw("辞書の説明"),
             key: "",
             width: 40,
             max_chars: DICT_ABOUT_LEN - 1,
         },
         Column {
-            title: "使用",
-            edit_label: "使用(○/×)",
+            title: Label::Raw("使用"),
+            edit_label: Label::Raw("使用(○/×)"),
             key: "",
             width: 10,
             max_chars: 1,
@@ -88,7 +89,7 @@ pub(in crate::type_settings) static LIST: TableSpec = TableSpec {
         store: |_, _| Ok(false),
     },
     // `STR_PROPTYPKEYHELP_ERR_REG1`
-    full_message: "これ以上登録できません。",
+    full_message: Label::Raw("これ以上登録できません。"),
     prepare: Some(prepare),
     confirm: None,
 };

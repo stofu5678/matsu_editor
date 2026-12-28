@@ -12,9 +12,10 @@
 //! Names never carry the access key mark (`crate::a11y::plain_name`).
 
 use gpui::{Div, Orientation, Role, SharedString, Stateful, StatefulInteractiveElement as _};
+use matsu_i18n::{Key, key, tr};
 
 /// The name of the tab list of the pages.
-pub(super) const PAGE_LIST_NAME: &str = "ページ";
+pub(super) const PAGE_LIST_NAME: Key = key!("settings-name-pages");
 
 /// The whole window: a dialog named by the sheet.
 pub(super) fn dialog(element: Stateful<Div>, name: &str) -> Stateful<Div> {
@@ -29,7 +30,7 @@ pub(super) fn dialog(element: Stateful<Div>, name: &str) -> Stateful<Div> {
 pub(super) fn page_list(element: Stateful<Div>, count: usize) -> Stateful<Div> {
     element
         .role(Role::TabList)
-        .aria_label(PAGE_LIST_NAME)
+        .aria_label(PAGE_LIST_NAME.text())
         .aria_size_of_set(count)
         .aria_orientation(Orientation::Vertical)
 }
@@ -122,12 +123,12 @@ pub(super) fn table(
 
 /// The name of the header row. UIA reports a row as a data item, and a data item with no name is
 /// read as nothing.
-pub(super) const HEADER_ROW_NAME: &str = "見出し";
+pub(super) const HEADER_ROW_NAME: Key = key!("settings-name-header-row");
 
 pub(super) fn header_row(element: Stateful<Div>) -> Stateful<Div> {
     element
         .role(Role::Row)
-        .aria_label(HEADER_ROW_NAME)
+        .aria_label(HEADER_ROW_NAME.text())
         .aria_row_index(0)
 }
 
@@ -140,9 +141,9 @@ pub(super) fn row_name(cells: &[String], index: usize) -> String {
         .filter(|t| !t.is_empty())
         .collect();
     if texts.is_empty() {
-        format!("行 {}", index + 1)
+        tr!("settings-name-row", number = index + 1)
     } else {
-        texts.join("、")
+        texts.join(tr!("settings-name-separator"))
     }
 }
 
@@ -175,7 +176,7 @@ pub(super) fn cell(
     column: usize,
 ) -> Stateful<Div> {
     let name = if text.is_empty() {
-        format!("{column_title}（空）")
+        tr!("settings-name-empty-cell", column = column_title)
     } else {
         text.to_owned()
     };
@@ -200,7 +201,7 @@ mod tests {
     fn the_page_list_is_a_tab_list_of_tabs_and_the_shown_page_is_selected() {
         let list = node(&page_list(div().id("pages"), 3));
         assert_eq!(list.role(), Role::TabList);
-        assert_eq!(list.label(), Some(PAGE_LIST_NAME));
+        assert_eq!(list.label(), Some(PAGE_LIST_NAME.text()));
         // What UIA reads: the size from the container, the zero-based position from the item
         // (accesskit_windows 0.34.0 node.rs 681-692; accesskit_consumer 0.38.0 node.rs 612-624).
         assert_eq!(list.size_of_set(), Some(3));
@@ -264,7 +265,7 @@ mod tests {
         assert_eq!(blank.label(), Some("行 3"));
         assert_eq!(
             node(&header_row(div().id("hh"))).label(),
-            Some(HEADER_ROW_NAME)
+            Some(HEADER_ROW_NAME.text())
         );
         assert_eq!(row.row_index(), Some(1));
         assert_eq!(row.is_selected(), Some(true));

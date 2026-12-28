@@ -3,6 +3,7 @@
 ### They are from Sakura Editor (https://github.com/sakura-editor/sakura, commit
 ### 48db6c7c25e2d98bdf47baab201826b4da8c7303), the dialogs of sakura_core/sakura_rc.rc, and were changed: the
 ### access keys are written `(X)`, not `(&X)`.
+### The texts under "Texts of MATSU Editor" are not Sakura's.
 ###
 ### zlib License
 ###
@@ -28,3 +29,11 @@
 
 common-button-cancel = キャンセル(X)
 common-button-help = ヘルプ(H)
+
+## Texts of MATSU Editor
+
+common-button-ok = OK
+# The button beside OK in a message box
+common-box-cancel = キャンセル
+# The button of the system's dialog that takes the chosen file or folder
+common-button-select = 選択

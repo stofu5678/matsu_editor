@@ -21,6 +21,7 @@ use matsu_config::plugins::{
 };
 use matsu_config::{Profile, ProfileError};
 
+use super::super::super::label::Label;
 pub(super) use super::super::super::table::Row;
 use super::super::super::table::{Column, Storage, TableSpec};
 
@@ -49,15 +50,15 @@ static LIST: TableSpec = TableSpec {
     ops: &[],
     defaults: &[],
     storage: Storage::Custom { load, store },
-    full_message: "",
+    full_message: Label::Empty,
     prepare: None,
     confirm: None,
 };
 
 const fn column(title: &'static str, width: u32) -> Column {
     Column {
-        title,
-        edit_label: "",
+        title: Label::Raw(title),
+        edit_label: Label::Empty,
         key: "",
         width,
         max_chars: 260,
@@ -205,7 +206,7 @@ static AGREED: TableSpec = TableSpec {
         load: |_| Some(Vec::new()),
         store: |_, _| Ok(false),
     },
-    full_message: "",
+    full_message: Label::Empty,
     prepare: None,
     confirm: None,
 };

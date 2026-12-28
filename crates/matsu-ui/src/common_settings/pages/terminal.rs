@@ -45,20 +45,20 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
 /// The controls of the page; `mac` adds the one that only macOS has.
 pub(in crate::common_settings) fn items_for(mac: bool) -> Vec<Item> {
     let mut items = vec![
-        Item::Group(
+        Item::group(
             "シェル",
             vec![
                 Control::text(SHELL, "コマンドライン(&C):", KEY_SHELL, "")
                     .in_section(SECTION)
                     .into(),
                 Item::Custom(draw_shell_note),
-                Item::Label(EXAMPLE),
-                Item::Label(
+                Item::label(EXAMPLE),
+                Item::label(
                     "プログラムと引数を、コマンドラインのとおりに書きます。\n空のときは、この環境の既定のシェルです\n(Windows は PowerShell、macOS と Linux はログインシェル)。\nmacOS と Linux では、~ や $HOME は展開されません。",
                 ),
             ],
         ),
-        Item::Group(
+        Item::group(
             "スクロールバック",
             vec![
                 Control::number(
@@ -71,17 +71,17 @@ pub(in crate::common_settings) fn items_for(mac: bool) -> Vec<Item> {
                 )
                 .in_section(SECTION)
                 .into(),
-                Item::Label(
+                Item::label(
                     "0 から 50000 行まで。タブ 1 枚あたり、1 万行で約 29 MB のメモリを使います。",
                 ),
             ],
         ),
-        Item::Label(
+        Item::label(
             "シェルと行数は、新しく開くシェルのタブから使われます。\n開いているタブは、そのままです。",
         ),
     ];
     if mac {
-        items.push(Item::Group(
+        items.push(Item::group(
             "キーボード",
             vec![
                 Control::check(
@@ -92,7 +92,7 @@ pub(in crate::common_settings) fn items_for(mac: bool) -> Vec<Item> {
                 )
                 .in_section(SECTION)
                 .into(),
-                Item::Label(
+                Item::label(
                     "オンのとき、Option+キーで ESC とそのキーを送ります。\nオフのときは、Option で入る文字を入力します。",
                 ),
             ],

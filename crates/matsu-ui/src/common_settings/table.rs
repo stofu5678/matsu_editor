@@ -22,6 +22,9 @@
 //! * OK drops the rows whose first column is empty (`GetData`).
 
 use matsu_config::{Profile, ProfileError};
+use matsu_i18n::{Key, key};
+
+use super::label::Label;
 
 /// A row of the list: one text for each column.
 pub(crate) type Row = Vec<String>;
@@ -30,9 +33,9 @@ pub(crate) type Row = Vec<String>;
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Column {
     /// The heading of the column in the list (`STR_PROPCOMFNM_LIST1`).
-    pub title: &'static str,
+    pub title: Label,
     /// The label of the edit box of the column, with `&` before the access key (`置換前(&F)`).
-    pub edit_label: &'static str,
+    pub edit_label: Label,
     /// The beginning of the key of this column in the file (`From`); the row number follows.
     pub key: &'static str,
     /// How much of the width of the list the column takes, in percent (`col.cx`).
@@ -56,16 +59,16 @@ pub(crate) enum Op {
 
 impl Op {
     /// Sakura's label with the access key of `IDD_PROP_FNAME`.
-    pub(crate) fn label(self) -> &'static str {
+    pub(crate) fn label(self) -> Key {
         match self {
-            Op::Top => "先頭(&T)",
-            Op::Up => "上へ(&U)",
-            Op::Down => "下へ(&G)",
-            Op::Last => "最終(&B)",
-            Op::Insert => "挿入(&S)",
-            Op::Add => "追加(&A)",
-            Op::Update => "更新(&E)",
-            Op::Delete => "削除(&D)",
+            Op::Top => key!("settings-op-top"),
+            Op::Up => key!("settings-op-up"),
+            Op::Down => key!("settings-op-down"),
+            Op::Last => key!("settings-op-last"),
+            Op::Insert => key!("settings-op-insert"),
+            Op::Add => key!("settings-op-add"),
+            Op::Update => key!("settings-op-update"),
+            Op::Delete => key!("settings-op-delete"),
         }
     }
 
@@ -110,11 +113,12 @@ pub(crate) struct TableSpec {
     pub max_rows: usize,
     /// The buttons the page has.
     pub ops: &'static [Op],
-    /// The rows when the file has none (`CShareData::InitShareData`).
+    /// The rows when the file has none (`CShareData::InitShareData`). They go into the file, so they are not
+    /// [`Label`]s: they stay Japanese until stage 3 of ADR-0036 (the user's decision 7).
     pub defaults: &'static [&'static [&'static str]],
     pub storage: Storage,
     /// What is said when a row cannot be added (`STR_PROPCOMFNM_ERR_REG`).
-    pub full_message: &'static str,
+    pub full_message: Label,
     /// A page that checks (and completes) a row before 挿入, 追加 and 更新 put it in, as
     /// `CPropTypesRegex::CheckKeywordList` and the 挿入/更新 of `CPropTypesKeyHelp` do.
     pub prepare: Option<Prepare>,
@@ -125,7 +129,7 @@ pub(crate) struct TableSpec {
 }
 
 /// The question to ask about the row about to be put in, if any.
-pub(crate) type Confirm = fn(row: &Row) -> Option<&'static str>;
+pub(crate) type Confirm = fn(row: &Row) -> Option<Label>;
 
 /// Checks the row about to be put in. It may complete the row. `rows` are the rows now, and
 /// `updating` the row that the row replaces (`None` for a row that is added). `base` is the folder
@@ -369,15 +373,15 @@ mod tests {
 
     const COLUMNS: &[Column] = &[
         Column {
-            title: "前",
-            edit_label: "前(&F)",
+            title: Label::Raw("前"),
+            edit_label: Label::Raw("前(&F)"),
             key: "From",
             width: 60,
             max_chars: 259,
         },
         Column {
-            title: "後",
-            edit_label: "後(&R)",
+            title: Label::Raw("後"),
+            edit_label: Label::Raw("後(&R)"),
             key: "To",
             width: 35,
             max_chars: 259,
@@ -394,7 +398,7 @@ mod tests {
             count_key: "ArrNum",
             digits: 2,
         },
-        full_message: "これ以上登録できません。",
+        full_message: Label::Raw("これ以上登録できません。"),
         prepare: None,
         confirm: None,
     };

@@ -17,8 +17,10 @@ use std::collections::HashMap;
 
 use matsu_config::settings::{FontSetting, LogFont};
 use matsu_config::{Profile, ProfileError};
+use matsu_i18n::tr;
 
 use super::dialog::CommonSettingsDialog;
+use super::label::{Choices, Label};
 use super::table::{Row, TableSpec};
 
 /// The section of the settings file that holds the settings of the dialog.
@@ -95,18 +97,14 @@ pub(crate) enum Kind {
     /// One radio button of a group. The group is the control's `id`; this one is `value`.
     Radio { value: i32 },
     /// A drop-down list (the choices are buttons here): the label and the number of each.
-    Choice {
-        options: &'static [(&'static str, i32)],
-    },
+    Choice { options: Choices },
     /// A drop-down list whose choices depend on the state of the application when the page is drawn
     /// (the plugins that complete). The function gets the value now and gives the label and the number
     /// of each choice; the value is kept even when no choice has it, so it gives a choice for it too.
     Dynamic { options: DynamicOptions },
     /// A list box of choices that shows all of them (the color items of the type settings): the
     /// label and the number of each. The value is the number of the chosen one.
-    List {
-        options: &'static [(&'static str, i32)],
-    },
+    List { options: Choices },
     /// A number with its range (an edit box with a spin button in Sakura). A range that starts
     /// below 0 takes a sign (`GetDlgItemInt(..., TRUE)`).
     Number { min: i32, max: i32 },
@@ -149,7 +147,7 @@ pub(crate) fn font_label(
         return div().into_any_element();
     };
     if font.log_font.face_name.is_empty() {
-        return div().child("（既定）").into_any_element();
+        return div().child(tr!("settings-font-not-set")).into_any_element();
     }
     let family = crate::settings::view_settings::font_family_for(
         &font.log_font.face_name,
@@ -184,7 +182,7 @@ pub(crate) struct Control {
     /// Names the control; unique in the whole dialog. For a radio button, the name of the group.
     pub id: &'static str,
     /// Sakura's label, with `&` before the access key (`(&F)`); `&&` is an `&`.
-    pub label: &'static str,
+    pub label: Label,
     /// The key in `[Common]`; empty for a control that has none (buttons, the hot key).
     pub key: &'static str,
     pub default: Def,
@@ -208,7 +206,7 @@ pub(crate) struct Control {
     /// The name a screen reader says, for a control whose own label is empty because Sakura
     /// draws its caption as a separate text (or as the title of a group box, or on the check box
     /// next to it). Empty: the name is made from the label ([`Control::accessible_name`]).
-    pub name: &'static str,
+    pub name: Label,
     /// The range of the spin button beside a number box ([`crate::spin`]): the range that Sakura
     /// gives its up-down control (`SetUpDownRange`), which is not always the range that the
     /// number is checked with. `None`: the box has no spin button in Sakura.
@@ -216,16 +214,16 @@ pub(crate) struct Control {
 }
 
 impl Control {
-    const fn new(
+    fn new(
         id: &'static str,
-        label: &'static str,
+        label: impl Into<Label>,
         key: &'static str,
         default: Def,
         kind: Kind,
     ) -> Self {
         Self {
             id,
-            label,
+            label: label.into(),
             key,
             default,
             live: true,
@@ -236,15 +234,15 @@ impl Control {
             bit: 0,
             key_default: 0,
             changed: unchanged,
-            name: "",
+            name: Label::Empty,
             spin: None,
         }
     }
 
     /// A check box.
-    pub(crate) const fn check(
+    pub(crate) fn check(
         id: &'static str,
-        label: &'static str,
+        label: impl Into<Label>,
         key: &'static str,
         default: bool,
     ) -> Self {
@@ -252,9 +250,9 @@ impl Control {
     }
 
     /// One radio button of the group `id`, which holds `key`.
-    pub(crate) const fn radio(
+    pub(crate) fn radio(
         id: &'static str,
-        label: &'static str,
+        label: impl Into<Label>,
         key: &'static str,
         value: i32,
         default: i32,
@@ -263,20 +261,21 @@ impl Control {
     }
 
     /// A drop-down list.
-    pub(crate) const fn choice(
+    pub(crate) fn choice(
         id: &'static str,
-        label: &'static str,
+        label: impl Into<Label>,
         key: &'static str,
         default: i32,
-        options: &'static [(&'static str, i32)],
+        options: impl Into<Choices>,
     ) -> Self {
+        let options = options.into();
         Self::new(id, label, key, Def::Int(default), Kind::Choice { options })
     }
 
     /// A drop-down list whose choices are made when the page is drawn.
-    pub(crate) const fn dynamic_choice(
+    pub(crate) fn dynamic_choice(
         id: &'static str,
-        label: &'static str,
+        label: impl Into<Label>,
         key: &'static str,
         default: i32,
         options: DynamicOptions,
@@ -285,20 +284,21 @@ impl Control {
     }
 
     /// A list box that shows every choice.
-    pub(crate) const fn list(
+    pub(crate) fn list(
         id: &'static str,
-        label: &'static str,
+        label: impl Into<Label>,
         key: &'static str,
         default: i32,
-        options: &'static [(&'static str, i32)],
+        options: impl Into<Choices>,
     ) -> Self {
+        let options = options.into();
         Self::new(id, label, key, Def::Int(default), Kind::List { options })
     }
 
     /// A color.
-    pub(crate) const fn color(
+    pub(crate) fn color(
         id: &'static str,
-        label: &'static str,
+        label: impl Into<Label>,
         key: &'static str,
         default: i32,
     ) -> Self {
@@ -306,9 +306,9 @@ impl Control {
     }
 
     /// A number in `min..=max`.
-    pub(crate) const fn number(
+    pub(crate) fn number(
         id: &'static str,
-        label: &'static str,
+        label: impl Into<Label>,
         key: &'static str,
         default: i32,
         min: i32,
@@ -318,9 +318,9 @@ impl Control {
     }
 
     /// An edit box.
-    pub(crate) const fn text(
+    pub(crate) fn text(
         id: &'static str,
-        label: &'static str,
+        label: impl Into<Label>,
         key: &'static str,
         default: &'static str,
     ) -> Self {
@@ -328,22 +328,28 @@ impl Control {
     }
 
     /// A list of numbers edited by a custom widget; `load` and `store` map it to the file.
-    pub(crate) const fn numbers(id: &'static str, load: LoadNumbers, store: StoreNumbers) -> Self {
-        Self::new(id, "", "", Def::Bool(false), Kind::Numbers { load, store })
+    pub(crate) fn numbers(id: &'static str, load: LoadNumbers, store: StoreNumbers) -> Self {
+        Self::new(
+            id,
+            Label::Empty,
+            "",
+            Def::Bool(false),
+            Kind::Numbers { load, store },
+        )
     }
 
     /// An editable list of rows. `label` is the text above it; it holds no `key` (the spec says
     /// where the rows are in the file).
-    pub(crate) const fn table(
+    pub(crate) fn table(
         id: &'static str,
-        label: &'static str,
+        label: impl Into<Label>,
         spec: &'static TableSpec,
     ) -> Self {
         Self::new(id, label, "", Def::Bool(false), Kind::Table { spec })
     }
 
     /// A font chosen with the font dialog; `key_lf` and the keys of `ShareData_IO_LogFont` hold it.
-    pub(crate) const fn font(
+    pub(crate) fn font(
         id: &'static str,
         key_lf: &'static str,
         key_point_size: Option<&'static str>,
@@ -351,7 +357,7 @@ impl Control {
     ) -> Self {
         Self::new(
             id,
-            "",
+            Label::Empty,
             "",
             Def::Bool(false),
             Kind::Font {
@@ -363,37 +369,36 @@ impl Control {
     }
 
     /// A push button.
-    pub(crate) const fn button(id: &'static str, label: &'static str, run: ButtonAction) -> Self {
+    pub(crate) fn button(id: &'static str, label: impl Into<Label>, run: ButtonAction) -> Self {
         Self::new(id, label, "", Def::Bool(false), Kind::Button { run })
     }
 
     /// MATSU Editor does not do what this control says yet (or the OS has no such thing): it is
     /// shown greyed out with the note 「未対応」.
-    pub(crate) const fn unavailable(mut self) -> Self {
+    pub(crate) fn unavailable(mut self) -> Self {
         self.live = false;
         self
     }
 
     /// The name a screen reader says for the control, when its label is empty (see
     /// [`Control::name`]). Write it without an access key mark.
-    pub(crate) const fn named(mut self, name: &'static str) -> Self {
-        self.name = name;
+    pub(crate) fn named(mut self, name: impl Into<Label>) -> Self {
+        self.name = name.into();
         self
     }
 
     /// The name a screen reader says: [`Control::name`] if the page gave one, else the label
     /// without its access key mark.
     pub(crate) fn accessible_name(&self) -> String {
-        if self.name.is_empty() {
-            crate::a11y::plain_name(self.label)
-        } else {
-            self.name.to_owned()
+        match self.name.text() {
+            "" => crate::a11y::plain_name(self.label.text()),
+            name => name.to_owned(),
         }
     }
 
     /// A spin button (up-down control) beside the number box, with the range of the number
     /// (`SetUpDownRange(.., min, max)`).
-    pub(crate) const fn spin(mut self) -> Self {
+    pub(crate) fn spin(mut self) -> Self {
         if let Kind::Number { min, max } = self.kind {
             self.spin = Some((min, max));
         }
@@ -402,19 +407,19 @@ impl Control {
 
     /// A spin button whose range is not the range of the number (Sakura sets the up-down control
     /// and checks the number separately).
-    pub(crate) const fn spin_range(mut self, min: i32, max: i32) -> Self {
+    pub(crate) fn spin_range(mut self, min: i32, max: i32) -> Self {
         self.spin = Some((min, max));
         self
     }
 
     /// The control can be used only while `enabled` says so.
-    pub(crate) const fn when(mut self, enabled: Enabled) -> Self {
+    pub(crate) fn when(mut self, enabled: Enabled) -> Self {
         self.enabled = enabled;
         self
     }
 
     /// The key is in `section` of the file, not in `[Common]`.
-    pub(crate) const fn in_section(mut self, section: &'static str) -> Self {
+    pub(crate) fn in_section(mut self, section: &'static str) -> Self {
         self.section = section;
         self
     }
@@ -423,16 +428,16 @@ impl Control {
     /// is `key_default` (`CommonSetting_Backup::GetBackupOpt` and `GetBackupCount`): a check box
     /// is one bit (`mask` has one), a number the low bits (`mask` is `0xffff`). The other bits of
     /// the key stay as the file has them.
-    pub(crate) const fn packed(mut self, mask: i32, key_default: i32) -> Self {
+    pub(crate) fn packed(mut self, mask: i32, key_default: i32) -> Self {
         self.bit = mask;
         self.key_default = key_default;
         self
     }
 
     /// A check box that is the bit `mask` of the number in `key`.
-    pub(crate) const fn flag(
+    pub(crate) fn flag(
         id: &'static str,
-        label: &'static str,
+        label: impl Into<Label>,
         key: &'static str,
         mask: i32,
         key_default: i32,
@@ -448,13 +453,13 @@ impl Control {
     }
 
     /// `changed` runs when the user changes this control.
-    pub(crate) const fn on_change(mut self, changed: Changed) -> Self {
+    pub(crate) fn on_change(mut self, changed: Changed) -> Self {
         self.changed = changed;
         self
     }
 
     /// The check box is the opposite of its key.
-    pub(crate) const fn inverted(mut self) -> Self {
+    pub(crate) fn inverted(mut self) -> Self {
         self.invert = true;
         self
     }
@@ -474,13 +479,13 @@ pub(crate) enum Item {
     /// A control.
     Control(Control),
     /// A group box: a title round some items.
-    Group(&'static str, Vec<Item>),
+    Group(Label, Vec<Item>),
     /// Items side by side, each column on its own.
     Columns(Vec<Vec<Item>>),
     /// Items in a row.
     Row(Vec<Item>),
     /// A text that does not change (`LTEXT`).
-    Label(&'static str),
+    Label(Label),
     /// Something the dialog has no control for, drawn by the page (two lists with buttons between
     /// them). Its state lives in controls of the page that the dialog does not draw (list the
     /// controls in the page's items with [`Item::Hidden`]).
@@ -493,6 +498,18 @@ pub(crate) enum Item {
 /// dialog's `set_*` methods.
 pub(crate) type CustomDraw =
     fn(&CommonSettingsDialog, &mut gpui::Context<CommonSettingsDialog>) -> gpui::AnyElement;
+
+impl Item {
+    /// A group box ([`Item::Group`]).
+    pub(crate) fn group(title: impl Into<Label>, items: Vec<Item>) -> Self {
+        Item::Group(title.into(), items)
+    }
+
+    /// A text that does not change ([`Item::Label`]).
+    pub(crate) fn label(text: impl Into<Label>) -> Self {
+        Item::Label(text.into())
+    }
+}
 
 impl From<Control> for Item {
     fn from(control: Control) -> Self {
@@ -539,9 +556,10 @@ pub(crate) fn group_keys(items: &[Item]) -> Vec<(char, Control)> {
         for item in items {
             match item {
                 Item::Group(title, inner) => {
-                    if let (Some(key), Some(first)) =
-                        (parse_label(title).1, drawn_controls(inner).first().copied())
-                        && matches!(first.kind, Kind::List { .. })
+                    if let (Some(key), Some(first)) = (
+                        parse_label(title.text()).1,
+                        drawn_controls(inner).first().copied(),
+                    ) && matches!(first.kind, Kind::List { .. })
                     {
                         out.push((key, first));
                     }

@@ -171,7 +171,7 @@ pub(super) fn draw(
         let Some(control) = controls.iter().find(|c| c.id == id).copied() else {
             return div().into_any_element();
         };
-        let (label, _) = parse_label(control.label);
+        let (label, _) = parse_label(control.label.text());
         let Kind::Button { run } = control.kind else {
             return div().into_any_element();
         };
@@ -194,7 +194,7 @@ pub(super) fn draw(
         let label = controls
             .iter()
             .find(|c| c.id == id)
-            .map_or_else(String::new, |c| parse_label(c.label).0);
+            .map_or_else(String::new, |c| parse_label(c.label.text()).0);
         Checkbox::new(id)
             .label(label)
             .checked(dialog.values().bool(id))

@@ -39,6 +39,7 @@ use matsu_config::settings::oneliner::OneLiners;
 use super::super::Env;
 use super::super::dialog::CommonSettingsDialog;
 use super::super::func_lookup::{SPECIAL_KIND, codes_of_kind, menu_kind_choices};
+use super::super::label::Choices;
 use super::super::model::{Control, Item, Value, Values};
 use edit::Edit;
 
@@ -217,7 +218,7 @@ pub(in crate::common_settings) fn items() -> Option<Vec<Item>> {
             .into(),
         ]),
         Item::Hidden(vec![
-            Control::choice(MENU, "", "", 0, &[]),
+            Control::choice(MENU, "", "", 0, Choices::NONE),
             // Alt+C: the next menu (a drop-down list goes to its next choice).
             Control::button("custmenu_next_menu", "選択(&C)", |d, window, cx| {
                 let next = (current_menu(d.values()) + 1) % MAX_CUSTOM_MENU;
@@ -225,8 +226,8 @@ pub(in crate::common_settings) fn items() -> Option<Vec<Item>> {
             }),
             Control::dynamic_choice(KIND, "種別(&K)", "", 0, menu_kind_choices)
                 .on_change(clear_function_choice),
-            Control::choice(FUNC_SEL, "", "", -1, &[]),
-            Control::choice(RES_SEL, "", "", -1, &[]),
+            Control::choice(FUNC_SEL, "", "", -1, Choices::NONE),
+            Control::choice(RES_SEL, "", "", -1, Choices::NONE),
             Control::numbers(DATA, data::load, data::store),
             Control::button("custmenu_delete", "削除(&D)", |d, window, cx| {
                 d.edit_menu(window, cx, Edit::delete)

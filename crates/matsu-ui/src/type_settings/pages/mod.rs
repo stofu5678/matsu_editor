@@ -31,7 +31,7 @@ pub(super) fn pages(_type_index: usize) -> Vec<SheetPage> {
         .into_iter()
         .zip(items)
         .map(|(title, items)| SheetPage {
-            title,
+            title: title.into(),
             items: Some(items),
         })
         .collect()

@@ -16,6 +16,7 @@ use gpui::{App, Global};
 
 use super::super::Env;
 use super::super::dialog::CommonSettingsDialog;
+use super::super::label::Choices;
 use super::super::model::{Control, Item, Values};
 use crate::file_names::title::{CAPTION_ACTIVE, CAPTION_INACTIVE, TitleFormats};
 use crate::win_size_dialog::{self, WinSize};
@@ -161,7 +162,7 @@ fn funckey_bar_is_shown(values: &Values) -> bool {
 pub(in crate::common_settings) fn items() -> Vec<Item> {
     let (ruler_min, ruler_max) = RULER_HEIGHT;
     vec![
-        Item::Group(
+        Item::group(
             "基本設定",
             vec![Item::Columns(vec![
                 vec![
@@ -193,7 +194,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                     Control::check("dark_mode", "ダークモード(&D)", "bDarkMode", false)
                         .unavailable()
                         .into(),
-                    Item::Label("タブバー表示は\n[タブバー]タブにあります"),
+                    Item::label("タブバー表示は\n[タブバー]タブにあります"),
                 ],
                 vec![
                     Control::check("menu_icon", "アイコン付きメニュー(&I)", "bMenuIcon", true)
@@ -204,7 +205,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
         ),
         Item::Columns(vec![
             vec![
-                Item::Group(
+                Item::group(
                     "ルーラー / 行番号",
                     vec![
                         Control::number(
@@ -239,7 +240,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                         .into(),
                     ],
                 ),
-                Item::Group(
+                Item::group(
                     "分割ウィンドウ",
                     vec![
                         Control::check(
@@ -260,7 +261,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                 ),
             ],
             vec![
-                Item::Group(
+                Item::group(
                     "ファンクションキー",
                     vec![
                         Item::Row(vec![
@@ -284,7 +285,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                         .into(),
                     ],
                 ),
-                Item::Group(
+                Item::group(
                     "言語",
                     vec![
                         Control::choice("language", "", "", 0, &[("日本語", 0)])
@@ -300,10 +301,10 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
         Item::Hidden(
             WIN_SIZE_KEYS
                 .into_iter()
-                .map(|(id, key, default)| Control::choice(id, "", key, default, &[]))
+                .map(|(id, key, default)| Control::choice(id, "", key, default, Choices::NONE))
                 .collect(),
         ),
-        Item::Group(
+        Item::group(
             "タイトルバー",
             vec![
                 Control::text(

@@ -15,20 +15,34 @@
 
 use gpui::{App, Context, Global, Window};
 use matsu_commands::edit_options;
+use matsu_i18n::{Key, key};
 
 use super::super::Env;
 use super::super::dialog::CommonSettingsDialog;
+use super::super::label::Label;
 use super::super::model::{Control, Item, Values};
 
 /// `SpecialScrollModeArr` (`CPropComGeneral.cpp`): the combinations of the wheel, with the
 /// numbers Sakura writes (`MOUSEFUNCTION_*`, `VK_CONTROL`, `VK_SHIFT`).
-const WHEEL_COMBINATIONS: &[(&str, i32)] = &[
-    ("組み合わせなし", 0),
-    ("マウス中ボタン", WHEEL_MIDDLE_BUTTON),
-    ("マウスサイドボタン1", WHEEL_SIDE_BUTTON_1),
-    ("マウスサイドボタン2", WHEEL_SIDE_BUTTON_2),
-    ("CONTROLキー", WHEEL_CONTROL_KEY),
-    ("SHIFTキー", WHEEL_SHIFT_KEY),
+const WHEEL_COMBINATIONS: &[(Key, i32)] = &[
+    (key!("settings-general-wheel-none"), 0),
+    (
+        key!("settings-general-wheel-middle-button"),
+        WHEEL_MIDDLE_BUTTON,
+    ),
+    (
+        key!("settings-general-wheel-side-button-1"),
+        WHEEL_SIDE_BUTTON_1,
+    ),
+    (
+        key!("settings-general-wheel-side-button-2"),
+        WHEEL_SIDE_BUTTON_2,
+    ),
+    (
+        key!("settings-general-wheel-control-key"),
+        WHEEL_CONTROL_KEY,
+    ),
+    (key!("settings-general-wheel-shift-key"), WHEEL_SHIFT_KEY),
 ];
 
 /// The most files and folders the history keeps (`MAX_MRU`, `MAX_OPENFOLDER`).
@@ -127,52 +141,66 @@ fn tray_is_used(values: &Values) -> bool {
 pub(in crate::common_settings) fn items() -> Vec<Item> {
     vec![Item::Columns(vec![
         vec![
-            Item::Group(
-                "カーソル",
+            Item::group(
+                key!("settings-general-group-cursor"),
                 vec![
                     Control::check(
                         "free_caret",
-                        "フリーカーソル(&F)",
+                        key!("settings-general-free-caret"),
                         "bIsFreeCursorMode",
                         false,
                     )
                     .into(),
                     Control::check(
                         "stops_both_ends_word",
-                        "単語単位で移動するときに\n単語の両端に止まる(&B)",
+                        key!("settings-general-stops-both-ends-word"),
                         "bStopsBothEndsWhenSearchWord",
                         false,
                     )
                     .into(),
                     Control::check(
                         "stops_both_ends_paragraph",
-                        "段落単位で移動するときに\n段落の両端に止まる(&P)",
+                        key!("settings-general-stops-both-ends-paragraph"),
                         "bStopsBothEndsWhenSearchParagraph",
                         false,
                     )
                     .into(),
                     Control::check(
                         "no_move_activate_by_mouse",
-                        "マウスクリックでのアクティブ化では\nカーソルを移動しない(&O)",
+                        key!("settings-general-no-move-activate-by-mouse"),
                         "NoCaretMoveByActivation",
                         false,
                     )
                     .into(),
                 ],
             ),
-            Item::Group(
-                "カーソル形状",
+            Item::group(
+                key!("settings-general-group-caret-type"),
                 vec![Item::Row(vec![
-                    Control::radio("caret_type", "&Windows風", "nCaretType", 0, 0).into(),
-                    Control::radio("caret_type", "MS-&DOS風", "nCaretType", 1, 0).into(),
+                    Control::radio(
+                        "caret_type",
+                        key!("settings-general-caret-type-windows"),
+                        "nCaretType",
+                        0,
+                        0,
+                    )
+                    .into(),
+                    Control::radio(
+                        "caret_type",
+                        key!("settings-general-caret-type-dos"),
+                        "nCaretType",
+                        1,
+                        0,
+                    )
+                    .into(),
                 ])],
             ),
-            Item::Group(
-                "タスクトレイ",
+            Item::group(
+                key!("settings-general-group-tray"),
                 vec![
                     Control::check(
                         "use_tray_icon",
-                        "タスクトレイを使う(&T)",
+                        key!("settings-general-use-tray-icon"),
                         "bTaskTrayUse",
                         true,
                     )
@@ -180,7 +208,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                     .into(),
                     Control::check(
                         "stay_task_tray",
-                        "タスクトレイに常駐(&R)",
+                        key!("settings-general-stay-task-tray"),
                         "bTaskTrayStay",
                         false,
                     )
@@ -189,7 +217,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                     .into(),
                     Control::text(
                         "tray_menu_hot_key",
-                        "左クリックメニューのショートカットキー(&K)",
+                        key!("settings-general-tray-menu-hot-key"),
                         "",
                         "Ctrl+Alt+Z",
                     )
@@ -197,14 +225,14 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                     .into(),
                     Control::check(
                         "close_all_confirm",
-                        "同時に複数の編集用ウィンドウを\n閉じるとき確認(&U)",
+                        key!("settings-general-close-all-confirm"),
                         "bCloseAllConfirm",
                         false,
                     )
                     .into(),
                     Control::check(
                         "exit_confirm",
-                        "マツエディタの全終了で編集用\nウィンドウを閉じるとき確認(&V)",
+                        key!("settings-general-exit-confirm"),
                         "bExitConfirm",
                         false,
                     )
@@ -217,18 +245,18 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
             // it so that it is read when the settings are applied and stays in the file on OK.
             Item::Hidden(vec![Control::number(
                 "repeated_move_caret",
-                "",
+                Label::Empty,
                 "nRepeatedMoveCaretNum",
                 2,
                 i32::MIN,
                 i32::MAX,
             )]),
-            Item::Group(
-                "スクロール",
+            Item::group(
+                key!("settings-general-group-scroll"),
                 vec![
                     Control::number(
                         "repeated_scroll_lines",
-                        "行数(&N)",
+                        key!("settings-general-repeated-scroll-lines"),
                         "nRepeatedScrollLineNum",
                         3,
                         1,
@@ -238,7 +266,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                     .into(),
                     Control::check(
                         "repeated_scroll_smooth",
-                        "少し滑らかにする(&S)",
+                        key!("settings-general-repeated-scroll-smooth"),
                         "nRepeatedScroll_Smooth",
                         false,
                     )
@@ -246,7 +274,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                     .into(),
                     Control::choice(
                         "wheel_page_scroll",
-                        "組み合わせてホイール操作した時\nページスクロールする(&J)",
+                        key!("settings-general-wheel-page-scroll"),
                         "nPageScrollByWheel",
                         0,
                         WHEEL_COMBINATIONS,
@@ -254,7 +282,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                     .into(),
                     Control::choice(
                         "wheel_hscroll",
-                        "組み合わせてホイール操作した時\n横スクロールする(&H)",
+                        key!("settings-general-wheel-hscroll"),
                         "nHorizontalScrollByWheel",
                         0,
                         WHEEL_COMBINATIONS,
@@ -262,7 +290,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                     .into(),
                     Control::check(
                         "mem_dc",
-                        "画面キャッシュを使う(&G)",
+                        key!("settings-general-mem-dc"),
                         "bUseCompotibleBMP",
                         true,
                     )
@@ -270,12 +298,12 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                     .into(),
                 ],
             ),
-            Item::Group(
-                "履歴",
+            Item::group(
+                key!("settings-general-group-history"),
                 vec![
                     Control::number(
                         "max_mru_file",
-                        "ファイルの履歴&MAX",
+                        key!("settings-general-max-mru-file"),
                         "nMRUArrNum_MAX",
                         15,
                         0,
@@ -283,10 +311,15 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                     )
                     .spin()
                     .into(),
-                    Control::button("clear_mru_file", "履歴をクリア(&C)...", clear_files).into(),
+                    Control::button(
+                        "clear_mru_file",
+                        key!("settings-general-clear-mru-file"),
+                        clear_files,
+                    )
+                    .into(),
                     Control::number(
                         "max_mru_folder",
-                        "フォルダーの履歴MA&X",
+                        key!("settings-general-max-mru-folder"),
                         "nOPENFOLDERArrNum_MAX",
                         15,
                         0,
@@ -294,8 +327,12 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                     )
                     .spin()
                     .into(),
-                    Control::button("clear_mru_folder", "履歴をクリア(&L)...", clear_folders)
-                        .into(),
+                    Control::button(
+                        "clear_mru_folder",
+                        key!("settings-general-clear-mru-folder"),
+                        clear_folders,
+                    )
+                    .into(),
                 ],
             ),
         ],
@@ -310,8 +347,8 @@ fn clear_files(
     cx: &mut Context<CommonSettingsDialog>,
 ) {
     dialog.confirm_then(
-        "最近使ったファイルの履歴を削除します。\nよろしいですか？\n",
-        "最近使ったファイルの履歴を削除しました。\n",
+        key!("settings-general-clear-mru-file-question"),
+        key!("settings-general-clear-mru-file-done"),
         window,
         cx,
         |cx| {
@@ -327,8 +364,8 @@ fn clear_folders(
     cx: &mut Context<CommonSettingsDialog>,
 ) {
     dialog.confirm_then(
-        "最近使ったフォルダーの履歴を削除します。\nよろしいですか？\n",
-        "最近使ったフォルダーの履歴を削除しました。\n",
+        key!("settings-general-clear-mru-folder-question"),
+        key!("settings-general-clear-mru-folder-done"),
         window,
         cx,
         |cx| {

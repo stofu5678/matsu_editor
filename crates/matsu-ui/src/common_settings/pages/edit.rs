@@ -35,7 +35,7 @@ fn given_folder_is_chosen(values: &Values) -> bool {
 pub(in crate::common_settings) fn items() -> Vec<Item> {
     vec![Item::Columns(vec![
         vec![
-            Item::Group(
+            Item::group(
                 "コピー",
                 vec![
                     Control::check(
@@ -75,7 +75,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                     .into(),
                 ],
             ),
-            Item::Group(
+            Item::group(
                 "ドラッグ && ドロップ",
                 vec![
                     Control::check(
@@ -95,7 +95,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                     .into(),
                 ],
             ),
-            Item::Group(
+            Item::group(
                 "上書きモード",
                 vec![
                     Control::check(
@@ -123,7 +123,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
             ),
         ],
         vec![
-            Item::Group(
+            Item::group(
                 "クリッカブルURL",
                 vec![
                     Control::check(
@@ -135,7 +135,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                     .into(),
                 ],
             ),
-            Item::Group(
+            Item::group(
                 "ファイルダイアログの初期位置",
                 vec![
                     Control::radio(
@@ -187,7 +187,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
             )
             .unavailable()
             .into(),
-            Item::Group(
+            Item::group(
                 "その他",
                 vec![
                     Control::check(

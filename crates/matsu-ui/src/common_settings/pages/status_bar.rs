@@ -22,7 +22,7 @@ fn check(id: &'static str, label: &'static str, key: &'static str, default: bool
 
 pub(in crate::common_settings) fn items() -> Vec<Item> {
     vec![
-        Item::Group(
+        Item::group(
             "表示文字コードの指定",
             vec![
                 check(
@@ -57,7 +57,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                 ),
             ],
         ),
-        Item::Group(
+        Item::group(
             "表示文字数の指定",
             vec![
                 check(

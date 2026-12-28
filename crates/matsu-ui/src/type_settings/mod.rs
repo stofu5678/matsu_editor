@@ -241,7 +241,7 @@ pub(crate) fn open(
     crate::plugin_outline::refresh(cx);
     let sheet = sheet(&profile, index)?;
     let id = sheet.target.original.id;
-    let title = "タイプ別設定";
+    let title = matsu_i18n::tr!("settings-dialog-type");
     let bounds = Bounds::centered(None, size(px(800.), px(620.)), cx);
     let options = WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(bounds)),

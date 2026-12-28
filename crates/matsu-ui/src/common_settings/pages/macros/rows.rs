@@ -14,6 +14,7 @@ use matsu_config::settings::macros::{
     store_macro_folder, with_last_separator,
 };
 
+use super::super::super::label::Label;
 use super::super::super::table::{Column, Row, Storage, TableSpec};
 
 /// `STR_PROPCOMMACR_LIST1` to `LIST5` and the widths of `InitDialog` (out of 499 - 17).
@@ -30,15 +31,15 @@ static LIST: TableSpec = TableSpec {
     ops: &[],
     defaults: &[],
     storage: Storage::Custom { load, store },
-    full_message: "",
+    full_message: Label::Empty,
     prepare: None,
     confirm: None,
 };
 
 const fn column(title: &'static str, width: u32) -> Column {
     Column {
-        title,
-        edit_label: "",
+        title: Label::Raw(title),
+        edit_label: Label::Empty,
         key: "",
         width,
         max_chars: MAX_PATH,

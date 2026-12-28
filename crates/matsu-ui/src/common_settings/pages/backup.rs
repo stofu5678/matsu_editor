@@ -77,7 +77,7 @@ fn date_flag(id: &'static str, label: &'static str, mask: i32) -> Item {
 }
 
 pub(in crate::common_settings) fn items() -> Vec<Item> {
-    vec![Item::Group(
+    vec![Item::group(
         "バックアップの作成",
         vec![
             Control::check(
@@ -158,7 +158,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                 date_flag("backup_min", "分(&I)", MIN),
                 date_flag("backup_sec", "秒(&S)", SEC),
             ]),
-            Item::Label(
+            Item::label(
                 "詳細設定\n$x : x個上のフォルダー名(0-9)\n* : 拡張子\n\n%Y/%m/%d : 年月日 %y西暦(2桁)\n%H:%M:%S: 時分秒\n%% : '%'記号",
             ),
             Control::radio(

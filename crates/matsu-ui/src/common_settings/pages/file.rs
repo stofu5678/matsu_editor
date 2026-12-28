@@ -61,7 +61,7 @@ fn large_file_is_warned(values: &Values) -> bool {
 pub(in crate::common_settings) fn items() -> Vec<Item> {
     vec![
         Item::Columns(vec![
-            vec![Item::Group(
+            vec![Item::group(
                 "ファイルの排他制御",
                 vec![
                     Control::choice(
@@ -102,7 +102,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                     .into(),
                 ],
             )],
-            vec![Item::Group(
+            vec![Item::group(
                 "ファイルの保存",
                 vec![
                     Control::check(
@@ -132,7 +132,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                         .spin_range(1, i16::MAX as i32)
                         .when(auto_save_is_on)
                         .into(),
-                        Item::Label("分ごと"),
+                        Item::label("分ごと"),
                     ]),
                     // Not Sakura's (ADR-0022): the section [MATSU] is MATSU Editor's own.
                     Control::check(
@@ -155,7 +155,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                 ],
             )],
         ]),
-        Item::Group(
+        Item::group(
             "「名前を付けて保存」でファイルの種類が[ユーザー指定]のときのファイル一覧表示",
             vec![Item::Row(vec![
                 Control::check(
@@ -174,7 +174,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                 .into(),
             ])],
         ),
-        Item::Group(
+        Item::group(
             "ファイルオープン",
             vec![
                 Item::Row(vec![
@@ -185,7 +185,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                         false,
                     )
                     .into(),
-                    Item::Label("←注：ドロップファイルは1つのみ有効"),
+                    Item::label("←注：ドロップファイルは1つのみ有効"),
                 ]),
                 Item::Row(vec![
                     Control::number(
@@ -199,7 +199,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                     .spin()
                     .when(drop_opens_many)
                     .into(),
-                    Item::Label("個までとする"),
+                    Item::label("個までとする"),
                 ]),
                 Control::check(
                     "restore_cur_position",
@@ -249,7 +249,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                         .named("警告するファイルの大きさ（MB）")
                         .when(large_file_is_warned)
                         .into(),
-                    Item::Label("MBから"),
+                    Item::label("MBから"),
                 ]),
                 // Not Sakura's (ADR-0020, chapter 7): the name of the key is a proposal.
                 Item::Row(vec![
@@ -263,7 +263,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                     )
                     .named("範囲ごとに読むファイルの大きさ（MB）")
                     .into(),
-                    Item::Label("MB以上のファイルは、範囲ごとに読んで開く(&H)"),
+                    Item::label("MB以上のファイルは、範囲ごとに読んで開く(&H)"),
                 ]),
             ],
         ),

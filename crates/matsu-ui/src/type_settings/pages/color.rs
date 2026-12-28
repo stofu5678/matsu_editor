@@ -184,7 +184,7 @@ pub(in crate::type_settings) fn sync(values: &mut Values, changed: &'static str)
 
 pub(in crate::type_settings) fn items() -> Vec<Item> {
     vec![Item::Columns(vec![
-        vec![Item::Group(
+        vec![Item::group(
             "色指定(&L)",
             vec![
                 Control::list(COLOR_SEL, "", "", 0, COLOR_ITEMS)
@@ -242,7 +242,7 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
             ],
         )],
         vec![
-            Item::Group(
+            Item::group(
                 "強調キーワード",
                 vec![
                     Item::Custom(first_set),
@@ -258,7 +258,7 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
                     ]),
                 ],
             ),
-            Item::Group(
+            Item::group(
                 "コメントスタイル",
                 vec![
                     Item::Row(vec![
@@ -274,7 +274,7 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
                     line_comment_row(2, "行型(&G)", "桁(&J)"),
                 ],
             ),
-            Item::Group(
+            Item::group(
                 "文字列エスケープ(&Q)",
                 vec![
                     Control::choice(STRING_TYPE, "", "", 0, STRING_TYPES)
@@ -292,7 +292,7 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
                 ],
             ),
             Control::text(VERT_LINES, "縦線桁指定(&3)", "", "").into(),
-            Item::Label("*桁またはStep(Begin, End)でコンマ区切り"),
+            Item::label("*桁またはStep(Begin, End)でコンマ区切り"),
         ],
     ])]
 }

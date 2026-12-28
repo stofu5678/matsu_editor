@@ -11,6 +11,7 @@ use matsu_config::settings::oneliner::{
 };
 use matsu_config::{Profile, ProfileError};
 
+use super::super::super::label::Label;
 use super::super::super::table::{Column, Row, Storage, TableSpec};
 
 /// The texts of the three places for the result, as the list and the choice show them.
@@ -34,15 +35,15 @@ static LIST: TableSpec = TableSpec {
     ops: &[],
     defaults: &[],
     storage: Storage::Custom { load, store },
-    full_message: "",
+    full_message: Label::Empty,
     prepare: None,
     confirm: None,
 };
 
 const fn column(title: &'static str, width: u32) -> Column {
     Column {
-        title,
-        edit_label: "",
+        title: Label::Raw(title),
+        edit_label: Label::Empty,
         key: "",
         width,
         max_chars: COMMAND_MAX_UNITS,

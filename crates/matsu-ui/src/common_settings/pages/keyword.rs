@@ -30,6 +30,7 @@ use gpui::{Context, PromptLevel, Window};
 
 use super::super::Env;
 use super::super::dialog::CommonSettingsDialog;
+use super::super::label::Choices;
 use super::super::model::{Control, Item, Value, Values};
 use entry::{Edited, Entry, Refused, from_rows, rows_of};
 
@@ -127,10 +128,10 @@ pub(in crate::common_settings) fn items() -> Option<Vec<Item>> {
         Item::Hidden(vec![
             Control::table(STAMP, "", &store::STAMP),
             Control::table(SETS, "", &store::SETS),
-            Control::choice(CURRENT, "", "nCurrentKeyWordSetIdx", 0, &[])
+            Control::choice(CURRENT, "", "nCurrentKeyWordSetIdx", 0, Choices::NONE)
                 .in_section(matsu_config::settings::keywords::SECTION)
                 .on_change(set_chosen),
-            Control::choice(WORD_SEL, "", "", -1, &[]),
+            Control::choice(WORD_SEL, "", "", -1, Choices::NONE),
             Control::check(CASE, "英大文字小文字区別(&C)", "", false)
                 .when(has_set)
                 .on_change(toggle_case),
@@ -155,7 +156,7 @@ pub(in crate::common_settings) fn items() -> Option<Vec<Item>> {
             .when(has_set)
             .into(),
         ]),
-        Item::Group(
+        Item::group(
             "強調キーワード(&K)",
             vec![
                 Item::Custom(draw::word_list),

@@ -30,6 +30,7 @@ pub(in crate::common_settings) use list::{SlotList, draw_slots};
 pub(in crate::common_settings) use rows::{Problem, index_of, problem};
 
 use super::super::Env;
+use super::super::label::Choices;
 use super::super::model::{Control, Item, Values};
 
 /// The controls with the prefix `oneliner_` hold only the state of the page (no key in the file): the list
@@ -56,13 +57,13 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
             .into(),
         ]),
         Item::Custom(list::draw_note),
-        Item::Label(
+        Item::label(
             "選んだ文字列(選んでいないときは文書全体)を標準入力に渡し、出力を結果の置き場所に入れます。\nコマンドは 1 行で書きます。シェルは「シェル」のページのものです。\nコマンドのない番号は、登録されていません。\n生成 AI に送るには、「生成 AI」のページを使います。\n状態が「生成 AI の枠」の枠は、実行されません。生成 AI のページへ移せなかった枠で、ここでは変えられません(「生成 AI」のページに空きを作ると、次の起動で移ります)。",
         ),
         // The state of the list: the rows, kept in the file as `[OneLiner]`, and the row that is selected
         // (-1: none).
         Item::Hidden(vec![
-            Control::choice(list::SELECTED, "", "", -1, &[]),
+            Control::choice(list::SELECTED, "", "", -1, Choices::NONE),
             Control::table(list::LIST, "", rows::spec()).named("登録ワンライナー"),
         ]),
     ]

@@ -28,7 +28,7 @@ const TAG_MODES_KEYWORD: &[(&str, i32)] = &[
 
 pub(in crate::common_settings) fn items() -> Vec<Item> {
     vec![
-        Item::Group(
+        Item::group(
             "検索／置換／Grep",
             vec![
                 Control::check(
@@ -55,7 +55,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                 .into(),
             ],
         ),
-        Item::Group(
+        Item::group(
             "Grep",
             vec![
                 Control::check(
@@ -74,7 +74,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                 .into(),
             ],
         ),
-        Item::Group(
+        Item::group(
             "Grep結果からのタグジャンプ",
             vec![
                 Control::check(
@@ -93,7 +93,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                 .into(),
             ],
         ),
-        Item::Group(
+        Item::group(
             "タグジャンプ",
             vec![
                 Control::choice(

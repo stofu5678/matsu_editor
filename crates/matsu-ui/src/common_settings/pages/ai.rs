@@ -24,6 +24,7 @@ use matsu_config::settings::ai::AiOutput;
 
 use super::super::Env;
 use super::super::dialog::CommonSettingsDialog;
+use super::super::label::Choices;
 use super::super::model::{Control, Item};
 use super::oneliner::{SlotList, draw_slots};
 
@@ -43,7 +44,7 @@ const WARNING: u32 = 0xc00000;
 
 pub(in crate::common_settings) fn items() -> Vec<Item> {
     vec![
-        Item::Label(
+        Item::label(
             "モード a は、選んだ文字列(選んでいないときは文書全体)をそのまま送ります。モード b は、入れた指示をつけて送ります。\nコマンドは、標準入力からプロンプトを読めるものを書きます。",
         ),
         Item::Custom(draw),
@@ -63,16 +64,16 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
             Control::choice(TEMPLATE, "ひな形(&T)", "", 0, &rows::TEMPLATE_OPTIONS).into(),
             Control::button("ai_put_template", "ひな形を入れる(&I)", put_template).into(),
         ]),
-        Item::Label(
+        Item::label(
             "ひな形は、コマンドに例を入れ、結果の置き場所を「次の行に入れる」にします。ひな形に指示はありません。\n選んだ文字列が、そのままプロンプトとして標準入力で渡ります。\nひな形の内容は、AI ツールの版で変わることがあります。",
         ),
         Item::Custom(draw_note),
-        Item::Label(
+        Item::label(
             "送る内容と答えは、読み取り専用のログのタブに残ります。本文が外のサービスに出ることがあります。\nコマンドで AI のツールが切られているかは、MATSU Editor には分かりません。\nコマンドは 1 行で書きます。シェルは「シェル」のページのものです。コマンドのない番号は、登録されていません。",
         ),
         // The state of the list: the rows, kept in the file as `[AI]`, and the row that is selected (-1: none).
         Item::Hidden(vec![
-            Control::choice(SELECTED, "", "", -1, &[]),
+            Control::choice(SELECTED, "", "", -1, Choices::NONE),
             Control::table(LIST, "", rows::spec()).named("生成 AI の送り先"),
         ]),
     ]

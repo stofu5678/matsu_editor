@@ -15,6 +15,7 @@
 use std::future::Future;
 
 use gpui::{App, AsyncWindowContext, PromptButton, PromptLevel, Window};
+use matsu_i18n::tr;
 
 /// The box went away without an answer.
 #[derive(Debug, PartialEq, Eq)]
@@ -83,6 +84,33 @@ pub(crate) fn prompt_async(
     labels: &[&str],
 ) -> impl Future<Output = Result<usize, Closed>> + use<> {
     let answer = cx.prompt(level, message, detail, &buttons(labels));
+    async move { answer.await.map_err(|_| Closed) }
+}
+
+/// The buttons OK (the answer 0) and キャンセル (1) of [`ok_or_cancel`], the same as [`buttons`] makes of the Japanese
+/// labels. Which one is the cancel button is said here and not read from its label, which is in the language of the
+/// program.
+fn ok_and_cancel() -> [PromptButton; 2] {
+    let cancel = tr!("common-box-cancel");
+    [
+        PromptButton::ok(tr!("common-button-ok")),
+        if cfg!(windows) {
+            PromptButton::cancel(cancel)
+        } else {
+            PromptButton::new(cancel)
+        },
+    ]
+}
+
+/// Shows a box with OK and キャンセル in `window`. The answer is 0 for OK.
+pub(crate) fn ok_or_cancel(
+    window: &mut Window,
+    level: PromptLevel,
+    message: &str,
+    detail: Option<&str>,
+    cx: &mut App,
+) -> impl Future<Output = Result<usize, Closed>> + use<> {
+    let answer = window.prompt(level, message, detail, &ok_and_cancel(), cx);
     async move { answer.await.map_err(|_| Closed) }
 }
 
@@ -168,6 +196,14 @@ mod tests {
         assert_eq!(
             kinds(&windows_buttons(&["OK", "キャンセル"])),
             [kind("ok", "OK"), kind("cancel", "キャンセル")]
+        );
+    }
+
+    #[test]
+    fn the_box_with_ok_and_cancel_has_the_buttons_of_their_labels() {
+        assert_eq!(
+            kinds(&ok_and_cancel()),
+            kinds(&buttons(&["OK", "キャンセル"]))
         );
     }
 
