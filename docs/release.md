@@ -214,7 +214,7 @@ Apple の登録ページは、App Store の販売者名が本名になると説�
 
 1. <https://developer.apple.com/programs/enroll/> から個人で入る
 2. Developer ID Application の証明書を作る。作れるのは Account Holder だけ。Mac の「キーチェーンアクセス」で証明書署名要求（CSR）を作り、Apple の「Certificates, Identifiers & Profiles」にアップロードする。できた証明書を秘密鍵ごと `.p12` に書き出し、パスワードを付ける
-3. App Store Connect の「Users and Access」→「Integrations」で、**Team** の API キーを作る（Individual のキーは `notarytool` で使えない）。秘密鍵（`.p8`）は 1 回しかダウンロードできない。ロールは、公証ができるいちばん弱いものにする（Developer で足りる見込みだが、確かめていない）
+3. App Store Connect の「Users and Access」→「Integrations」で、**Team** の API キーを作る（下の CI は、Issuer ID の要る Team のキーを使う）。秘密鍵（`.p8`）は 1 回しかダウンロードできない。ロールは、公証ができるいちばん弱いものにする（Developer で足りる見込みだが、確かめていない）
 4. 下の secret と variable を登録する。`.p12` は `base64 -i 証明書.p12` の出力を入れる。登録したら、手元の `.p12` と `.p8` は、リポジトリの外の安全な場所に移す
 
 ##### 代わりの道（予定ではない）
