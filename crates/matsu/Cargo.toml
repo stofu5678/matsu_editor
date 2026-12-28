@@ -14,15 +14,16 @@ workspace = true
 [dependencies]
 matsu-ui = { path = "../matsu-ui" }
 
-# Embeds the icon in matsu.exe on Windows (build.rs).
+# Embeds the icon and the version information in matsu.exe on Windows (build.rs).
 [build-dependencies]
 embed-resource = "3.0.12"
 
-# UI Automation, to drive the window of the built program in tests/windows_uia.rs (the version
-# GPUI and matsu-platform use).
+# UI Automation, to drive the window of the built program in tests/windows_uia.rs, and the version
+# information for tests/windows_version_info.rs (the version GPUI and matsu-platform use).
 [target.'cfg(windows)'.dev-dependencies]
 windows = { version = "0.62", features = [
     "Win32_Foundation",
+    "Win32_Storage_FileSystem",
     "Win32_System_Com",
     "Win32_System_LibraryLoader",
     "Win32_UI_Accessibility",

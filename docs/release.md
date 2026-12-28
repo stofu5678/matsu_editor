@@ -61,7 +61,7 @@ ADR-0031 のヘルプ（`docs/help/`）は、`package.yml` の `help` ジョブ�
   - `addtopath`（既定でオフ）: インストール先のフォルダーを PATH に足す。アンインストールで取り除く
 - 利用者のデータには触れない（ADR-0032 の決めたこと 3）。インストール・更新・アンインストールは、`matsu.ini`、`unsaved\`、`plugins.ini`、`databases.ini`、`plugins\`、履歴、設定のフォルダー（`%APPDATA%\matsu-editor`）を作らず、書き換えず、消さない。インストール先にも `matsu.ini` を作らない（作ると持ち運び用の動きに固定されるため）。アンインストールはインストーラが入れたファイルだけを消すので、利用者がインストール先に置いた持ち運び用の `matsu.ini` は残り、そのフォルダーも残る。「設定も消す」という選択肢はない
 - `.github/scripts/test-windows-installer.ps1` が、`package-check.yml` の `installer-test`（`windows-2025` と `windows-11-arm`）で、利用者ごとの静かなインストール、更新、アンインストール、選択肢、全利用者を試し、`%APPDATA%\matsu-editor` の `matsu.ini` と `unsaved\x.txt` がハッシュも更新日時も変わらないことを確かめる
-- `matsu.exe` には版情報（製品名「MATSU Editor」、版、発行元、ライセンス）が入る（`crates/matsu/matsu.rc`。`build.rs` が `Cargo.toml` の版を入れる）。発行元は、`LICENSE-MIT` の著作権者と同じ `stofu5678`
+- `matsu.exe` と `matsu-script.exe` には版情報（製品名「MATSU Editor」、版、発行元、ライセンス）が入る（`build-support/version.rc`。それぞれの `build.rs` が `Cargo.toml` の版を入れる）。発行元は、`LICENSE-MIT` の著作権者と同じ `stofu5678`
 
 ## インストールの方法ごとに触れるもの
 

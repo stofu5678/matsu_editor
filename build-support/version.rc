@@ -1,0 +1,33 @@
+// The version information that Explorer's Properties dialog, the installer and the "Apps" list read,
+// and that code signing (SignPath Foundation) asks of every signed file. All our Windows programs use
+// this one; windows_resource.rs fills in the @...@ placeholders. The numbers are the constants of
+// winver.h (written out so that this file needs no include): VOS_NT_WINDOWS32 = 0x40004, VFT_APP = 1,
+// language 0x0409 (English, United States), code page 0x04B0 (Unicode).
+1 VERSIONINFO
+FILEVERSION @VERSION_COMMA@
+PRODUCTVERSION @VERSION_COMMA@
+FILEFLAGSMASK 0x3fL
+FILEFLAGS 0x0L
+FILEOS 0x40004L
+FILETYPE 0x1L
+FILESUBTYPE 0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName", "stofu5678"
+            VALUE "FileDescription", "@DESCRIPTION@"
+            VALUE "FileVersion", "@VERSION@"
+            VALUE "InternalName", "@NAME@"
+            VALUE "LegalCopyright", "Copyright (c) 2026 stofu5678. MIT OR Apache-2.0"
+            VALUE "OriginalFilename", "@NAME@.exe"
+            VALUE "ProductName", "MATSU Editor"
+            VALUE "ProductVersion", "@VERSION@"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 0x04B0
+    END
+END
