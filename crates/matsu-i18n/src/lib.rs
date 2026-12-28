@@ -1,7 +1,8 @@
 //! The texts MATSU Editor shows, in the language of the program (ADR-0036).
 //!
 //! Every text has a key, such as `exec-dialog-title` (scope, thing, part), and every language has a file of texts
-//! for each scope, `locales/<language>/<scope>.ftl`, which is built into the program. The code names the key:
+//! for each scope, `locales/<language>/<scope>.ftl`, which is built into the program. What more than one dialog has,
+//! such as the button キャンセル(X), is in the scope `common`. The code names the key:
 //!
 //! * `tr!("exec-dialog-title")` is the text, a `&'static str`.
 //! * `tr!("grep-hits", count = n)` is a text with values, a `String`: `{ $count }` in the file is `n`.

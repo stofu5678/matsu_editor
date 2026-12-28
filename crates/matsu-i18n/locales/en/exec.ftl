@@ -32,15 +32,14 @@ exec-dialog-title = Execute an external command
 exec-dialog-name = Name(N)
 exec-dialog-note = [Note] $F=Editor Filename, $$=$
 exec-dialog-get-stdout = Capture Standard Output(S)
-exec-dialog-redirect = Std Out Redirect Address
+# Sakura has "Std Out Redirect Address", which reads as a postal address, not as the place the output goes to.
+exec-dialog-redirect = Send Standard Output To
 exec-dialog-to-output = Output Window(O)
 exec-dialog-to-window = Editor Window(C)
 # Sakura has "Capture Standard Input", but the box sends the selection or the document to the command.
 exec-dialog-send-stdin = Send to Standard Input(I)
 exec-dialog-cur-dir = Current Directory(R)
 exec-dialog-run = Exec(E)
-exec-dialog-cancel = Cancel(X)
-exec-dialog-help = Help(H)
 
 ## Texts of MATSU Editor in the same dialog
 

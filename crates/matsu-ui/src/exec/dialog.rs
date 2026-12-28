@@ -43,8 +43,8 @@ const TO_WINDOW: Key = key!("exec-dialog-to-window");
 const SEND_STDIN: Key = key!("exec-dialog-send-stdin");
 const CUR_DIR: Key = key!("exec-dialog-cur-dir");
 const RUN: Key = key!("exec-dialog-run");
-const CANCEL: Key = key!("exec-dialog-cancel");
-const HELP: Key = key!("exec-dialog-help");
+const CANCEL: Key = key!("common-button-cancel");
+const HELP: Key = key!("common-button-help");
 
 /// What an access key does.
 #[derive(Clone, Copy)]

@@ -26,18 +26,18 @@ fn a_text_is_looked_up_by_its_key() {
 
 #[test]
 fn the_program_is_in_japanese_unless_another_language_was_chosen_first() {
-    assert_eq!(tr!("exec-dialog-cancel"), "キャンセル(X)");
+    assert_eq!(tr!("common-button-cancel"), "キャンセル(X)");
     // The language that the tests have anyway, so that no other test of the process sees a change.
     assert!(set_language(Language::Japanese));
     assert!(!set_language(Language::English));
-    assert_eq!(tr!("exec-dialog-cancel"), "キャンセル(X)");
+    assert_eq!(tr!("common-button-cancel"), "キャンセル(X)");
 }
 
 #[test]
 fn a_text_that_the_language_does_not_have_is_english() {
     // a real key: English comes from the files of the program
     let unfinished = texts("de", "other = etwas\n");
-    let key = key!("exec-dialog-cancel");
+    let key = key!("common-button-cancel");
     assert_eq!(key.text_in(&unfinished), "Cancel(X)");
     assert_eq!(key.text_with_in(&unfinished, []), "Cancel(X)");
     // and a key that no language has is shown itself

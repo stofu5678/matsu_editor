@@ -962,8 +962,9 @@ fn the_texts_are_the_ones_from_before_and_the_access_keys_the_same_in_every_lang
         ("exec-dialog-send-stdin", "標準入力に送る(I)"),
         ("exec-dialog-cur-dir", "カレントディレクトリ(R)"),
         ("exec-dialog-run", "実行(E)"),
-        ("exec-dialog-cancel", "キャンセル(X)"),
-        ("exec-dialog-help", crate::support::help::BUTTON_LABEL),
+        ("common-button-cancel", "キャンセル(X)"),
+        // the other dialogs have their label from this constant until they move
+        ("common-button-help", crate::support::help::BUTTON_LABEL),
         ("exec-dialog-command-hint", "コマンド"),
         ("exec-dialog-cur-dir-hint", "カレントディレクトリ"),
         ("exec-dialog-history", "履歴"),

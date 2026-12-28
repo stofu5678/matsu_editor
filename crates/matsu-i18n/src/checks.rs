@@ -25,7 +25,7 @@ fn written(language: Language) -> Written {
 }
 
 /// What is wrong with the files of a language by themselves: a mistake in the syntax, a key that is there twice (in
-/// one file or in two), a key without a text, and anything but a value in the braces of a text.
+/// one file or in two), an attribute, and anything but a value in the braces of a text.
 fn mistakes(files: &[(&str, &str)]) -> Vec<String> {
     let mut found = Vec::new();
     let mut bundle = FluentBundle::new_concurrent(Vec::new());
@@ -45,8 +45,11 @@ fn mistakes(files: &[(&str, &str)]) -> Vec<String> {
             found.extend(errors.iter().map(|error| format!("{scope}.ftl: {error}")));
         }
         for (key, text) in messages(file) {
-            if bundle.get_message(key).is_none_or(|m| m.value().is_none()) {
-                found.push(format!("{scope}.ftl: {key}: no text"));
+            // The program shows the text of a message and never an attribute (`.name = …`). Here both are `text`: a
+            // value that only the attribute has would pass for one that is shown.
+            let message = bundle.get_message(key);
+            if message.is_some_and(|message| message.attributes().next().is_some()) {
+                found.push(format!("{scope}.ftl: {key}: an attribute"));
             }
             // Fluent would tell only when it shows the text that another message or a function is not there.
             if braces(text).any(|inside| !inside.starts_with('$')) {
@@ -62,16 +65,32 @@ fn braces(text: &str) -> impl Iterator<Item = &str> {
     let mut rest = text;
     std::iter::from_fn(move || {
         loop {
-            let inside = rest.split_once('{')?.1.trim_start();
-            match inside.strip_prefix('"') {
-                Some(string) => rest = string.split_once('"')?.1,
-                None => {
-                    rest = inside;
-                    return Some(inside);
-                }
+            rest = rest.split_once('{')?.1.trim_start();
+            if !rest.starts_with('"') {
+                return Some(rest);
             }
+            rest = after_literal(rest);
         }
     })
+}
+
+/// What follows the string (`"…"`, in Rust and in Fluent) or the character (`'"'`) that `code` starts with. Of a
+/// lifetime (`'a`), only the `'` is passed. (A raw string that ends with `\` is read too far: `r"C:\"`.)
+fn after_literal(code: &str) -> &str {
+    let (quote, inside) = code.split_at(1);
+    let is_character = inside.starts_with('\\') || inside.chars().nth(1) == Some('\'');
+    if quote == "'" && !is_character {
+        return inside;
+    }
+    let mut letters = inside.chars();
+    while let Some(c) = letters.next() {
+        match c {
+            '\\' => _ = letters.next(),
+            _ if quote.starts_with(c) => break,
+            _ => {}
+        }
+    }
+    letters.as_str()
 }
 
 /// The names of the values of a text: `count` for `{ $count }`. A `$` outside of the braces is a letter like any
@@ -85,9 +104,10 @@ fn values(text: &str) -> BTreeSet<&str> {
 }
 
 /// The access keys of a label: `E` for `実行(E)`, and also for the ways that the settings dialogs write one,
-/// `実行(&E)` and `&Exec`.
+/// `実行(&E)` and `&Exec`. There, `&&` is an ampersand and marks nothing (`parse_label` in `matsu-ui`).
 fn access_keys(text: &str) -> BTreeSet<char> {
-    let letters: Vec<char> = text.chars().collect();
+    // a blank in its place, so that `(&&K)` does not become `(K)`
+    let letters: Vec<char> = text.replace("&&", " ").chars().collect();
     let in_brackets = letters
         .windows(3)
         .filter(|three| three[0] == '(' && three[2] == ')')
@@ -133,15 +153,20 @@ struct Use<'a> {
 /// line by itself and not at the syntax of the file. (A call in a block comment counts.)
 fn uses(code: &str) -> BTreeSet<Use<'_>> {
     let mut found = BTreeSet::new();
-    for call in ["tr!(", "key!("] {
-        for (at, _) in code.match_indices(call) {
+    for name in ["tr!", "key!"] {
+        for (at, _) in code.match_indices(name) {
             let before = &code[code[..at].rfind('\n').map_or(0, |end| end + 1)..at];
             // `include_str!("…")` ends with `tr!("…")`.
             let longer_name = before.ends_with(|c: char| c.is_alphanumeric() || c == '_');
             if longer_name || in_comment(before) {
                 continue;
             }
-            let rest = code[at + call.len()..].trim_start();
+            // A macro can be called with each of the three brackets.
+            let after = code[at + name.len()..].trim_start();
+            let Some(rest) = after.strip_prefix(['(', '[', '{']) else {
+                continue;
+            };
+            let rest = rest.trim_start();
             let written_out = rest.strip_prefix('"').and_then(|key| key.split_once('"'));
             // A key that is not (a raw string, the argument of a macro around the call) cannot be looked up here:
             // the line goes on as a key that no file has.
@@ -157,37 +182,44 @@ fn uses(code: &str) -> BTreeSet<Use<'_>> {
 /// Whether a comment starts in the part of a line `before` a place in it. The `//` of a string ("https://…") does
 /// not start one.
 fn in_comment(before: &str) -> bool {
-    let quotes = |text: &str| text.matches('"').count();
-    let mut slashes = before.match_indices("//");
-    slashes.any(|(at, _)| quotes(&before[..at]).is_multiple_of(2))
+    let mut rest = before;
+    while let Some(at) = rest.find(['"', '\'', '/']) {
+        rest = &rest[at..];
+        if rest.starts_with("//") {
+            return true;
+        }
+        rest = rest
+            .strip_prefix('/')
+            .unwrap_or_else(|| after_literal(rest));
+    }
+    false
 }
 
 /// The names in the rest of a call after the key: `count` and `file` for `, count = n, file = name(a, b))`.
-fn names_of_arguments(rest: &str) -> BTreeSet<&str> {
+fn names_of_arguments(call: &str) -> BTreeSet<&str> {
     let mut names = BTreeSet::new();
-    let (mut depth, mut quoted, mut start) = (0, false, 0);
-    let mut letters = rest.char_indices();
-    while let Some((at, c)) = letters.next() {
-        match c {
-            '"' => quoted = !quoted,
-            '\\' if quoted => _ = letters.next(),
-            _ if quoted => {}
-            '(' | '[' | '{' => depth += 1,
-            ')' | ']' | '}' if depth > 0 => depth -= 1,
-            ',' | ')' if depth == 0 => {
-                let name = rest[start..at]
+    let (mut depth, mut argument, mut rest) = (0, call, call);
+    while let Some(at) = rest.find(['"', '\'', '(', '[', '{', ')', ']', '}', ',']) {
+        let here = &rest[at..];
+        rest = &here[1..];
+        match &here[..1] {
+            "\"" | "'" => rest = after_literal(here),
+            "(" | "[" | "{" => depth += 1,
+            ")" | "]" | "}" if depth > 0 => depth -= 1,
+            "," if depth > 0 => {}
+            end => {
+                let argument_text = &argument[..argument.len() - here.len()];
+                let name = argument_text
                     .split_once('=')
                     .map_or("", |(name, _)| name.trim());
-                let is_name = |name: &str| name.chars().all(|c| c.is_alphanumeric() || c == '_');
-                if !name.is_empty() && is_name(name) {
+                if !name.is_empty() && name.chars().all(|c| c.is_alphanumeric() || c == '_') {
                     names.insert(name);
                 }
-                if c == ')' {
+                if end != "," {
                     break;
                 }
-                start = at + 1;
+                argument = rest;
             }
-            _ => {}
         }
     }
     names
@@ -303,14 +335,16 @@ fn a_complete_language_has_every_text() {
 
 #[test]
 fn a_mistake_in_a_file_is_found() {
-    let good = "a = x{\" \"}\nb = { $n ->\n    [one] { $x }\n   *[other] z\n}\n";
+    let good = "a = x{\" \"}{\"\\\"{y}\"}\nb = { $n ->\n    [one] { $x }\n   *[other] z\n}\n";
     assert_eq!(mistakes(&[("one", good), ("two", "c = x\n")]), NOTHING);
     // a brace that is not closed
     assert!(!mistakes(&[("one", "a = { $n\n")]).is_empty());
     // the same key twice, in one file and in two
     assert_eq!(mistakes(&[("one", "a = x\na = y\n")]).len(), 1);
     assert_eq!(mistakes(&[("one", good), ("two", "b = x\n")]).len(), 1);
-    // no text, but a part that Fluent calls an attribute
+    // an attribute, beside a text and in place of one
+    let hidden = "found = Found\n    .detail = { $count }\n";
+    assert_eq!(mistakes(&[("one", hidden)]).len(), 1);
     assert_eq!(mistakes(&[("one", "a =\n    .b = x\n")]).len(), 1);
     // another message, a function, and one in a form that is rarely shown
     assert_eq!(mistakes(&[("one", "a = x\nb = { a }\n")]).len(), 1);
@@ -351,6 +385,7 @@ fn the_values_of_a_text_are_seen() {
         ["file", "n"]
     );
     assert_eq!(names("{\"{\"} $x { \"}\" } $y"), NOTHING);
+    assert_eq!(names("{\"\\\"{ $x }\"} $y"), NOTHING);
 }
 
 #[test]
@@ -361,6 +396,9 @@ fn the_access_keys_of_every_way_to_write_them_are_seen() {
     assert_eq!(keys("開く(&O)..."), "O");
     assert_eq!(keys("クリックで&URLを選択する"), "U");
     assert_eq!(keys("ドラッグ && ドロップ"), "");
+    assert_eq!(keys("&&Save"), "");
+    assert_eq!(keys("(&&K)"), "");
+    assert_eq!(keys("&&&Save"), "S");
     assert_eq!(keys("(履歴なし)"), "");
 }
 
@@ -371,11 +409,15 @@ fn a_use_in_the_code_is_seen_and_a_comment_is_not() {
         const RUN: Key = key!("run");
         const FILE: &str = include_str!("not-a-key");
         let title = matsu_i18n::tr!("title"); // was tr!("old")
+        let quote = "\""; // tr!("older")
         let link = link("https://example.com", tr!("link"));
+        let other_brackets = (tr!["square"], key! { "curly" });
+        fn quoted<'a>(text: &'a str) -> &'a str { text.split(['"', '\'']).next().unwrap_or(tr!("quoted")) }
         let found = tr!(
             "found",
-            count = n,
+            count = text.matches('(').count(),
             file = name(")\"", |a, b| a == b),
+            list = [1, 2],
         );
     "#;
     let use_of = |key, values: &[&'static str]| Use {
@@ -385,9 +427,12 @@ fn a_use_in_the_code_is_seen_and_a_comment_is_not() {
     assert_eq!(
         uses(code),
         BTreeSet::from([
-            use_of("found", &["count", "file"]),
+            use_of("curly", &[]),
+            use_of("found", &["count", "file", "list"]),
             use_of("link", &[]),
+            use_of("quoted", &[]),
             use_of("run", &[]),
+            use_of("square", &[]),
             use_of("title", &[]),
         ])
     );

@@ -37,8 +37,6 @@ exec-dialog-to-window = 編集中のウィンドウ(C)
 exec-dialog-send-stdin = 標準入力に送る(I)
 exec-dialog-cur-dir = カレントディレクトリ(R)
 exec-dialog-run = 実行(E)
-exec-dialog-cancel = キャンセル(X)
-exec-dialog-help = ヘルプ(H)
 
 ## Texts of MATSU Editor in the same dialog
 
