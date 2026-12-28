@@ -9011,6 +9011,36 @@ MIT License (MIT)
 --------------------------------------------------------------------------------
 
 Used by:
+  * fluent-bundle 0.16.0 - https://github.com/projectfluent/fluent-rs
+  * fluent-syntax 0.12.0 - https://github.com/projectfluent/fluent-rs
+  * intl-memoizer 0.5.3 - https://github.com/projectfluent/fluent-rs
+
+Copyright 2017 Mozilla
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+--------------------------------------------------------------------------------
+MIT License (MIT)
+--------------------------------------------------------------------------------
+
+Used by:
   * resvg 0.45.1 - https://github.com/linebender/resvg
   * resvg 0.46.0 - https://github.com/linebender/resvg
   * usvg 0.45.1 - https://github.com/linebender/resvg
@@ -10619,12 +10649,16 @@ Used by:
     Authors: Steven Sheldon
   * dispatch2 0.3.1 - https://github.com/madsmtm/objc2
     Authors: Mads Marquart <mads@marquart.dk>, Mary <mary@mary.zone>
+  * fluent-langneg 0.13.1 - https://github.com/projectfluent/fluent-langneg-rs
+    Authors: Zibi Braniecki <gandalf@mozilla.com>
   * gpu-descriptor-types 0.2.0 - https://github.com/zakarumych/gpu-descriptor
     Authors: Zakarum <zakarumych@ya.ru>
   * gpu-descriptor 0.3.2 - https://github.com/zakarumych/gpu-descriptor
     Authors: Zakarum <zakarumych@ya.ru>
   * granit-parser 1.3.0 - https://github.com/bourumir-wyngs/granit-parser
     Authors: Ethiraric <ethiraric@gmail.com>, David Aguilar <davvid@gmail.com>, Yuheng Chen <yuhengchen@sensetime.com>, Bourumir Wyngs <bourumir-wyngs@gmail.com>
+  * intl_pluralrules 7.0.2 - https://github.com/zbraniecki/pluralrules
+    Authors: Kekoa Riggin <kekoariggin@gmail.com>, Zibi Braniecki <zbraniecki@mozilla.com>
   * krilla 0.8.2 - https://github.com/LaurenzV/krilla
     Authors: Laurenz Stampfl <laurenz.stampfl@gmail.com>
   * leak 0.1.2 - https://github.com/jmesmon/leak.git
@@ -10679,6 +10713,8 @@ Used by:
     Authors: Alice Cecile <alice.i.cecile@gmail.com>, Johnathan Kelley <jkelleyrtp@gmail.com>, Nico Burns <nico@nicoburns.com>
   * tauri-winrt-notification 0.8.1 - https://github.com/tauri-apps/winrt-notification
     Authors: allenbenz, Tauri Programme within The Commons Conservancy
+  * type-map 0.5.1 - https://github.com/kardeiz/type-map
+    Authors: Jacob Brown <kardeiz@gmail.com>
   * xim-ctext 0.3.0 - https://github.com/Riey/xim-rs
     Authors: Riey <creeper844@gmail.com>
   * xim-parser 0.2.2 - https://github.com/Riey/xim-rs
@@ -11225,6 +11261,8 @@ Used by:
   * thiserror 1.0.69 - https://github.com/dtolnay/thiserror
   * thiserror 2.0.21 - https://github.com/dtolnay/thiserror
   * typeid 1.0.3 - https://github.com/dtolnay/typeid
+  * unic-langid-impl 0.9.6 - https://github.com/zbraniecki/unic-locale
+  * unic-langid 0.9.6 - https://github.com/zbraniecki/unic-locale
   * unicode-ident 1.0.27 - https://github.com/dtolnay/unicode-ident
   * utf-8 0.7.6 - https://github.com/SimonSapin/rust-utf8
   * waker-fn 1.2.0 - https://github.com/smol-rs/waker-fn
