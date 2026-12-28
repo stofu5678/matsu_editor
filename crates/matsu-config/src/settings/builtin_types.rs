@@ -67,6 +67,8 @@
 //! difference from Sakura is the second keyword set of Python (ADR-0017). MATSU Editor's own types are in
 //! [`extra_types`](super::extra_types).
 
+use std::sync::OnceLock;
+
 use super::color::names;
 use super::extra_types::ExtraSet;
 use super::type_rules::{BlockComment, LineComment, outline_type, smart_indent, string_type};
@@ -112,8 +114,14 @@ pub(super) fn named(index: usize, name: &str, exts: &str) -> TypeSettings {
     }
 }
 
-/// `CShareData::InitTypeConfigs`: the built-in types, in the order of their index.
-pub fn builtin_types() -> Vec<TypeSettings> {
+/// `CShareData::InitTypeConfigs`: the built-in types, in the order of their index. Built at the first call, then
+/// shared: only constants of the program go in, so they never get out of date.
+pub fn builtin_types() -> &'static [TypeSettings] {
+    static TYPES: OnceLock<Vec<TypeSettings>> = OnceLock::new();
+    TYPES.get_or_init(build_builtin_types)
+}
+
+fn build_builtin_types() -> Vec<TypeSettings> {
     let mut types = vec![
         basic(),
         text(),
@@ -420,7 +428,7 @@ mod tests {
     fn text_wraps_at_120_and_has_the_path_keywords() {
         // CType_Text.cpp
         let types = builtin_types();
-        let text = by_name(&types, "テキスト");
+        let text = by_name(types, "テキスト");
         assert_eq!(text.type_exts, "txt,log,1st,err,ps");
         assert_eq!(text.max_line_ketas, 120);
         assert!(text.kinsoku_head.starts_with("!%),.:;?]}\u{a2}°"));
@@ -436,7 +444,7 @@ mod tests {
     fn cpp_has_the_c_comments_and_the_if_0_block() {
         // CType_Cpp.cpp
         let types = builtin_types();
-        let cpp = by_name(&types, "C/C++");
+        let cpp = by_name(types, "C/C++");
         assert_eq!(cpp.line_comments[0], LineComment::new("//", -1));
         assert_eq!(cpp.line_comments[1], LineComment::default());
         assert_eq!(cpp.block_comments[0], BlockComment::new("/*", "*/"));
@@ -457,7 +465,7 @@ mod tests {
     fn cobol_comments_depend_on_the_column() {
         // CType_Cobol.cpp
         let types = builtin_types();
-        let cobol = by_name(&types, "COBOL");
+        let cobol = by_name(types, "COBOL");
         assert_eq!(cobol.line_comments[0], LineComment::new("*", 6));
         assert_eq!(cobol.line_comments[1], LineComment::new("D", 6));
         assert_eq!(cobol.string_type, string_type::PLSQL);
@@ -469,7 +477,7 @@ mod tests {
     #[test]
     fn the_other_types_follow_their_sources() {
         let types = builtin_types();
-        let t = |n: &str| by_name(&types, n);
+        let t = |n: &str| by_name(types, n);
         // CType_Html.cpp: HTML strings, single quotes colored.
         assert_eq!(t("HTML").string_type, string_type::HTML);
         assert_eq!(
@@ -517,7 +525,7 @@ mod tests {
     fn only_the_type_that_uses_a_comment_has_it() {
         let types = builtin_types();
         assert!(
-            by_name(&types, "基本")
+            by_name(types, "基本")
                 .line_comments
                 .iter()
                 .all(|c| c.delimiter.is_empty())
