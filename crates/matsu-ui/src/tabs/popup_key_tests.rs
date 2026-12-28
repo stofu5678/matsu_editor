@@ -285,9 +285,10 @@ fn the_letters_work_in_the_right_click_menu(cx: &mut TestAppContext) {
 /// this shape).
 fn open_submenu_popup(cx: &mut TestAppContext, handle: AnyWindowHandle) {
     use crate::menu::{Entry, Item, MenuAction};
+    use crate::menu_label::MenuLabel;
     let item = |label: &str, code: &str, enabled: bool| {
         Entry::Item(Item {
-            label: label.to_owned(),
+            label: MenuLabel::written(label),
             action: MenuAction::Function(code_of(code)),
             shortcut: None,
             enabled,
@@ -296,7 +297,7 @@ fn open_submenu_popup(cx: &mut TestAppContext, handle: AnyWindowHandle) {
     let entries = vec![
         item("すべて選択(A)", "F_SELECTALL", true),
         Entry::Submenu {
-            label: "枝(S)".to_owned(),
+            label: MenuLabel::written("枝(S)"),
             entries: vec![
                 item("先頭(T)", "F_GOFILETOP", true),
                 item("末尾(E)", "F_GOFILEEND", true),
@@ -393,4 +394,37 @@ fn a_submenu_of_the_popup_that_is_entered_again_starts_from_its_first_row(cx: &m
     keys(cx, handle, "t");
     assert!(!is_open(cx, handle));
     assert_eq!(caret(cx, handle), Pos::new(0, 0), "先頭 ran");
+}
+
+/// Custom menu 1 in a file with `parentheses` for 「アクセスキーを必ず( )付で表示」: 行頭 with the key `:`, and the
+/// custom menu 2, named `Lines`, with the key N.
+fn with_signs(parentheses: u8) -> UserSettings {
+    let line_top = code_of("F_GOLINETOP");
+    let second = code_of("F_CUSTMENU_2");
+    let ini = format!(
+        "[MainMenu]\nnMainMenuNum=1\nMM[000]=0,0,0,F,File\nbKeyParentheses={parentheses}\n\
+         [CustMenu]\nszCMN[02]=Lines\nnCMIN[01]=2\nnCMIN[02]=1\n\
+         nCMIF[01][00]={line_top}\nnCMIK[01][00]=:\n\
+         nCMIF[01][01]={second}\nnCMIK[01][01]=N\n\
+         nCMIF[02][00]={line_top}\nnCMIK[02][00]=@\n"
+    );
+    UserSettings::from_profile(Profile::from_bytes(ini.as_bytes()), None)
+}
+
+#[gpui::test]
+fn signs_and_keys_that_are_not_shown_in_brackets_work_in_a_custom_menu(cx: &mut TestAppContext) {
+    let handle = opened(cx);
+    for parentheses in [1, 0] {
+        cx.update(|app| app.set_global(with_signs(parentheses)));
+        for typed in [":", "n right @"] {
+            run(cx, handle, "F_GOFILEEND");
+            open_menu(cx, handle);
+            // N opens the menu `Lines`, where `@` runs its item (Right: `enter_submenu`).
+            for key in typed.split(' ') {
+                keys(cx, handle, key);
+            }
+            assert!(!is_open(cx, handle), "{parentheses} {typed}");
+            assert_eq!(caret(cx, handle), Pos::new(0, 0), "{parentheses} {typed}");
+        }
+    }
 }

@@ -227,10 +227,8 @@ fn the_main_menu_lists_the_macros_that_have_a_file() {
     table.macros[8].name = "no file".into();
     let list = super::super::MacroList(table);
     let items = list.items(code_of("F_USERMACRO_LIST"));
-    let shown: Vec<(&str, &MenuAction)> = items
-        .iter()
-        .map(|i| (i.label.as_str(), &i.action))
-        .collect();
+    let shown: Vec<(&str, &MenuAction)> =
+        items.iter().map(|i| (i.label.text(), &i.action)).collect();
     assert_eq!(
         shown,
         [

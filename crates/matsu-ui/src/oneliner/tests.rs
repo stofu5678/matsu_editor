@@ -508,7 +508,7 @@ fn the_list_expands_to_the_registered_names(cx: &mut TestAppContext) {
     ));
     let list = super::OneLinerList(std::sync::Arc::new(table));
     let items = list.items(F_ONELINER_LIST);
-    let labels: Vec<_> = items.iter().map(|i| i.label.as_str()).collect();
+    let labels: Vec<_> = items.iter().map(|i| i.label.text()).collect();
     // a one-liner without a name shows its command
     // the way to the log of what was sent to an AI is not here: it is in the submenu 「生成 AI」 (ADR-0035)
     assert_eq!(labels, ["up", "cat"]);
@@ -599,19 +599,18 @@ fn the_right_click_menu_shows_the_list_as_a_submenu_with_the_dialog_and_the_sett
             parentheses: true,
         },
     );
-    let Some(Entry::Submenu { label, entries }) = rows
-        .iter()
-        .find(|e| matches!(e, Entry::Submenu { label, .. } if label.starts_with("ワンライナー")))
-    else {
+    let Some(Entry::Submenu { label, entries }) = rows.iter().find(
+        |e| matches!(e, Entry::Submenu { label, .. } if label.text().starts_with("ワンライナー")),
+    ) else {
         panic!("no submenu in {rows:?}");
     };
-    assert!(label.starts_with("ワンライナー"));
+    assert!(label.text().starts_with("ワンライナー"));
     let shape: Vec<String> = entries
         .iter()
         .map(|e| match e {
-            Entry::Item(i) => i.label.clone(),
+            Entry::Item(i) => i.label.text().to_owned(),
             Entry::Separator => "-".to_owned(),
-            Entry::Submenu { label, .. } => label.clone(),
+            Entry::Submenu { label, .. } => label.text().to_owned(),
         })
         .collect();
     // the log is in the submenu 「生成 AI」, not here
@@ -653,15 +652,17 @@ fn entries_with_none(
     );
     rows.iter()
         .find_map(|e| match e {
-            Entry::Submenu { label, entries } if label.starts_with("ワンライナー") => Some(
-                entries
-                    .iter()
-                    .map(|e| match e {
-                        Entry::Item(i) => i.label.clone(),
-                        _ => "-".to_owned(),
-                    })
-                    .collect(),
-            ),
+            Entry::Submenu { label, entries } if label.text().starts_with("ワンライナー") => {
+                Some(
+                    entries
+                        .iter()
+                        .map(|e| match e {
+                            Entry::Item(i) => i.label.text().to_owned(),
+                            _ => "-".to_owned(),
+                        })
+                        .collect(),
+                )
+            }
             _ => None,
         })
         .unwrap_or_default()
@@ -674,13 +675,13 @@ fn the_main_menu_has_the_submenu_under_the_tool_menu() {
     let menus = main_menu(&keymap, &Registered);
     let tool = menus
         .iter()
-        .find(|m| m.label.starts_with("ツール"))
+        .find(|m| m.label.text().starts_with("ツール"))
         .unwrap();
     let at = tool
         .entries
         .iter()
         .position(
-            |e| matches!(e, Entry::Submenu { label, .. } if label.starts_with("ワンライナー")),
+            |e| matches!(e, Entry::Submenu { label, .. } if label.text().starts_with("ワンライナー")),
         )
         .expect("the submenu");
     let Entry::Submenu { entries, .. } = &tool.entries[at] else {
@@ -693,9 +694,9 @@ fn the_main_menu_has_the_submenu_under_the_tool_menu() {
         panic!()
     };
     assert!(
-        before.label.starts_with("外部コマンド実行"),
+        before.label.text().starts_with("外部コマンド実行"),
         "{}",
-        before.label
+        before.label.text()
     );
 }
 

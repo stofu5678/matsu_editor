@@ -70,6 +70,7 @@ pub mod macros;
 pub mod menu;
 pub mod menu_bar;
 pub(crate) mod menu_icons;
+pub(crate) mod menu_label;
 mod menu_state;
 pub(crate) mod menu_width;
 mod minimap;

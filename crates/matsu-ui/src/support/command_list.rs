@@ -25,7 +25,7 @@ use matsu_commands::keymap::{DisplayStyle, KeyMap};
 use matsu_commands::sakura::{FUNCTION_GROUPS, FUNCTION_LISTS, FUNCTIONS};
 use matsu_i18n::tr;
 
-use crate::menu::{Available, Registered, menu_label};
+use crate::menu::{Available, Registered};
 use crate::view::EditorView;
 
 /// Sakura opens the list this far from the left edge of the edit window (`po.x = 540`).
@@ -59,7 +59,7 @@ pub(crate) struct Group {
 fn label_of(code: u16) -> String {
     FUNCTIONS.iter().find(|f| f.code == code).map_or_else(
         || format!("F_{code}"),
-        |f| menu_label(&f.label_or_name(), None),
+        |f| f.label_or_name().replace("&&", "&"),
     )
 }
 

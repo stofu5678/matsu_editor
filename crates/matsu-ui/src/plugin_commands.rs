@@ -16,6 +16,7 @@ use matsu_config::plugins::consent::{Consent, ConsentFile};
 use matsu_config::plugins::{DEFAULT_LANGUAGE, PluginSettings, PluginState, SearchDirs};
 
 use crate::menu::{Entry, Item, Lists, MenuAction};
+use crate::menu_label::MenuLabel;
 use crate::settings::UserSettings;
 use crate::view::EditorView;
 
@@ -192,7 +193,7 @@ impl Lists for PluginList {
         let mut slot = None;
         for command in plugin_commands::commands() {
             let item = Entry::Item(Item {
-                label: command.label.clone(),
+                label: MenuLabel::plain(command.label.clone()),
                 action: MenuAction::Function(command.code),
                 shortcut: None,
                 enabled: true,
@@ -202,7 +203,7 @@ impl Lists for PluginList {
                 _ => {
                     slot = Some(command.slot);
                     out.push(Entry::Submenu {
-                        label: command.plugin_name.clone(),
+                        label: MenuLabel::plain(command.plugin_name.clone()),
                         entries: vec![item],
                     });
                 }

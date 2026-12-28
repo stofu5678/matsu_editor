@@ -304,7 +304,7 @@ fn labels(items: &[MenuItem]) -> Vec<String> {
     items
         .iter()
         .map(|item| match item {
-            MenuItem::Action { name, .. } => name.to_string(),
+            MenuItem::Action { name, .. } => crate::menu_label::shown(name),
             MenuItem::Separator => "-".to_owned(),
             _ => "?".to_owned(),
         })

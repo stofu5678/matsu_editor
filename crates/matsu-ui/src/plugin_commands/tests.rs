@@ -438,9 +438,11 @@ fn the_main_menu_and_the_toolbar_read_a_plugin_command_by_its_name(cx: &mut Test
         panic!("{:?}", bar[0].entries);
     };
     assert!(
-        item.label.starts_with("Insert the number of this command"),
-        "{}",
         item.label
+            .text()
+            .starts_with("Insert the number of this command"),
+        "{}",
+        item.label.text()
     );
     assert!(item.enabled);
     assert_eq!(item.action, crate::menu::MenuAction::Function(20201));
@@ -450,9 +452,11 @@ fn the_main_menu_and_the_toolbar_read_a_plugin_command_by_its_name(cx: &mut Test
     };
     assert!(!gone.enabled);
     assert!(
-        gone.label.starts_with("-- undefined plugin command --"),
-        "{}",
         gone.label
+            .text()
+            .starts_with("-- undefined plugin command --"),
+        "{}",
+        gone.label.text()
     );
 
     // The plugin is not enabled: the same file gives the same codes, and the rows are grayed out.
@@ -480,9 +484,11 @@ fn the_main_menu_and_the_toolbar_read_a_plugin_command_by_its_name(cx: &mut Test
         panic!();
     };
     assert!(
-        off.label.starts_with("-- undefined plugin command --"),
-        "{}",
         off.label
+            .text()
+            .starts_with("-- undefined plugin command --"),
+        "{}",
+        off.label.text()
     );
     assert!(!off.enabled);
     // An ID that is not in the plugin table is not a code: the text stays.
@@ -509,12 +515,12 @@ fn the_list_of_the_main_menu_has_a_submenu_for_each_plugin_with_its_commands(
     let [Entry::Submenu { label, entries }] = entries.as_slice() else {
         panic!("{entries:?}");
     };
-    assert_eq!(label, "Commands (JavaScript)");
+    assert_eq!(label.text(), "Commands (JavaScript)");
     assert_eq!(entries.len(), 2);
     let Entry::Item(second) = &entries[1] else {
         panic!();
     };
-    assert_eq!(second.label, "Add a command");
+    assert_eq!(second.label.text(), "Add a command");
     assert_eq!(second.action, MenuAction::Function(20202));
     // Another row of the menu gets nothing from it, and neither does a menu without commands.
     assert!(PluginList.entries(29005).is_empty());

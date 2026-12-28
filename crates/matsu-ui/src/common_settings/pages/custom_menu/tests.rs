@@ -716,7 +716,7 @@ fn ok_writes_the_menus_and_every_window_takes_them_at_once(cx: &mut TestAppConte
     let list = crate::custom_menu::model::CustomMenuList(&menus);
     let names: Vec<String> = crate::menu::Lists::items(&list, 29004)
         .into_iter()
-        .map(|i| i.label)
+        .map(|i| i.label.text().to_owned())
         .collect();
     assert!(names.iter().any(|n| n == "Five"), "{names:?}");
 }

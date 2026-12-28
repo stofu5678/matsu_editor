@@ -71,7 +71,7 @@ fn submenu<'a>(entries: &'a [Entry], label: &str) -> &'a [Entry] {
     entries
         .iter()
         .find_map(|e| match e {
-            Entry::Submenu { label: l, entries } if l == label => Some(entries.as_slice()),
+            Entry::Submenu { label: l, entries } if l.text() == label => Some(entries.as_slice()),
             _ => None,
         })
         .unwrap_or_else(|| panic!("no submenu {label:?} in {entries:?}"))
@@ -100,7 +100,7 @@ fn the_default_right_click_menu_is_sakuras() {
     let Entry::Item(undo) = &rows[0] else {
         panic!("{:?}", rows[0]);
     };
-    assert_eq!(undo.label, "元に戻す(U)");
+    assert_eq!(undo.label.text(), "元に戻す(U)");
     assert_eq!(undo.action, MenuAction::Function(30210));
     assert_eq!(
         undo.shortcut.unwrap().display(DisplayStyle::Sakura),
@@ -116,7 +116,10 @@ fn the_default_right_click_menu_is_sakuras() {
 #[test]
 fn the_default_right_click_menu_has_the_lf_and_cr_copies_after_the_crlf_copy() {
     let rows = build(&CustomMenus::default(), 0, &all);
-    let labels: Vec<_> = items(&rows).iter().map(|i| i.label.clone()).collect();
+    let labels: Vec<_> = items(&rows)
+        .iter()
+        .map(|i| i.label.text().to_owned())
+        .collect();
     let crlf = labels
         .iter()
         .position(|l| l == "CRLF改行でコピー(L)")
@@ -164,9 +167,15 @@ fn the_parentheses_setting_applies_to_custom_menus() {
         )
     };
     let with = build(true);
-    assert_eq!(items(submenu(&with, "Mine(M)"))[0].label, "すべて選択(A)");
+    assert_eq!(
+        items(submenu(&with, "Mine(M)"))[0].label.text(),
+        "すべて選択(A)"
+    );
     let without = build(false);
-    assert_eq!(items(submenu(&without, "Mine"))[0].label, "すべて選択(A)");
+    assert_eq!(
+        items(submenu(&without, "Mine"))[0].label.text(),
+        "すべて選択(A)"
+    );
 }
 
 #[test]
@@ -178,12 +187,12 @@ fn a_menu_with_the_popup_flag_is_a_submenu_of_another() {
     let rows = build(&all_menus, 2, &all);
     // The row of custom menu 3 is its name with the row's access key, and holds its items.
     let inside = submenu(&rows, "Mine(M)");
-    assert_eq!(items(inside)[0].label, "すべて選択(A)");
+    assert_eq!(items(inside)[0].label.text(), "すべて選択(A)");
     // Custom menu 4 has no items: Sakura makes a submenu that opens nothing; here a grayed item.
     let Entry::Item(empty) = &rows[1] else {
         panic!("{:?}", rows[1]);
     };
-    assert_eq!(empty.label, "メニュー4");
+    assert_eq!(empty.label.text(), "メニュー4");
     assert!(!empty.enabled);
 }
 
@@ -197,7 +206,7 @@ fn a_menu_without_the_popup_flag_is_an_item_that_opens_it() {
     let Entry::Item(item) = &rows[0] else {
         panic!("{:?}", rows[0]);
     };
-    assert_eq!(item.label, "Mine(M)");
+    assert_eq!(item.label.text(), "Mine(M)");
     assert_eq!(item.action, MenuAction::Function(31503));
     assert!(item.enabled);
     // ... unless that menu has no items (`InitMenu_Function` grays it).
@@ -249,7 +258,7 @@ fn an_unnamed_menu_has_the_default_name_and_a_named_one_its_name() {
     submenu(&rows, "Named");
     submenu(&rows, "メニュー8");
     // the third is a plain item (no popup flag), named in the same way
-    assert_eq!(items(&rows)[0].label, "メニュー9");
+    assert_eq!(items(&rows)[0].label.text(), "メニュー9");
 }
 
 #[test]
@@ -264,13 +273,13 @@ fn the_lists_of_sakura_are_filled_in_or_say_none() {
     let all_menus = menus("[CustMenu]\nnCMIN[02]=2\nnCMIF[02][00]=29002\nnCMIF[02][01]=29004\n");
     let rows = build(&all_menus, 2, &all);
     let none = items(&rows)[0];
-    assert_eq!((none.label.as_str(), none.enabled), ("(なし)", false));
+    assert_eq!((none.label.text(), none.enabled), ("(なし)", false));
     let custom = CustomMenuList(&all_menus);
     let rows = build_with(&all_menus, 2, &all, &custom);
     let names: Vec<_> = items(&rows)
         .iter()
         .skip(1)
-        .map(|i| (i.label.clone(), i.action.clone()))
+        .map(|i| (i.label.text().to_owned(), i.action.clone()))
         .collect();
     // the menus that have items, the right-click menu first
     assert_eq!(
@@ -290,7 +299,7 @@ fn the_main_menu_lists_the_custom_menus() {
     fn labels(entries: &[Entry], out: &mut Vec<String>) {
         for e in entries {
             match e {
-                Entry::Item(i) => out.push(i.label.clone()),
+                Entry::Item(i) => out.push(i.label.text().to_owned()),
                 Entry::Submenu { entries, .. } => labels(entries, out),
                 Entry::Separator => {}
             }

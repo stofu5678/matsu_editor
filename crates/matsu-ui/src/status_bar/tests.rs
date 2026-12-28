@@ -40,7 +40,7 @@ fn the_line_ending_menu_has_crlf_lf_and_cr() {
         .into_iter()
         .take(3)
         .map(|e| match e {
-            Entry::Item(item) => (item.label, item.action),
+            Entry::Item(item) => (item.label.text().to_owned(), item.action),
             other => panic!("{other:?}"),
         })
         .collect();

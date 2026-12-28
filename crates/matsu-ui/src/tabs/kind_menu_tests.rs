@@ -77,6 +77,30 @@ fn the_application_makes_the_menus_of_every_kind(cx: &mut TestAppContext) {
     });
 }
 
+/// The bar reads its menus from `KindMenus` only: each menu there has its access key, and what the system
+/// gets has no mark.
+#[gpui::test]
+fn the_menus_of_every_kind_have_their_keys_and_the_system_gets_no_mark(cx: &mut TestAppContext) {
+    use crate::menu_label::{key_in, shown};
+    make_menus(cx);
+    cx.update(|cx| {
+        for &kind in MenuKind::ALL
+            .iter()
+            .filter(|&&kind| kind != MenuKind::Probe)
+        {
+            let menus = KindMenus::of(cx, kind).unwrap();
+            let own: Vec<_> = menus.iter().filter(|m| m.name != APP_MENU).collect();
+            assert!(!own.is_empty(), "{kind:?}");
+            for menu in own {
+                assert!(key_in(&menu.name).is_some(), "{kind:?} {}", menu.name);
+            }
+        }
+        for menu in cx.get_menus().unwrap() {
+            assert_eq!(shown(&menu.name), menu.name.as_ref());
+        }
+    });
+}
+
 #[gpui::test]
 fn the_menu_bar_follows_the_kind_of_the_active_tab(cx: &mut TestAppContext) {
     let handle = window(cx, true);

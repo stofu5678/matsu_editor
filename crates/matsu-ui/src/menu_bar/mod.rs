@@ -27,7 +27,7 @@
 //! The menu bar of the window for Windows and Linux (macOS has a native one).
 //!
 //! The behavior is gpui-component's `AppMenuBar`: the menus of the application
-//! (`GlobalState::app_menus`), keyboard navigation, switching between open menus by hovering, and
+//! (`crate::app::KindMenus`), keyboard navigation, switching between open menus by hovering, and
 //! the focus that goes back to where it was. The difference is the height of a long menu, see
 //! [`popup_max_height`].
 //!
@@ -40,10 +40,11 @@ pub(crate) mod popup_keys;
 
 use crate::app::Workspace;
 use crate::menu_bar::access::{
-    AltTap, Clickable, after_down, after_up, as_in_popup, is_clickable, item_key, key_of,
-    next_match, presses_to_reach,
+    AltTap, Clickable, after_down, after_up, as_in_popup, is_clickable, item_key, next_match,
+    presses_to_reach, typed_keys,
 };
 use crate::menu_bar::popup_keys::{KeyList, Rebuild};
+use crate::menu_label::shown;
 use crate::menu_width::{Layout, Opening, Place, Row};
 use crate::tabs::content::MenuKind;
 use gpui::{
@@ -57,9 +58,8 @@ use gpui_base::ElementExt as _;
 use gpui_base::actions::{Cancel, SelectDown, SelectLeft, SelectRight, SelectUp};
 use gpui_component::button::{Button, ButtonVariants};
 use gpui_component::menu::PopupMenu;
-use gpui_component::{GlobalState, InteractiveElementExt as _, Selectable, Sizable, h_flex};
+use gpui_component::{InteractiveElementExt as _, Selectable, Sizable, h_flex};
 use matsu_i18n::tr;
-use std::borrow::Cow;
 use std::rc::Rc;
 
 /// The key context that `gpui_component::init` binds Escape, Left and Right to.
@@ -164,12 +164,11 @@ impl MenuBar {
             .collect()
     }
 
-    /// Reload the menus from the app: those of the kind of the active tab when the application has
-    /// made them (`crate::app::KindMenus`), else gpui-component's copy.
+    /// Reload the menus from the app: those of the kind of the active tab (`crate::app::KindMenus`), none
+    /// until the application has made them.
     pub fn reload(&mut self, cx: &mut Context<Self>) {
         let menu_bar = cx.entity();
-        let menus: Vec<OwnedMenu> = crate::app::KindMenus::of(cx, self.kind)
-            .unwrap_or_else(|| GlobalState::global(cx).app_menus().to_vec());
+        let menus = crate::app::KindMenus::of(cx, self.kind).unwrap_or_default();
         self.menus = menus
             .into_iter()
             .enumerate()
@@ -403,7 +402,8 @@ fn fit_width(
 }
 
 /// `items` with the labels that are wider than the room of the menu at `place` cut
-/// (`menu_width`), how the menu opens (its `max_w` and the place of its submenus), and the width
+/// (`menu_width`) and all of them as they are shown (the marks of the access keys are off:
+/// `menu_label`), how the menu opens (its `max_w` and the place of its submenus), and the width
 /// each submenu would like, in the order of the submenus.
 fn fit_widths(
     items: Vec<OwnedMenuItem>,
@@ -426,7 +426,7 @@ fn fit_widths(
                 checked,
                 disabled,
             } => {
-                let name = fit.owned(name, Row::Action);
+                let name = fit.owned(shown(&name), Row::Action);
                 own = own.max(fit.width_of(&name, Row::Action));
                 OwnedMenuItem::Action {
                     name,
@@ -437,13 +437,7 @@ fn fit_widths(
                 }
             }
             OwnedMenuItem::Submenu(mut menu) => {
-                let cut = match fit.label(&menu.name, Row::Submenu) {
-                    Cow::Owned(cut) => Some(cut),
-                    Cow::Borrowed(_) => None,
-                };
-                if let Some(cut) = cut {
-                    menu.name = cut.into();
-                }
+                menu.name = fit.owned(shown(&menu.name), Row::Submenu).into();
                 own = own.max(fit.width_of(&menu.name, Row::Submenu));
                 // The labels of the submenu are cut when it is filled, to its own room.
                 let width = widest_label(&menu.items, &fit, mode);
@@ -469,7 +463,7 @@ fn widest_label(items: &[OwnedMenuItem], fit: &crate::menu_width::Fit, mode: Ico
             OwnedMenuItem::Submenu(menu) => Some((menu.name.as_ref(), Row::Submenu)),
             _ => None,
         })
-        .map(|(name, row)| fit.natural(name, row))
+        .map(|(name, row)| fit.natural(&shown(name), row))
         .fold(Pixels::ZERO, Pixels::max)
 }
 
@@ -483,7 +477,10 @@ fn function_picture(action: &dyn Action, scale_factor: f32) -> Option<std::sync:
 pub(crate) struct BarMenu {
     menu_bar: Entity<MenuBar>,
     ix: usize,
+    /// The name as the button shows it and as it is read aloud, made once: `menu` does not change, and
+    /// `MenuBar::reload` makes new `BarMenu`s.
     name: SharedString,
+    spoken_name: SharedString,
     menu: OwnedMenu,
     popup_menu: Option<Entity<PopupMenu>>,
     /// The size of the window that `popup_menu` was sized for (its height and its width).
@@ -522,11 +519,12 @@ impl Clickable for Reachable {
 
 impl BarMenu {
     fn new(ix: usize, menu: OwnedMenu, menu_bar: Entity<MenuBar>, cx: &mut App) -> Entity<Self> {
-        let name = menu.name.clone();
+        let name = shown(&menu.name);
         cx.new(|_| Self {
             ix,
             menu_bar,
-            name,
+            spoken_name: crate::a11y::without_key_hint(&name).into(),
+            name: name.into(),
             menu,
             popup_menu: None,
             popup_window_size: Size::default(),
@@ -651,10 +649,7 @@ impl BarMenu {
         {
             return;
         }
-        let Some(key) = key_of(&keystroke.key) else {
-            return;
-        };
-        if self.access_key(key, window, cx) {
+        if typed_keys(keystroke).any(|key| self.access_key(key, window, cx)) {
             cx.stop_propagation();
         }
     }
@@ -877,8 +872,8 @@ impl Render for BarMenu {
                     .py_0p5()
                     .compact()
                     .ghost()
+                    .accessibility_label(self.spoken_name.clone())
                     .label(self.name.clone())
-                    .accessibility_label(crate::a11y::without_key_hint(&self.name))
                     .open(marked)
                     .on_mouse_down(
                         MouseButton::Left,
@@ -973,7 +968,7 @@ mod tests {
     fn open_menu(cx: &mut TestAppContext) -> (Entity<MenuBar>, &mut gpui::VisualTestContext) {
         cx.update(|cx| {
             gpui_component::init(cx);
-            GlobalState::global_mut(cx).set_app_menus(vec![long_menu().owned()]);
+            crate::app::KindMenus::set_for_editor(cx, vec![long_menu()]);
         });
         let (root, cx) = cx.add_window_view(|window, cx| {
             let first_focus = cx.focus_handle();
@@ -1030,7 +1025,7 @@ mod tests {
     ) -> (Entity<MenuBar>, &mut gpui::VisualTestContext) {
         cx.update(|cx| {
             gpui_component::init(cx);
-            GlobalState::global_mut(cx).set_app_menus(vec![Menu::new("m").items(items).owned()]);
+            crate::app::KindMenus::set_for_editor(cx, vec![Menu::new("m").items(items)]);
         });
         let (root, cx) = cx.add_window_view(|window, cx| {
             let first_focus = cx.focus_handle();

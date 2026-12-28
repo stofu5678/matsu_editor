@@ -17,6 +17,9 @@ use matsu_config::settings::main_menu::{F_NODE, MAX_MAINMENU_TOP};
 use matsu_config::settings::{CustomMenus, MainMenu, MenuRow, RowKind};
 use matsu_i18n::tr;
 
+use crate::menu_label::BEFORE_SHORTCUT;
+pub use crate::menu_label::MenuLabel;
+
 /// `F_EXITALL`, "マツエディタの全終了" (Sakura: "サクラエディタの全終了"). Until a command implements
 /// it, the item runs the `Exit` action of the application (which the first window already had).
 pub const F_EXITALL: u16 = 30195;
@@ -43,8 +46,8 @@ pub enum MenuAction {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Item {
-    /// The label as shown, with the access key as `(K)` and without the shortcut.
-    pub label: String,
+    /// The label with its access key, without the shortcut.
+    pub label: MenuLabel,
     pub action: MenuAction,
     /// The first key that runs the function in the current key map.
     pub shortcut: Option<Chord>,
@@ -56,57 +59,17 @@ pub struct Item {
 pub enum Entry {
     Item(Item),
     Separator,
-    Submenu { label: String, entries: Vec<Entry> },
+    Submenu {
+        label: MenuLabel,
+        entries: Vec<Entry>,
+    },
 }
 
 /// One menu of the menu bar.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TopMenu {
-    pub label: String,
+    pub label: MenuLabel,
     pub entries: Vec<Entry>,
-}
-
-/// The label Sakura shows for `name` with the access key `key` (`CKeyBind::MakeMenuLabel` with
-/// the "key in parentheses" setting on). See [`menu_label_with`].
-pub fn menu_label(name: &str, key: Option<char>) -> String {
-    menu_label_with(name, key, true)
-}
-
-/// The label Sakura shows for `name` with the access key `key` (`CKeyBind::MakeMenuLabel`).
-/// `parentheses` is the setting `bKeyParentheses` of the main menu. A GPUI menu has no mnemonic
-/// mark, so the `&` that Sakura puts in front of the key is left out.
-///
-/// * Without `parentheses`, a name that has the key (or its lower case) as a letter already shows
-///   it: the label is the name.
-/// * A name that ends in the mark `(K)` of this key already shows it: `開く(O)` stays. Other brackets are part of
-///   the name: `入力改行コード指定(CRLF)` becomes `入力改行コード指定(CRLF)(C)`. Sakura takes any `(` followed by
-///   the key and underlines the letter there (`(&CRLF)`), which a GPUI menu cannot; the menus read the key back
-///   from the mark (`a11y::key_hint`), so without one it would not work either.
-/// * A name that ends in `...` gets the key before the dots: `開く...` becomes `開く(O)...`.
-/// * Otherwise `(K)` goes at the end.
-///
-/// `&&` in the name is a literal `&` (the string table's escape).
-pub fn menu_label_with(name: &str, key: Option<char>, parentheses: bool) -> String {
-    let plain = name.replace("&&", "&");
-    let Some(key) = key else {
-        return plain;
-    };
-    if !parentheses && (plain.contains(key) || key.to_lowercase().any(|c| plain.contains(c))) {
-        return plain;
-    }
-    let (stem, dots) = match plain.strip_suffix("...") {
-        Some(stem) => (stem, "..."),
-        None => (plain.as_str(), ""),
-    };
-    // What `split_key_hint` finds, and also the mark of a key that is no letter or digit (`(@)`).
-    let mark = format!("({key})");
-    if stem
-        .to_ascii_uppercase()
-        .ends_with(&mark.to_ascii_uppercase())
-    {
-        return plain;
-    }
-    format!("{stem}{mark}{dots}")
 }
 
 /// What the program can do for a Sakura function code.
@@ -188,15 +151,15 @@ pub(crate) fn function_label(code: u16) -> Option<Cow<'static, str>> {
 
 /// The name of a row as the menu shows it (`LayoutMainMenu`, `InitMenu`, `InitMenu_Function`): a node
 /// with its own name (or `F_NODE`) shows it, any other row the label of its function.
-fn name_of(row: &MenuRow, parentheses: bool) -> String {
+fn name_of(row: &MenuRow, parentheses: bool) -> MenuLabel {
     if row.kind == RowKind::Node && (row.function == F_NODE || !row.name.is_empty()) {
-        return menu_label_with(&row.name, row.key, parentheses);
+        return MenuLabel::with_key(&row.name, row.key, parentheses);
     }
     if let Some(label) = plugin_command_label(row.function) {
-        return menu_label_with(&label, row.key, parentheses);
+        return MenuLabel::with_key(&label, row.key, parentheses);
     }
     let label = function_label(row.function).unwrap_or("-- undefined name --".into());
-    menu_label_with(&label, row.key, parentheses)
+    MenuLabel::with_key(&label, row.key, parentheses)
 }
 
 /// The items of the lists that Sakura fills in at run time (`MenuKind::Special`): the recent files,
@@ -253,7 +216,7 @@ impl Build<'_> {
             (MenuAction::Function(row.function), false)
         };
         let label = match custom.and_then(|index| self.custom_menus.name(index)) {
-            Some(name) => menu_label_with(&name, row.key, self.parentheses),
+            Some(name) => MenuLabel::with_key(&name, row.key, self.parentheses),
             None => name_of(row, self.parentheses),
         };
         Entry::Item(Item {
@@ -271,7 +234,7 @@ impl Build<'_> {
             return entries;
         }
         vec![Entry::Item(Item {
-            label: tr!("menus-list-empty").to_owned(),
+            label: MenuLabel::plain(tr!("menus-list-empty")),
             action: MenuAction::Placeholder,
             shortcut: None,
             enabled: false,
@@ -379,13 +342,14 @@ pub fn shortcut_text(chord: Chord, style: DisplayStyle) -> String {
     chord.display(style)
 }
 
-/// The label of an item with its shortcut after it (Sakura puts a tab between them; a GPUI menu
-/// has no columns).
-pub fn label_with_shortcut(item: &Item, style: DisplayStyle) -> String {
-    match item.shortcut {
-        Some(chord) => format!("{}    {}", item.label, shortcut_text(chord, style)),
-        None => item.label.clone(),
+/// The name of a GPUI menu item for `item`: its label, [marked](MenuLabel::marked), with its shortcut after it.
+pub(crate) fn name_with_shortcut(item: &Item, style: DisplayStyle) -> String {
+    let mut name = item.label.marked();
+    if let Some(chord) = item.shortcut {
+        name.push_str(BEFORE_SHORTCUT);
+        name.push_str(&shortcut_text(chord, style));
     }
+    name
 }
 
 #[cfg(test)]
@@ -394,7 +358,7 @@ mod tests {
     use matsu_i18n::Language;
 
     use super::*;
-    use crate::a11y::key_hint;
+    use crate::menu_label::{key_in, shown};
 
     fn keymap() -> KeyMap {
         KeyMap::new(KeyMapOptions::for_platform(Platform::Other))
@@ -409,7 +373,7 @@ mod tests {
     }
 
     fn top<'a>(menus: &'a [TopMenu], label: &str) -> &'a TopMenu {
-        menus.iter().find(|m| m.label == label).unwrap()
+        menus.iter().find(|m| m.label.text() == label).unwrap()
     }
 
     fn items(entries: &[Entry]) -> Vec<&Item> {
@@ -422,35 +386,12 @@ mod tests {
             .collect()
     }
 
-    // The expectations of the labels are the three branches of `CKeyBind::MakeMenuLabel`.
-    #[test]
-    fn labels_carry_the_access_key() {
-        assert_eq!(menu_label("新規作成", Some('N')), "新規作成(N)");
-        assert_eq!(menu_label("開く...", Some('O')), "開く(O)...");
-        assert_eq!(menu_label("開く(O)...", Some('O')), "開く(O)...");
-        assert_eq!(menu_label("A && B", Some('B')), "A & B(B)");
-        assert_eq!(menu_label("UTF-8", None), "UTF-8");
-    }
-
-    #[test]
-    fn brackets_that_are_not_the_mark_of_the_key_are_part_of_the_name() {
-        let label = |name| menu_label(name, Some('C'));
-        assert_eq!(label("指定(CRLF)"), "指定(CRLF)(C)");
-        assert_eq!(label("List(Cmd)..."), "List(Cmd)(C)...");
-        assert_eq!(label("(Sel.)Cursor"), "(Sel.)Cursor(C)");
-        assert_eq!(label("指定(D)"), "指定(D)(C)");
-        // the mark in the other case is the same key
-        assert_eq!(label("指定(c)"), "指定(c)");
-        // a key that is no letter or digit
-        assert_eq!(menu_label("指定(@)...", Some('@')), "指定(@)...");
-    }
-
-    #[test]
-    fn every_letter_and_digit_key_of_the_default_menu_can_be_read_back() {
-        for language in [Language::Japanese, Language::English] {
-            let mut keys = 0;
-            for item in MAIN_MENU {
-                let Some(key) = item.access_key else { continue };
+    /// The rows of the default menu with a key, with their names in `language`.
+    fn default_keys(language: Language) -> Vec<(String, char)> {
+        MAIN_MENU
+            .iter()
+            .filter_map(|item| {
+                let key = item.access_key?;
                 let name = match item.name {
                     Some(name) => name.into(),
                     None => {
@@ -458,20 +399,73 @@ mod tests {
                         function.unwrap().label.unwrap().text_for(language)
                     }
                 };
-                let label = menu_label(&name, Some(key));
-                // The menus take letters and digits only: another key (`(@)`) is shown and does nothing.
-                let works = key.is_ascii_alphanumeric().then_some(key);
-                assert_eq!(key_hint(&label), works, "{language:?} {label}");
-                keys += 1;
+                Some((name.into_owned(), key))
+            })
+            .collect()
+    }
+
+    #[test]
+    fn every_key_of_the_default_menu_is_the_key_of_its_item() {
+        for language in [Language::Japanese, Language::English] {
+            let keys = default_keys(language);
+            assert!(keys.len() > 200, "{}", keys.len());
+            let signs = keys.iter().filter(|(_, key)| !key.is_ascii_alphanumeric());
+            assert_eq!(signs.count(), 10);
+            for (name, key) in keys {
+                for parentheses in [true, false] {
+                    let label = MenuLabel::with_key(&name, Some(key), parentheses);
+                    let shown = label.text();
+                    assert_eq!(label.key(), Some(key), "{language:?} {shown}");
+                    let plain = name.replace("&&", "&");
+                    let in_brackets = shown.contains(&format!("({key})"));
+                    assert!(in_brackets || !parentheses, "{language:?} {shown}");
+                    assert!(in_brackets || shown == plain, "{language:?} {shown}");
+                }
             }
-            assert!(keys > 200, "{keys}");
+        }
+    }
+
+    /// The names of the items of `items` and of their submenus, in the order of the rows.
+    fn names(items: &[gpui::OwnedMenuItem], out: &mut Vec<String>) {
+        for item in items {
+            match item {
+                gpui::OwnedMenuItem::Action { name, .. } => out.push(name.clone()),
+                gpui::OwnedMenuItem::Submenu(menu) => {
+                    out.push(menu.name.to_string());
+                    names(&menu.items, out);
+                }
+                _ => {}
+            }
+        }
+    }
+
+    #[test]
+    fn the_items_that_gpui_gets_have_the_keys_of_the_rows() {
+        for key_parentheses in [true, false] {
+            let menu = MainMenu {
+                key_parentheses,
+                ..default_main_menu().clone()
+            };
+            let mut keys = Vec::new();
+            for top in main_menu_for(&menu, &keymap(), &all, &NoLists, &CustomMenus::default()) {
+                let items = crate::app::gpui_items(top.entries, DisplayStyle::Sakura);
+                let mut found = vec![top.label.marked()];
+                names(&gpui::Menu::new("").items(items).owned().items, &mut found);
+                keys.extend(found.iter().map(|name| key_in(name)));
+            }
+            let rows = menu.rows.iter().filter(|r| r.kind != RowKind::Separator);
+            // The lists are empty here: `(なし)`, which has no key, stands in the place of the row.
+            let wanted: Vec<_> = rows
+                .map(|r| r.key.filter(|_| r.kind != RowKind::Special))
+                .collect();
+            assert_eq!(keys, wanted);
         }
     }
 
     #[test]
     fn the_menu_bar_is_sakuras() {
         let menus = main_menu(&keymap(), &all);
-        let labels: Vec<_> = menus.iter().map(|m| m.label.as_str()).collect();
+        let labels: Vec<_> = menus.iter().map(|m| m.label.text()).collect();
         assert_eq!(labels[0], "ファイル(F)");
         assert_eq!(labels[1], "編集(E)");
         let tops = MAIN_MENU.iter().filter(|i| i.level == 0).count();
@@ -503,18 +497,20 @@ mod tests {
             .entries
             .iter()
             .find_map(|e| match e {
-                Entry::Submenu { label, entries } if label == "開き直す(W)" => Some(entries),
+                Entry::Submenu { label, entries } if label.text() == "開き直す(W)" => {
+                    Some(entries)
+                }
                 _ => None,
             })
             .expect("the reopen submenu");
         assert!(
             items(reopen)
                 .iter()
-                .any(|i| i.label == "UTF-8で開き直す(8)")
+                .any(|i| i.label.text() == "UTF-8で開き直す(8)")
         );
         let open = items(&file.entries)
             .into_iter()
-            .find(|i| i.label == "開く(O)...")
+            .find(|i| i.label.text() == "開く(O)...")
             .unwrap();
         assert_eq!(open.action, MenuAction::Function(30102));
         // Sakura's table: Ctrl+O is F_FILEOPEN (CKeyBind.cpp).
@@ -523,7 +519,7 @@ mod tests {
             "Ctrl+O"
         );
         assert_eq!(
-            label_with_shortcut(open, DisplayStyle::Sakura),
+            shown(&name_with_shortcut(open, DisplayStyle::Sakura)),
             "開く(O)...    Ctrl+O"
         );
     }
@@ -535,7 +531,7 @@ mod tests {
         let menus = main_menu(&mac, &all);
         let open = items(&top(&menus, "ファイル(F)").entries)
             .into_iter()
-            .find(|i| i.label == "開く(O)...")
+            .find(|i| i.label.text() == "開く(O)...")
             .unwrap()
             .shortcut
             .unwrap();
@@ -546,7 +542,7 @@ mod tests {
     fn the_edit_menu_runs_undo_and_redo_by_code() {
         let menus = main_menu(&keymap(), &all);
         let edit = items(&top(&menus, "編集(E)").entries);
-        assert_eq!(edit[0].label, "元に戻す(U)");
+        assert_eq!(edit[0].label.text(), "元に戻す(U)");
         assert_eq!(edit[0].action, MenuAction::Function(30210));
         assert_eq!(edit[1].action, MenuAction::Function(30211));
     }
@@ -596,7 +592,7 @@ mod tests {
         let find = |menus: &[TopMenu]| {
             items(&top(menus, "ファイル(F)").entries)
                 .into_iter()
-                .find(|i| i.label.starts_with("マツエディタの全終了"))
+                .find(|i| i.label.text().starts_with("マツエディタの全終了"))
                 .cloned()
                 .unwrap()
         };
@@ -684,21 +680,21 @@ mod tests {
             true,
         );
         assert_eq!(menus.len(), 2);
-        assert_eq!(menus[0].label, "My & File(F)");
-        assert_eq!(menus[1].label, "ヘルプ(H)");
+        assert_eq!(menus[0].label.text(), "My & File(F)");
+        assert_eq!(menus[1].label.text(), "ヘルプ(H)");
         let entries = &menus[0].entries;
         assert!(
-            matches!(&entries[0], Entry::Item(i) if i.label == "開く(O)..." && i.action == MenuAction::Function(30102))
+            matches!(&entries[0], Entry::Item(i) if i.label.text() == "開く(O)..." && i.action == MenuAction::Function(30102))
         );
         assert_eq!(entries[1], Entry::Separator);
         // A node that takes its name from its function.
         assert!(
-            matches!(&entries[2], Entry::Submenu { label, entries } if label == "開き直す(W)" && entries.len() == 1)
+            matches!(&entries[2], Entry::Submenu { label, entries } if label.text() == "開き直す(W)" && entries.len() == 1)
         );
         // A list that Sakura fills in at run time is a disabled "(なし)" without items.
         assert!(matches!(&entries[3], Entry::Item(i) if i.action == MenuAction::Placeholder));
         // A function without a key shows no key.
-        assert!(matches!(&entries[4], Entry::Item(i) if i.label == "上書き保存"));
+        assert!(matches!(&entries[4], Entry::Item(i) if i.label.text() == "上書き保存"));
         assert_eq!(entries.len(), 5);
     }
 
@@ -711,23 +707,21 @@ mod tests {
             function(1, 30103, Some('K')),
         ];
         let with = user(rows.clone(), true);
-        assert_eq!(with[0].label, "File(F)");
+        assert_eq!(with[0].label.text(), "File(F)");
         let without = user(rows, false);
         // `File` has an F, `新規作成` has no N: the key is added after the name; 開く... has no o.
-        assert_eq!(without[0].label, "File");
+        assert_eq!(without[0].label.text(), "File");
         let labels: Vec<_> = items(&without[0].entries)
             .iter()
-            .map(|i| i.label.clone())
+            .map(|i| i.label.text())
             .collect();
         assert_eq!(labels, ["新規作成(N)", "開く(o)...", "上書き保存(K)"]);
-        // The key itself, or its lower case, must be in the name (`wcschr` twice in `MakeMenuLabel`).
-        assert_eq!(menu_label_with("Save", Some('S'), false), "Save");
-        assert_eq!(menu_label_with("Save", Some('A'), false), "Save");
-        assert_eq!(menu_label_with("Save", Some('s'), false), "Save(s)");
-        assert_eq!(
-            menu_label_with("開く(O)...", Some('O'), false),
-            "開く(O)..."
-        );
+        assert_eq!(without[0].label.key(), Some('F'));
+        let keys: Vec<_> = items(&without[0].entries)
+            .iter()
+            .map(|i| i.label.key())
+            .collect();
+        assert_eq!(keys, [Some('N'), Some('O'), Some('K')]);
     }
 
     #[test]
@@ -742,7 +736,7 @@ mod tests {
             ],
             true,
         );
-        let labels: Vec<_> = menus.iter().map(|m| m.label.as_str()).collect();
+        let labels: Vec<_> = menus.iter().map(|m| m.label.text()).collect();
         assert_eq!(labels, ["ウィンドウリスト", "Mine"]);
         assert_eq!(menus[0].entries.len(), 1, "the (なし) of the empty list");
     }
@@ -775,7 +769,7 @@ mod tests {
             fn items(&self, code: u16) -> Vec<Item> {
                 (code == 29002)
                     .then(|| Item {
-                        label: "recent".to_owned(),
+                        label: MenuLabel::plain("recent"),
                         action: MenuAction::RecentFile("x".to_owned()),
                         shortcut: None,
                         enabled: true,
@@ -789,7 +783,7 @@ mod tests {
             key_parentheses: true,
         };
         let menus = main_menu_for(&menu, &keymap(), &all, &One, &CustomMenus::default());
-        assert!(matches!(&menus[0].entries[0], Entry::Item(i) if i.label == "recent"));
+        assert!(matches!(&menus[0].entries[0], Entry::Item(i) if i.label.text() == "recent"));
     }
 
     #[test]
@@ -810,12 +804,12 @@ mod tests {
         let built = main_menu_for(&menu, &keymap(), &all, &NoLists, &menus);
         let found = items(&built[0].entries);
         assert_eq!(
-            (found[0].label.as_str(), found[0].enabled),
+            (found[0].label.text(), found[0].enabled),
             ("Build(B)", false)
         );
         // Menu 1 has Sakura's seven items.
         assert!(found[1].enabled);
-        assert_eq!(found[2].label, "右クリックメニュー");
+        assert_eq!(found[2].label.text(), "右クリックメニュー");
         assert!(found[2].enabled);
     }
 }

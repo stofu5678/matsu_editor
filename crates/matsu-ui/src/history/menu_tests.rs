@@ -69,7 +69,7 @@ fn submenu<'a>(menus: &'a [TopMenu], label: &str) -> &'a [Entry] {
         .entries
         .iter()
         .find_map(|e| match e {
-            Entry::Submenu { label: l, entries } if l.starts_with(label) => {
+            Entry::Submenu { label: l, entries } if l.text().starts_with(label) => {
                 Some(entries.as_slice())
             }
             _ => None,
@@ -83,7 +83,7 @@ fn the_file_menu_lists_the_files_that_are_shown() {
     let menus = main_menu_with(&KeyMap::default(), &Registered, &lists);
     let items = recent_items(&menus);
     assert_eq!(items.len(), 3, "the view count, not all five");
-    assert_eq!(items[0].label, "1 /d/4.txt");
+    assert_eq!(items[0].label.text(), "1 /d/4.txt");
     assert_eq!(items[0].action, MenuAction::RecentFile("/d/4.txt".into()));
     assert_eq!(items[2].action, MenuAction::RecentFile("/d/2.txt".into()));
     assert!(items.iter().all(|i| i.enabled));
@@ -121,7 +121,7 @@ fn the_folders_are_listed_with_their_access_keys_and_stars() {
     let shown: Vec<_> = entries
         .iter()
         .map(|e| match e {
-            Entry::Item(i) => (i.label.clone(), i.action.clone(), i.enabled),
+            Entry::Item(i) => (i.label.text().to_owned(), i.action.clone(), i.enabled),
             other => panic!("{other:?}"),
         })
         .collect();
@@ -174,13 +174,16 @@ fn the_menus_show_the_paths_with_the_file_name_display() {
     h.add_folder("/e");
     let lists = RecentLists::new(Some(h)).with_names(names);
     let menus = main_menu_with(&KeyMap::default(), &Registered, &lists);
-    let files: Vec<_> = recent_items(&menus).into_iter().map(|i| i.label).collect();
+    let files: Vec<_> = recent_items(&menus)
+        .into_iter()
+        .map(|i| i.label.text().to_owned())
+        .collect();
     // The label keeps the star and the encoding; the path is the shown one.
     assert_eq!(files, ["1 ★ /e/日本語/long.txt  [UTF-8]", "2 データ:a.txt"]);
     let folders: Vec<_> = submenu(&menus, "最近使ったフォルダー")
         .iter()
         .map(|e| match e {
-            Entry::Item(i) => (i.label.clone(), i.action.clone()),
+            Entry::Item(i) => (i.label.text().to_owned(), i.action.clone()),
             other => panic!("{other:?}"),
         })
         .collect();

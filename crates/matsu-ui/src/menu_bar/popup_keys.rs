@@ -29,9 +29,11 @@ use gpui::{
 use gpui_base::actions::{Confirm, SelectDown, SelectLeft, SelectRight};
 use gpui_component::menu::PopupMenu;
 
+use crate::menu_label::fold;
+
 use super::access::{
-    Clickable, after_down, after_up, as_in_popup, is_clickable, item_key, key_of, next_match,
-    presses_to_reach,
+    Clickable, after_down, after_up, as_in_popup, is_clickable, item_key, next_match,
+    presses_to_reach, typed_keys,
 };
 
 /// How a popup is filled, to fill it again.
@@ -95,7 +97,7 @@ impl KeyList {
     fn push(&mut self, key: Option<char>, clickable: bool, submenu: bool) {
         self.separated = false;
         self.items.push(KeyItem {
-            key: key.map(|k| k.to_ascii_uppercase()),
+            key: key.map(fold),
             clickable,
             submenu,
         });
@@ -129,7 +131,7 @@ pub(crate) enum Plan {
 impl KeyList {
     /// What `key` does when the selection is at `pos`.
     pub(crate) fn plan(&self, key: char, pos: Option<usize>) -> Plan {
-        let key = key.to_ascii_uppercase();
+        let key = fold(key);
         let with_key: Vec<usize> = (0..self.items.len())
             .filter(|&i| self.items[i].key == Some(key))
             .collect();
@@ -286,13 +288,13 @@ pub(crate) fn key(keystroke: &Keystroke, window: &mut Window, cx: &mut App) -> b
         }
         _ => {}
     }
-    let Some(letter) = key_of(&keystroke.key) else {
+    // The character that an item has, and what it does.
+    let Some((letter, plan)) = typed_keys(keystroke)
+        .map(|letter| (letter, entry.keys.plan(letter, entry.pos)))
+        .find(|(_, plan)| *plan != Plan::Ignore)
+    else {
         return false;
     };
-    let plan = entry.keys.plan(letter, entry.pos);
-    if plan == Plan::Ignore {
-        return false;
-    }
     let (Some(popup), keys, rebuild, mut pos, seen) = (
         entry.popup.upgrade(),
         entry.keys.clone(),

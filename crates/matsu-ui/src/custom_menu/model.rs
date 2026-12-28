@@ -64,7 +64,8 @@ use matsu_config::settings::oneliner::{
 };
 use matsu_i18n::tr;
 
-use crate::menu::{Available, Entry, Item, Lists, MenuAction, menu_label_with};
+use crate::menu::{Available, Entry, Item, Lists, MenuAction};
+use crate::menu_label::MenuLabel;
 
 /// `F_MENU_RBUTTON`, the right-click menu.
 pub(crate) const F_MENU_RBUTTON: u16 = 31580;
@@ -142,7 +143,7 @@ impl Context<'_> {
     fn item(&self, code: u16, key: Option<char>) -> Item {
         Item {
             // A plugin command that is not loaded: `InitMenu_Function` says so (the key list says `-- 不明 --`).
-            label: menu_label_with(
+            label: MenuLabel::with_key(
                 &crate::menu::plugin_command_label(code)
                     .unwrap_or_else(|| self.function_name(code)),
                 key,
@@ -179,7 +180,7 @@ fn fill(index: usize, open: &mut Vec<u16>, cx: &Context<'_>) -> Vec<Entry> {
             && cx.menus.get(target).is_some_and(|m| m.popup)
             && !open.contains(&code)
         {
-            let label = menu_label_with(&cx.function_name(code), row.key, cx.parentheses);
+            let label = MenuLabel::with_key(&cx.function_name(code), row.key, cx.parentheses);
             let entries = fill(target, open, cx);
             // Sakura makes the submenu of a menu with no items too, which opens nothing; a grayed item
             // says the same.
@@ -195,12 +196,16 @@ fn fill(index: usize, open: &mut Vec<u16>, cx: &Context<'_>) -> Vec<Entry> {
             });
         } else if code == F_ONELINER_LIST {
             out.push(Entry::Submenu {
-                label: menu_label_with(crate::oneliner::SUBMENU_NAME, row.key, cx.parentheses),
+                label: MenuLabel::with_key(crate::oneliner::SUBMENU_NAME, row.key, cx.parentheses),
                 entries: oneliner_submenu(cx),
             });
         } else if code == F_AI_PROMPT_LIST {
             out.push(Entry::Submenu {
-                label: menu_label_with(crate::ai_send::list::SUBMENU_NAME, row.key, cx.parentheses),
+                label: MenuLabel::with_key(
+                    crate::ai_send::list::SUBMENU_NAME,
+                    row.key,
+                    cx.parentheses,
+                ),
                 entries: ai_submenu(cx),
             });
         } else if is_special(code) {
@@ -208,7 +213,7 @@ fn fill(index: usize, open: &mut Vec<u16>, cx: &Context<'_>) -> Vec<Entry> {
             let items = cx.lists.entries(code);
             if items.is_empty() {
                 out.push(Entry::Item(Item {
-                    label: tr!("menus-list-empty").to_owned(),
+                    label: MenuLabel::plain(tr!("menus-list-empty")),
                     action: MenuAction::Placeholder,
                     shortcut: None,
                     enabled: false,
@@ -230,7 +235,7 @@ fn oneliner_submenu(cx: &Context<'_>) -> Vec<Entry> {
     let mut entries = cx.lists.entries(F_ONELINER_LIST);
     if entries.is_empty() {
         entries.push(Entry::Item(Item {
-            label: tr!("menus-list-empty").to_owned(),
+            label: MenuLabel::plain(tr!("menus-list-empty")),
             action: MenuAction::Placeholder,
             shortcut: None,
             enabled: false,
@@ -249,7 +254,7 @@ fn ai_submenu(cx: &Context<'_>) -> Vec<Entry> {
     let mut plain = cx.lists.entries(F_AI_PROMPT_LIST);
     if plain.is_empty() {
         plain.push(Entry::Item(Item {
-            label: tr!("menus-list-empty").to_owned(),
+            label: MenuLabel::plain(tr!("menus-list-empty")),
             action: MenuAction::Placeholder,
             shortcut: None,
             enabled: false,
@@ -257,7 +262,7 @@ fn ai_submenu(cx: &Context<'_>) -> Vec<Entry> {
     }
     vec![
         Entry::Submenu {
-            label: menu_label_with(
+            label: MenuLabel::with_key(
                 crate::ai_send::list::PLAIN_SUBMENU_NAME,
                 Some('P'),
                 cx.parentheses,
@@ -283,7 +288,7 @@ impl Lists for CustomMenuList<'_> {
         (0..matsu_config::settings::custom_menu::MAX_CUSTOM_MENU)
             .filter(|&i| self.0.get(i).is_some_and(|m| !m.items.is_empty()))
             .map(|i| Item {
-                label: self.0.name(i).unwrap_or_default(),
+                label: MenuLabel::plain(self.0.name(i).unwrap_or_default()),
                 action: MenuAction::Function(menu_code(i)),
                 shortcut: None,
                 enabled: true,
