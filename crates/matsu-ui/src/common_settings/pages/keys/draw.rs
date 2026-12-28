@@ -135,7 +135,7 @@ pub(super) fn draw(
         .map(|(i, r)| {
             row(
                 ("keybind-key", i),
-                format!("{prefix}{}", r.key.name()),
+                format!("{prefix}{}", r.key.shown_name()),
                 key_sel == Some(i),
                 cx,
                 move |this, cx| this.select_key(i, cx),

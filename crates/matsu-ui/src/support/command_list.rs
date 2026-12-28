@@ -23,6 +23,7 @@ use gpui::{
 };
 use matsu_commands::keymap::{DisplayStyle, KeyMap};
 use matsu_commands::sakura::{FUNCTION_GROUPS, FUNCTION_LISTS, FUNCTIONS};
+use matsu_i18n::tr;
 
 use crate::menu::{Available, Registered, menu_label};
 use crate::view::EditorView;
@@ -319,7 +320,7 @@ impl Render for CommandList {
         let functions = column()
             .id("function-list")
             .role(gpui::Role::ListBox)
-            .aria_label("機能")
+            .aria_label(tr!("bars-command-list-functions"))
             .min_w(px(220.))
             .max_h(px(self.view_height))
             .overflow_y_scroll()
@@ -337,7 +338,7 @@ impl Render for CommandList {
                 cx.listener(|this, _: &MouseDownEvent, window, cx| this.finish(None, window, cx)),
             )
             .child(
-                crate::a11y::dialog(div().id("command-list"), "コマンド一覧")
+                crate::a11y::dialog(div().id("command-list"), tr!("bars-command-list-name"))
                     .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                     .track_focus(&self.focus)
                     .keep_tab_inside(&self.focus)
@@ -354,7 +355,7 @@ impl Render for CommandList {
                         column()
                             .id("group-list")
                             .role(gpui::Role::ListBox)
-                            .aria_label("グループ")
+                            .aria_label(tr!("bars-command-list-groups"))
                             .w(px(150.))
                             .children(group_rows),
                     )

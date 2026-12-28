@@ -1,8 +1,10 @@
 //! The right-click menu of the outline pane (`CDlgFuncList::DoMenu`), as a model.
 //!
-//! The labels are `STR_DLGFNCLST_MENU_*` of `sakura_core/sakura_rc.rc`; the access key mark `&`
-//! is left out, since GPUI's menus have none. The numbers in the comments are the item ids of
+//! The labels are `STR_DLGFNCLST_MENU_*` of `sakura_core/sakura_rc.rc` (`menus.ftl` of `matsu-i18n`);
+//! the access key mark `&` is left out, since GPUI's menus have none. The numbers in the comments are the item ids of
 //! `DoMenu`.
+
+use matsu_i18n::{Key, key};
 
 use super::dock::DockSide;
 
@@ -36,14 +38,14 @@ pub(crate) enum MenuCommand {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum MenuEntry {
     Item {
-        label: &'static str,
+        label: Key,
         command: MenuCommand,
         checked: bool,
         disabled: bool,
     },
     Separator,
     Submenu {
-        label: &'static str,
+        label: Key,
         entries: Vec<MenuEntry>,
     },
 }
@@ -67,7 +69,7 @@ pub(crate) struct MenuState {
     pub dock_set: i32,
 }
 
-fn item(label: &'static str, command: MenuCommand) -> MenuEntry {
+fn item(label: Key, command: MenuCommand) -> MenuEntry {
     MenuEntry::Item {
         label,
         command,
@@ -78,37 +80,43 @@ fn item(label: &'static str, command: MenuCommand) -> MenuEntry {
 
 /// The items of the right click, in Sakura's order.
 pub(crate) fn entries(state: MenuState) -> Vec<MenuEntry> {
-    let mut entries = vec![item("更新(U)", MenuCommand::Update)];
+    let mut entries = vec![item(key!("menus-outline-update"), MenuCommand::Update)];
     entries.push(MenuEntry::Item {
-        label: "コピー(C)",
+        label: key!("menus-outline-copy"),
         command: MenuCommand::Copy,
         checked: false,
         disabled: !state.copy_enabled,
     });
     if state.tree {
         entries.push(MenuEntry::Separator);
-        entries.push(item("すべて展開(E)", MenuCommand::ExpandAll));
-        entries.push(item("すべて縮小(O)", MenuCommand::CollapseAll));
+        entries.push(item(
+            key!("menus-outline-expand-all"),
+            MenuCommand::ExpandAll,
+        ));
+        entries.push(item(
+            key!("menus-outline-collapse-all"),
+            MenuCommand::CollapseAll,
+        ));
     } else if state.bookmarks {
         entries.push(MenuEntry::Separator);
         entries.push(MenuEntry::Item {
-            label: "ブックマーク削除(D)",
+            label: key!("menus-outline-delete-bookmark"),
             command: MenuCommand::BookmarkDelete,
             checked: false,
             disabled: !state.has_selection,
         });
         entries.push(item(
-            "ブックマーク全削除(A)",
+            key!("menus-outline-delete-all-bookmarks"),
             MenuCommand::BookmarkDeleteAll,
         ));
     }
     entries.push(MenuEntry::Separator);
     entries.push(MenuEntry::Submenu {
-        label: "ウィンドウの位置(W)",
+        label: key!("menus-outline-position"),
         entries: position_entries(state),
     });
     entries.push(MenuEntry::Separator);
-    entries.push(item("閉じる(X)", MenuCommand::Close));
+    entries.push(item(key!("menus-outline-close"), MenuCommand::Close));
     entries
 }
 
@@ -127,24 +135,24 @@ pub(crate) fn position_entries(state: MenuState) -> Vec<MenuEntry> {
         disabled: false,
     };
     vec![
-        side("左ドッキング(L)", DockSide::Left),
-        side("右ドッキング(R)", DockSide::Right),
-        side("上ドッキング(T)", DockSide::Top),
-        side("下ドッキング(B)", DockSide::Bottom),
-        side("フローティング(F)", DockSide::Float),
-        side("ドッキング禁止(I)", DockSide::Undockable),
+        side(key!("menus-outline-dock-left"), DockSide::Left),
+        side(key!("menus-outline-dock-right"), DockSide::Right),
+        side(key!("menus-outline-dock-top"), DockSide::Top),
+        side(key!("menus-outline-dock-bottom"), DockSide::Bottom),
+        side(key!("menus-outline-float"), DockSide::Float),
+        side(key!("menus-outline-no-docking"), DockSide::Undockable),
         MenuEntry::Separator,
         MenuEntry::Item {
-            label: "ドッキング配置を同期(S)",
+            label: key!("menus-outline-sync"),
             command: MenuCommand::Sync,
             checked: state.sync,
             disabled: false,
         },
         MenuEntry::Separator,
-        inherit("ドッキング配置を共通継承(C)", 0),
-        inherit("ドッキング配置をタイプ別継承(Y)", 1),
+        inherit(key!("menus-outline-inherit-common"), 0),
+        inherit(key!("menus-outline-inherit-type"), 1),
         MenuEntry::Separator,
-        item("継承情報を統一(U)", MenuCommand::Unify),
+        item(key!("menus-outline-unify"), MenuCommand::Unify),
     ]
 }
 

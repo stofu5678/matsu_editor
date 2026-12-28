@@ -594,7 +594,7 @@ fn fill(
                 checked,
                 disabled,
             } => {
-                let item = PopupMenuItem::new(*label)
+                let item = PopupMenuItem::new(label.text())
                     .checked(*checked)
                     .disabled(*disabled);
                 popup.item(if *disabled {
@@ -618,7 +618,7 @@ fn fill(
                     let sub = sub.action_context(focus.clone());
                     fill(sub, &entries, &pane, &focus, window, cx)
                 });
-                popup.submenu(*label, window, cx, move |sub, window, cx| {
+                popup.submenu(label.text(), window, cx, move |sub, window, cx| {
                     popup_keys::register(&cx.entity(), keys.clone(), fill_again.clone(), cx);
                     fill_again(sub, window, cx)
                 })
@@ -635,9 +635,9 @@ fn key_list(entries: &[MenuEntry]) -> KeyList {
         match entry {
             MenuEntry::Item {
                 label, disabled, ..
-            } => keys.item(crate::a11y::key_hint(label), !disabled),
+            } => keys.item(crate::a11y::key_hint(label.text()), !disabled),
             MenuEntry::Separator => keys.separator(),
-            MenuEntry::Submenu { label, .. } => keys.submenu(crate::a11y::key_hint(label)),
+            MenuEntry::Submenu { label, .. } => keys.submenu(crate::a11y::key_hint(label.text())),
         }
     }
     keys

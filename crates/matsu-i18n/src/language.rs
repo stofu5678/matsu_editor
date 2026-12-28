@@ -26,9 +26,12 @@ pub(crate) struct Locale {
 macro_rules! locale {
     ($tag:literal) => {
         locale!($tag:
+            "bars",
             "commands",
             "common",
             "exec",
+            "keys",
+            "menus",
         )
     };
     ($tag:literal: $($scope:literal,)+) => {

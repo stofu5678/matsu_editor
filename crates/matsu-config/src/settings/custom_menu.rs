@@ -40,6 +40,8 @@
 //! [`CustomMenus::import_profile`] and [`CustomMenus::export_profile`] are the `.mnu` files of the
 //! common settings (`CImpExpCustMenu`).
 
+use matsu_i18n::tr;
+
 use crate::profile::{Profile, ProfileError};
 use crate::value::{parse_bool, parse_long};
 
@@ -680,9 +682,9 @@ impl CustomMenus {
             return Some(menu.name.clone());
         }
         Some(match index {
-            INDEX_FOR_RBUTTONUP => "右クリックメニュー".to_owned(),
-            INDEX_FOR_TABWND => "タブメニュー".to_owned(),
-            _ => format!("メニュー{index}"),
+            INDEX_FOR_RBUTTONUP => tr!("menus-custom-right-click").to_owned(),
+            INDEX_FOR_TABWND => tr!("menus-custom-tab").to_owned(),
+            _ => tr!("menus-custom-numbered", number = index),
         })
     }
 }

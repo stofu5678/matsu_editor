@@ -13,22 +13,24 @@
 use gpui::accesskit::Live;
 use gpui::{AnyElement, Div, IntoElement as _, Role, Stateful, StatefulInteractiveElement as _};
 
+use matsu_i18n::{Key, key, tr};
+
 use crate::status::Part;
 
 /// The name of the whole bar.
-pub(super) const BAR_NAME: &str = "ステータスバー";
+pub(super) const BAR_NAME: Key = key!("bars-status-name");
 
 /// What `part` means, in Sakura's words where it has some.
 pub(super) fn part_name(part: Part) -> &'static str {
     match part {
-        Part::Message => "メッセージ",
-        Part::Position => "カーソル位置",
-        Part::Eol => "改行コード",
-        Part::CharCode => "カーソル位置の文字コード",
-        Part::Charset => "文字コード",
-        Part::Rec => "キーマクロの記録",
-        Part::Mode => "入力モード",
-        Part::Zoom => "拡大率",
+        Part::Message => tr!("bars-status-name-message"),
+        Part::Position => tr!("bars-status-name-position"),
+        Part::Eol => tr!("bars-status-name-eol"),
+        Part::CharCode => tr!("bars-status-name-char-code"),
+        Part::Charset => tr!("bars-status-name-charset"),
+        Part::Rec => tr!("bars-status-name-rec"),
+        Part::Mode => tr!("bars-status-name-mode"),
+        Part::Zoom => tr!("bars-status-name-zoom"),
     }
 }
 
@@ -39,7 +41,7 @@ pub(super) fn part_label(part: Part, text: &str) -> String {
         // The message is what it says.
         (Part::Message, false) => text.to_owned(),
         (_, true) => part_name(part).to_owned(),
-        (_, false) => format!("{}: {text}", part_name(part)),
+        (_, false) => tr!("bars-status-part", part = part_name(part), text = text),
     }
 }
 
@@ -77,7 +79,7 @@ pub(super) fn platform_name(node: &gpui::accesskit::Node) -> Option<&str> {
 }
 
 pub(super) fn bar(element: Stateful<Div>) -> Stateful<Div> {
-    element.role(Role::Group).aria_label(BAR_NAME)
+    element.role(Role::Group).aria_label(BAR_NAME.text())
 }
 
 #[cfg(test)]
@@ -139,6 +141,9 @@ mod tests {
         let rec = node_of(&part(div().id("r"), Part::Mode, "")).unwrap();
         assert_eq!(platform_name(&rec), Some("入力モード"));
         let bar = node_of(&bar(div().id("bar"))).unwrap();
-        assert_eq!((bar.role(), bar.label()), (Role::Group, Some(BAR_NAME)));
+        assert_eq!(
+            (bar.role(), bar.label()),
+            (Role::Group, Some(BAR_NAME.text()))
+        );
     }
 }

@@ -139,8 +139,9 @@ macro_rules! scenario {
 }
 
 scenario!(main_window, "main-window", None);
-// `RMenu`: the pop-up menu of the right button, at the caret, in Japanese and in English (the menu bar is above it).
+// `RMenu`: the pop-up menu of the right button, at the caret.
 scenario!(open_menu, "open-menu", Some("RMenu();\n"));
+// The same in English, for the menu bar and the status bar too: its parts are as wide as their texts (ADR-0036).
 scenario!(
     open_menu_in_english,
     "open-menu-en",

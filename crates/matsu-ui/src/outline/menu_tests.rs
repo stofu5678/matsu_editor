@@ -20,7 +20,7 @@ fn labels(entries: &[MenuEntry]) -> Vec<&'static str> {
     entries
         .iter()
         .map(|e| match e {
-            MenuEntry::Item { label, .. } | MenuEntry::Submenu { label, .. } => *label,
+            MenuEntry::Item { label, .. } | MenuEntry::Submenu { label, .. } => label.text(),
             MenuEntry::Separator => "-",
         })
         .collect()

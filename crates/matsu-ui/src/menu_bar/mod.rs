@@ -58,6 +58,7 @@ use gpui_base::actions::{Cancel, SelectDown, SelectLeft, SelectRight, SelectUp};
 use gpui_component::button::{Button, ButtonVariants};
 use gpui_component::menu::PopupMenu;
 use gpui_component::{GlobalState, InteractiveElementExt as _, Selectable, Sizable, h_flex};
+use matsu_i18n::tr;
 use std::borrow::Cow;
 use std::rc::Rc;
 
@@ -252,7 +253,7 @@ impl Render for MenuBar {
         h_flex()
             .id("app-menu-bar")
             .role(Role::MenuBar)
-            .aria_label("メニューバー")
+            .aria_label(tr!("bars-menu-bar-name"))
             .key_context(CONTEXT)
             .on_action(cx.listener(Self::on_move_left))
             .on_action(cx.listener(Self::on_move_right))
