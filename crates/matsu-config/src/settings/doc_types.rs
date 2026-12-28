@@ -189,7 +189,7 @@ impl DocumentTypes {
     ///
     /// ADR-0017: the numbers from 17 on that the file does not use for a type of its own (no `Types(N)`
     /// section, or the placeholder Sakura writes: the name `設定N` and no extensions) get MATSU Editor's own
-    /// types ([`ExtraSet`] has their keyword sets), in order, as long as there are numbers; such a type is
+    /// types ([`ExtraSet`](super::extra_types::ExtraSet) has their keyword sets), in order, as long as there are numbers; such a type is
     /// not read over, because a Sakura file writes an empty section there. A number the file uses is that
     /// type, as in Sakura.
     pub fn from_profile(profile: &Profile) -> Self {
