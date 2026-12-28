@@ -19,4 +19,5 @@ test-util = []
 chrono = { version = "0.4.45", default-features = false, features = ["clock"] }
 inventory = "0.3.25"
 matsu-core = { path = "../matsu-core" }
+matsu-i18n = { path = "../matsu-i18n" }
 matsu-layout = { path = "../matsu-layout" }

@@ -2,8 +2,13 @@
 //!
 //! `functions.rs`, `key_bindings.rs` and `main_menu.rs` are generated from Sakura's source by
 //! `cargo xtask sakura-tables` (see `xtask/src/main.rs`); this file only defines their row
-//! types. Rows refer to commands by Sakura's numeric function code, which is unique among
+//! types. The Japanese labels are generated too, into `locales/ja/commands.ftl` of `matsu-i18n`: the
+//! tables have their keys (ADR-0036). Rows refer to commands by Sakura's numeric function code, which is unique among
 //! the entries of [`FUNCTIONS`] except for the `Reserved` placeholders.
+
+use std::borrow::Cow;
+
+use matsu_i18n::{Key, Language, key, tr};
 
 mod function_lists;
 mod functions;
@@ -50,9 +55,52 @@ pub struct Function {
     /// Indexes into [`FUNCTION_GROUPS`]: the groups of the customize dialogs that list this
     /// code (usually one; a few codes are listed in two groups; none for macro-only codes).
     pub groups: &'static [u8],
-    /// Japanese label from Sakura's string table (the raw text; `&&` is a literal `&`).
-    pub label: Option<&'static str>,
+    /// The label from Sakura's string table, if it has one.
+    pub label: Option<FunctionLabel>,
 }
+
+impl Function {
+    /// The label in the language of the program, or [`Self::name`] for a function without a label.
+    pub fn label_or_name(&self) -> Cow<'static, str> {
+        self.label
+            .map_or(Cow::Borrowed(self.name), FunctionLabel::text)
+    }
+}
+
+/// The label of a function: the raw text of the string table, where `&&` is a literal `&`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FunctionLabel {
+    Text(Key),
+    /// カスタムメニュー1 and on. The numbered labels are one text with a number each, so that every language has
+    /// them once.
+    CustomMenu(u8),
+    /// ワンライナー 0 and on.
+    OneLiner(u8),
+    /// 生成 AI に送る 0 and on.
+    AiPrompt(u8),
+}
+
+impl FunctionLabel {
+    /// The label in the language of the program.
+    pub fn text(self) -> Cow<'static, str> {
+        self.text_for(matsu_i18n::language())
+    }
+
+    /// The label in `language`.
+    pub fn text_for(self, language: Language) -> Cow<'static, str> {
+        match self {
+            Self::Text(key) => key.text_for(language).into(),
+            Self::CustomMenu(n) => {
+                tr!("command-custom-menu", number = u32::from(n); language).into()
+            }
+            Self::OneLiner(n) => tr!("command-oneliner", number = u32::from(n); language).into(),
+            Self::AiPrompt(n) => tr!("command-ai-prompt", number = u32::from(n); language).into(),
+        }
+    }
+}
+
+/// The label of the functions that have none of their own (`F_DISABLE` of the string table): `-- 不明 --`.
+pub const UNKNOWN_LABEL: Key = key!("command-f-default");
 
 /// Bit values of the index into [`KeyBinding::functions`].
 pub mod modifier {
@@ -95,7 +143,9 @@ pub struct MenuItem {
     pub code: u16,
     /// Access key (the letter after `&` in Windows menus).
     pub access_key: Option<char>,
-    pub label: Option<&'static str>,
+    /// The name of a node that belongs to no function (`code` is 0). It is Japanese in every language: it goes
+    /// into the menu of the user in `matsu.ini`. The other items show the label of the function `code`.
+    pub name: Option<&'static str>,
 }
 
 #[cfg(test)]

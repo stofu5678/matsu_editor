@@ -117,7 +117,7 @@ fn shared_text(
             help.display()
         ));
     }
-    let mut names = help_shared::names_from_tables(&root.join("crates/matsu-commands/src/sakura"))?;
+    let mut names = help_shared::names_from_tables(root)?;
     help_shared::add_names_from_rc(&mut names, sakura)?;
     let sakura_pages: Vec<_> = html
         .iter()

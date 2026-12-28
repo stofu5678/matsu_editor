@@ -13,7 +13,7 @@ use matsu_commands::keymap::create_key_bind_list;
 
 use crate::app::with_key_map;
 use crate::clipboard::GpuiClipboard;
-use crate::func_name::{FuncNames, UNKNOWN_NAME};
+use crate::func_name::FuncNames;
 use crate::ui_command::{UiCommand, register_ui_command};
 use crate::view::EditorView;
 
@@ -33,10 +33,7 @@ impl UiCommand for CreateKeyBindList {
     ) -> Result {
         let rows = with_key_map(cx, |map| map.rows());
         let names = FuncNames::new();
-        let text = create_key_bind_list(&rows, &|code| {
-            // `Funccode2Name` fails for a function that has no name
-            Some(names.name(cx, code)).filter(|name| name != UNKNOWN_NAME)
-        });
+        let text = create_key_bind_list(&rows, &|code| names.known_name(cx, code));
         GpuiClipboard(cx).set(ClipData::new(text, ClipKind::Normal));
         Ok(())
     }

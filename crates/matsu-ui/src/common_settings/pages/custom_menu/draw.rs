@@ -13,10 +13,9 @@ use gpui_component::{Disableable as _, h_flex, v_flex};
 use matsu_config::settings::custom_menu::MAX_CUSTOM_MENU;
 
 use super::super::super::dialog::CommonSettingsDialog;
+use super::super::super::func_lookup::{kind_name, menu_kinds};
 use super::super::super::model::{Kind, parse_label};
-use super::{
-    KIND, PAGE_KINDS, current_menu, edit_of, function_name, functions_of_kind, menus_of, row_text,
-};
+use super::{KIND, current_menu, edit_of, function_name, functions_of_kind, menus_of, row_text};
 
 const SELECTED_BG: u32 = 0x2f6fd0;
 const LIST_BORDER: u32 = 0xaaaaaa;
@@ -29,10 +28,6 @@ pub(super) fn choosers(
 ) -> AnyElement {
     let values = dialog.values();
     let kind = values.int(KIND);
-    let kind_name = PAGE_KINDS
-        .iter()
-        .find(|(_, v)| *v == kind)
-        .map_or("", |(name, _)| *name);
     let menus = menus_of(values);
     let menu_name = menus.name(current_menu(values)).unwrap_or_default();
 
@@ -40,9 +35,9 @@ pub(super) fn choosers(
     let kind_button = {
         let weak = weak.clone();
         Button::new("custmenu-kind")
-            .label(kind_name)
+            .label(kind_name(kind))
             .dropdown_menu(move |menu, _, _| {
-                PAGE_KINDS.iter().fold(menu, |menu, &(name, value)| {
+                menu_kinds().fold(menu, |menu, (name, value)| {
                     let weak = weak.clone();
                     menu.item(PopupMenuItem::new(name).on_click(move |_, _, cx| {
                         weak.update(cx, |this, cx| this.set_int(KIND, value, cx))

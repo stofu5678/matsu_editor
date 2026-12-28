@@ -18,6 +18,8 @@
 //!    placeholder nor ASCII letters or digits (see [`counts`]).
 
 use crate::help_links::{Lines, options};
+use crate::matsu_extras::NUMBERED;
+use crate::render::{NUMBER, OUTPUT_DIR, TEXTS_FILE, read_texts};
 use pulldown_cmark::{Event, Parser, Tag, TagEnd};
 use std::collections::HashMap;
 use std::fmt::Write as _;
@@ -302,36 +304,55 @@ impl Names {
     }
 }
 
-/// Reads the names from the generated tables of `crates/matsu-commands/src/sakura/`: every `label: Some("..")`
-/// (functions and the main menu), every macro function `name: ".."`, and the function groups. The text is read
-/// rather than linked so that regenerating the tables cannot break this crate's build.
-pub fn names_from_tables(sakura_tables: &std::path::Path) -> Result<Names, String> {
+/// Reads the names from the generated tables of `crates/matsu-commands/src/sakura/`: the label of every function
+/// and the function groups, whose texts are in `crates/matsu-i18n/locales/ja/commands.ftl`, the names of the menu
+/// items that have one of their own, and every macro function. The text is read rather than linked so that
+/// regenerating the tables cannot break this crate's build.
+pub fn names_from_tables(root: &std::path::Path) -> Result<Names, String> {
+    let read = |file: &str| {
+        let path = root.join(file);
+        std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))
+    };
+    let texts = read(TEXTS_FILE)?;
+    let texts = read_texts(&texts);
+    let text_of = |key: &str| {
+        texts
+            .get(key)
+            .ok_or_else(|| format!("{TEXTS_FILE}: no {key}"))
+    };
     let mut names = Names::default();
     for file in ["functions.rs", "main_menu.rs", "macro_functions.rs"] {
-        let path = sakura_tables.join(file);
-        let text =
-            std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let text = read(&format!("{OUTPUT_DIR}/{file}"))?;
         for line in text.lines() {
             if line.trim_start().starts_with("//") {
                 continue;
             }
-            for key in ["label: Some(\"", "MacroFunction { name: \""] {
-                let mut rest = line;
-                while let Some(start) = rest.find(key) {
-                    rest = &rest[start + key.len()..];
-                    if let Some(end) = rest.find('"') {
-                        add_label(&mut names, &rest[..end]);
-                    }
-                }
+            for name in strings_after(line, ", name: Some(\"")
+                .chain(strings_after(line, "MacroFunction { name: \""))
+            {
+                add_label(&mut names, name);
             }
-            // The group names: a string on a line of its own in `FUNCTION_GROUPS`.
-            let t = line.trim();
-            if file == "functions.rs" && t.starts_with('"') && t.ends_with("\",") {
-                add_label(&mut names, &t[1..t.len() - 2]);
+            for key in strings_after(line, "key!(\"") {
+                add_label(&mut names, text_of(key)?);
+            }
+            for kind in NUMBERED {
+                let start = format!("label: Some({}(", kind.variant);
+                if let Some((_, rest)) = line.split_once(&start)
+                    && let Some((number, _)) = rest.split_once(')')
+                {
+                    add_label(&mut names, &text_of(kind.key)?.replace(NUMBER, number));
+                }
             }
         }
     }
     Ok(names)
+}
+
+/// The strings of a line of a table that start after `before`, which ends with their quotation mark.
+fn strings_after<'a>(line: &'a str, before: &str) -> impl Iterator<Item = &'a str> {
+    line.split(before)
+        .skip(1)
+        .filter_map(|rest| Some(rest.split_once('"')?.0))
 }
 
 /// Adds the texts of the dialog controls of Sakura's resource file (`sakura_core/sakura_rc.rc`, UTF-16): the

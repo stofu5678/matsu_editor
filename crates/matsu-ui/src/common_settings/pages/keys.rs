@@ -24,7 +24,7 @@ mod transfer;
 
 use super::super::Env;
 use super::super::dialog::CommonSettingsDialog;
-use super::super::func_lookup::{KINDS, codes_of_kind};
+use super::super::func_lookup::{codes_of_kind, kind_choices};
 use super::super::model::{Control, Item, Value, Values};
 use bindings::{ALT, Assigned, Bindings, CTRL, SHIFT};
 
@@ -100,7 +100,7 @@ fn can_release(values: &Values) -> bool {
 pub(in crate::common_settings) fn items() -> Option<Vec<Item>> {
     Some(vec![
         Item::Hidden(vec![
-            Control::choice(KIND, "種別(&K)", "", 0, &KINDS).on_change(kind_changed),
+            Control::dynamic_choice(KIND, "種別(&K)", "", 0, kind_choices).on_change(kind_changed),
             Control::choice(FUNC_SEL, "", "", -1, &[]).on_change(function_changed),
             // `SetData` selects the first key.
             Control::choice(KEY_SEL, "", "", 0, &[]),

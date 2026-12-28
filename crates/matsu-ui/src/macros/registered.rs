@@ -97,7 +97,7 @@ pub(crate) fn title_of(table: &RegisteredMacros, code: u16) -> Option<String> {
     Some(if rec.is_enabled() {
         rec.title().to_owned()
     } else {
-        format!("マクロ {index} (未登録)")
+        matsu_i18n::tr!("command-macro-unregistered", number = index)
     })
 }
 

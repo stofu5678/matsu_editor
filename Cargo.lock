@@ -4070,6 +4070,7 @@ dependencies = [
  "chrono",
  "inventory",
  "matsu-core",
+ "matsu-i18n",
  "matsu-layout",
 ]
 

@@ -8,6 +8,7 @@
 //! menu from the table; `CKeyBind::MakeMenuLabel` (`sakura_core/func/CKeyBind.cpp`) puts the access
 //! key in the label; `CKeyBind::GetMenuLabel` adds the shortcut after a tab.
 
+use std::borrow::Cow;
 use std::sync::OnceLock;
 
 use matsu_commands::keymap::{Chord, DisplayStyle, KeyMap};
@@ -131,7 +132,7 @@ impl Available for Registered {
 }
 
 /// Sakura's default main menu (`MainMenu.ini`) as rows: nodes and functions take their names from
-/// the function's label, so no row has a name of its own.
+/// the function's label. Only a node of `F_NODE` has a name of its own.
 pub fn default_main_menu() -> &'static MainMenu {
     static DEFAULT: OnceLock<MainMenu> = OnceLock::new();
     DEFAULT.get_or_init(|| MainMenu {
@@ -147,13 +148,7 @@ pub fn default_main_menu() -> &'static MainMenu {
                 },
                 function: item.code,
                 key: item.access_key,
-                // A node of `F_NODE` (the submenu of the one-liners) has its own name.
-                name: match item.kind {
-                    MenuKind::Node if item.code == F_NODE => {
-                        item.label.unwrap_or_default().to_owned()
-                    }
-                    _ => String::new(),
-                },
+                name: item.name.unwrap_or_default().to_owned(),
                 text: None,
             })
             .collect(),
@@ -178,11 +173,9 @@ pub(crate) fn plugin_command_label(code: u16) -> Option<String> {
 }
 
 /// The label of function `code` in the table (`LS(code)`, `Funccode2Name`).
-fn function_label(code: u16) -> Option<&'static str> {
-    FUNCTIONS
-        .iter()
-        .find(|f| f.code == code)
-        .and_then(|f| f.label)
+pub(crate) fn function_label(code: u16) -> Option<Cow<'static, str>> {
+    let function = FUNCTIONS.iter().find(|f| f.code == code)?;
+    Some(function.label?.text())
 }
 
 /// The name of a row as the menu shows it (`LayoutMainMenu`, `InitMenu`, `InitMenu_Function`): a node
@@ -194,8 +187,8 @@ fn name_of(row: &MenuRow, parentheses: bool) -> String {
     if let Some(label) = plugin_command_label(row.function) {
         return menu_label_with(&label, row.key, parentheses);
     }
-    let label = function_label(row.function).unwrap_or("-- undefined name --");
-    menu_label_with(label, row.key, parentheses)
+    let label = function_label(row.function).unwrap_or("-- undefined name --".into());
+    menu_label_with(&label, row.key, parentheses)
 }
 
 /// The items of the lists that Sakura fills in at run time (`MenuKind::Special`): the recent files,
@@ -612,15 +605,13 @@ mod tests {
 
     #[test]
     fn the_default_rows_are_the_table() {
-        // A row of the default menu has no name of its own: it shows the label of its function, and
-        // that is the label of the table.
+        // A row of the default menu has no name of its own and shows the label of its function; only a node
+        // of `F_NODE` shows its own name.
         for item in MAIN_MENU {
-            // a node with a name of its own (`F_NODE`) shows that name, not the label of a function
-            if item.code == F_NODE {
-                continue;
-            }
-            if let Some(label) = item.label {
-                assert_eq!(function_label(item.code), Some(label), "{}", item.code);
+            if item.kind != MenuKind::Separator {
+                let own = item.code == F_NODE;
+                assert_eq!(item.name.is_some(), own, "{}", item.code);
+                assert!(own || function_label(item.code).is_some(), "{}", item.code);
             }
         }
         let menu = default_main_menu();

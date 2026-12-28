@@ -186,6 +186,77 @@ pub const RELABELS: &[(&str, &str)] = &[
     ("F_ACTIVATE_SQLPLUS", "データベースの出力を表示"),
 ];
 
+/// The functions whose labels differ only by a number: one text for all of them (ADR-0036).
+pub struct Numbered {
+    /// The variant of `FunctionLabel` (`crates/matsu-commands/src/sakura/mod.rs`), which gives the text.
+    pub variant: &'static str,
+    /// The name of the functions, before the number.
+    pub function: &'static str,
+    pub key: &'static str,
+    /// The label as Fluent reads it. A label that is another one (`F_CUSTMENU_24` is タブメニュー) has a text of its own.
+    pub text: &'static str,
+}
+
+pub const NUMBERED: &[Numbered] = &[
+    Numbered {
+        variant: "CustomMenu",
+        function: "F_CUSTMENU_",
+        key: "command-custom-menu",
+        text: "カスタムメニュー{ $number }",
+    },
+    Numbered {
+        variant: "OneLiner",
+        function: "F_ONELINER_",
+        key: "command-oneliner",
+        text: "ワンライナー { $number }",
+    },
+    Numbered {
+        variant: "AiPrompt",
+        function: "F_AI_PROMPT_",
+        key: "command-ai-prompt",
+        text: "生成 AI に送る { $number }",
+    },
+];
+
+/// The function groups in Sakura's order, as their keys name them (`command-group-file`).
+pub const GROUPS: &[&str] = &[
+    "file",
+    "edit",
+    "cursor",
+    "select",
+    "box-select",
+    "clipboard",
+    "insert",
+    "convert",
+    "search",
+    "mode",
+    "settings",
+    "macro",
+    "window",
+    "support",
+    "other",
+];
+
+/// Texts of the lists of functions that are in no table: `(key, text)`, the text as Fluent reads it. The first four
+/// groups and the macro without a file are Sakura's (`STR_ERR_DLGFUNCLKUP01` to `03`, `19`, `STR_SPECIAL_FUNC`).
+pub const TEXTS: &[(&str, &str)] = &[
+    ("command-group-external-macro", "外部マクロ"),
+    ("command-group-custom-menu", "カスタムメニュー"),
+    ("command-group-plugin", "プラグイン"),
+    ("command-group-special", "特別機能"),
+    ("command-group-oneliner", "ワンライナー"),
+    ("command-group-ai", "生成 AI"),
+    ("command-macro-unregistered", "マクロ { $number } (未登録)"),
+    (
+        "command-oneliner-unregistered",
+        "ワンライナー { $number } (未登録)",
+    ),
+    (
+        "command-ai-prompt-unregistered",
+        "生成 AI に送る { $number } (未登録)",
+    ),
+];
+
 /// Adds the functions and the main menu items, and words the labels in [`RELABELS`].
 pub fn apply(tables: &mut Tables) -> Result<(), String> {
     for (name, label) in RELABELS {

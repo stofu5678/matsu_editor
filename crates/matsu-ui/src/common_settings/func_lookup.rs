@@ -3,7 +3,8 @@
 //! the list. The pages that pick a function use it: 「ツールバー」, 「キー割り当て」 and
 //! 「カスタムメニュー」.
 
-use matsu_commands::sakura::FUNCTION_LISTS;
+use matsu_commands::sakura::{FUNCTION_GROUPS, FUNCTION_LISTS};
+use matsu_i18n::{Key, key};
 
 /// `F_CUSTMENU_BASE`-based codes of the kind カスタムメニュー (`CFuncLookup::Pos2FuncCode`):
 /// `F_MENU_RBUTTON`, then `F_CUSTMENU_1` to `F_CUSTMENU_24`.
@@ -37,32 +38,55 @@ const AI_CODES: [std::ops::Range<u16>; 2] = {
     ]
 };
 
-/// The kinds (`CFuncLookup::SetCategory2Combo`): the 15 groups of the command list, then the
-/// ones Sakura adds (外部マクロ, カスタムメニュー, プラグイン) and MATSU's own (ワンライナー and 生成 AI, last so
-/// that the numbers of the others stay).
-pub(in crate::common_settings) static KINDS: [(&str, i32); 20] = [
-    ("ファイル操作系", 0),
-    ("編集系", 1),
-    ("カーソル移動系", 2),
-    ("選択系", 3),
-    ("矩形選択系", 4),
-    ("クリップボード系", 5),
-    ("挿入系", 6),
-    ("変換系", 7),
-    ("検索系", 8),
-    ("モード切り替え系", 9),
-    ("設定系", 10),
-    ("マクロ系", 11),
-    ("ウィンドウ系", 12),
-    ("支援", 13),
-    ("その他", 14),
-    ("外部マクロ", 15),
-    ("カスタムメニュー", 16),
-    ("プラグイン", 17),
-    // 18 is 特別機能 on the pages of the menus (`STR_SPECIAL_FUNC`), so the kind of the one-liners is 19.
-    ("ワンライナー", 19),
-    ("生成 AI", 20),
+/// `STR_SPECIAL_FUNC`: the kind 特別機能, which only the pages of the menus offer (`CPropMainMenu::SetData` and
+/// `CPropCustmenu::SetData` add it after the kinds of `CFuncLookup`).
+pub(in crate::common_settings) const SPECIAL_KIND: i32 = 18;
+
+/// The kinds after the 15 groups of the command list (`CFuncLookup::SetCategory2Combo`): the ones Sakura adds, then
+/// MATSU's own (ワンライナー and 生成 AI, last so that the numbers of the others stay).
+const ADDED_KINDS: [Key; 6] = [
+    key!("command-group-external-macro"),
+    key!("command-group-custom-menu"),
+    key!("command-group-plugin"),
+    key!("command-group-special"),
+    key!("command-group-oneliner"),
+    key!("command-group-ai"),
 ];
+
+/// A kind of the combo box: its name, and its number (its place among all of them).
+type KindOfFunctions = (&'static str, i32);
+
+/// The kinds that the pages of the menus offer: all of them.
+pub(in crate::common_settings) fn menu_kinds() -> impl Iterator<Item = KindOfFunctions> {
+    let names = FUNCTION_GROUPS.iter().chain(&ADDED_KINDS);
+    names.map(|name| name.text()).zip(0..)
+}
+
+/// The kinds that the other pages offer (`CFuncLookup::SetCategory2Combo`): all but 特別機能.
+pub(in crate::common_settings) fn kinds() -> impl Iterator<Item = KindOfFunctions> {
+    menu_kinds().filter(|&(_, kind)| kind != SPECIAL_KIND)
+}
+
+/// The name of kind `kind`.
+pub(in crate::common_settings) fn kind_name(kind: i32) -> &'static str {
+    menu_kinds()
+        .find(|&(_, number)| number == kind)
+        .map_or("", |(name, _)| name)
+}
+
+/// [`menu_kinds`] as the choices of a control.
+pub(in crate::common_settings) fn menu_kind_choices(_: &gpui::App, _: i32) -> Vec<(String, i32)> {
+    choices(menu_kinds())
+}
+
+/// [`kinds`] as the choices of a control.
+pub(in crate::common_settings) fn kind_choices(_: &gpui::App, _: i32) -> Vec<(String, i32)> {
+    choices(kinds())
+}
+
+fn choices(kinds: impl Iterator<Item = KindOfFunctions>) -> Vec<(String, i32)> {
+    kinds.map(|(name, kind)| (name.to_owned(), kind)).collect()
+}
 
 /// The function codes of kind `kind` in the order of the list (`CFuncLookup::Pos2FuncCode`).
 pub(in crate::common_settings) fn codes_of_kind(kind: i32) -> Vec<u16> {
@@ -92,12 +116,12 @@ pub(in crate::common_settings) fn codes_of_kind(kind: i32) -> Vec<u16> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use matsu_commands::sakura::FUNCTION_GROUPS;
 
     #[test]
     fn the_kinds_are_the_groups_of_the_command_list_and_the_three_added_ones() {
-        let names: Vec<&str> = KINDS.iter().map(|(n, _)| *n).collect();
-        assert_eq!(names[..15], *FUNCTION_GROUPS);
+        let names: Vec<&str> = kinds().map(|(n, _)| n).collect();
+        let groups: Vec<&str> = FUNCTION_GROUPS.iter().map(|name| name.text()).collect();
+        assert_eq!(names[..15], groups);
         assert_eq!(
             names[15..],
             [
@@ -109,10 +133,13 @@ mod tests {
             ]
         );
         // The values are the positions, but the one-liners' (19) and the AI's (20): 18 is 特別機能 on the menu pages.
-        for (i, (_, v)) in KINDS[..18].iter().enumerate() {
-            assert_eq!(*v, i as i32);
-        }
-        assert_eq!((KINDS[18].1, KINDS[19].1), (19, 20));
+        let numbers: Vec<i32> = kinds().map(|(_, v)| v).collect();
+        assert_eq!(numbers[..18], (0..18).collect::<Vec<_>>());
+        assert_eq!(numbers[18..], [19, 20]);
+        // The pages of the menus have it in its place.
+        assert_eq!(menu_kinds().nth(18), Some(("特別機能", SPECIAL_KIND)));
+        assert_eq!(menu_kinds().count(), 21);
+        assert_eq!((kind_name(20), kind_name(21)), ("生成 AI", ""));
     }
 
     #[test]

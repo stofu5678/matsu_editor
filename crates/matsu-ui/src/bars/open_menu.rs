@@ -8,25 +8,15 @@
 //! file opens it, and choosing a folder shows the open dialog in it (`IDM_SELOPENFOLDER`).
 
 use matsu_commands::keymap::KeyMap;
-use matsu_commands::sakura::FUNCTIONS;
 
 use crate::history::menu::{F_FILE_USED_RECENTLY, F_FOLDER_USED_RECENTLY};
-use crate::menu::{Available, Entry, Item, Lists, MenuAction, menu_label_with};
+use crate::menu::{Available, Entry, Item, Lists, MenuAction, function_label, menu_label_with};
 
 /// `F_FILENEW`, `F_FILENEW_NEWWINDOW`, `F_FILEOPEN` and `F_FAVORITE`.
 const FILENEW: u16 = 30101;
 const FILENEW_NEWWINDOW: u16 = 30110;
 const FILEOPEN: u16 = 30102;
 const FAVORITE: u16 = 31113;
-
-/// The name of function `code` in the table (`LS( code )`).
-fn name_of(code: u16) -> &'static str {
-    FUNCTIONS
-        .iter()
-        .find(|f| f.code == code)
-        .and_then(|f| f.label)
-        .unwrap_or_default()
-}
 
 /// The rows of the menu. `lists` has the recent files and folders, `keymap` the keys shown next to
 /// the last four items, and `available` says which functions have a command.
@@ -36,9 +26,10 @@ pub(crate) fn entries(
     available: &dyn Available,
     parentheses: bool,
 ) -> Vec<Entry> {
+    let name_of = |code: u16| function_label(code).unwrap_or_default();
     let function = |code: u16, key: char| {
         Entry::Item(Item {
-            label: menu_label_with(name_of(code), Some(key), parentheses),
+            label: menu_label_with(&name_of(code), Some(key), parentheses),
             action: MenuAction::Function(code),
             shortcut: keymap.shortcut_for(code),
             enabled: available.is_available(code),
@@ -50,7 +41,7 @@ pub(crate) fn entries(
         rows.extend(files.into_iter().map(Entry::Item));
         rows.push(Entry::Separator);
     }
-    let label = menu_label_with(name_of(F_FOLDER_USED_RECENTLY), None, parentheses);
+    let label = menu_label_with(&name_of(F_FOLDER_USED_RECENTLY), None, parentheses);
     let folders = lists.items(F_FOLDER_USED_RECENTLY);
     rows.push(if folders.is_empty() {
         // `MF_GRAYED`.

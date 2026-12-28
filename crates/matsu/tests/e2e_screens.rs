@@ -139,8 +139,14 @@ macro_rules! scenario {
 }
 
 scenario!(main_window, "main-window", None);
-// `RMenu`: the pop-up menu of the right button, at the caret.
+// `RMenu`: the pop-up menu of the right button, at the caret, in Japanese and in English (the menu bar is above it).
 scenario!(open_menu, "open-menu", Some("RMenu();\n"));
+scenario!(
+    open_menu_in_english,
+    "open-menu-en",
+    Some("RMenu();\n"),
+    "en"
+);
 // `OptionCommon` opens the common settings at the first page (全般); `OptionType` the settings of
 // the type at its first page (スクリーン).
 scenario!(

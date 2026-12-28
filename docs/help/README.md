@@ -59,7 +59,7 @@ cargo xtask help-check --sakura <サクラの clone>   # 検査（下の「検�
 
 ### 名前
 
-- メニューの名前、機能の名前（`F_FILEOPEN` など）、マクロの関数の名前（`FileOpen` など）、設定の項目の名前は、サクラと同じに書く。表は `crates/matsu-commands/src/sakura/`（`functions.rs`、`main_menu.rs`、`macro_functions.rs`）にある
+- メニューの名前、機能の名前（`F_FILEOPEN` など）、マクロの関数の名前（`FileOpen` など）、設定の項目の名前は、サクラと同じに書く。表は `crates/matsu-commands/src/sakura/`（`functions.rs`、`main_menu.rs`、`macro_functions.rs`）にあり、機能の名前の文字は `crates/matsu-i18n/locales/ja/commands.ftl` にある
 - MATSU だけの名前（MATSU の機能・設定）は、MATSU の画面と同じ文字にする
 - 製品名は [ADR-0021](../adr/0021-rename-to-matsu.md) の表に従う。英字で書く場所は「MATSU Editor」、カタカナで書く場所は「マツエディタ」。小文字のもの（`matsu.ini`、`matsu-*`、アプリの識別子）はそのまま。改名前の古い製品名は使わない（`cargo xtask names-check` が見つける）
 - サクラエディタを指すときは「サクラエディタ」と書く
@@ -105,7 +105,7 @@ CI の `help` ジョブ（と、手元の `cargo xtask help-check`）が、次�
 
 1. HTML のタグ・コメント・スクリプトを除き、実体参照（`&nbsp;` `&lt;` など）を元の文字にする。Markdown のコードブロック、リンク先、画像、HTML のタグ、`{{#include}}` の行を除く（インラインのコードの文字は残す）
 2. 空白（全角を含む）と句読点・記号をすべて除く。段落の中の改行や、「、」と「,」の違いで、写しを隠せない。全角の英数字は半角にし、英字は小文字にする
-3. **名前を 1 つの印にする**。サクラの機能・メニューの名前（`functions.rs` と `main_menu.rs` の表示名）、マクロの関数の名前（`macro_functions.rs`）、ダイアログの部品の文字（`sakura_core/sakura_rc.rc`）。名前だけが並んだページは、サクラと同じ文字列になるが、長さに数えない。文の中に名前があるだけなら、名前の前後の文字は数えるので、写した文は見つかる。名前を別の名前に替えた写しも見つかる（どちらも同じ印になるため）
+3. **名前を 1 つの印にする**。サクラの機能・メニューの名前（`functions.rs` と `main_menu.rs` の表示名。文字は `crates/matsu-i18n/locales/ja/commands.ftl`）、マクロの関数の名前（`macro_functions.rs`）、ダイアログの部品の文字（`sakura_core/sakura_rc.rc`）。名前だけが並んだページは、サクラと同じ文字列になるが、長さに数えない。文の中に名前があるだけなら、名前の前後の文字は数えるので、写した文は見つかる。名前を別の名前に替えた写しも見つかる（どちらも同じ印になるため）
 4. 長さに数えるのは、名前の印と ASCII の英数字を除いた文字。英数字は、識別子・パス・URL・コード（プラグインのイベント名、`matsu.ini` のキーなど）で、同じことを書けば同じになる事実であるため
 
 #### 20 文字にした理由（2026-11-13 に測った）

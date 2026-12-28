@@ -56,7 +56,7 @@ pub(crate) struct Group {
 fn label_of(code: u16) -> String {
     FUNCTIONS.iter().find(|f| f.code == code).map_or_else(
         || format!("F_{code}"),
-        |f| menu_label(f.label.unwrap_or(f.name), None),
+        |f| menu_label(&f.label_or_name(), None),
     )
 }
 
@@ -70,8 +70,8 @@ pub(crate) fn groups(
     FUNCTION_GROUPS
         .iter()
         .zip(FUNCTION_LISTS.iter())
-        .map(|(&name, codes)| Group {
-            name,
+        .map(|(name, codes)| Group {
+            name: name.text(),
             rows: codes
                 .iter()
                 .copied()
@@ -377,7 +377,8 @@ mod tests {
     fn the_groups_are_sakuras_in_its_order() {
         let groups = all();
         let names: Vec<_> = groups.iter().map(|g| g.name).collect();
-        assert_eq!(names, FUNCTION_GROUPS);
+        let table: Vec<_> = FUNCTION_GROUPS.iter().map(|name| name.text()).collect();
+        assert_eq!(names, table);
         // the Others array of Funccode.cpp holds only F_DISABLE, which the list leaves out
         assert!(group(&groups, "その他").rows.is_empty());
     }

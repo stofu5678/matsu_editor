@@ -66,7 +66,10 @@ pub(crate) fn eol_menu_entries() -> Vec<Entry> {
     let item = |name: &str, label: Option<&str>| {
         let function = FUNCTIONS.iter().find(|f| f.name == name)?;
         Some(Entry::Item(Item {
-            label: label.or(function.label)?.to_owned(),
+            label: match label {
+                Some(label) => label.to_owned(),
+                None => function.label?.text().into_owned(),
+            },
             action: MenuAction::Function(function.code),
             shortcut: None,
             enabled: true,

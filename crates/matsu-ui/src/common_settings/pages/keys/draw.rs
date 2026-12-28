@@ -11,7 +11,7 @@ use gpui_component::menu::{DropdownMenu as _, PopupMenuItem};
 use gpui_component::{Disableable as _, h_flex, v_flex};
 
 use super::super::super::dialog::CommonSettingsDialog;
-use super::super::super::func_lookup::{KINDS, codes_of_kind};
+use super::super::super::func_lookup::{codes_of_kind, kind_name, kinds};
 use super::super::super::model::{Kind, parse_label};
 use super::UNASSIGNED;
 use super::bindings::{self, modifier_prefix};
@@ -86,10 +86,6 @@ pub(super) fn draw(
     let table = bindings_of(values);
     let mods = mods_of(values);
     let kind = values.int(KIND);
-    let kind_name = KINDS
-        .iter()
-        .find(|(_, v)| *v == kind)
-        .map_or("", |(name, _)| *name);
     let codes = codes_of_kind(kind);
     let func_sel = selected(values, FUNC_SEL, codes.len());
     let key_sel = selected(values, KEY_SEL, table.rows.len());
@@ -158,18 +154,17 @@ pub(super) fn draw(
         .and_then(|r| bindings::why_unusable(r.key));
 
     let weak = cx.entity().downgrade();
-    let kind_button =
-        Button::new("keybind-kind")
-            .label(kind_name)
-            .dropdown_menu(move |menu, _, _| {
-                KINDS.iter().fold(menu, |menu, &(name, value)| {
-                    let weak = weak.clone();
-                    menu.item(PopupMenuItem::new(name).on_click(move |_, _, cx| {
-                        weak.update(cx, |this, cx| this.set_int(KIND, value, cx))
-                            .ok();
-                    }))
-                })
-            });
+    let kind_button = Button::new("keybind-kind")
+        .label(kind_name(kind))
+        .dropdown_menu(move |menu, _, _| {
+            kinds().fold(menu, |menu, (name, value)| {
+                let weak = weak.clone();
+                menu.item(PopupMenuItem::new(name).on_click(move |_, _, cx| {
+                    weak.update(cx, |this, cx| this.set_int(KIND, value, cx))
+                        .ok();
+                }))
+            })
+        });
 
     let controls = dialog.page_controls();
     let button = |id: &'static str, cx: &mut Context<CommonSettingsDialog>| -> AnyElement {
