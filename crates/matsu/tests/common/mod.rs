@@ -62,12 +62,25 @@ pub fn stage_binaries(home: &Path) -> PathBuf {
 
 /// Starts `exe` with `args` and a profile in `home`: `HOME`, `USERPROFILE`, `APPDATA` and the XDG
 /// folders are in `home`, so the program never reads or writes the settings of the user who runs
-/// the test. Its output goes to `log`.
+/// the test. It is in Japanese, whatever `MATSU_LANGUAGE` that user has. Its output goes to `log`.
 pub fn spawn_editor(exe: &Path, home: &Path, args: &[&str], log: &Path) -> Child {
+    spawn_editor_in("ja", exe, home, args, log)
+}
+
+/// [`spawn_editor`] with the texts of another language (`en`; the texts that have moved to
+/// `matsu-i18n`, ADR-0036).
+pub fn spawn_editor_in(
+    language: &str,
+    exe: &Path,
+    home: &Path,
+    args: &[&str],
+    log: &Path,
+) -> Child {
     let out = fs::File::create(log).unwrap();
     Command::new(exe)
         .args(args)
         .current_dir(home)
+        .env("MATSU_LANGUAGE", language)
         .env("HOME", home)
         .env("USERPROFILE", home)
         .env("APPDATA", home.join("appdata"))

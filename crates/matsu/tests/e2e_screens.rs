@@ -33,7 +33,7 @@ use std::time::{Duration, Instant};
 
 use common::{
     Scratch, capture_screen, check_screenshot, macro_path, screenshot_path, soft_screens,
-    spawn_editor, stage_binaries,
+    spawn_editor_in, stage_binaries,
 };
 
 /// How long to wait after the start before the first picture. The first start on a CI runner is
@@ -56,9 +56,9 @@ MATSU Editor: the quick brown fox jumps over the lazy dog.\r\n\
 全角スペース　と半角スペース と末尾の空白  \r\n\
 ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789\r\n";
 
-/// Starts the program with `macro_source` as its startup macro (none: no macro) on the sample
-/// document, takes a picture when the window is drawn and ends the program.
-fn take(name: &str, macro_source: Option<&str>) {
+/// Starts the program in `language` with `macro_source` as its startup macro (none: no macro) on the
+/// sample document, takes a picture when the window is drawn and ends the program.
+fn take(name: &str, macro_source: Option<&str>, language: &str) {
     let scratch = Scratch::new(name);
     let sample = scratch.0.join("sample.txt");
     // UTF-8 with a BOM, so that the encoding is not guessed.
@@ -88,7 +88,7 @@ fn take(name: &str, macro_source: Option<&str>) {
 
     let exe = stage_binaries(&scratch.0);
     let log = scratch.0.join("output.log");
-    let mut child = spawn_editor(&exe, &scratch.0, &args, &log);
+    let mut child = spawn_editor_in(language, &exe, &scratch.0, &args, &log);
 
     let started = Instant::now();
     thread::sleep(SETTLE);
@@ -127,10 +127,13 @@ fn take(name: &str, macro_source: Option<&str>) {
 
 macro_rules! scenario {
     ($test:ident, $name:expr, $macro:expr) => {
+        scenario!($test, $name, $macro, "ja");
+    };
+    ($test:ident, $name:expr, $macro:expr, $language:expr) => {
         #[test]
         #[ignore = "starts the editor: needs a display and matsu-script (see the module comment)"]
         fn $test() {
-            take($name, $macro);
+            take($name, $macro, $language);
         }
     };
 }
@@ -154,3 +157,11 @@ scenario!(
 );
 // `SearchDialog`: the find dialog (Ctrl+F).
 scenario!(find_dialog, "find-dialog", Some("SearchDialog();\n"));
+// `ExecCommandDialog`: the run dialog, in Japanese and in English (its texts are in `matsu-i18n`, ADR-0036).
+scenario!(exec_dialog, "exec-dialog", Some("ExecCommandDialog();\n"));
+scenario!(
+    exec_dialog_in_english,
+    "exec-dialog-en",
+    Some("ExecCommandDialog();\n"),
+    "en"
+);
