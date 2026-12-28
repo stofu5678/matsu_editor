@@ -8,8 +8,10 @@ use matsu_config::settings::main_menu::{
     F_NODE, F_OPTION, F_SEPARATOR, MAX_MAIN_MENU_NAME_LEN, MAX_MAINMENU, MAX_MAINMENU_TOP,
 };
 use matsu_config::settings::{MenuRow, RowKind};
+use matsu_i18n::key;
 
-/// `STR_PROPCOMMAINMENU_EDIT`: the name of a new node.
+/// `STR_PROPCOMMAINMENU_EDIT`: the name of a new node. OK writes it into the settings file, so it is in Japanese in every
+/// language for now (stage 3 of ADR-0036).
 pub(super) const NEW_NODE_NAME: &str = "編集してください";
 
 /// A row of the tree with what only the page knows (`SMainMenuWork`).
@@ -356,22 +358,27 @@ impl Tree {
     pub(super) fn check(&mut self) -> (String, Option<usize>) {
         let mut found = Found::default();
         self.check_level(0, self.rows.len(), &mut found);
-        let mut message = String::new();
-        if !found.option {
-            message.push_str("『共通設定』が有りません。\n");
-        }
-        if found.tops > MAX_MAINMENU_TOP {
-            message.push_str("トップレベルの項目数が多すぎます。\n");
-        }
-        if found.rows > MAX_MAINMENU {
-            message.push_str("登録項目数が多すぎます。\n");
-        }
-        if found.duplicates > 0 {
-            message.push_str("重複したアクセスキーがあります。\n");
-        }
-        if found.unset > 0 {
-            message.push_str("未設定のアクセスキーがあります。\n");
-        }
+        let problems = [
+            (!found.option, key!("settings-main-menu-check-no-settings")),
+            (
+                found.tops > MAX_MAINMENU_TOP,
+                key!("settings-main-menu-check-too-many-tops"),
+            ),
+            (
+                found.rows > MAX_MAINMENU,
+                key!("settings-main-menu-check-too-many-rows"),
+            ),
+            (
+                found.duplicates > 0,
+                key!("settings-main-menu-check-duplicate-key"),
+            ),
+            (found.unset > 0, key!("settings-main-menu-check-no-key")),
+        ];
+        let message = problems
+            .into_iter()
+            .filter(|&(is_there, _)| is_there)
+            .map(|(_, problem)| format!("{}\n", problem.text()))
+            .collect();
         (message, found.first_error)
     }
 

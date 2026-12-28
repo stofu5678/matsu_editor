@@ -324,7 +324,7 @@ fn a_row_shows_the_name_the_key_in_parentheses_or_a_line() {
             &Default::default(),
             &Default::default()
         ),
-        SEPARATOR_TEXT
+        SEPARATOR_TEXT.text()
     );
 }
 

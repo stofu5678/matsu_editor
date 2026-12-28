@@ -10,6 +10,7 @@ use std::path::Path;
 use gpui::{Context, Window};
 use matsu_config::Profile;
 use matsu_config::settings::custom_menu::MNU_VERSION;
+use matsu_i18n::tr;
 
 use super::super::super::dialog::CommonSettingsDialog;
 use super::{current_menu, data, menus_of};
@@ -21,9 +22,9 @@ const WILDCARD: &str = "*.mnu";
 
 /// `STR_IMPEXP_CUSTMENU_FORMAT`.
 fn wrong_format(path: &Path) -> String {
-    format!(
-        "カスタムメニュー設定ファイルの形式が違います。\n\n{}",
-        path.display()
+    tr!(
+        "settings-custom-menu-wrong-format",
+        path = path.display().to_string()
     )
 }
 
@@ -31,7 +32,10 @@ impl CommonSettingsDialog {
     /// 「インポート」: asks for a file and reads it over the menus.
     pub(super) fn import_menus(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.pick_settings_file(
-            Ask::open(false).titled("カスタムメニュー設定のインポート", "インポート"),
+            Ask::open(false).titled(
+                tr!("settings-custom-menu-import-title"),
+                tr!("settings-custom-menu-import-choose"),
+            ),
             WILDCARD,
             window,
             cx,

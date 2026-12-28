@@ -11,6 +11,7 @@ use gpui_component::checkbox::Checkbox;
 use gpui_component::menu::{DropdownMenu as _, PopupMenuItem};
 use gpui_component::{Disableable as _, h_flex, v_flex};
 use matsu_config::settings::custom_menu::MAX_CUSTOM_MENU;
+use matsu_i18n::tr;
 
 use super::super::super::dialog::CommonSettingsDialog;
 use super::super::super::func_lookup::{kind_name, menu_kinds};
@@ -71,14 +72,14 @@ pub(super) fn choosers(
             h_flex()
                 .gap_1()
                 .items_center()
-                .child("種別(K)")
+                .child(parse_label(tr!("settings-custom-menu-kind")).0)
                 .child(kind_button),
         )
         .child(
             h_flex()
                 .gap_1()
                 .items_center()
-                .child("選択(C)")
+                .child(parse_label(tr!("settings-custom-menu-menu")).0)
                 .child(menu_button),
         )
         .into_any_element()
@@ -204,14 +205,14 @@ pub(super) fn lists(
         .child(
             v_flex()
                 .gap_1()
-                .child("機能(F)")
+                .child(parse_label(tr!("settings-custom-menu-functions")).0)
                 .child(list_box("custmenu-functions", function_rows)),
         )
         .child(buttons)
         .child(
             v_flex()
                 .gap_1()
-                .child("メニュー(M)")
+                .child(parse_label(tr!("settings-custom-menu-items")).0)
                 .child(list_box("custmenu-items", item_rows)),
         )
         .into_any_element()
@@ -227,7 +228,7 @@ pub(super) fn submenu(
         .get(current_menu(values))
         .is_some_and(|m| m.popup);
     Checkbox::new("custmenu-submenu")
-        .label("サブメニューとして表示(S)")
+        .label(parse_label(tr!("settings-custom-menu-submenu")).0)
         .checked(popup)
         .on_click(cx.listener(|this, on: &bool, _, cx| this.set_submenu(*on, cx)))
         .into_any_element()

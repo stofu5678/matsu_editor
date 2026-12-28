@@ -66,17 +66,17 @@ fn a_row_shows_the_name_and_icon_of_the_button_or_the_text_of_the_other_kinds() 
     assert_eq!((name.as_str(), icon), ("上書き保存", Some(2)));
     assert_eq!(
         row_of(0, &RegisteredMacros::default()),
-        (ITEM_SEPARATOR.to_owned(), None)
+        (ITEM_SEPARATOR.text().to_owned(), None)
     );
     assert_eq!(
         row_of(WRAP, &RegisteredMacros::default()),
-        (ITEM_WRAP.to_owned(), None)
+        (ITEM_WRAP.text().to_owned(), None)
     );
     // A free place of the table, a number past it and -1 (a plugin command) are unknown.
     for number in [481, 9999, -1] {
         assert_eq!(
             row_of(number, &RegisteredMacros::default()),
-            (ITEM_UNKNOWN.to_owned(), None),
+            (ITEM_UNKNOWN.text().to_owned(), None),
             "{number}"
         );
     }

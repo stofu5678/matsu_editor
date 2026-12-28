@@ -35,11 +35,12 @@ mod tree;
 use gpui::{App, Context, PromptLevel, Window};
 use matsu_config::settings::RowKind;
 use matsu_config::settings::main_menu::{F_NODE, MAX_MAIN_MENU_NAME_LEN};
+use matsu_i18n::{Key, key, tr};
 
 use super::super::Env;
 use super::super::dialog::CommonSettingsDialog;
 use super::super::func_lookup::{SPECIAL_KIND, codes_of_kind, menu_kind_choices};
-use super::super::label::Choices;
+use super::super::label::{Choices, Label};
 use super::super::model::{Control, Item, Value, Values};
 use crate::func_name::FuncNames;
 use data::State;
@@ -54,11 +55,8 @@ const KEY: &str = "mainmenu_key";
 
 /// The special function list of `sakura_core/func/Funccode.cpp` (`F_WINDOW_LIST` to `F_PLUGIN_LIST`).
 const SPECIAL_CODES: [u16; 6] = [29001, 29002, 29003, 29004, 29005, 29006];
-/// What a row shows for a command that is not known: Sakura shows nothing useful for it (the function is
-/// `F_DEFAULT`), so the row says what it is, with the text the file has. (MATSU's own wording.)
-const UNKNOWN_LABEL: &str = "（不明）";
 /// `STR_PROPCOMMAINMENU_SEP`.
-const SEPARATOR_TEXT: &str = "――――――――――";
+const SEPARATOR_TEXT: Key = key!("settings-main-menu-separator-row");
 
 /// The functions of kind `kind` in the order of the list (`CFuncLookup::Pos2FuncCode`, and
 /// the special function list for 特別機能).
@@ -82,10 +80,13 @@ fn function_names(cx: &App) -> impl Fn(u16) -> String + '_ {
 fn row_name(row: &PageRow, name_of: &dyn Fn(u16) -> String) -> String {
     let row = &row.row;
     match row.kind {
-        RowKind::Separator => SEPARATOR_TEXT.to_owned(),
-        RowKind::Leaf if row.is_unknown() => {
-            format!("{UNKNOWN_LABEL}{}", row.text.as_deref().unwrap_or_default())
-        }
+        RowKind::Separator => SEPARATOR_TEXT.text().to_owned(),
+        // Sakura shows nothing useful for a command that is not known (the function is `F_DEFAULT`), so the row says
+        // what it is, with the text the file has. (MATSU's own wording.)
+        RowKind::Leaf if row.is_unknown() => tr!(
+            "settings-main-menu-unknown-row",
+            text = row.text.as_deref().unwrap_or_default()
+        ),
         RowKind::Node if row.function == F_NODE => row.name.clone(),
         _ => name_of(row.function),
     }
@@ -190,51 +191,61 @@ pub(in crate::common_settings) fn items() -> Option<Vec<Item>> {
         Item::Custom(draw::choosers),
         Item::Custom(draw::lists),
         Item::Row(vec![
-            Control::text(NAME, "ノード名(&V)", "", "").into(),
-            Control::button("mainmenu_set_name", "設定(&J)", |d, window, cx| {
-                d.main_menu_set_name(window, cx)
-            })
+            Control::text(NAME, key!("settings-main-menu-name"), "", "").into(),
+            Control::button(
+                "mainmenu_set_name",
+                key!("settings-main-menu-set-name"),
+                |d, window, cx| d.main_menu_set_name(window, cx),
+            )
             .when(can_set_name)
             .into(),
-            Control::text(KEY, "アクセスキー(&Y)", "", "").into(),
-            Control::button("mainmenu_set_key", "設定(&G)", |d, window, cx| {
-                d.main_menu_set_key(window, cx)
-            })
+            Control::text(KEY, key!("settings-main-menu-key"), "", "").into(),
+            Control::button(
+                "mainmenu_set_key",
+                key!("settings-main-menu-set-key"),
+                |d, window, cx| d.main_menu_set_key(window, cx),
+            )
             .when(can_set_key)
             .into(),
         ]),
         Item::Row(vec![
             Control::button(
                 "mainmenu_import",
-                "インポート(&I)...",
+                key!("settings-main-menu-import"),
                 |d, window, cx| d.main_menu_import(window, cx),
             )
             .into(),
             Control::button(
                 "mainmenu_export",
-                "エクスポート(&X)...",
+                key!("settings-main-menu-export"),
                 |d, window, cx| d.main_menu_export(window, cx),
             )
             .into(),
-            Control::button("mainmenu_check", "検査(&T)", |d, window, cx| {
-                d.main_menu_check(window, cx)
-            })
+            Control::button(
+                "mainmenu_check",
+                key!("settings-main-menu-check"),
+                |d, window, cx| d.main_menu_check(window, cx),
+            )
             .into(),
-            Control::button("mainmenu_clear", "クリア(&C)", |d, window, cx| {
-                d.main_menu_confirm(
-                    "メニューの設定をクリアします。\nよろしいですか？",
-                    window,
-                    cx,
-                    CommonSettingsDialog::main_menu_clear,
-                )
-            })
+            Control::button(
+                "mainmenu_clear",
+                key!("settings-main-menu-clear"),
+                |d, window, cx| {
+                    d.main_menu_confirm(
+                        key!("settings-main-menu-clear-question"),
+                        window,
+                        cx,
+                        CommonSettingsDialog::main_menu_clear,
+                    )
+                },
+            )
             .into(),
             Control::button(
                 "mainmenu_initialize",
-                "初期設定(&E)",
+                key!("settings-main-menu-initialize"),
                 |d, window, cx| {
                     d.main_menu_confirm(
-                        "メニューの設定を初期状態に戻します。\nよろしいですか？",
+                        key!("settings-main-menu-initialize-question"),
                         window,
                         cx,
                         CommonSettingsDialog::main_menu_initialize,
@@ -244,63 +255,93 @@ pub(in crate::common_settings) fn items() -> Option<Vec<Item>> {
             .into(),
         ]),
         Item::Hidden(vec![
-            Control::dynamic_choice(KIND, "種別(&K)", "", 0, menu_kind_choices)
-                .on_change(clear_function_choice),
-            Control::choice(FUNC_SEL, "", "", -1, Choices::NONE),
-            Control::choice(RES_SEL, "", "", -1, Choices::NONE),
+            Control::dynamic_choice(
+                KIND,
+                key!("settings-main-menu-kind"),
+                "",
+                0,
+                menu_kind_choices,
+            )
+            .on_change(clear_function_choice),
+            Control::choice(FUNC_SEL, Label::Empty, "", -1, Choices::NONE),
+            Control::choice(RES_SEL, Label::Empty, "", -1, Choices::NONE),
             Control::numbers(DATA, data::load, data::store),
             Control::button(
                 "mainmenu_parentheses",
-                "アクセスキーを必ず( )付で表示(&P)",
+                key!("settings-main-menu-parentheses"),
                 |d, _, cx| {
                     let on = !state_of(d.values()).key_parentheses;
                     d.main_menu_set_parentheses(on, cx);
                 },
             ),
-            Control::button("mainmenu_delete", "削除(&D)", |d, window, cx| {
-                d.main_menu_delete(window, cx)
-            })
+            Control::button(
+                "mainmenu_delete",
+                key!("settings-main-menu-delete"),
+                |d, window, cx| d.main_menu_delete(window, cx),
+            )
             .when(has_selection),
-            Control::button("mainmenu_node", "＋(&N)", |d, window, cx| {
-                d.main_menu_edit(window, cx, Tree::insert_node)
-            }),
-            Control::button("mainmenu_separator", "---(&S)", |d, window, cx| {
-                d.main_menu_edit(window, cx, Tree::insert_separator)
-            }),
-            Control::button("mainmenu_above", "上⇒(&Q)", |d, window, cx| {
-                d.main_menu_insert_function(Place::Above, window, cx)
-            })
+            Control::button(
+                "mainmenu_node",
+                key!("settings-main-menu-node"),
+                |d, window, cx| d.main_menu_edit(window, cx, Tree::insert_node),
+            ),
+            Control::button(
+                "mainmenu_separator",
+                key!("settings-main-menu-separator"),
+                |d, window, cx| d.main_menu_edit(window, cx, Tree::insert_separator),
+            ),
+            Control::button(
+                "mainmenu_above",
+                key!("settings-main-menu-above"),
+                |d, window, cx| d.main_menu_insert_function(Place::Above, window, cx),
+            )
             .when(can_insert),
-            Control::button("mainmenu_below", "下⇒(&A)", |d, window, cx| {
-                d.main_menu_insert_function(Place::Below, window, cx)
-            })
+            Control::button(
+                "mainmenu_below",
+                key!("settings-main-menu-below"),
+                |d, window, cx| d.main_menu_insert_function(Place::Below, window, cx),
+            )
             .when(can_insert),
-            Control::button("mainmenu_add", ">>(&B)", |d, window, cx| {
-                d.main_menu_insert_function(Place::Add, window, cx)
-            })
+            Control::button(
+                "mainmenu_add",
+                key!("settings-main-menu-add"),
+                |d, window, cx| d.main_menu_insert_function(Place::Add, window, cx),
+            )
             .when(can_add),
-            Control::button("mainmenu_up", "↑(&U)", |d, window, cx| {
-                d.main_menu_edit(window, cx, Tree::up)
-            })
+            Control::button(
+                "mainmenu_up",
+                key!("settings-main-menu-up"),
+                |d, window, cx| d.main_menu_edit(window, cx, Tree::up),
+            )
             .when(can_move_up),
-            Control::button("mainmenu_down", "↓(&O)", |d, window, cx| {
-                d.main_menu_edit(window, cx, Tree::down)
-            })
+            Control::button(
+                "mainmenu_down",
+                key!("settings-main-menu-down"),
+                |d, window, cx| d.main_menu_edit(window, cx, Tree::down),
+            )
             .when(can_move_down),
-            Control::button("mainmenu_right", "→(&R)", |d, window, cx| {
-                d.main_menu_edit(window, cx, Tree::right)
-            })
+            Control::button(
+                "mainmenu_right",
+                key!("settings-main-menu-right"),
+                |d, window, cx| d.main_menu_edit(window, cx, Tree::right),
+            )
             .when(can_move_right),
-            Control::button("mainmenu_left", "←(&L)", |d, window, cx| {
-                d.main_menu_edit(window, cx, Tree::left)
-            })
+            Control::button(
+                "mainmenu_left",
+                key!("settings-main-menu-left"),
+                |d, window, cx| d.main_menu_edit(window, cx, Tree::left),
+            )
             .when(can_move_left),
-            Control::button("mainmenu_expand", "全開(&H)", |d, window, cx| {
-                d.main_menu_edit(window, cx, |tree| tree.expand_all(true))
-            }),
-            Control::button("mainmenu_collapse", "全閉(&Z)", |d, window, cx| {
-                d.main_menu_edit(window, cx, |tree| tree.expand_all(false))
-            }),
+            Control::button(
+                "mainmenu_expand",
+                key!("settings-main-menu-expand"),
+                |d, window, cx| d.main_menu_edit(window, cx, |tree| tree.expand_all(true)),
+            ),
+            Control::button(
+                "mainmenu_collapse",
+                key!("settings-main-menu-collapse"),
+                |d, window, cx| d.main_menu_edit(window, cx, |tree| tree.expand_all(false)),
+            ),
         ]),
     ])
 }
@@ -395,7 +436,7 @@ impl CommonSettingsDialog {
         let Some(sel) = tree.sel else { return };
         if tree.has_children(sel) {
             self.main_menu_confirm(
-                "選択している項目を下位項目ごと削除します。\nよろしいですか？",
+                key!("settings-main-menu-delete-question"),
                 window,
                 cx,
                 |d, window, cx| d.main_menu_edit(window, cx, Tree::delete),
@@ -408,19 +449,13 @@ impl CommonSettingsDialog {
     /// Asks (OK / キャンセル) and, when it is OK, runs `action`.
     fn main_menu_confirm(
         &mut self,
-        question: &str,
+        question: Key,
         window: &mut Window,
         cx: &mut Context<Self>,
         action: fn(&mut Self, &mut Window, &mut Context<Self>),
     ) {
-        let answer = crate::boxes::prompt(
-            window,
-            PromptLevel::Info,
-            question,
-            None,
-            &["OK", "キャンセル"],
-            cx,
-        );
+        let answer =
+            crate::boxes::ok_or_cancel(window, PromptLevel::Info, question.text(), None, cx);
         cx.spawn_in(window, async move |this, cx| {
             if let Ok(0) = answer.await {
                 this.update_in(cx, action).ok();
@@ -455,7 +490,7 @@ impl CommonSettingsDialog {
         }
         self.main_menu_put_tree(tree, window, cx);
         let text = if message.is_empty() {
-            "問題ありませんでした。"
+            tr!("settings-main-menu-check-ok")
         } else {
             message.as_str()
         };

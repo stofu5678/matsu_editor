@@ -35,11 +35,12 @@ use matsu_config::settings::ai::AiDestinations;
 use matsu_config::settings::custom_menu::MAX_CUSTOM_MENU;
 use matsu_config::settings::macros::RegisteredMacros;
 use matsu_config::settings::oneliner::OneLiners;
+use matsu_i18n::{Key, key, tr};
 
 use super::super::Env;
 use super::super::dialog::CommonSettingsDialog;
 use super::super::func_lookup::{SPECIAL_KIND, codes_of_kind, menu_kind_choices};
-use super::super::label::Choices;
+use super::super::label::{Choices, Label};
 use super::super::model::{Control, Item, Value, Values};
 use edit::Edit;
 
@@ -54,12 +55,8 @@ const KEY: &str = "custmenu_key";
 
 /// The special function list of `sakura_core/func/Funccode.cpp` (`F_WINDOW_LIST` to `F_PLUGIN_LIST`).
 const SPECIAL_CODES: [u16; 6] = [29001, 29002, 29003, 29004, 29005, 29006];
-/// What an item shows for a command that is not known: Sakura shows a separator for it (the function is
-/// `F_0`), which would hide the item, so the item says what it is, with the text the file has. (MATSU's own
-/// wording.)
-const UNKNOWN_LABEL: &str = "（不明）";
 /// `STR_PROPCOMCUSTMENU_SEP`.
-const SEPARATOR_TEXT: &str = "─────────────";
+const SEPARATOR_TEXT: Key = key!("settings-custom-menu-separator-row");
 
 /// The functions of kind `kind` in the order of the list (`CFuncLookup::Pos2FuncCode`, and
 /// the special function list for 特別機能).
@@ -92,9 +89,11 @@ fn row_text(
     destinations: &AiDestinations,
 ) -> String {
     let name = if let Some(text) = item.text.as_deref().filter(|_| item.is_unknown()) {
-        format!("{UNKNOWN_LABEL}{text}")
+        // Sakura shows a separator for a command that is not known (the function is `F_0`), which would hide the item,
+        // so the item says what it is, with the text the file has. (MATSU's own wording.)
+        tr!("settings-custom-menu-unknown-row", text = text)
     } else if item.is_separator() {
-        SEPARATOR_TEXT.to_owned()
+        SEPARATOR_TEXT.text().to_owned()
     } else {
         function_name(item.function, menus, macros, oneliners, destinations)
     };
@@ -184,21 +183,25 @@ pub(in crate::common_settings) fn items() -> Option<Vec<Item>> {
         Item::Row(vec![
             // `packed` makes OK skip the box: the menus are written from `custmenu_data`. It still
             // loads the name of menu 0, which is the one shown first.
-            Control::text(NAME, "メニュー名(&N)", "szCMN[00]", "")
+            Control::text(NAME, key!("settings-custom-menu-name"), "szCMN[00]", "")
                 .in_section(SECTION)
                 .packed(1, 0)
                 .into(),
-            Control::button("custmenu_set_name", "設定(&R)", |d, window, cx| {
-                d.set_menu_name(window, cx)
-            })
+            Control::button(
+                "custmenu_set_name",
+                key!("settings-custom-menu-set-name"),
+                |d, window, cx| d.set_menu_name(window, cx),
+            )
             .into(),
         ]),
         Item::Custom(draw::lists),
         Item::Row(vec![
-            Control::text(KEY, "アクセスキー(&Y)", "", "").into(),
-            Control::button("custmenu_set_key", "設定(&G)", |d, window, cx| {
-                d.set_item_key(window, cx)
-            })
+            Control::text(KEY, key!("settings-custom-menu-key"), "", "").into(),
+            Control::button(
+                "custmenu_set_key",
+                key!("settings-custom-menu-set-key"),
+                |d, window, cx| d.set_item_key(window, cx),
+            )
             .when(can_set_key)
             .into(),
         ]),
@@ -206,56 +209,78 @@ pub(in crate::common_settings) fn items() -> Option<Vec<Item>> {
         Item::Row(vec![
             Control::button(
                 "custmenu_import",
-                "インポート(&I)...",
+                key!("settings-custom-menu-import"),
                 |d, window, cx| d.import_menus(window, cx),
             )
             .into(),
             Control::button(
                 "custmenu_export",
-                "エクスポート(&X)...",
+                key!("settings-custom-menu-export"),
                 |d, window, cx| d.export_menus(window, cx),
             )
             .into(),
         ]),
         Item::Hidden(vec![
-            Control::choice(MENU, "", "", 0, Choices::NONE),
+            Control::choice(MENU, Label::Empty, "", 0, Choices::NONE),
             // Alt+C: the next menu (a drop-down list goes to its next choice).
-            Control::button("custmenu_next_menu", "選択(&C)", |d, window, cx| {
-                let next = (current_menu(d.values()) + 1) % MAX_CUSTOM_MENU;
-                d.select_menu(next, window, cx)
-            }),
-            Control::dynamic_choice(KIND, "種別(&K)", "", 0, menu_kind_choices)
-                .on_change(clear_function_choice),
-            Control::choice(FUNC_SEL, "", "", -1, Choices::NONE),
-            Control::choice(RES_SEL, "", "", -1, Choices::NONE),
+            Control::button(
+                "custmenu_next_menu",
+                key!("settings-custom-menu-menu"),
+                |d, window, cx| {
+                    let next = (current_menu(d.values()) + 1) % MAX_CUSTOM_MENU;
+                    d.select_menu(next, window, cx)
+                },
+            ),
+            Control::dynamic_choice(
+                KIND,
+                key!("settings-custom-menu-kind"),
+                "",
+                0,
+                menu_kind_choices,
+            )
+            .on_change(clear_function_choice),
+            Control::choice(FUNC_SEL, Label::Empty, "", -1, Choices::NONE),
+            Control::choice(RES_SEL, Label::Empty, "", -1, Choices::NONE),
             Control::numbers(DATA, data::load, data::store),
-            Control::button("custmenu_delete", "削除(&D)", |d, window, cx| {
-                d.edit_menu(window, cx, Edit::delete)
-            })
+            Control::button(
+                "custmenu_delete",
+                key!("settings-custom-menu-delete"),
+                |d, window, cx| d.edit_menu(window, cx, Edit::delete),
+            )
             .when(has_selection),
-            Control::button("custmenu_separator", "---(&S)", |d, window, cx| {
-                d.edit_menu(window, cx, Edit::insert_separator)
-            })
+            Control::button(
+                "custmenu_separator",
+                key!("settings-custom-menu-separator"),
+                |d, window, cx| d.edit_menu(window, cx, Edit::insert_separator),
+            )
             .when(can_insert_separator),
-            Control::button("custmenu_insert", "→(&A)", |d, window, cx| {
-                d.edit_menu_function(window, cx, Edit::insert_function)
-            })
+            Control::button(
+                "custmenu_insert",
+                key!("settings-custom-menu-insert"),
+                |d, window, cx| d.edit_menu_function(window, cx, Edit::insert_function),
+            )
             .when(can_insert),
-            Control::button("custmenu_add", ">>(&B)", |d, window, cx| {
-                d.edit_menu_function(window, cx, Edit::add_function)
-            })
+            Control::button(
+                "custmenu_add",
+                key!("settings-custom-menu-add"),
+                |d, window, cx| d.edit_menu_function(window, cx, Edit::add_function),
+            )
             .when(can_add),
-            Control::button("custmenu_up", "↑(&U)", |d, window, cx| {
-                d.edit_menu(window, cx, Edit::up)
-            })
+            Control::button(
+                "custmenu_up",
+                key!("settings-custom-menu-up"),
+                |d, window, cx| d.edit_menu(window, cx, Edit::up),
+            )
             .when(can_move_up),
-            Control::button("custmenu_down", "↓(&O)", |d, window, cx| {
-                d.edit_menu(window, cx, Edit::down)
-            })
+            Control::button(
+                "custmenu_down",
+                key!("settings-custom-menu-down"),
+                |d, window, cx| d.edit_menu(window, cx, Edit::down),
+            )
             .when(can_move_down),
             Control::button(
                 "custmenu_submenu",
-                "サブメニューとして表示(&S)",
+                key!("settings-custom-menu-submenu"),
                 |d, _, cx| {
                     let on = !menus_of(d.values())
                         .get(current_menu(d.values()))

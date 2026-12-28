@@ -6,6 +6,7 @@
 //! the column as the boxes say (`crate::status_options`).
 
 use matsu_core::encoding::CharCodeOptions;
+use matsu_i18n::{Key, key};
 
 use super::super::Env;
 use super::super::model::{Control, Item, Values};
@@ -14,7 +15,7 @@ use crate::status_options::StatusbarOptions;
 /// `[Statusbar]` of the settings file.
 const SECTION: &str = "Statusbar";
 
-fn check(id: &'static str, label: &'static str, key: &'static str, default: bool) -> Item {
+fn check(id: &'static str, label: Key, key: &'static str, default: bool) -> Item {
     Control::check(id, label, key, default)
         .in_section(SECTION)
         .into()
@@ -23,52 +24,52 @@ fn check(id: &'static str, label: &'static str, key: &'static str, default: bool
 pub(in crate::common_settings) fn items() -> Vec<Item> {
     vec![
         Item::group(
-            "表示文字コードの指定",
+            key!("settings-status-bar-group-char-code"),
             vec![
                 check(
                     "disp_unicode_in_sjis",
-                    "SJIS, Latin1等で文字コード値をUnicodeで表示する(&S)",
+                    key!("settings-status-bar-disp-unicode-in-sjis"),
                     "DispUnicodeInSjis",
                     false,
                 ),
                 check(
                     "disp_unicode_in_jis",
-                    "JISで文字コード値をUnicodeで表示する(&J)",
+                    key!("settings-status-bar-disp-unicode-in-jis"),
                     "DispUnicodeInJis",
                     false,
                 ),
                 check(
                     "disp_unicode_in_euc",
-                    "EUCで文字コード値をUnicodeで表示する(&E)",
+                    key!("settings-status-bar-disp-unicode-in-euc"),
                     "DispUnicodeInEuc",
                     false,
                 ),
                 check(
                     "disp_utf8_codepoint",
-                    "UTF-8およびCESU-8をコードポイントで表示する(&8)",
+                    key!("settings-status-bar-disp-utf8-codepoint"),
                     "DispUtf8Codepoint",
                     true,
                 ),
                 check(
                     "disp_sp_codepoint",
-                    "サロゲートペアをコードポイントで表示する(&P)",
+                    key!("settings-status-bar-disp-sp-codepoint"),
                     "DispSurrogatePairCodepoint",
                     true,
                 ),
             ],
         ),
         Item::group(
-            "表示文字数の指定",
+            key!("settings-status-bar-group-char-count"),
             vec![
                 check(
                     "disp_sel_count_by_byte",
-                    "選択文字数を文字単位ではなくバイト単位で表示する(&B)　※高負荷のため非推奨",
+                    key!("settings-status-bar-disp-sel-count-by-byte"),
                     "DispSelectCountByByte",
                     false,
                 ),
                 check(
                     "disp_col_by_char",
-                    "現在桁をルーラー単位ではなく文字単位で表示する(&C)",
+                    key!("settings-status-bar-disp-col-by-char"),
                     "DispColByChar",
                     false,
                 ),

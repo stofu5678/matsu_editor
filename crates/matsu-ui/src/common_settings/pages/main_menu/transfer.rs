@@ -7,41 +7,23 @@
 
 use std::path::{Path, PathBuf};
 
-use gpui::{Context, PromptLevel, Window};
+use gpui::{Context, Window};
 use matsu_config::Profile;
 use matsu_config::settings::main_menu::MNU_VERSION;
+use matsu_i18n::tr;
 
 use super::super::super::dialog::CommonSettingsDialog;
 use super::data::{self, State};
 use super::{RES_SEL, state_of};
+use crate::common_settings::transfer::{cannot_export, cannot_open, exported, say};
 use crate::file_dialog::{self, Ask};
-
-/// `STR_IMPEXP_ERR_FILEOPEN`.
-fn cannot_open(path: &Path) -> String {
-    format!("ファイルを開けませんでした。\n\n{}", path.display())
-}
 
 /// `STR_IMPEXP_MEINMENU`.
 fn wrong_format(path: &Path) -> String {
-    format!(
-        "メインメニュー設定ファイルの形式が違います。\n\n{}",
-        path.display()
+    tr!(
+        "settings-main-menu-wrong-format",
+        path = path.display().to_string()
     )
-}
-
-/// `STR_IMPEXP_ERR_EXPORT`.
-fn cannot_export(path: &Path) -> String {
-    format!("エクスポート出来ませんでした。\n\n{}", path.display())
-}
-
-/// `STR_IMPEXP_OK_EXPORT`.
-fn exported(path: &Path) -> String {
-    format!("ファイルをエクスポートしました。\n\n{}", path.display())
-}
-
-fn say(message: &str, window: &mut Window, cx: &mut Context<CommonSettingsDialog>) {
-    // Nobody waits for this answer.
-    crate::boxes::tell(window, PromptLevel::Info, message, None, cx);
 }
 
 impl CommonSettingsDialog {
@@ -50,7 +32,10 @@ impl CommonSettingsDialog {
         let receiver = file_dialog::ask(
             window,
             cx,
-            Ask::open(false).titled("メインメニュー設定のインポート", "インポート"),
+            Ask::open(false).titled(
+                tr!("settings-main-menu-import-title"),
+                tr!("settings-main-menu-import-choose"),
+            ),
         );
         cx.spawn_in(window, async move |this, cx| {
             let chosen = receiver.await.ok().flatten();
