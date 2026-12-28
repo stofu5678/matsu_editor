@@ -943,6 +943,44 @@ fn tab_stays_among_the_controls_of_the_dialog(cx: &mut TestAppContext) {
     crate::dialog_focus::assert_tab_stays_inside(w.cx(cx), &focus);
 }
 
+// ---- the texts (`matsu-i18n`, ADR-0036) ----
+
+/// The Japanese dialog is, to the letter, what it was before its texts moved to `matsu-i18n`; and the access keys
+/// that it reads from the labels are the same in every language.
+#[test]
+fn the_texts_are_the_ones_from_before_and_the_access_keys_the_same_in_every_language() {
+    use crate::access_keys::hint_of;
+    use matsu_i18n::Language;
+    for (key, japanese) in [
+        ("exec-dialog-title", "ファイル名を指定して実行"),
+        ("exec-dialog-name", "名前(N)"),
+        ("exec-dialog-note", "[Note] $Fで編集中ファイル名, $$で$"),
+        ("exec-dialog-get-stdout", "標準出力を得る(S)"),
+        ("exec-dialog-redirect", "標準出力リダイレクト先"),
+        ("exec-dialog-to-output", "アウトプットウィンドウ(O)"),
+        ("exec-dialog-to-window", "編集中のウィンドウ(C)"),
+        ("exec-dialog-send-stdin", "標準入力に送る(I)"),
+        ("exec-dialog-cur-dir", "カレントディレクトリ(R)"),
+        ("exec-dialog-run", "実行(E)"),
+        ("exec-dialog-cancel", "キャンセル(X)"),
+        ("exec-dialog-help", crate::support::help::BUTTON_LABEL),
+        ("exec-dialog-command-hint", "コマンド"),
+        ("exec-dialog-cur-dir-hint", "カレントディレクトリ"),
+        ("exec-dialog-history", "履歴"),
+        ("exec-dialog-no-history", "(履歴なし)"),
+        ("exec-dialog-command-history", "コマンドの履歴"),
+        ("exec-dialog-cur-dir-history", "カレントディレクトリの履歴"),
+        ("exec-dialog-browse-command", "コマンドを参照"),
+        ("exec-dialog-browse-cur-dir", "カレントディレクトリを参照"),
+    ] {
+        assert_eq!(Language::Japanese.texts().get(key), Some(japanese));
+        for language in Language::ALL {
+            let text = language.texts().get(key).expect(key);
+            assert_eq!(hint_of(text), hint_of(japanese), "{language:?} {key}");
+        }
+    }
+}
+
 // ---- Alt+letter (`IsDialogMessage`) ----
 
 /// The state of the choices of the dialog: 標準出力を得る, 編集中のウィンドウ, 標準入力に送る, カレントディレクトリ.

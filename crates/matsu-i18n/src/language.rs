@@ -1,0 +1,68 @@
+//! The languages and their files.
+
+use std::sync::OnceLock;
+
+use crate::texts::Texts;
+
+/// A language that MATSU Editor has texts in.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Language {
+    /// The language of the texts that the others are translated from.
+    #[default]
+    Japanese,
+    /// Shown also for a text that the chosen language does not have yet.
+    English,
+}
+
+/// What is built into the program for a language.
+pub(crate) struct Locale {
+    /// The language as a language tag (BCP 47), which is the name of its folder too.
+    pub tag: &'static str,
+    /// The files: the scope, which is the name of the file, and the content.
+    pub files: &'static [(&'static str, &'static str)],
+}
+
+/// The [`Locale`] of a tag. The list of the scopes is here, once for every language, with a line for each.
+macro_rules! locale {
+    ($tag:literal) => {
+        locale!($tag:
+            "exec",
+        )
+    };
+    ($tag:literal: $($scope:literal,)+) => {
+        Locale {
+            tag: $tag,
+            files: &[$((
+                $scope,
+                include_str!(concat!("../locales/", $tag, "/", $scope, ".ftl")),
+            )),+],
+        }
+    };
+}
+
+impl Language {
+    /// Every language.
+    pub const ALL: [Self; 2] = [Self::Japanese, Self::English];
+
+    pub(crate) fn locale(self) -> Locale {
+        match self {
+            Self::Japanese => locale!("ja"),
+            Self::English => locale!("en"),
+        }
+    }
+
+    /// The language of a language tag (`ja`, `en`), in upper or lower case.
+    pub fn from_tag(tag: &str) -> Option<Self> {
+        Self::ALL
+            .into_iter()
+            .find(|language| language.locale().tag.eq_ignore_ascii_case(tag))
+    }
+
+    /// The texts of the language. They are read when they are first asked for and stay until the program ends, so
+    /// that a text is a `&'static str`.
+    pub fn texts(self) -> &'static Texts {
+        static TEXTS: [OnceLock<Texts>; Language::ALL.len()] =
+            [const { OnceLock::new() }; Language::ALL.len()];
+        TEXTS[self as usize].get_or_init(|| Texts::new(&self.locale()))
+    }
+}

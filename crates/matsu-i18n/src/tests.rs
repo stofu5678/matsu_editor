@@ -1,0 +1,95 @@
+//! Tests of the texts: what a key gives, with and without values, and the languages. The files themselves are
+//! checked in `checks.rs`.
+
+use crate::language::Locale;
+use crate::{Language, Texts, Value, key, set_language, tr};
+
+/// The texts of a language that has one file, `file`.
+fn texts(tag: &'static str, file: &'static str) -> Texts {
+    Texts::new(&Locale {
+        tag,
+        files: Box::leak(Box::new([("test", file)])),
+    })
+}
+
+#[test]
+fn a_text_is_looked_up_by_its_key() {
+    let texts = texts(
+        "en",
+        "a-title = Title\n\n# A comment = no text\na-run = Run(E)\n",
+    );
+    assert_eq!(key!("a-title").text_in(&texts), "Title");
+    assert_eq!(key!("a-run").text_in(&texts), "Run(E)");
+    assert_eq!(texts.get("a-title"), Some("Title"));
+    assert_eq!(texts.get("a-other"), None);
+}
+
+#[test]
+fn the_program_is_in_japanese_unless_another_language_was_chosen_first() {
+    assert_eq!(tr!("exec-dialog-cancel"), "キャンセル(X)");
+    // The language that the tests have anyway, so that no other test of the process sees a change.
+    assert!(set_language(Language::Japanese));
+    assert!(!set_language(Language::English));
+    assert_eq!(tr!("exec-dialog-cancel"), "キャンセル(X)");
+}
+
+#[test]
+fn a_text_that_the_language_does_not_have_is_english() {
+    // a real key: English comes from the files of the program
+    let unfinished = texts("de", "other = etwas\n");
+    let key = key!("exec-dialog-cancel");
+    assert_eq!(key.text_in(&unfinished), "Cancel(X)");
+    assert_eq!(key.text_with_in(&unfinished, []), "Cancel(X)");
+    // and a key that no language has is shown itself
+    assert_eq!(key!("no-such-key").text_in(&unfinished), "no-such-key");
+}
+
+#[test]
+fn values_are_put_into_the_text_as_they_are() {
+    let texts = texts("ja", "found = { $file } に { $count } 件\n");
+    let found = |file: Value<'static>, count: Value<'static>| {
+        key!("found").text_with_in(&texts, [("file", file), ("count", count)])
+    };
+    // no invisible characters around the values, no separators in the number
+    assert_eq!(
+        found("a.txt".into(), 1_234_567_usize.into()),
+        "a.txt に 1234567 件"
+    );
+    assert_eq!(
+        found(String::from("{$x}").into(), (-1_i32).into()),
+        "{$x} に -1 件"
+    );
+    // it is not a text without values
+    assert_eq!(texts.get("found"), None);
+}
+
+#[test]
+fn a_number_chooses_the_form_of_the_language() {
+    let texts = texts(
+        "en",
+        "hits = { $count ->\n    [one] { $count } hit\n   *[other] { $count } hits\n}\nnext = Next\n",
+    );
+    let hits = |count: u64| key!("hits").text_with_in(&texts, [("count", count.into())]);
+    assert_eq!(hits(0), "0 hits");
+    assert_eq!(hits(1), "1 hit");
+    assert_eq!(hits(2), "2 hits");
+    // the text after one of several lines
+    assert_eq!(texts.get("next"), Some("Next"));
+}
+
+#[test]
+fn the_macro_with_values_gives_the_text_of_the_program() {
+    // The pilot has no text with values yet: the values are not used.
+    let file = "x";
+    assert_eq!(tr!("exec-dialog-run", file = file, n = 1_i32), "実行(E)");
+}
+
+#[test]
+fn a_language_is_found_by_its_tag() {
+    for language in Language::ALL {
+        assert_eq!(Language::from_tag(language.locale().tag), Some(language));
+    }
+    assert_eq!(Language::from_tag("EN"), Some(Language::English));
+    assert_eq!(Language::from_tag("english"), None);
+    assert_eq!(Language::from_tag(""), None);
+}

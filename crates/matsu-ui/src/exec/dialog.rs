@@ -4,7 +4,8 @@
 //!
 //! Sakura: `sakura_core/dlg/CDlgExec.cpp`; the layout is `IDD_EXEC` in `sakura_core/sakura_rc.rc`.
 //! It is a modal panel over the view, like the other dialogs of this program. The two combo boxes
-//! of Sakura are a text box with a 履歴 button that opens the list below it.
+//! of Sakura are a text box with a 履歴 button that opens the list below it. The texts are in
+//! `matsu-i18n` (`locales/<language>/exec.ftl`, ADR-0036).
 //!
 //! Not done: the help button.
 
@@ -29,20 +30,21 @@ use matsu_config::settings::ExecHistory;
 use matsu_core::exec::{
     DIALOG_ENCODINGS, ExecFlags, INPUT_BITS, OUTPUT_BITS, input_choice, output_choice,
 };
+use matsu_i18n::{Key, key, tr};
 use std::rc::Rc;
 
 use crate::view::EditorView;
 
 /// The labels with their access keys (Alt+letter, [`ExecDialog::use_access_key`]).
-const NAME: &str = "名前(N)";
-const GET_STDOUT: &str = "標準出力を得る(S)";
-const TO_OUTPUT: &str = "アウトプットウィンドウ(O)";
-const TO_WINDOW: &str = "編集中のウィンドウ(C)";
-const SEND_STDIN: &str = "標準入力に送る(I)";
-const CUR_DIR: &str = "カレントディレクトリ(R)";
-const RUN: &str = "実行(E)";
-const CANCEL: &str = "キャンセル(X)";
-const HELP: &str = crate::support::help::BUTTON_LABEL;
+const NAME: Key = key!("exec-dialog-name");
+const GET_STDOUT: Key = key!("exec-dialog-get-stdout");
+const TO_OUTPUT: Key = key!("exec-dialog-to-output");
+const TO_WINDOW: Key = key!("exec-dialog-to-window");
+const SEND_STDIN: Key = key!("exec-dialog-send-stdin");
+const CUR_DIR: Key = key!("exec-dialog-cur-dir");
+const RUN: Key = key!("exec-dialog-run");
+const CANCEL: Key = key!("exec-dialog-cancel");
+const HELP: Key = key!("exec-dialog-help");
 
 /// What an access key does.
 #[derive(Clone, Copy)]
@@ -127,10 +129,12 @@ impl ExecDialog {
     ) -> Self {
         // `SetData`: the newest of each history, and the choices of the last time
         let flags = flags.for_dialog(editable);
-        let command = cx.new(|cx| input_field(window, cx).placeholder("コマンド"));
+        let command =
+            cx.new(|cx| input_field(window, cx).placeholder(tr!("exec-dialog-command-hint")));
         let first = history.commands.newest().unwrap_or_default().to_owned();
         command.update(cx, |state, cx| state.set_value(first, window, cx));
-        let cur_dir = cx.new(|cx| input_field(window, cx).placeholder("カレントディレクトリ"));
+        let cur_dir =
+            cx.new(|cx| input_field(window, cx).placeholder(tr!("exec-dialog-cur-dir-hint")));
         let first = history.cur_dirs.newest().unwrap_or_default().to_owned();
         cur_dir.update(cx, |state, cx| state.set_value(first, window, cx));
         let mut subscriptions = Vec::new();
@@ -269,15 +273,15 @@ impl ExecDialog {
     ) -> bool {
         let stdout = self.get_stdout;
         let entries = [
-            Entry::labelled(NAME, true, Use::FocusCommand),
-            Entry::labelled(GET_STDOUT, true, Use::GetStdout),
-            Entry::labelled(TO_OUTPUT, stdout, Use::ToOutput),
-            Entry::labelled(TO_WINDOW, stdout && self.editable, Use::ToWindow),
-            Entry::labelled(SEND_STDIN, true, Use::SendStdin),
-            Entry::labelled(CUR_DIR, true, Use::CurDir),
-            Entry::labelled(RUN, true, Use::Run),
-            Entry::labelled(CANCEL, true, Use::Cancel),
-            Entry::labelled(HELP, true, Use::Help),
+            Entry::labelled(NAME.text(), true, Use::FocusCommand),
+            Entry::labelled(GET_STDOUT.text(), true, Use::GetStdout),
+            Entry::labelled(TO_OUTPUT.text(), stdout, Use::ToOutput),
+            Entry::labelled(TO_WINDOW.text(), stdout && self.editable, Use::ToWindow),
+            Entry::labelled(SEND_STDIN.text(), true, Use::SendStdin),
+            Entry::labelled(CUR_DIR.text(), true, Use::CurDir),
+            Entry::labelled(RUN.text(), true, Use::Run),
+            Entry::labelled(CANCEL.text(), true, Use::Cancel),
+            Entry::labelled(HELP.text(), true, Use::Help),
         ];
         match pick(letter, &entries) {
             Found::Nothing => return false,
@@ -471,8 +475,8 @@ impl ExecDialog {
             Field::CurDir => ("exec-dir-history", rows.is_empty()),
         };
         let name = match field {
-            Field::Command => "コマンドの履歴",
-            Field::CurDir => "カレントディレクトリの履歴",
+            Field::Command => tr!("exec-dialog-command-history"),
+            Field::CurDir => tr!("exec-dialog-cur-dir-history"),
         };
         let current = self.input(field).read(cx).value();
         let row = row_of(&rows, current.as_str());
@@ -484,7 +488,12 @@ impl ExecDialog {
             .border_color(rgb(0xaaaaaa))
             .bg(rgb(0xffffff));
         if empty {
-            list = list.child(div().p_1().text_color(rgb(0x888888)).child("(履歴なし)"));
+            list = list.child(
+                div()
+                    .p_1()
+                    .text_color(rgb(0x888888))
+                    .child(tr!("exec-dialog-no-history")),
+            );
         }
         for (i, text) in rows.into_iter().enumerate() {
             let pick = text.clone();
@@ -559,7 +568,7 @@ impl Render for ExecDialog {
             .child(div().flex_1().child(Input::new(&self.command)))
             .child(
                 Button::new("exec-command-history-button")
-                    .labelled("履歴")
+                    .labelled(tr!("exec-dialog-history"))
                     // `IDC_COMBO_m_szCommand` is a combo box: Tab skips the button.
                     .tab_stop(false)
                     .on_click(cx.listener(|this, _, window, cx| {
@@ -569,7 +578,7 @@ impl Render for ExecDialog {
             .child(
                 Button::new("exec-browse")
                     .label("...")
-                    .accessibility_label("コマンドを参照")
+                    .accessibility_label(tr!("exec-dialog-browse-command"))
                     .on_click(
                         cx.listener(|this, _, window, cx| this.browse(Field::Command, window, cx)),
                     ),
@@ -582,7 +591,7 @@ impl Render for ExecDialog {
                     .debug_selector(|| "exec-dir-history-button".into())
                     .child(
                         Button::new("exec-dir-history-button")
-                            .labelled("履歴")
+                            .labelled(tr!("exec-dialog-history"))
                             .disabled(!self.use_cur_dir)
                             // `IDC_COMBO_CUR_DIR` is a combo box: Tab skips the button.
                             .tab_stop(false)
@@ -594,7 +603,7 @@ impl Render for ExecDialog {
             .child(
                 Button::new("exec-dir-browse")
                     .label("...")
-                    .accessibility_label("カレントディレクトリを参照")
+                    .accessibility_label(tr!("exec-dialog-browse-cur-dir"))
                     .disabled(!self.use_cur_dir)
                     .on_click(
                         cx.listener(|this, _, window, cx| this.browse(Field::CurDir, window, cx)),
@@ -602,7 +611,7 @@ impl Render for ExecDialog {
             );
         let body = v_flex()
             .gap_2()
-            .child(NAME)
+            .child(NAME.text())
             .child(command_row)
             .when_some(
                 (self.list == Some(Field::Command)).then(|| self.history_list(Field::Command, cx)),
@@ -611,7 +620,7 @@ impl Render for ExecDialog {
             .child(
                 div()
                     .text_color(rgb(0x666666))
-                    .child("[Note] $Fで編集中ファイル名, $$で$"),
+                    .child(tr!("exec-dialog-note")),
             )
             .child(
                 h_flex()
@@ -619,7 +628,7 @@ impl Render for ExecDialog {
                     .items_center()
                     .child(
                         Checkbox::new("exec-stdout")
-                            .labelled(GET_STDOUT)
+                            .labelled(GET_STDOUT.text())
                             .checked(stdout)
                             .on_click(cx.listener(|this, value: &bool, _, cx| {
                                 this.get_stdout = *value;
@@ -642,7 +651,7 @@ impl Render for ExecDialog {
                     .p_1()
                     .border_1()
                     .border_color(rgb(0xcccccc))
-                    .child("標準出力リダイレクト先")
+                    .child(tr!("exec-dialog-redirect"))
                     .child(
                         h_flex()
                             .gap_3()
@@ -650,7 +659,7 @@ impl Render for ExecDialog {
                                 redirect_index(false),
                                 "exec-to-output",
                                 stdout,
-                                |radio| radio.labelled(TO_OUTPUT).checked(!self.to_window),
+                                |radio| radio.labelled(TO_OUTPUT.text()).checked(!self.to_window),
                             ))
                             .child(
                                 // the place of the button, for the tests that click it
@@ -659,7 +668,9 @@ impl Render for ExecDialog {
                                         redirect_index(true),
                                         "exec-to-window",
                                         stdout && self.editable,
-                                        |radio| radio.labelled(TO_WINDOW).checked(self.to_window),
+                                        |radio| {
+                                            radio.labelled(TO_WINDOW.text()).checked(self.to_window)
+                                        },
                                     ),
                                 ),
                             ),
@@ -671,7 +682,7 @@ impl Render for ExecDialog {
                     .items_center()
                     .child(
                         Checkbox::new("exec-stdin")
-                            .labelled(SEND_STDIN)
+                            .labelled(SEND_STDIN.text())
                             .checked(self.send_stdin)
                             .on_click(cx.listener(|this, value: &bool, _, cx| {
                                 this.send_stdin = *value;
@@ -688,7 +699,7 @@ impl Render for ExecDialog {
             )
             .child(
                 Checkbox::new("exec-cur-dir")
-                    .labelled(CUR_DIR)
+                    .labelled(CUR_DIR.text())
                     .checked(self.use_cur_dir)
                     .on_click(cx.listener(|this, value: &bool, _, cx| {
                         this.set_use_cur_dir(*value, cx);
@@ -704,21 +715,22 @@ impl Render for ExecDialog {
                     .gap_2()
                     .child(
                         Button::new("exec-ok")
-                            .labelled(RUN)
+                            .labelled(RUN.text())
                             .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx))),
                     )
                     .child(
                         Button::new("exec-cancel")
-                            .labelled(CANCEL)
+                            .labelled(CANCEL.text())
                             .on_click(cx.listener(|this, _, window, cx| this.cancel(window, cx))),
                     )
                     .child(
                         Button::new("exec-help")
-                            .labelled(HELP)
+                            .labelled(HELP.text())
                             .on_click(cx.listener(|this, _, _, cx| this.open_help(cx))),
                     ),
             );
-        let panel = crate::a11y::dialog(v_flex().id("exec-dialog"), "ファイル名を指定して実行")
+        let title = tr!("exec-dialog-title");
+        let panel = crate::a11y::dialog(v_flex().id("exec-dialog"), title)
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .track_focus(&self.focus)
             .keep_tab_inside(&self.focus)
@@ -751,11 +763,7 @@ impl Render for ExecDialog {
             .border_color(rgb(0x888888))
             .rounded_md()
             .shadow_md()
-            .child(
-                div()
-                    .font_weight(gpui::FontWeight::BOLD)
-                    .child("ファイル名を指定して実行"),
-            )
+            .child(div().font_weight(gpui::FontWeight::BOLD).child(title))
             .child(body);
         div()
             .id("exec-dialog-overlay")

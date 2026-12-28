@@ -7,3 +7,5 @@ crates/matsu-plugin/samples/plugins/**/*.def -text
 crates/matsu-core/src/encoding/bestfit/*.txt -text
 # The tables where Windows and encoding_rs differ (writing and reading), compared line by line with what Windows says.
 crates/matsu-core/src/encoding/winmap/**/*.txt -text
+# The texts of the windows are built into the program: the same line breaks on every checkout.
+crates/matsu-i18n/locales/**/*.ftl text eol=lf

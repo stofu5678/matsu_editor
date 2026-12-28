@@ -20,6 +20,8 @@ matsu-core = { path = "../matsu-core" }
 matsu-layout = { path = "../matsu-layout" }
 matsu-commands = { path = "../matsu-commands" }
 matsu-config = { path = "../matsu-config" }
+# The texts that the windows show, in the language of the program (ADR-0036).
+matsu-i18n = { path = "../matsu-i18n" }
 # The files of Sakura that are in Shift_JIS (the import of the settings).
 encoding_rs = "0.8.35"
 # The syntax coloring of the text: comments, strings, numbers, keywords (Sakura's color strategies).

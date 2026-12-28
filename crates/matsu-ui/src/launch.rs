@@ -20,9 +20,10 @@
 //!
 //! [ADR-0016]: https://github.com/stofu5678/matsu_editor/blob/main/docs/adr/0016-single-instance.md
 
-use std::ffi::OsString;
+use std::ffi::{OsStr, OsString};
 use std::path::PathBuf;
 
+use matsu_i18n::Language;
 use matsu_platform::instance::{Joined, Key, Request};
 
 use crate::command_line::{self, CommandLine};
@@ -148,12 +149,35 @@ fn remove_associations() -> i32 {
     }
 }
 
+/// The environment variable with the language of the texts (`ja`, `en`), to look at a translation while the texts
+/// move to `matsu-i18n` (ADR-0036). Not for users, who get a setting when every text has moved: until then the rest
+/// of the program stays Japanese.
+const LANGUAGE_ENV: &str = "MATSU_LANGUAGE";
+
+/// The language that [`LANGUAGE_ENV`] asks for: none when it is not set or is empty, and (told on the standard
+/// error) when MATSU Editor does not have it.
+fn language_of_env(value: Option<&OsStr>) -> Option<Language> {
+    let value = value.filter(|value| !value.is_empty())?;
+    let language = value.to_str().and_then(Language::from_tag);
+    if language.is_none() {
+        let value = value.display();
+        eprintln!(
+            "matsu: {LANGUAGE_ENV}={value}: MATSU Editor does not have this language; ignored"
+        );
+    }
+    language
+}
+
 /// Runs MATSU Editor for a command line (the arguments after the program name) until the last window
 /// closes. Returns at once if the arguments were handed to a MATSU Editor that is running already.
 pub fn launch(args: Vec<OsString>) {
     // The uninstaller's call (`packaging/windows/matsu.iss`): no window, no settings, no editor.
     if is_remove_associations(&args) {
         std::process::exit(remove_associations());
+    }
+    // Before the first text is shown, by the process of the profile manager below too.
+    if let Some(language) = language_of_env(std::env::var_os(LANGUAGE_ENV).as_deref()) {
+        matsu_i18n::set_language(language);
     }
     // The process that shows the profile manager alone, for the launch that waits for it
     // (`profile_manager::startup`).
@@ -303,6 +327,16 @@ mod tests {
             REMOVE_ASSOCIATIONS
         ])));
         assert!(!is_remove_associations(&os(&["--remove-association"])));
+    }
+
+    #[test]
+    fn the_language_variable_names_a_language_that_there_is() {
+        let language = |value: &str| language_of_env(Some(OsStr::new(value)));
+        assert_eq!(language("en"), Some(Language::English));
+        assert_eq!(language("ja"), Some(Language::Japanese));
+        assert_eq!(language("xx"), None);
+        assert_eq!(language(""), None);
+        assert_eq!(language_of_env(None), None);
     }
 
     #[test]

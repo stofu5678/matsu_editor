@@ -45,6 +45,7 @@ Windows ARM64 のランナー（`windows-11-arm`）は、デスクトップの�
 | `print-preview` | 印刷プレビュー | 全対象 |
 | `print-settings` | 印刷のページ設定 | 全対象 |
 | `find-dialog` | 検索ダイアログ | 全対象 |
+| `exec-dialog` `exec-dialog-en` | 「ファイル名を指定して実行」のダイアログ。日本語と英語（ADR-0036） | 全対象 |
 | `uia-main-window` `uia-menu-設定` `uia-typed` `uia-close-question` | UIA の各段階の写真 | Windows |
 | `ax-main-window` `ax-common-settings` `ax-about` `ax-typed` | Accessibility API の各段階の写真 | macOS |
 | `uia-common-settings-page-NN` | 共通設定の全ページ（NN は左のリストの順） | Windows |
