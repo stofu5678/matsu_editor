@@ -25,6 +25,7 @@ mod transfer;
 use super::super::Env;
 use super::super::dialog::CommonSettingsDialog;
 use super::super::func_lookup::{codes_of_kind, kind_choices};
+use super::super::label::Choices;
 use super::super::model::{Control, Item, Value, Values};
 use bindings::{ALT, Assigned, Bindings, CTRL, SHIFT};
 
@@ -101,11 +102,11 @@ pub(in crate::common_settings) fn items() -> Option<Vec<Item>> {
     Some(vec![
         Item::Hidden(vec![
             Control::dynamic_choice(KIND, "種別(&K)", "", 0, kind_choices).on_change(kind_changed),
-            Control::choice(FUNC_SEL, "", "", -1, &[]).on_change(function_changed),
+            Control::choice(FUNC_SEL, "", "", -1, Choices::NONE).on_change(function_changed),
             // `SetData` selects the first key.
-            Control::choice(KEY_SEL, "", "", 0, &[]),
-            Control::choice(SHOWN_FUNC, "", "", 0, &[]),
-            Control::choice("keybind_shown_sel", "", "", -1, &[]),
+            Control::choice(KEY_SEL, "", "", 0, Choices::NONE),
+            Control::choice(SHOWN_FUNC, "", "", 0, Choices::NONE),
+            Control::choice("keybind_shown_sel", "", "", -1, Choices::NONE),
             Control::check(SHIFT_ID, "&Shift", "", false),
             Control::check(CTRL_ID, "&Ctrl", "", false),
             Control::check(ALT_ID, "A&Lt", "", false),

@@ -41,7 +41,7 @@ fn bar_is_grouped(values: &Values) -> bool {
 pub(in crate::common_settings) fn items() -> Vec<Item> {
     vec![
         Control::check("tab_bar", "タブバーを表示する(&D)", "bDispTabWnd", false).into(),
-        Item::Group(
+        Item::group(
             "動作モード",
             vec![
                 Control::check(
@@ -79,7 +79,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                 .into(),
             ],
         ),
-        Item::Group(
+        Item::group(
             "タブの外観",
             vec![
                 Item::Row(vec![
@@ -135,7 +135,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                 .into(),
             ],
         ),
-        Item::Group(
+        Item::group(
             "その他",
             vec![
                 Control::check(

@@ -217,7 +217,7 @@ fn a_template_sets_the_command_and_the_next_line_and_leaves_the_question() {
 
 #[test]
 fn the_page_comes_last_and_has_no_key_of_its_own() {
-    assert_eq!(Page::Ai.title(), "生成 AI");
+    assert_eq!(Page::Ai.title().text(), "生成 AI");
     assert_eq!(Page::ALL.last(), Some(&Page::Ai));
     assert_eq!(Page::ALL[Page::ALL.len() - 2], Page::OneLiner);
     let list = controls(&super::items());
@@ -247,7 +247,7 @@ fn the_page_explains_the_two_modes() {
     assert!(super::items().iter().any(|item| matches!(
         item,
         crate::common_settings::model::Item::Label(t)
-            if t.contains("モード a") && t.contains("モード b") && t.contains("標準入力")
+            if ["モード a", "モード b", "標準入力"].iter().all(|part| t.text().contains(part))
     )));
 }
 

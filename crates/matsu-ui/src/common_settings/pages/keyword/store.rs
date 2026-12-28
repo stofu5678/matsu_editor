@@ -10,13 +10,14 @@ use matsu_config::settings::keywords::{KeywordSets, MAX_KEYWORD_SETS, store_sets
 use matsu_config::{Profile, ProfileError};
 
 use super::entry::{drafts_of, entries_of, from_rows, renumber, rows_of, stamp_of};
+use crate::common_settings::label::Label;
 use crate::common_settings::table::{Column, Row, Storage, TableSpec};
 
 /// The columns of the hidden list: where the set was, its name, the case rule, and its keywords. The list is
 /// never drawn: the page draws the sets itself.
 const COLUMNS: &[Column] = &[Column {
-    title: "",
-    edit_label: "",
+    title: Label::Empty,
+    edit_label: Label::Empty,
     key: "",
     width: 0,
     max_chars: 0,
@@ -28,7 +29,7 @@ pub(super) static SETS: TableSpec = TableSpec {
     ops: &[],
     defaults: &[],
     storage: Storage::Custom { load, store },
-    full_message: "",
+    full_message: Label::Empty,
     prepare: None,
     confirm: None,
 };
@@ -42,8 +43,8 @@ thread_local! {
 /// the user edits (they may all be deleted). It is stored before [`SETS`] (the order of the page's controls).
 pub(super) static STAMP: TableSpec = TableSpec {
     columns: &[Column {
-        title: "",
-        edit_label: "",
+        title: Label::Empty,
+        edit_label: Label::Empty,
         key: "",
         width: 0,
         max_chars: 0,
@@ -55,7 +56,7 @@ pub(super) static STAMP: TableSpec = TableSpec {
         load: load_stamp,
         store: store_stamp,
     },
-    full_message: "",
+    full_message: Label::Empty,
     prepare: None,
     confirm: None,
 };

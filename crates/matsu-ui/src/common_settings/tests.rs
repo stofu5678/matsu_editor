@@ -221,7 +221,7 @@ fn a_page_taller_than_the_window_scrolls_from_its_top(cx: &mut TestAppContext) {
 
 #[test]
 fn the_pages_are_in_sakuras_order() {
-    let titles: Vec<&str> = Page::ALL.iter().map(|p| p.title()).collect();
+    let titles: Vec<&str> = Page::ALL.iter().map(|p| p.title().text()).collect();
     // `ComPropSheetInfoList` in `CPropCommon.cpp`.
     assert_eq!(
         titles,
@@ -264,7 +264,7 @@ fn the_pages_are_in_sakuras_order() {
         Page::Format,
         Page::Search,
     ] {
-        assert!(page.items().is_some(), "{}", page.title());
+        assert!(page.items().is_some(), "{}", page.title().text());
     }
 }
 
@@ -412,7 +412,7 @@ fn every_page_is_there(cx: &mut TestAppContext) {
         assert!(
             !with_dialog(cx, |d, _, _| d.page_controls()).is_empty(),
             "{}",
-            page.title()
+            page.title().text()
         );
     }
     cx.run_until_parked();

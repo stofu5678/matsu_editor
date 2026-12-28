@@ -9,6 +9,7 @@
 //!
 //! * [`model`]: the description of a page (its controls, their keys, limits and defaults) and the
 //!   values they hold. A page module lists its controls; the dialog draws them.
+//! * [`label`]: the texts of that description: a page keeps the key of a text and not the text (ADR-0036).
 //! * `pages/`: one module for each page: `items()` lists the controls and `apply()` says what OK
 //!   does to the windows. A page that is not here shows that it is not available yet; to add one,
 //!   give it a module, and an arm in [`Page::items`] and [`Page::apply`].
@@ -31,6 +32,7 @@
 mod apply;
 mod dialog;
 mod func_lookup;
+pub(crate) mod label;
 pub(crate) mod model;
 mod pages;
 mod semantics;
@@ -44,6 +46,7 @@ use gpui::{
 };
 use gpui_component::Root;
 use matsu_config::Profile;
+use matsu_i18n::{Key, key, tr};
 
 pub(crate) use dialog::{CommonSettingsDialog, SheetPage, parse_signed_number};
 #[cfg(test)]
@@ -121,29 +124,29 @@ impl Page {
     ];
 
     /// The name on the tab (`STR_PROPCOMMON_*`).
-    pub(crate) fn title(self) -> &'static str {
+    pub(crate) fn title(self) -> Key {
         match self {
-            Page::General => "全般",
-            Page::Window => "ウィンドウ",
-            Page::MainMenu => "メインメニュー",
-            Page::Toolbar => "ツールバー",
-            Page::Tab => "タブバー",
-            Page::StatusBar => "ステータスバー",
-            Page::Edit => "編集",
-            Page::File => "ファイル",
-            Page::FileName => "ファイル名表示",
-            Page::Backup => "バックアップ",
-            Page::Format => "書式",
-            Page::Search => "検索",
-            Page::Keys => "キー割り当て",
-            Page::CustomMenu => "カスタムメニュー",
-            Page::Keyword => "強調キーワード",
-            Page::Support => "支援",
-            Page::Macro => "マクロ",
-            Page::Plugin => "プラグイン",
-            Page::Terminal => "シェル",
-            Page::OneLiner => "ワンライナー",
-            Page::Ai => "生成 AI",
+            Page::General => key!("settings-page-general"),
+            Page::Window => key!("settings-page-window"),
+            Page::MainMenu => key!("settings-page-main-menu"),
+            Page::Toolbar => key!("settings-page-toolbar"),
+            Page::Tab => key!("settings-page-tab"),
+            Page::StatusBar => key!("settings-page-status-bar"),
+            Page::Edit => key!("settings-page-edit"),
+            Page::File => key!("settings-page-file"),
+            Page::FileName => key!("settings-page-file-name"),
+            Page::Backup => key!("settings-page-backup"),
+            Page::Format => key!("settings-page-format"),
+            Page::Search => key!("settings-page-search"),
+            Page::Keys => key!("settings-page-keys"),
+            Page::CustomMenu => key!("settings-page-custom-menu"),
+            Page::Keyword => key!("settings-page-keyword"),
+            Page::Support => key!("settings-page-support"),
+            Page::Macro => key!("settings-page-macro"),
+            Page::Plugin => key!("settings-page-plugin"),
+            Page::Terminal => key!("settings-page-terminal"),
+            Page::OneLiner => key!("settings-page-oneliner"),
+            Page::Ai => key!("settings-page-ai"),
         }
     }
 
@@ -361,7 +364,7 @@ pub(crate) fn open(
         window_bounds: Some(WindowBounds::Windowed(bounds)),
         icon: crate::app_icon::window_icon(),
         titlebar: Some(gpui::TitlebarOptions {
-            title: Some("共通設定".into()),
+            title: Some(tr!("settings-dialog-common").into()),
             ..Default::default()
         }),
         ..Default::default()

@@ -223,7 +223,7 @@ fn the_pages_are_in_sakuras_order() {
         ]
     );
     let list = pages(0);
-    let titles: Vec<&str> = list.iter().map(|p| p.title).collect();
+    let titles: Vec<&str> = list.iter().map(|p| p.title.text()).collect();
     assert_eq!(titles, PAGE_TITLES);
     let filled: Vec<bool> = list.iter().map(|p| p.items.is_some()).collect();
     assert_eq!(filled, [true; 6]);

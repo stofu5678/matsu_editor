@@ -5,23 +5,33 @@
 use std::path::{Path, PathBuf};
 
 use gpui::{Context, PromptLevel, Window};
+use matsu_i18n::tr;
 
 use super::dialog::CommonSettingsDialog;
 use crate::file_dialog::{self, Ask, import_folder};
 
 /// `STR_IMPEXP_ERR_FILEOPEN`.
 pub(crate) fn cannot_open(path: &Path) -> String {
-    format!("ファイルを開けませんでした。\n\n{}", path.display())
+    tr!(
+        "settings-transfer-cannot-open",
+        path = path.display().to_string()
+    )
 }
 
 /// `STR_IMPEXP_ERR_EXPORT`.
 pub(crate) fn cannot_export(path: &Path) -> String {
-    format!("エクスポート出来ませんでした。\n\n{}", path.display())
+    tr!(
+        "settings-transfer-cannot-export",
+        path = path.display().to_string()
+    )
 }
 
 /// `STR_IMPEXP_OK_EXPORT`.
 pub(crate) fn exported(path: &Path) -> String {
-    format!("ファイルをエクスポートしました。\n\n{}", path.display())
+    tr!(
+        "settings-transfer-exported",
+        path = path.display().to_string()
+    )
 }
 
 /// Tells the user something (`InfoMessage`). Nobody waits for the answer.

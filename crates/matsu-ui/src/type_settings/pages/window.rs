@@ -190,7 +190,7 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
     let (width_min, width_max) = LINE_NUM_WIDTH_RANGE;
     vec![
         Item::Columns(vec![
-            vec![Item::Group(
+            vec![Item::group(
                 "デフォルトの文字コード",
                 vec![
                     Item::Row(vec![
@@ -211,12 +211,12 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
                         .on_change(code_changed)
                         .when(code_page_chosen)
                         .into(),
-                    Item::Label(CODE_PAGE_NOTE),
+                    Item::label(CODE_PAGE_NOTE),
                     Control::check(PRIOR_CESU8, "自動判別時にCESU-8 を優先する(&U)", "", false)
                         .into(),
                 ],
             )],
-            vec![Item::Group(
+            vec![Item::group(
                 "起動時のIME (日本語入力変換)",
                 vec![
                     windows_only(Control::choice(
@@ -237,11 +237,11 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
                     .into(),
                 ]
                 .into_iter()
-                .chain((!cfg!(windows)).then_some(Item::Label(IME_NOTE)))
+                .chain((!cfg!(windows)).then_some(Item::label(IME_NOTE)))
                 .collect(),
             )],
         ]),
-        Item::Group(
+        Item::group(
             "ウィンドウ",
             vec![Item::from(windows_only(Control::check(
                 USE_DOC_ICON,
@@ -250,12 +250,12 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
                 false,
             )))]
             .into_iter()
-            .chain((!cfg!(windows)).then_some(Item::Label(DOC_ICON_NOTE)))
+            .chain((!cfg!(windows)).then_some(Item::label(DOC_ICON_NOTE)))
             .collect(),
         ),
         Item::Columns(vec![
             vec![
-                Item::Group(
+                Item::group(
                     "行番号の表示",
                     vec![
                         Control::radio(
@@ -286,7 +286,7 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
                         .into(),
                     ],
                 ),
-                Item::Group(
+                Item::group(
                     "行番号区切り",
                     vec![
                         Control::radio(LINE_TERM_TYPE, "なし(&N)", "", 0, 1).into(),
@@ -298,7 +298,7 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
                     ],
                 ),
             ],
-            vec![Item::Group(
+            vec![Item::group(
                 "背景画像",
                 vec![
                     Item::Row(vec![

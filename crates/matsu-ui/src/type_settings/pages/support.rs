@@ -76,7 +76,7 @@ fn browse_ext_html_help(
 
 pub(in crate::type_settings) fn items() -> Vec<Item> {
     vec![
-        Item::Group(
+        Item::group(
             "入力補完機能",
             vec![
                 Item::Row(vec![
@@ -91,13 +91,13 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
                 Item::Row(vec![
                     Control::check(HOKAN_LO_HI_CASE, "英大文字小文字を同一視(&I)", "", false)
                         .into(),
-                    Item::Label("候補："),
+                    Item::label("候補："),
                     Control::check(HOKAN_BY_FILE, "編集中のファイル(&F)", "", true).into(),
                     Control::check(HOKAN_BY_KEYWORD, "強調キーワード(&K)", "", false).into(),
                 ]),
             ],
         ),
-        Item::Group(
+        Item::group(
             "外部ヘルプの設定(&L)",
             vec![Item::Row(vec![
                 Control::text(EXT_HELP, "", "", "")
@@ -108,7 +108,7 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
                     .into(),
             ])],
         ),
-        Item::Group(
+        Item::group(
             "外部HTMLヘルプの設定(&P)",
             vec![
                 Item::Row(vec![
@@ -129,7 +129,7 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
             true,
         )
         .into(),
-        Item::Group(
+        Item::group(
             "C/C++インデント詳細設定",
             vec![
                 Item::Row(vec![

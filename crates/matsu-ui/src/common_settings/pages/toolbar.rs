@@ -33,6 +33,7 @@ use matsu_config::{Profile, ProfileError};
 use super::super::Env;
 use super::super::dialog::CommonSettingsDialog;
 use super::super::func_lookup::{codes_of_kind, kind_choices, kind_name, kinds};
+use super::super::label::Choices;
 use super::super::model::{Control, Item, Value, Values};
 use crate::bars::toolbar::{ToolbarButtons, ToolbarFlat};
 use crate::bars::{self, icons};
@@ -250,8 +251,8 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
         Item::Hidden(vec![
             Control::dynamic_choice("toolbar_kind", "種別(&K)", "", 0, kind_choices)
                 .on_change(clear_function_choice),
-            Control::choice("toolbar_func_sel", "", "", -1, &[]),
-            Control::choice("toolbar_res_sel", "", "", 0, &[]),
+            Control::choice("toolbar_func_sel", "", "", -1, Choices::NONE),
+            Control::choice("toolbar_res_sel", "", "", 0, Choices::NONE),
             Control::numbers("toolbar_buttons", load, store),
             Control::button("toolbar_delete", "削除(&D)", |d, _, cx| {
                 d.edit_toolbar(cx, Edit::delete)
@@ -476,7 +477,7 @@ fn draw(dialog: &CommonSettingsDialog, cx: &mut Context<CommonSettingsDialog>) -
         let Some(control) = controls.iter().find(|c| c.id == id).copied() else {
             return div().into_any_element();
         };
-        let (label, _) = super::super::model::parse_label(control.label);
+        let (label, _) = super::super::model::parse_label(control.label.text());
         let usable = dialog.is_usable(&control);
         let super::super::model::Kind::Button { run } = control.kind else {
             return div().into_any_element();

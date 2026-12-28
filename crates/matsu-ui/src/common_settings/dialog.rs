@@ -34,7 +34,9 @@ use gpui_component::scroll::{Scrollbar, ScrollbarMode};
 use gpui_component::{Disableable as _, Selectable as _, h_flex, v_flex};
 use matsu_config::Profile;
 use matsu_config::settings::FontSetting;
+use matsu_i18n::{Key, key, tr};
 
+use super::label::Label;
 use super::model::{Control, Item, Kind, Value, Values, parse_label};
 use super::semantics;
 use super::table::{self, Op, Refused};
@@ -46,7 +48,7 @@ use crate::file_ops::windows::editors;
 use crate::type_settings::{self, TypeSheet, TypeTarget};
 
 /// The note after a control that MATSU Editor cannot use yet.
-pub(crate) const NOT_AVAILABLE: &str = "（未対応）";
+pub(crate) const NOT_AVAILABLE: Key = key!("settings-not-available");
 
 /// How often the window looks whether the editor windows are still there.
 const REFRESH: Duration = Duration::from_millis(500);
@@ -59,7 +61,7 @@ const SELECTED_BG: u32 = 0x2f6fd0;
 /// A page of a sheet: the name on the tab and its items; `None` for a page that is not available
 /// yet.
 pub(crate) struct SheetPage {
-    pub title: &'static str,
+    pub title: Label,
     pub items: Option<Vec<Item>>,
 }
 
@@ -167,7 +169,7 @@ impl CommonSettingsDialog {
         let pages = Page::ALL
             .iter()
             .map(|p| SheetPage {
-                title: p.title(),
+                title: p.title().into(),
                 items: p.items(),
             })
             .collect();
@@ -747,9 +749,9 @@ impl CommonSettingsDialog {
                         let answer = crate::boxes::prompt(
                             window,
                             PromptLevel::Info,
-                            question,
+                            question.text(),
                             None,
-                            &["いいえ(&N)", "はい(&Y)"],
+                            &[tr!("settings-box-no"), tr!("settings-box-yes")],
                             cx,
                         );
                         cx.spawn_in(window, async move |this, cx| {
@@ -767,7 +769,13 @@ impl CommonSettingsDialog {
             Ok(false) => {}
             Err(Refused::Full) => {
                 // Nobody waits for this answer.
-                crate::boxes::tell(window, PromptLevel::Info, spec.full_message, None, cx);
+                crate::boxes::tell(
+                    window,
+                    PromptLevel::Info,
+                    spec.full_message.text(),
+                    None,
+                    cx,
+                );
             }
             Err(Refused::Rejected(message)) => {
                 crate::boxes::tell(window, PromptLevel::Info, &message, None, cx);
@@ -799,7 +807,7 @@ impl CommonSettingsDialog {
             if let Some(op) = spec
                 .ops
                 .iter()
-                .find(|op| parse_label(op.label()).1 == Some(key))
+                .find(|op| parse_label(op.label().text()).1 == Some(key))
             {
                 self.table_op(control.id, *op, window, cx);
                 return true;
@@ -807,7 +815,7 @@ impl CommonSettingsDialog {
             let column = spec
                 .columns
                 .iter()
-                .position(|c| parse_label(c.edit_label).1 == Some(key));
+                .position(|c| parse_label(c.edit_label.text()).1 == Some(key));
             if let Some(input) = column.and_then(|c| self.table_inputs.get(&(control.id, c))) {
                 input.update(cx, |state, cx| state.focus(window, cx));
                 return true;
@@ -880,26 +888,20 @@ impl CommonSettingsDialog {
     /// that act at once, such as 履歴をクリア.
     pub(crate) fn confirm_then(
         &mut self,
-        question: &str,
-        done: &'static str,
+        question: Key,
+        done: Key,
         window: &mut Window,
         cx: &mut Context<Self>,
         action: impl FnOnce(&mut App) + 'static,
     ) {
-        let answer = crate::boxes::prompt(
-            window,
-            PromptLevel::Info,
-            question,
-            None,
-            &["OK", "キャンセル"],
-            cx,
-        );
+        let answer =
+            crate::boxes::ok_or_cancel(window, PromptLevel::Info, question.text(), None, cx);
         cx.spawn_in(window, async move |this, cx| {
             if let Ok(0) = answer.await {
                 this.update_in(cx, |_, window, cx| {
                     action(cx);
                     // Nobody waits for this answer.
-                    crate::boxes::tell(window, PromptLevel::Info, done, None, cx);
+                    crate::boxes::tell(window, PromptLevel::Info, done.text(), None, cx);
                 })
                 .ok();
             }
@@ -918,8 +920,13 @@ impl CommonSettingsDialog {
     ) {
         let text = self.input_text(id, cx).unwrap_or_default();
         let start = file_dialog::expanded_folder(cx, &text);
-        let receiver =
-            file_dialog::ask(window, cx, Ask::folder().start(start).titled(title, "選択"));
+        let receiver = file_dialog::ask(
+            window,
+            cx,
+            Ask::folder()
+                .start(start)
+                .titled(title, tr!("common-button-select")),
+        );
         cx.spawn_in(window, async move |this, cx| {
             let chosen = receiver.await.ok().flatten();
             if let Some(path) = chosen.and_then(|paths| paths.into_iter().next()) {
@@ -946,7 +953,7 @@ impl CommonSettingsDialog {
             'o' if self
                 .page_controls()
                 .iter()
-                .all(|c| parse_label(c.label).1 != Some('o')) =>
+                .all(|c| parse_label(c.label.text()).1 != Some('o')) =>
             {
                 self.ok(window, cx);
                 return true;
@@ -954,7 +961,7 @@ impl CommonSettingsDialog {
             'x' if self
                 .page_controls()
                 .iter()
-                .all(|c| parse_label(c.label).1 != Some('x')) =>
+                .all(|c| parse_label(c.label.text()).1 != Some('x')) =>
             {
                 self.cancel(window, cx);
                 return true;
@@ -965,7 +972,7 @@ impl CommonSettingsDialog {
             .page_controls()
             .into_iter()
             .map(|c| Entry {
-                key: parse_label(c.label).1,
+                key: parse_label(c.label.text()).1,
                 usable: self.is_usable(&c),
                 what: c,
             })
@@ -1017,8 +1024,8 @@ impl CommonSettingsDialog {
                 if let Some(handle) = self.choice_focus.get(&(control.id, now)).cloned() {
                     window.focus(&handle, cx);
                 } else if let Kind::Choice { options } = control.kind {
-                    let at = options.iter().position(|(_, v)| *v == now).unwrap_or(0);
-                    let next = options[(at + 1) % options.len()].1;
+                    let at = options.values().position(|v| v == now).unwrap_or(0);
+                    let next = options.value((at + 1) % options.len());
                     self.set_int(control.id, next, cx);
                 } else if let Kind::Dynamic { options } = control.kind {
                     let options = options(cx, now);
@@ -1071,13 +1078,13 @@ impl CommonSettingsDialog {
             return false;
         };
         let now = self.values.int(control.id);
-        let at = options.iter().position(|(_, v)| *v == now).unwrap_or(0);
+        let at = options.values().position(|v| v == now).unwrap_or(0);
         let next = if forward {
             (at + 1).min(options.len().saturating_sub(1))
         } else {
             at.saturating_sub(1)
         };
-        self.set_int(control.id, options[next].1, cx);
+        self.set_int(control.id, options.value(next), cx);
         true
     }
 
@@ -1105,7 +1112,7 @@ impl CommonSettingsDialog {
             }
             let current = self.values.int(control.id);
             let values: Vec<i32> = match control.kind {
-                Kind::Choice { options } => options.iter().map(|(_, v)| *v).collect(),
+                Kind::Choice { options } => options.values().collect(),
                 Kind::Dynamic { options } => options(cx, current).iter().map(|(_, v)| *v).collect(),
                 _ => continue,
             };
@@ -1175,7 +1182,7 @@ impl CommonSettingsDialog {
         div()
             .text_size(px(11.))
             .text_color(rgb(MUTED))
-            .child(NOT_AVAILABLE)
+            .child(NOT_AVAILABLE.text())
     }
 
     /// The group of radio buttons that the radio control belongs to (the radio controls of the
@@ -1218,7 +1225,7 @@ impl CommonSettingsDialog {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let usable = self.is_usable(control);
-        let (label, _) = parse_label(control.label);
+        let (label, _) = parse_label(control.label.text());
         let name = control.accessible_name();
         let id = control.id;
         let note = (!control.live).then(Self::not_available_note);
@@ -1277,7 +1284,7 @@ impl CommonSettingsDialog {
             Kind::List { options } => {
                 let current = self.values.int(id);
                 let rows = options.iter().map(|(text, value)| {
-                    let value = *value;
+                    let text = text.text();
                     semantics::list_option(
                         div().id(Self::element_id(&Control {
                             kind: Kind::Radio { value },
@@ -1294,7 +1301,7 @@ impl CommonSettingsDialog {
                     .when(current == value, |d| {
                         d.bg(rgb(SELECTED_BG)).text_color(rgb(0xffffff))
                     })
-                    .child(*text)
+                    .child(text)
                     .on_click(cx.listener(
                         move |this, _: &ClickEvent, _, cx| {
                             this.set_int(id, value, cx);
@@ -1353,7 +1360,7 @@ impl CommonSettingsDialog {
                         .collect(),
                     Kind::Choice { options } => options
                         .iter()
-                        .map(|(text, value)| (SharedString::from(*text), *value))
+                        .map(|(text, value)| (SharedString::from(text.text()), value))
                         .collect(),
                     _ => Vec::new(),
                 };
@@ -1475,7 +1482,7 @@ impl CommonSettingsDialog {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let id = control.id;
-        let (label, _) = parse_label(control.label);
+        let (label, _) = parse_label(control.label.text());
         let name = control.accessible_name();
         let selected = self.selected_row(id);
         let heading =
@@ -1486,12 +1493,12 @@ impl CommonSettingsDialog {
                 .children(spec.columns.iter().enumerate().map(|(column, c)| {
                     semantics::column_header(
                         div().id(SharedString::from(format!("cs-{id}-head-{column}"))),
-                        c.title,
+                        c.title.text(),
                         column,
                     )
                     .w(gpui::relative(c.width as f32 / 100.))
                     .px_2()
-                    .child(c.title)
+                    .child(c.title.text())
                 }));
         let rows: Vec<AnyElement> =
             self.values
@@ -1518,7 +1525,7 @@ impl CommonSettingsDialog {
                                     "cs-{id}-row-{index}-{column}"
                                 ))),
                                 text,
-                                c.title,
+                                c.title.text(),
                                 column,
                             )
                             .w(gpui::relative(c.width as f32 / 100.))
@@ -1540,11 +1547,11 @@ impl CommonSettingsDialog {
                 h_flex()
                     .gap_2()
                     .items_center()
-                    .child(div().w(px(90.)).child(parse_label(c.edit_label).0))
+                    .child(div().w(px(90.)).child(parse_label(c.edit_label.text()).0))
                     .child(
                         div().flex_1().child(
                             Input::new(input)
-                                .aria_label(plain_name(c.edit_label))
+                                .aria_label(plain_name(c.edit_label.text()))
                                 .disabled(!usable),
                         ),
                     ),
@@ -1552,7 +1559,7 @@ impl CommonSettingsDialog {
         });
         let button = |op: Op, cx: &mut Context<Self>| {
             Button::new(SharedString::from(format!("cs-{id}-{op:?}")))
-                .label(parse_label(op.label()).0)
+                .label(parse_label(op.label().text()).0)
                 .disabled(!usable)
                 .on_click(cx.listener(move |this, _, window, cx| {
                     this.table_op(id, op, window, cx);
@@ -1613,7 +1620,7 @@ impl CommonSettingsDialog {
             Item::Control(control) => self.control_element(control, window, cx),
             Item::Label(text) => div()
                 .text_color(rgb(MUTED))
-                .child(parse_label(text).0)
+                .child(parse_label(text.text()).0)
                 .into_any_element(),
             Item::Custom(draw) => draw(self, cx),
             Item::Hidden(_) => div().into_any_element(),
@@ -1624,7 +1631,7 @@ impl CommonSettingsDialog {
                     .collect();
                 semantics::group(
                     v_flex().id(SharedString::from(format!("cs-group-{:p}", items.as_ptr()))),
-                    &plain_name(title),
+                    &plain_name(title.text()),
                 )
                 .gap_1()
                 .p_2()
@@ -1634,7 +1641,7 @@ impl CommonSettingsDialog {
                 .child(
                     div()
                         .font_weight(gpui::FontWeight::BOLD)
-                        .child(parse_label(title).0),
+                        .child(parse_label(title.text()).0),
                 )
                 .children(children)
                 .into_any_element()
@@ -1686,9 +1693,9 @@ impl CommonSettingsDialog {
             }
             None => div()
                 .text_color(rgb(MUTED))
-                .child(format!(
-                    "「{}」のページは MATSU Editor ではまだ使えません。",
-                    self.pages[self.page].title
+                .child(tr!(
+                    "settings-page-not-available",
+                    page = self.pages[self.page].title.text()
                 ))
                 .into_any_element(),
         }
@@ -1734,7 +1741,7 @@ impl Render for CommonSettingsDialog {
                 let selected = index == self.page;
                 semantics::page_tab(
                     div().id(SharedString::from(format!("cs-page-{index}"))),
-                    page.title,
+                    page.title.text(),
                     selected,
                     index,
                 )
@@ -1744,7 +1751,7 @@ impl Render for CommonSettingsDialog {
                 .when(selected, |d| {
                     d.bg(rgb(SELECTED_BG)).text_color(rgb(0xffffff))
                 })
-                .child(page.title)
+                .child(page.title.text())
                 .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                     this.select_index(index, cx);
                 }))
@@ -1753,8 +1760,8 @@ impl Render for CommonSettingsDialog {
             .collect();
         let body = self.page_element(window, cx);
         let dialog_name = match self.target {
-            Target::Common => "共通設定",
-            Target::Type(_) => "タイプ別設定",
+            Target::Common => tr!("settings-dialog-common"),
+            Target::Type(_) => tr!("settings-dialog-type"),
         };
         semantics::dialog(div().id("common-settings"), dialog_name)
             .key_context("CommonSettings")
@@ -1795,7 +1802,7 @@ impl Render for CommonSettingsDialog {
                             .child(
                                 semantics::page_panel(
                                     div().id("cs-body"),
-                                    self.pages[self.page].title,
+                                    self.pages[self.page].title.text(),
                                 )
                                 .debug_selector(|| "cs-body".to_owned())
                                 .size_full()
@@ -1828,19 +1835,19 @@ impl Render for CommonSettingsDialog {
                     .border_color(rgb(BORDER))
                     .child(
                         Button::new("cs-ok")
-                            .label("OK")
+                            .label(tr!("common-button-ok"))
                             .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx))),
                     )
                     .child(
                         Button::new("cs-cancel")
-                            .label("キャンセル(X)")
+                            .label(tr!("common-button-cancel"))
                             .on_click(cx.listener(|this, _, window, cx| this.cancel(window, cx))),
                     )
                     .child(
                         // the page of the help for the page of the sheet that is shown
                         // (`PSN_HELP` of each page of `CPropCommon`)
                         Button::new("cs-help")
-                            .label("ヘルプ(H)")
+                            .label(tr!("common-button-help"))
                             .on_click(cx.listener(|this, _, _, cx| {
                                 // the sheet of a document type has its own pages (no table yet)
                                 let target = match this.target {

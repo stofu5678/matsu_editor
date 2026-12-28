@@ -42,7 +42,7 @@ pub(super) fn draw(
         .children(
             spec.columns
                 .iter()
-                .map(|c| div().w(width(c.width)).px_1().child(c.title)),
+                .map(|c| div().w(width(c.width)).px_1().child(c.title.text())),
         );
     let body: Vec<AnyElement> = dialog
         .values()

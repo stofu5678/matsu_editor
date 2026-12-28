@@ -798,7 +798,7 @@ fn the_buttons_have_the_keys_of_sakuras_page(cx: &mut TestAppContext) {
     ]
     .to_vec();
     let page: Vec<&str> = with_dialog(cx, |d, _, _| {
-        d.page_controls().iter().map(|c| c.label).collect()
+        d.page_controls().iter().map(|c| c.label.text()).collect()
     });
     for label in labels {
         assert!(page.contains(&label), "{label}");

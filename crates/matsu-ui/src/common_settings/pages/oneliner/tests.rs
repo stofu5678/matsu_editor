@@ -138,7 +138,7 @@ fn the_id_box_is_a_number_of_the_list() {
 
 #[test]
 fn the_page_comes_after_the_shell_and_has_no_key_of_its_own() {
-    assert_eq!(Page::OneLiner.title(), "ワンライナー");
+    assert_eq!(Page::OneLiner.title().text(), "ワンライナー");
     assert_eq!(Page::ALL[Page::ALL.len() - 2], Page::OneLiner);
     let list = controls(&super::items());
     let ids: Vec<&str> = list.iter().map(|c| c.id).collect();

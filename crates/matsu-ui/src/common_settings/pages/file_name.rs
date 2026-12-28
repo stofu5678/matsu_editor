@@ -8,6 +8,7 @@
 //! ([`crate::file_names`]).
 
 use super::super::Env;
+use super::super::label::Label;
 use super::super::model::{Control, Item, Values};
 use super::super::table::{Column, Op, Storage, TableSpec};
 use crate::file_names::{FileNames, Folders};
@@ -24,15 +25,15 @@ const MAX_ROWS: usize = 16;
 static LIST: TableSpec = TableSpec {
     columns: &[
         Column {
-            title: "置換前",
-            edit_label: "置換前(&F)",
+            title: Label::Raw("置換前"),
+            edit_label: Label::Raw("置換前(&F)"),
             key: "From",
             width: 60,
             max_chars: 259,
         },
         Column {
-            title: "置換後",
-            edit_label: "置換後(&R)",
+            title: Label::Raw("置換後"),
+            edit_label: Label::Raw("置換後(&R)"),
             key: "To",
             width: 35,
             max_chars: 259,
@@ -56,7 +57,7 @@ static LIST: TableSpec = TableSpec {
         digits: 2,
     },
     // `STR_PROPCOMFNM_ERR_REG`
-    full_message: "これ以上登録できません。",
+    full_message: Label::Raw("これ以上登録できません。"),
     prepare: None,
     confirm: None,
 };
@@ -78,7 +79,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
             .in_section(SECTION)
             .into(),
         ]),
-        Item::Group(
+        Item::group(
             "ファイル名の簡易表示(&I)",
             vec![
                 Control::table("file_name_list", "", &LIST)

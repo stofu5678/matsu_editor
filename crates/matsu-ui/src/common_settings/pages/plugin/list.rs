@@ -144,7 +144,7 @@ pub(super) fn draw(
             spec.columns
                 .iter()
                 .filter(|c| c.width > 0)
-                .map(|c| div().w(width(c.width)).px_1().child(c.title)),
+                .map(|c| div().w(width(c.width)).px_1().child(c.title.text())),
         );
     let body: Vec<AnyElement> = values
         .rows(LIST)

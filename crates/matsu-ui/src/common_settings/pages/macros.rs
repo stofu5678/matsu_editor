@@ -28,6 +28,7 @@ mod list;
 mod rows;
 
 use super::super::Env;
+use super::super::label::Choices;
 use super::super::model::{Control, Item, Values};
 
 /// `STR_PROPCOMMACR_*` and the dialog `IDD_PROP_MACRO`. The controls with the prefix `macro_` hold
@@ -86,10 +87,10 @@ pub(in crate::common_settings) fn items() -> Option<Vec<Item>> {
             )
             .in_section("Macro")
             .into(),
-            Item::Label("秒"),
+            Item::label("秒"),
         ]),
         Item::Row(vec![
-            Item::Label("自動実行:"),
+            Item::label("自動実行:"),
             Control::check(list::ON_OPENED, "新規／開ファイル後(&O)", "", false).into(),
             Control::check(list::ON_TYPE_CHANGED, "タイプ変更後(&T)", "", false).into(),
             Control::check(list::ON_SAVE, "ファイル保存前(&S)", "", false).into(),
@@ -98,7 +99,7 @@ pub(in crate::common_settings) fn items() -> Option<Vec<Item>> {
         // the row that is selected (-1: none). The list is last, so that its write also puts the
         // backslash at the end of the macro folder written before it.
         Item::Hidden(vec![
-            Control::choice(list::SELECTED, "", "", -1, &[]),
+            Control::choice(list::SELECTED, "", "", -1, Choices::NONE),
             Control::table(list::LIST, "", rows::spec()).named("登録マクロ"),
         ]),
     ])

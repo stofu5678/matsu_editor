@@ -106,7 +106,7 @@ fn control_button(
     let Some(control) = controls.iter().find(|c| c.id == id).copied() else {
         return div().into_any_element();
     };
-    let (label, _) = parse_label(control.label);
+    let (label, _) = parse_label(control.label.text());
     let usable = dialog.is_usable(&control);
     let Kind::Button { run } = control.kind else {
         return div().into_any_element();

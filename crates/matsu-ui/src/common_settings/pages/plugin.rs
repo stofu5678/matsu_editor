@@ -29,6 +29,7 @@ use gpui::App;
 use matsu_config::plugins::{SearchDirs, set_search_dirs};
 
 use super::super::Env;
+use super::super::label::Choices;
 use super::super::model::{Control, Item, Values};
 
 /// The folders of the plugins for the settings file and the executable of this application.
@@ -82,7 +83,7 @@ pub(in crate::common_settings) fn items() -> Option<Vec<Item>> {
             .when(list::enabled)
             .into(),
         ]),
-        Item::Label("プラグイン一覧"),
+        Item::label("プラグイン一覧"),
         Item::Custom(list::draw),
         Item::Row(vec![
             Control::button(list::ENABLE_ONE, "有効にする(&V)", list::enable_selected)
@@ -110,7 +111,7 @@ pub(in crate::common_settings) fn items() -> Option<Vec<Item>> {
         // The state of the list: the slots (kept in the file as `[Plugin]`), and the row that is
         // selected (-1: none).
         Item::Hidden(vec![
-            Control::choice(list::SELECTED, "", "", -1, &[]),
+            Control::choice(list::SELECTED, "", "", -1, Choices::NONE),
             Control::table(list::LIST, "", rows::spec()).named("プラグイン一覧"),
             // What the user agreed to on this page; OK writes it to `plugins.ini` (not to `matsu.ini`).
             Control::table(list::AGREED, "", rows::agreed_spec()).named("同意したファイル"),

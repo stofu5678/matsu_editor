@@ -210,7 +210,7 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
         ]),
         Item::Columns(vec![
             vec![
-                Item::Group(
+                Item::group(
                     "レイアウト",
                     vec![
                         Control::choice(WRAP_METHOD, "折り返し方法(&<)", "", 0, WRAP_METHODS)
@@ -236,7 +236,7 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
                             )
                             .spin()
                             .into(),
-                            Item::Label("ドット"),
+                            Item::label("ドット"),
                         ]),
                         Item::Row(vec![
                             Control::number(
@@ -249,7 +249,7 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
                             )
                             .spin()
                             .into(),
-                            Item::Label("ドット"),
+                            Item::label("ドット"),
                         ]),
                         Control::number(TAB_SPACE, "TAB幅(&T)", "", 4, tab_min, tab_max)
                             .spin()
@@ -267,7 +267,7 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
                             .into(),
                     ],
                 ),
-                Item::Group(
+                Item::group(
                     "インデント",
                     vec![
                         Item::Row(vec![
@@ -298,7 +298,7 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
                 ),
             ],
             vec![
-                Item::Group(
+                Item::group(
                     "アウトライン解析方法",
                     vec![
                         Control::radio(
@@ -335,7 +335,7 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
                         ]),
                     ],
                 ),
-                Item::Group(
+                Item::group(
                     "タイプ別フォント",
                     vec![
                         Item::Row(vec![
@@ -351,7 +351,7 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
                         ]),
                     ],
                 ),
-                Item::Group(
+                Item::group(
                     "禁則処理",
                     vec![
                         Control::check(WORD_WRAP, "英文ワードラップ(&W)", "", false).into(),

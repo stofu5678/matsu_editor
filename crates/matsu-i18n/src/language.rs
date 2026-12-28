@@ -32,6 +32,8 @@ macro_rules! locale {
             "exec",
             "keys",
             "menus",
+            "settings",
+            "settings-view",
         )
     };
     ($tag:literal: $($scope:literal,)+) => {

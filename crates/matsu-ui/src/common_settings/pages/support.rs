@@ -124,16 +124,16 @@ fn browse_migemo_dict(
 
 pub(in crate::common_settings) fn items() -> Vec<Item> {
     vec![
-        Item::Group(
+        Item::group(
             "入力補完機能",
             vec![Item::Row(vec![
-                Item::Label("候補決定キー"),
+                Item::label("候補決定キー"),
                 Control::check("helper_hokan_return", "&Enter", "bHokanKey_RETURN", true).into(),
                 Control::check("helper_hokan_tab", "&Tab", "bHokanKey_TAB", false).into(),
                 Control::check("helper_hokan_right", "→(&R)", "bHokanKey_RIGHT", true).into(),
             ])],
         ),
-        Item::Group(
+        Item::group(
             "外部ヘルプの設定(&L)",
             vec![Item::Row(vec![
                 Control::text(EXT_HELP, "", "szExtHelp", "")
@@ -144,7 +144,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                     .into(),
             ])],
         ),
-        Item::Group(
+        Item::group(
             "外部HTMLヘルプの設定(&P)",
             vec![
                 Item::Row(vec![
@@ -164,7 +164,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                 .into(),
             ],
         ),
-        Item::Group(
+        Item::group(
             "キーワードヘルプ",
             vec![Item::Row(vec![
                 Item::Custom(font_label),
@@ -172,7 +172,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                 Item::Hidden(vec![Control::font(FONT, "khlf", Some("khps"), None)]),
             ])],
         ),
-        Item::Group(
+        Item::group(
             "migemo設定",
             vec![
                 Item::Row(vec![

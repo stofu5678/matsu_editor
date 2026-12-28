@@ -28,7 +28,7 @@ fn custom_time(values: &Values) -> bool {
 
 pub(in crate::common_settings) fn items() -> Vec<Item> {
     vec![
-        Item::Group(
+        Item::group(
             "日付書式",
             vec![Item::Row(vec![
                 Control::radio("date_format_type", "標準(&S)", "nDateFormatType", 0, 0).into(),
@@ -38,7 +38,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                     .into(),
             ])],
         ),
-        Item::Group(
+        Item::group(
             "時刻書式",
             vec![Item::Row(vec![
                 Control::radio("time_format_type", "標準(&N)", "nTimeFormatType", 0, 0).into(),
@@ -48,7 +48,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                     .into(),
             ])],
         ),
-        Item::Group(
+        Item::group(
             "見出し記号(&R)",
             vec![
                 Control::text("heading_marks", "", "szMidashiKigou", DEFAULT_HEADING_MARKS)
@@ -56,7 +56,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                     .into(),
             ],
         ),
-        Item::Group(
+        Item::group(
             "引用符(&Q)",
             vec![
                 Control::text("quote_string", "", "szInyouKigou", "> ")

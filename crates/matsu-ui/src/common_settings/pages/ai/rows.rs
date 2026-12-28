@@ -6,6 +6,7 @@ use matsu_config::settings::ai::{AiDestination, AiDestinations, AiOutput, MAX_AI
 use matsu_config::settings::oneliner::{COMMAND_MAX_UNITS, OneLinerError};
 use matsu_config::{Profile, ProfileError};
 
+use super::super::super::label::Label;
 use super::super::super::table::{Column, Row, Storage, TableSpec};
 use super::super::oneliner::{Problem, problem};
 
@@ -30,15 +31,15 @@ static LIST: TableSpec = TableSpec {
     ops: &[],
     defaults: &[],
     storage: Storage::Custom { load, store },
-    full_message: "",
+    full_message: Label::Empty,
     prepare: None,
     confirm: None,
 };
 
 const fn column(title: &'static str, width: u32) -> Column {
     Column {
-        title,
-        edit_label: "",
+        title: Label::Raw(title),
+        edit_label: Label::Empty,
         key: "",
         width,
         max_chars: COMMAND_MAX_UNITS,

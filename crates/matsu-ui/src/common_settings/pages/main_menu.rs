@@ -39,6 +39,7 @@ use matsu_config::settings::main_menu::{F_NODE, MAX_MAIN_MENU_NAME_LEN};
 use super::super::Env;
 use super::super::dialog::CommonSettingsDialog;
 use super::super::func_lookup::{SPECIAL_KIND, codes_of_kind, menu_kind_choices};
+use super::super::label::Choices;
 use super::super::model::{Control, Item, Value, Values};
 use crate::func_name::FuncNames;
 use data::State;
@@ -245,8 +246,8 @@ pub(in crate::common_settings) fn items() -> Option<Vec<Item>> {
         Item::Hidden(vec![
             Control::dynamic_choice(KIND, "種別(&K)", "", 0, menu_kind_choices)
                 .on_change(clear_function_choice),
-            Control::choice(FUNC_SEL, "", "", -1, &[]),
-            Control::choice(RES_SEL, "", "", -1, &[]),
+            Control::choice(FUNC_SEL, "", "", -1, Choices::NONE),
+            Control::choice(RES_SEL, "", "", -1, Choices::NONE),
             Control::numbers(DATA, data::load, data::store),
             Control::button(
                 "mainmenu_parentheses",
