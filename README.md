@@ -2,7 +2,7 @@
 
 サクラエディタの操作感を、macOS・Windows・Linux で使えるように作り直すテキストエディタです。
 
-> 開発を始めたばかりで、エディタとしてはまだ使えません。UI の試作（[poc/gpui-textview](poc/gpui-textview/README.md)）だけ、Windows と Mac と Linux（WSLg で確認）で動かせます。
+> 開発中（0.x 版）です。Windows・macOS・Linux 版を[リリース](https://github.com/stofu5678/matsu_editor/releases)で公開しています。サクラエディタの機能には、まだないものがあります（[機能台帳](docs/sakura-gaps.md)）。配布物には、まだ署名していません。
 
 サクラエディタとは別のプロジェクトです。サクラエディタのソースとヘルプ（zlib License）を仕様の参考にしています。
 
@@ -21,7 +21,7 @@
 |---|---|---|
 | Windows | `matsu-<版>-windows-x64-setup.exe`（ARM64 は `windows-arm64`） | インストーラ。既定は利用者ごと（管理者権限は要りません）。最初のダイアログで全利用者も選べます。Windows の表示言語が日本語なら、画面も日本語です。SmartScreen が止めたら「詳細情報」から実行します |
 | Windows | `matsu-<版>-windows-x64.zip` | 好きなフォルダーに展開して `matsu.exe` を起動します（持ち運び用） |
-| macOS（Apple Silicon） | `matsu-<版>-macos-arm64.dmg` | 開いて、`MATSU Editor.app` を `Applications` にドラッグします。アドホック署名だけなので、初回は右クリックの「開く」で開くか、`xattr -dr com.apple.quarantine "/Applications/MATSU Editor.app"` で隔離属性を外します。（`.tar.gz` も同じ中身です） |
+| macOS（Apple Silicon） | `matsu-<版>-macos-arm64.dmg` | 開いて、`MATSU Editor.app` を `Applications` にドラッグします。アドホック署名だけなので、初回は OS が止めます。一度開こうとしてから、「システム設定」の「プライバシーとセキュリティ」で「このまま開く」を選ぶか（[手順](docs/release.md#署名されていない-macos-版の開き方)）、`xattr -dr com.apple.quarantine "/Applications/MATSU Editor.app"` で隔離属性を外します。（`.tar.gz` も同じ中身です） |
 | Linux | `matsu-<版>-linux-x64.deb`（ARM64 は `linux-arm64`） | `sudo apt install ./matsu-<版>-linux-x64.deb` |
 | Linux | `matsu-<版>-linux-x64.rpm` | `sudo dnf install ./matsu-<版>-linux-x64.rpm` |
 | Linux | `matsu-<版>-linux-x64.tar.gz` | 展開して `matsu` を起動します |
@@ -89,6 +89,47 @@ $env:MATSU_FONT_DIAGNOSTICS = "1"; .\matsu.exe 2> matsu-font.txt
 - [MATSU Editor ヘルプ](https://stofu5678.github.io/matsu_editor/)（使い方。ブラウザーで読めます。アプリの「ヘルプ目次」も、配布物にヘルプがなければここを開きます）
 - [開発の計画](docs/roadmap.md)
 - [決定事項（ADR）](docs/adr/README.md)
+
+## Code signing policy
+
+**今の配布物は、まだ署名していません。** Windows は SignPath Foundation への申請の前、macOS は Apple Developer Program への登録の前で、始める時期は決めていません。この節は、署名の方針です。署名の有無の確かめ方と手順は [docs/release.md の「署名」](docs/release.md#署名) にあります。
+
+### 署名と証明書の提供者
+
+- Windows（予定。SignPath Foundation に受け入れられた場合）: Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org)
+- macOS: 当面は署名しません。予定は、個人の Apple Developer Program のアカウントの Developer ID で署名し、Apple の公証を受けることです。署名の証明書には、開発者の名前が出ます
+- Linux の配布物には、署名しません
+
+### 役割（Team roles）
+
+- Committers and reviewers: [stofu5678](https://github.com/stofu5678)
+- Approvers: [stofu5678](https://github.com/stofu5678)
+
+コードの多くは、stofu5678 の指示で AI エージェントが書きます。変更は、次のようにマージします。署名の依頼は、1 回ごとに stofu5678 本人が承認します。
+
+- AI エージェントが作った PR は、条件を満たせば AI がマージします（[ADR-0019](docs/adr/0019-auto-merge-trial.md)）。条件を満たさないものは stofu5678 がマージします
+- ほかの人の変更は、stofu5678 がレビューしてからマージします
+- 依存の更新（Dependabot）は、確かめを通したあと、stofu5678 の指示でマージします
+- リリースの PR（版の番号、変更履歴、ロックファイルなど）は、人のレビューなしでマージすることがあります（CI が通ったあとの自動マージか、stofu5678 の指示）
+
+### プライバシー（Privacy policy）
+
+This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
+
+MATSU Editor には、利用状況の送信、更新の確認、クラッシュの報告の仕組みはありません。インストーラとパッケージも、通信しません。データが外に出る可能性があるのは、次の場合です。
+
+| 場合 | 何が出るか | いつ |
+|---|---|---|
+| [生成 AI に送る](docs/help/ja/matsu-only/ai-send.md) | 選んだ文字列（選んでいなければ文書全体）と指示が、利用者が登録したコマンドの標準入力に渡ります。送り先は、そのコマンドが決めます。MATSU Editor は AI のツールも API キーも持ちません | 利用者が実行したとき。送る前に確認の窓が出ます。そのまま送る形では、送り先ごとに確認を切ると、窓なしで送ります。指示を書いて送る形では、設定に関係なく、いつも窓が出ます |
+| 外部コマンド実行、ワンライナー、[データベースで実行](docs/help/ja/matsu-only/database.md)、[シェルのタブ](docs/help/ja/matsu-only/shell.md) | 利用者が指定したプログラムやシェルに、入力した内容や文書の内容が渡ります。通信するかは、そのプログラムによります | 利用者が実行したとき |
+| マクロとプラグイン | マクロやプラグインは、他のプログラムを動かすなどして通信できます | 利用者が実行したとき。有効にしたプラグインや、設定した自動実行のマクロは、ファイルを開く・保存するなどのときに自動で動きます |
+| URL やリンクを開く | その URL が、既定のブラウザー（メールアドレスはメールのアプリ）に渡ります | 本文の URL のダブルクリック、プレビューのリンクのクリック、シェルのタブのリンク（開く前に確認します）、「バージョン情報」のリンク、プラグインの「配布元」のボタン |
+| オンラインのヘルプ | GitHub Pages のページをブラウザーで開きます。ヘルプの検索では、選んだ文字列かキャレット位置の単語が URL に入ります | 配布物に入っているヘルプに開くページがないときに、ヘルプを開いたとき。ヘルプの検索では、1 ページ版（`search.html`）がないときも含みます |
+| 別の PC のファイル | ネットワーク上の場所にあるファイルは、OS を通して読み書きします | 利用者がそのファイルを指定したとき |
+
+プレビューは、URL（`http://` など）や別の PC の名前（`\\server\…`）で書かれた画像を読みません。ファイルのパスで書かれた画像は読むので、文書や画像がネットワークドライブにあるときは、OS を通して読みます。
+
+関係する第三者の方針: オンラインのヘルプは GitHub Pages にあり、訪問者の IP アドレスが記録されます（[GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)）。利用者が選んだ AI のサービス、データベース、プログラム、マクロ、プラグインには、それぞれの提供元の方針が当たります。
 
 ## ライセンス
 
