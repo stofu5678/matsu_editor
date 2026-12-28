@@ -162,7 +162,7 @@ pub fn format(key: Key, args: &[(&str, Arg<'_>)]) -> String {
     format_in(language(), key, args)
 }
 
-/// [`format`] in `language`.
+/// [`format()`] in `language`.
 pub fn format_in(language: Language, key: Key, args: &[(&str, Arg<'_>)]) -> String {
     table::format(Table::of(language), Table::of(Language::English), key, args)
 }
