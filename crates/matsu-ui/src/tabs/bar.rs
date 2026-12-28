@@ -31,6 +31,7 @@ use gpui::{
 };
 use gpui_component::tooltip::Tooltip;
 use matsu_commands::sakura::FUNCTIONS;
+use matsu_i18n::{Key, key, tr};
 
 use std::rc::Rc;
 
@@ -138,14 +139,14 @@ pub(crate) fn close_function(
 /// The tooltip of the close button (`OnMouseMove`: `STR_TABWND_CLOSETAB`, the name of the function).
 pub(super) fn close_tooltip(function: &str) -> &'static str {
     match function {
-        "F_WINCLOSE" => "タブを閉じる",
-        "F_GROUPCLOSE" => "グループを閉じる",
-        _ => "編集の全終了",
+        "F_WINCLOSE" => tr!("menus-tabs-close"),
+        "F_GROUPCLOSE" => tr!("menus-tabs-close-group"),
+        _ => tr!("menus-tabs-close-all"),
     }
 }
 
 /// `STR_TABWND_LR_INFO`: the tooltip of the ▼ button.
-const LIST_TOOLTIP: &str = "左クリック: タブ名一覧\n右クリック: パス名一覧";
+const LIST_TOOLTIP: Key = key!("menus-tabs-list-tip");
 
 fn function_code(name: &str) -> u16 {
     FUNCTIONS
@@ -376,13 +377,13 @@ impl Workspace {
             strip = strip.child(self.render_tab(i, entry, own, options, keep_close_visible, cx));
         }
         // `OnLButtonDown`: the list of the captions opens on the press, as a menu does.
-        let list_button = semantics::button(div().id("tab-list"), semantics::LIST_BUTTON_NAME)
+        let list_button = semantics::button(div().id("tab-list"), semantics::LIST_NAME.text())
             .debug_selector(|| "tab-list-button".to_owned())
             .px_2()
             .py_0p5()
             .cursor_pointer()
             .hover(|s| s.bg(rgb(0xd0d0d0)))
-            .tooltip(|window, cx| Tooltip::new(LIST_TOOLTIP).build(window, cx))
+            .tooltip(|window, cx| Tooltip::new(LIST_TOOLTIP.text()).build(window, cx))
             .child("▼")
             .on_a11y_action(gpui::AccessibleAction::Click, {
                 let workspace = cx.entity();

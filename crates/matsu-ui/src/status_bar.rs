@@ -24,6 +24,7 @@ use gpui::{
 };
 use matsu_commands::sakura::FUNCTIONS;
 use matsu_core::encoding::{CharCodeOptions, Encoding, try_char_code};
+use matsu_i18n::{Key, key};
 
 use crate::app::Workspace;
 use crate::menu::{Entry, Item, MenuAction};
@@ -63,10 +64,10 @@ fn code_of(name: &str) -> Option<u16> {
 /// Sakura adds NEL, LS and PS when `m_bEnableExtEol` is on (`CEditWnd::OnNotify`; the labels are
 /// `STR_EDITWND_MENU_NEL`, `_LS` and `_PS` in `sakura_rc.rc`).
 pub(crate) fn eol_menu_entries() -> Vec<Entry> {
-    let item = |name: &str, label: Option<&str>| {
+    let item = |name: &str, label: Option<Key>| {
         let function = FUNCTIONS.iter().find(|f| f.name == name)?;
         Some(Entry::Item(Item {
-            label: label.or(function.label)?.to_owned(),
+            label: label.map(Key::text).or(function.label)?.to_owned(),
             action: MenuAction::Function(function.code),
             shortcut: None,
             enabled: true,
@@ -79,9 +80,9 @@ pub(crate) fn eol_menu_entries() -> Vec<Entry> {
     if matsu_commands::edit_options::get().ext_eol {
         entries.extend(
             [
-                ("F_CHGMOD_EOL_NEL", "入力改行コード指定(&NEL)"),
-                ("F_CHGMOD_EOL_LS", "入力改行コード指定(L&S)"),
-                ("F_CHGMOD_EOL_PS", "入力改行コード指定(&PS)"),
+                ("F_CHGMOD_EOL_NEL", key!("bars-status-eol-nel")),
+                ("F_CHGMOD_EOL_LS", key!("bars-status-eol-ls")),
+                ("F_CHGMOD_EOL_PS", key!("bars-status-eol-ps")),
             ]
             .into_iter()
             .filter_map(|(name, label)| item(name, Some(label))),

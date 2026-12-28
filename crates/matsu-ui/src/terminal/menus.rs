@@ -5,6 +5,7 @@
 
 use gpui::{Menu, MenuItem, OwnedMenuItem};
 use matsu_commands::sakura::FUNCTIONS;
+use matsu_i18n::tr;
 
 use super::{Close, Copy, OpenSettings, Paste};
 use crate::app::Workspace;
@@ -22,21 +23,21 @@ fn function(name: &str) -> RunFunction {
 
 /// The menus. The native menu of macOS shows the key of the close item from the key binding.
 pub(crate) fn menus() -> Vec<Menu> {
-    vec![Menu::new("シェル(S)").items([
-        MenuItem::action("シェルのタブを閉じる(C)", Close),
+    vec![Menu::new(tr!("menus-shell-title")).items([
+        MenuItem::action(tr!("menus-shell-close"), Close),
         MenuItem::separator(),
         // Gray while nothing is selected (`mark_items`; the native menu of macOS grays an action that
         // nobody handles, and the view handles `Copy` only while something is selected).
-        MenuItem::action("コピー(O)", Copy),
-        MenuItem::action("貼り付け(V)", Paste),
+        MenuItem::action(tr!("menus-shell-copy"), Copy),
+        MenuItem::action(tr!("menus-shell-paste"), Paste),
         MenuItem::separator(),
         // Alt+letter goes to the program in a shell tab, so the menu is the way to the settings from here.
-        MenuItem::action("シェルの設定(T)...", OpenSettings),
-        MenuItem::action("シェルのタブを開く(S)", function("F_SHELL_TAB")),
-        MenuItem::action("新規作成(N)", function("F_FILENEW")),
+        MenuItem::action(tr!("menus-shell-settings"), OpenSettings),
+        MenuItem::action(tr!("menus-shell-open"), function("F_SHELL_TAB")),
+        MenuItem::action(tr!("menus-shell-new"), function("F_FILENEW")),
         MenuItem::separator(),
-        MenuItem::action("次のウィンドウ(W)", function("F_NEXTWINDOW")),
-        MenuItem::action("前のウィンドウ(P)", function("F_PREVWINDOW")),
+        MenuItem::action(tr!("menus-shell-next-window"), function("F_NEXTWINDOW")),
+        MenuItem::action(tr!("menus-shell-prev-window"), function("F_PREVWINDOW")),
     ])]
 }
 

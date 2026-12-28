@@ -22,6 +22,7 @@ use gpui::{
     InteractiveElement, IntoElement, KeyDownEvent, MouseDownEvent, ParentElement, Render,
     ScrollHandle, StatefulInteractiveElement, Styled, WeakEntity, Window, div, px, rgb,
 };
+use matsu_i18n::{Key, key, tr};
 
 use super::settings;
 use crate::app::Workspace;
@@ -29,10 +30,10 @@ use crate::file_ops::windows::{listed_workspaces, workspace_of};
 use crate::view::EditorView;
 
 /// `STR_TABWND_SHOWALL`; the access key is shown in parentheses, as the menus of this program do.
-const SHOW_ALL: &str = "すべて表示(A)";
+const SHOW_ALL: Key = key!("menus-tabs-show-all");
 /// `STR_TABWND_SHOWTABNAME`, `STR_TABWND_SHOWPATHNAME`.
-const SHOW_NAMES: &str = "タブ名一覧に切替える(W)";
-const SHOW_PATHS: &str = "パス名一覧に切替える(W)";
+const SHOW_NAMES: Key = key!("menus-tabs-show-names");
+const SHOW_PATHS: Key = key!("menus-tabs-show-paths");
 
 /// A tab in the list.
 pub(crate) struct Item<T> {
@@ -381,10 +382,12 @@ impl Render for TabList {
                 }
                 let (text, mark) = match row {
                     Row::Switch { to_names } => (
-                        if *to_names { SHOW_NAMES } else { SHOW_PATHS }.to_owned(),
+                        if *to_names { SHOW_NAMES } else { SHOW_PATHS }
+                            .text()
+                            .to_owned(),
                         false,
                     ),
-                    Row::ShowAll => (SHOW_ALL.to_owned(), false),
+                    Row::ShowAll => (SHOW_ALL.text().to_owned(), false),
                     Row::Tab(item) => (item.text.clone(), item.current),
                     Row::Separator => unreachable!("handled above"),
                 };
@@ -403,7 +406,7 @@ impl Render for TabList {
                     item = item.bg(rgb(SELECTED_BG)).text_color(rgb(0xffffff));
                 }
                 if mark {
-                    item = item.aria_description("現在のタブ");
+                    item = item.aria_description(tr!("menus-tabs-current"));
                 }
                 item.child(div().w(px(14.)).child(if mark { "✓" } else { "" }))
                     .child(text)
@@ -419,7 +422,7 @@ impl Render for TabList {
             .collect();
 
         let max_rows = (window.viewport_size().height - px(24.)).max(px(48.));
-        let panel = crate::a11y::group(div().id("tab-list"), "タブの一覧")
+        let panel = crate::a11y::group(div().id("tab-list"), super::semantics::LIST_NAME.text())
             .key_context("TabList")
             .track_focus(&self.focus)
             .keep_tab_inside(&self.focus)
@@ -438,7 +441,7 @@ impl Render for TabList {
                 div()
                     .id("tab-list-rows")
                     .role(gpui::Role::ListBox)
-                    .aria_label("タブ")
+                    .aria_label(super::semantics::BAR_NAME.text())
                     .max_h(max_rows)
                     .overflow_y_scroll()
                     .track_scroll(&self.scroll)

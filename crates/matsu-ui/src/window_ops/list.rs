@@ -31,6 +31,7 @@ use gpui::{
 };
 use matsu_commands::sakura::FUNCTIONS;
 use matsu_core::encoding::Encoding;
+use matsu_i18n::tr;
 
 use super::run_in_window;
 use crate::file_ops::windows::{editors, workspace_of};
@@ -320,7 +321,7 @@ impl Render for WindowList {
                         div()
                             .id(("checkbox", i))
                             .role(gpui::Role::CheckBox)
-                            .aria_label(format!("{}を選択", row.label))
+                            .aria_label(tr!("menus-windows-select", window = row.label.as_str()))
                             .aria_toggled(if checked {
                                 gpui::Toggled::True
                             } else {
@@ -366,7 +367,7 @@ impl Render for WindowList {
         let rows_box = div()
             .id("window-list-rows")
             .role(gpui::Role::ListBox)
-            .aria_label("ウィンドウ")
+            .aria_label(tr!("menus-windows-rows"))
             .max_h(max_rows)
             .overflow_y_scroll()
             .track_scroll(&self.scroll)
@@ -387,9 +388,9 @@ impl Render for WindowList {
         let mut panel = crate::a11y::dialog(
             div().id("window-list"),
             if self.dialog {
-                "ウィンドウ一覧表示"
+                tr!("menus-windows-dialog-title")
             } else {
-                "ウィンドウ一覧"
+                tr!("menus-windows-name")
             },
         )
         .key_context("WindowList")
@@ -407,55 +408,58 @@ impl Render for WindowList {
         .text_color(rgb(TEXT))
         .text_size(px(14.));
         if self.dialog {
-            panel =
-                panel
-                    // F1: the page of the dialog
-                    .on_help_key("F_DLGWINLIST")
-                    // Alt+H is the only access key of this dialog so far
-                    .on_access_key(|letter, _, cx| {
-                        let help = letter == 'h';
-                        if help {
-                            crate::support::help::open_function_page(cx, "F_DLGWINLIST");
-                        }
-                        help
-                    })
-                    .p_4()
-                    .child(div().mb_2().child("ウィンドウ一覧表示"))
-                    .child(
-                        div()
-                            .bg(rgb(0xffffff))
-                            .border_1()
-                            .border_color(rgb(0xaaaaaa))
-                            .min_h(px(120.))
-                            .child(rows_box),
-                    )
-                    .child(
-                        div()
-                            .mt_4()
-                            .flex()
-                            .justify_end()
-                            .gap_2()
-                            .child(button("window-list-save", "上書き保存(S)").on_click(
+            panel = panel
+                // F1: the page of the dialog
+                .on_help_key("F_DLGWINLIST")
+                // Alt+H is the only access key of this dialog so far
+                .on_access_key(|letter, _, cx| {
+                    let help = letter == 'h';
+                    if help {
+                        crate::support::help::open_function_page(cx, "F_DLGWINLIST");
+                    }
+                    help
+                })
+                .p_4()
+                .child(div().mb_2().child(tr!("menus-windows-dialog-title")))
+                .child(
+                    div()
+                        .bg(rgb(0xffffff))
+                        .border_1()
+                        .border_color(rgb(0xaaaaaa))
+                        .min_h(px(120.))
+                        .child(rows_box),
+                )
+                .child(
+                    div()
+                        .mt_4()
+                        .flex()
+                        .justify_end()
+                        .gap_2()
+                        .child(
+                            button("window-list-save", tr!("menus-windows-save")).on_click(
                                 cx.listener(|this, _: &ClickEvent, window, cx| {
                                     this.run_on_checked("F_FILESAVE", window, cx);
                                 }),
-                            ))
-                            .child(
-                                button("window-list-close", "ウィンドウを閉じる(C)").on_click(
-                                    cx.listener(|this, _: &ClickEvent, window, cx| {
-                                        this.run_on_checked("F_WINCLOSE", window, cx);
-                                    }),
-                                ),
-                            )
-                            .child(button("window-list-ok", "OK").on_click(cx.listener(
-                                |this, _: &ClickEvent, window, cx| this.close(window, cx),
-                            )))
-                            .child(button("window-list-help", "ヘルプ(H)").on_click(
+                            ),
+                        )
+                        .child(
+                            button("window-list-close", tr!("menus-windows-close")).on_click(
+                                cx.listener(|this, _: &ClickEvent, window, cx| {
+                                    this.run_on_checked("F_WINCLOSE", window, cx);
+                                }),
+                            ),
+                        )
+                        .child(button("window-list-ok", "OK").on_click(
+                            cx.listener(|this, _: &ClickEvent, window, cx| this.close(window, cx)),
+                        ))
+                        .child(
+                            button("window-list-help", tr!("common-button-help")).on_click(
                                 |_: &ClickEvent, _, cx| {
                                     crate::support::help::open_function_page(cx, "F_DLGWINLIST");
                                 },
-                            )),
-                    );
+                            ),
+                        ),
+                );
         } else {
             panel = panel
                 .child(rows_box)

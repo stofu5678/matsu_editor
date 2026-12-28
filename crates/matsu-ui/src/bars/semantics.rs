@@ -9,14 +9,15 @@
 use gpui::{
     Div, Role, Stateful, StatefulInteractiveElement as _, Toggled, prelude::FluentBuilder as _,
 };
+use matsu_i18n::{Key, key, tr};
 
 /// The name of the toolbar.
-pub(super) const TOOLBAR_NAME: &str = "ツールバー";
+pub(super) const TOOLBAR_NAME: Key = key!("bars-toolbar-name");
 /// The name of the function key bar.
-pub(super) const FUNCKEY_BAR_NAME: &str = "ファンクションキー";
+pub(super) const FUNCKEY_BAR_NAME: Key = key!("bars-funckeys-name");
 
 pub(super) fn toolbar(element: Stateful<Div>) -> Stateful<Div> {
-    element.role(Role::Toolbar).aria_label(TOOLBAR_NAME)
+    element.role(Role::Toolbar).aria_label(TOOLBAR_NAME.text())
 }
 
 /// A toolbar button named `name`. `toggled` is `Some` for a button that has an on and an off
@@ -39,11 +40,13 @@ pub(super) fn tool_button(
 pub(super) fn drop_down_arrow(element: Stateful<Div>, name: &str) -> Stateful<Div> {
     element
         .role(Role::Button)
-        .aria_label(format!("{name}のメニュー"))
+        .aria_label(tr!("bars-toolbar-menu-of", function = name))
 }
 
 pub(super) fn funckey_bar(element: Stateful<Div>) -> Stateful<Div> {
-    element.role(Role::Toolbar).aria_label(FUNCKEY_BAR_NAME)
+    element
+        .role(Role::Toolbar)
+        .aria_label(FUNCKEY_BAR_NAME.text())
 }
 
 /// The name of function key `number` (from 1) whose function is called `function`: `F5 検索`, or
@@ -94,7 +97,7 @@ mod tests {
         let bar = node_of(&toolbar(div().id("bar"))).unwrap();
         assert_eq!(
             (bar.role(), bar.label()),
-            (Role::Toolbar, Some(TOOLBAR_NAME))
+            (Role::Toolbar, Some(TOOLBAR_NAME.text()))
         );
         let arrow = node_of(&drop_down_arrow(div().id("a"), "開く")).unwrap();
         assert_eq!(arrow.role(), Role::Button);
@@ -111,7 +114,7 @@ mod tests {
             (Role::Button, Some("F3 次を検索"))
         );
         let bar = node_of(&funckey_bar(div().id("bar"))).unwrap();
-        assert_eq!(bar.label(), Some(FUNCKEY_BAR_NAME));
+        assert_eq!(bar.label(), Some(FUNCKEY_BAR_NAME.text()));
     }
 
     #[test]

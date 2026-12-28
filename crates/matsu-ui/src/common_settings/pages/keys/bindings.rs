@@ -229,7 +229,7 @@ impl Bindings {
             for (key, row) in self.rows.iter().enumerate() {
                 if row.functions[mods] == code {
                     found.push(Assigned {
-                        text: format!("{}{}", modifier_prefix(mods), row.key.name()),
+                        text: format!("{}{}", modifier_prefix(mods), row.key.shown_name()),
                         key,
                         mods,
                     });

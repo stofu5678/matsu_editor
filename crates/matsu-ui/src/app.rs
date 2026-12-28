@@ -21,6 +21,7 @@ use crate::panes::PaneSet;
 use crate::tabs::content::MenuKind;
 use crate::view::{EditorView, OpenRecentFile, OpenRecentFolder, RunFunction, SelectWindow};
 use matsu_commands::keymap::{DisplayStyle, KeyMap};
+use matsu_i18n::tr;
 
 actions!(
     matsu,
@@ -365,7 +366,7 @@ fn menus_of(
     if cfg!(target_os = "macos") {
         built
             .menus
-            .push(Menu::new("MATSU Editor").items([MenuItem::action("MATSU Editor を終了", Exit)]));
+            .push(Menu::new("MATSU Editor").items([MenuItem::action(tr!("bars-app-quit"), Exit)]));
         built.icons.push(matsu_platform::menu_icons::Menu {
             title: "MATSU Editor".to_owned(),
             items: vec![matsu_platform::menu_icons::Node::Plain],

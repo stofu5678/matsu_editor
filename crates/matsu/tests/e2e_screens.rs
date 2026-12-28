@@ -141,6 +141,13 @@ macro_rules! scenario {
 scenario!(main_window, "main-window", None);
 // `RMenu`: the pop-up menu of the right button, at the caret.
 scenario!(open_menu, "open-menu", Some("RMenu();\n"));
+// The same in English, for the status bar too: its parts are as wide as their texts (ADR-0036).
+scenario!(
+    open_menu_in_english,
+    "open-menu-en",
+    Some("RMenu();\n"),
+    "en"
+);
 // `OptionCommon` opens the common settings at the first page (全般); `OptionType` the settings of
 // the type at its first page (スクリーン).
 scenario!(

@@ -4070,6 +4070,7 @@ dependencies = [
  "chrono",
  "inventory",
  "matsu-core",
+ "matsu-i18n",
  "matsu-layout",
 ]
 
@@ -4080,6 +4081,7 @@ dependencies = [
  "encoding_rs",
  "flate2",
  "libc",
+ "matsu-i18n",
  "matsu-print",
  "sha2 0.11.3",
  "tempfile",

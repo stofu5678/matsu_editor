@@ -6,6 +6,8 @@
 
 use std::fmt;
 
+use matsu_i18n::{Key as TextKey, key};
+
 use crate::sakura::KEY_BINDINGS;
 
 /// Mouse actions that Sakura binds like keys (`VKEX_*` in `sakura_core/func/CKeyBind.h`).
@@ -200,7 +202,8 @@ impl Key {
         }
     }
 
-    /// Sakura's name for the key, as in the key table (`Del`, `BkSp`, `End(Help)`, ...).
+    /// Sakura's name for the key, as in the key table (`Del`, `BkSp`, `End(Help)`, ...). It is what the
+    /// settings files have, the same in every language; [`Self::shown_name`] is the one to show.
     pub fn name(self) -> &'static str {
         let code = self.code();
         KEY_BINDINGS
@@ -211,7 +214,44 @@ impl Key {
 
     /// The name without Sakura's parenthesized notes (`End`, `PgDn`, `^`).
     pub fn short_name(self) -> &'static str {
-        let name = self.name();
+        self.without_note(self.name())
+    }
+
+    /// The name of the key in the language of the program, for menus and lists.
+    pub fn shown_name(self) -> &'static str {
+        self.name_key().map_or_else(|| self.name(), TextKey::text)
+    }
+
+    /// [`Self::shown_name`] without the parenthesized notes.
+    pub fn shown_short_name(self) -> &'static str {
+        self.without_note(self.shown_name())
+    }
+
+    /// The text of a key whose name in Sakura's table has Japanese in it. The other names (`Del`, `←`)
+    /// are the same in every language.
+    fn name_key(self) -> Option<TextKey> {
+        Some(match self {
+            Self::Mouse(action) => match action {
+                MouseAction::DoubleClick => key!("keys-double-click"),
+                MouseAction::RightClick => key!("keys-right-click"),
+                MouseAction::MiddleClick => key!("keys-middle-click"),
+                MouseAction::LeftSideClick => key!("keys-left-side-click"),
+                MouseAction::RightSideClick => key!("keys-right-side-click"),
+                MouseAction::TripleClick => key!("keys-triple-click"),
+                MouseAction::QuadrupleClick => key!("keys-quadruple-click"),
+                MouseAction::WheelUp => key!("keys-wheel-up"),
+                MouseAction::WheelDown => key!("keys-wheel-down"),
+                MouseAction::WheelLeft => key!("keys-wheel-left"),
+                MouseAction::WheelRight => key!("keys-wheel-right"),
+            },
+            Self::Caret => key!("keys-caret"),
+            Self::At => key!("keys-at"),
+            Self::AppMenu => key!("keys-app-menu"),
+            _ => return None,
+        })
+    }
+
+    fn without_note(self, name: &'static str) -> &'static str {
         match name.find('(') {
             // "_(PC-98)" is a different key from "_"; keep its note.
             Some(i) if i > 0 && self != Self::UnderscorePc98 => &name[..i],
@@ -378,8 +418,18 @@ impl Chord {
         Self { key, mods }
     }
 
-    /// Writes the chord in the given style.
+    /// The chord in the given style, in the language of the program. [`Chord::parse`] reads the text of
+    /// `to_string`, which is the same in every language, and not this one.
     pub fn display(self, style: DisplayStyle) -> String {
+        let key = match style {
+            DisplayStyle::Sakura => self.key.shown_name(),
+            DisplayStyle::Mac => self.key.shown_short_name(),
+        };
+        self.with_key_name(style, key)
+    }
+
+    /// The modifiers in the given style, then `key`.
+    fn with_key_name(self, style: DisplayStyle, key: &str) -> String {
         let m = self.mods;
         let mut out = String::new();
         match style {
@@ -394,7 +444,6 @@ impl Chord {
                         out.push_str(name);
                     }
                 }
-                out.push_str(self.key.name());
             }
             DisplayStyle::Mac => {
                 for (on, name) in [(m.ctrl, "⌃"), (m.alt, "⌥"), (m.shift, "⇧"), (m.meta, "⌘")]
@@ -403,9 +452,9 @@ impl Chord {
                         out.push_str(name);
                     }
                 }
-                out.push_str(self.key.short_name());
             }
         }
+        out.push_str(key);
         out
     }
 
@@ -438,7 +487,7 @@ impl Chord {
 
 impl fmt::Display for Chord {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.display(DisplayStyle::Sakura))
+        f.write_str(&self.with_key_name(DisplayStyle::Sakura, self.key.name()))
     }
 }
 
@@ -455,6 +504,18 @@ mod tests {
             assert_eq!(key.name(), b.key_name);
             assert_eq!(Key::parse(b.key_name), Some(key), "{}", b.key_name);
             assert_eq!(Key::parse(key.short_name()), Some(key), "{}", b.key_name);
+        }
+    }
+
+    #[test]
+    fn the_shown_names_are_the_ones_of_the_table_in_japanese() {
+        for b in KEY_BINDINGS {
+            let key = Key::from_code(b.key_code).unwrap();
+            assert_eq!(key.shown_name(), key.name());
+            assert_eq!(key.shown_short_name(), key.short_name());
+            // a name that is not ASCII is translated, except for the arrows
+            let same_everywhere = b.key_name.is_ascii() || "←↑→↓".contains(b.key_name);
+            assert_eq!(key.name_key().is_none(), same_everywhere, "{}", b.key_name);
         }
     }
 

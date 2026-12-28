@@ -2,12 +2,13 @@
 //! captions (the active one selected), and the buttons at the right end named by what they do.
 
 use gpui::{Div, Role, Stateful, StatefulInteractiveElement as _};
+use matsu_i18n::{Key, key, tr};
 
-/// The name of the tab bar.
-pub(super) const BAR_NAME: &str = "タブ";
-/// The name of the ▼ button (its tooltip says more: the captions on a left click, the paths on a
-/// right click).
-pub(super) const LIST_BUTTON_NAME: &str = "タブの一覧";
+/// The name of the tab bar, and of the rows of the tab list.
+pub(super) const BAR_NAME: Key = key!("menus-tabs-name");
+/// The name of the tab list and of the ▼ button that opens it (the tooltip of the button says more: the
+/// captions on a left click, the paths on a right click).
+pub(super) const LIST_NAME: Key = key!("menus-tabs-list");
 
 // AccessKit counts `position_in_set` from 0 (accesskit_windows 0.34.0 `node.rs` 681-686 adds 1 for
 // UIA's `PositionInSet`) and takes the size of the set from the container, never from the item
@@ -17,7 +18,7 @@ pub(super) const LIST_BUTTON_NAME: &str = "タブの一覧";
 pub(super) fn bar(element: Stateful<Div>, count: usize) -> Stateful<Div> {
     element
         .role(Role::TabList)
-        .aria_label(BAR_NAME)
+        .aria_label(BAR_NAME.text())
         .aria_size_of_set(count)
 }
 
@@ -37,10 +38,9 @@ pub(super) fn tab(
 
 /// The close button of the tab with `caption`: `タブを閉じる: caption`.
 pub(super) fn tab_close_button(element: Stateful<Div>, caption: &str) -> Stateful<Div> {
-    element.role(Role::Button).aria_label(format!(
-        "{}: {caption}",
-        super::bar::close_tooltip("F_WINCLOSE")
-    ))
+    element
+        .role(Role::Button)
+        .aria_label(tr!("menus-tabs-close-named", tab = caption))
 }
 
 /// A button of the right end, named `name`.
@@ -58,7 +58,10 @@ mod tests {
     #[test]
     fn the_bar_is_a_tab_list_and_the_active_tab_is_selected() {
         let bar = node_of(&bar(div().id("bar"), 2)).unwrap();
-        assert_eq!((bar.role(), bar.label()), (Role::TabList, Some(BAR_NAME)));
+        assert_eq!(
+            (bar.role(), bar.label()),
+            (Role::TabList, Some(BAR_NAME.text()))
+        );
         // What UIA reads: the size from the container, the zero-based position from the item
         // (accesskit_windows 0.34.0 node.rs 681-692; accesskit_consumer 0.38.0 node.rs 612-624).
         assert_eq!(bar.size_of_set(), Some(2));
@@ -82,7 +85,7 @@ mod tests {
         let close = node_of(&tab_close_button(div().id("c"), "main.rs")).unwrap();
         assert_eq!(close.role(), Role::Button);
         assert_eq!(close.label(), Some("タブを閉じる: main.rs"));
-        let list = node_of(&button(div().id("l"), LIST_BUTTON_NAME)).unwrap();
+        let list = node_of(&button(div().id("l"), LIST_NAME.text())).unwrap();
         assert_eq!(list.label(), Some("タブの一覧"));
     }
 }

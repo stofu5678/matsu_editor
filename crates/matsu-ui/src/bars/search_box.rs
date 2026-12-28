@@ -22,6 +22,7 @@ use gpui::{
 };
 use gpui_component::Sizable as _;
 use gpui_component::input::{Escape, IndentInline, Input, InputEvent, InputState};
+use matsu_i18n::{Key, key};
 
 use crate::app::Workspace;
 use crate::search::history;
@@ -42,8 +43,8 @@ const SEARCH_BOX: u16 = 30908;
 
 /// The names a screen reader says: the box is Sakura's `F_SEARCH_BOX` (`Funccode_x.hsrc`: 検索(ボックス))
 /// and the arrow opens the history of the keys.
-const SEARCH_BOX_NAME: &str = "検索ボックス";
-const HISTORY_BUTTON_NAME: &str = "検索履歴";
+const SEARCH_BOX_NAME: Key = key!("bars-search-box-name");
+const HISTORY_BUTTON_NAME: Key = key!("bars-search-box-history");
 
 pub(crate) struct SearchBox {
     workspace: WeakEntity<Workspace>,
@@ -517,14 +518,14 @@ impl Render for SearchBox {
                     Input::new(&self.input)
                         .small()
                         .cleanable(false)
-                        .aria_label(SEARCH_BOX_NAME),
+                        .aria_label(SEARCH_BOX_NAME.text()),
                 ),
             )
             .child(
                 div()
                     .id("search-box-toggle")
                     .role(gpui::Role::Button)
-                    .aria_label(HISTORY_BUTTON_NAME)
+                    .aria_label(HISTORY_BUTTON_NAME.text())
                     .debug_selector(|| "search-box-toggle".into())
                     .w(px(16.))
                     .h(px(HEIGHT))
