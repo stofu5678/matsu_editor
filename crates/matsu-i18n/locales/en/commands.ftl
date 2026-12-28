@@ -39,7 +39,8 @@ command-f-filenew = New
 command-f-fileopen = Open...
 command-f-filesave = Save
 command-f-filesaveas-dialog = Save As
-command-f-fileclose = Close Untitled
+# Sakura has "Close Untitled", but it closes the file and leaves an untitled document.
+command-f-fileclose = Close and Open Untitled
 command-f-fileclose-open = Close and Open...
 command-f-fileopen-dropdown = Open... (Dropdown)
 command-f-filesaveclose = Save&&Close
@@ -58,7 +59,8 @@ command-f-file-reopen-latin1 = Re-Open as Latin1
 command-f-print = Print...
 command-f-print-preview = Print PreView...
 command-f-print-pagesetup = Page SetUp...
-command-f-open-hfromtoc = Open C/C++ header with same name...
+# Sakura has "Open C/C++ header with same name...", but from a header it opens the source.
+command-f-open-hfromtoc = Open C/C++ header/source with same name...
 # MATSU's own
 command-f-activate-sqlplus = Show database output
 command-f-plsql-compile-on-sqlplus = Run on database
@@ -102,7 +104,8 @@ command-f-ltrim = Left trim whitespace
 command-f-rtrim = Right trim whitespace
 command-f-sort-asc = Ascending sort selected lines
 command-f-sort-desc = Descending sort selected lines
-command-f-merge = Merge selected lines, Unique only
+# Sakura has "Merge selected lines, Unique only", but only equal lines that follow each other become one.
+command-f-merge = Delete consecutive duplicate lines
 command-f-reconvert = Reconvert
 command-f-up = Cursor Up
 command-f-down = Cursor Down
@@ -126,8 +129,10 @@ command-f-curlinebottom = Bottom Current Line
 command-f-jumphist-prev = Jump History: Previous
 command-f-jumphist-next = Jump History: Next
 command-f-jumphist-set = Set current location in Jump History
-command-f-wndscrolldown = Scroll text up 1 line
-command-f-wndscrollup = Scroll text down 1 line
+# Sakura has "Scroll text up 1 line", but the text moves down.
+command-f-wndscrolldown = Scroll text down 1 line
+# Sakura has "Scroll text down 1 line", but the text moves up.
+command-f-wndscrollup = Scroll text up 1 line
 command-f-gonextparagraph = Next Paragraph
 command-f-goprevparagraph = Prev Paragraph
 command-f-autoscroll = Auto Scroll
@@ -161,10 +166,14 @@ command-f-1pageup-sel = Select 1 page Up
 command-f-1pagedown-sel = Select 1 page Down
 command-f-gofiletop-sel = Select to top of file
 command-f-gofileend-sel = Select to end of file
-command-f-gonextparagraph-sel = Select next paragraph
-command-f-goprevparagraph-sel = Select previous paragraph
-command-f-modifyline-next-sel = Select Next Modified Line
-command-f-modifyline-prev-sel = Select Prev Modified Line
+# Sakura has "Select next paragraph", but the selection goes from the caret to there.
+command-f-gonextparagraph-sel = Select to next paragraph
+# Sakura has "Select previous paragraph", but the selection goes from the caret to there.
+command-f-goprevparagraph-sel = Select to previous paragraph
+# Sakura has "Select Next Modified Line", but the selection goes from the caret to there.
+command-f-modifyline-next-sel = Select to Next Modified Line
+# Sakura has "Select Prev Modified Line", but the selection goes from the caret to there.
+command-f-modifyline-prev-sel = Select to Prev Modified Line
 # Sakura has "Box select being", a mistake in writing.
 command-f-begin-box = Begin Box Selection
 command-f-up-box = (Box Sel.)Cursor Up
@@ -186,7 +195,8 @@ command-f-gofiletop-box = (Box Sel.)To top of file
 command-f-gofileend-box = (Box Sel.)To end of file
 command-f-cut = Cut
 command-f-copy = Copy
-command-f-copy-addcrlf = Copy adding CRLF
+# Sakura has "Copy adding CRLF", but it adds them only where a line is wrapped.
+command-f-copy-addcrlf = Copy adding line breaks at wraps
 command-f-copy-crlf = Copy using CRLF
 # MATSU's own
 command-f-copy-lf = Copy using LF
@@ -222,8 +232,10 @@ command-f-tozenkakuhira = Half Width + Katakana → Full/Hiragana
 # Sakura has "Half Height Katakana → Full Katakana".
 command-f-hankatatozenkata = Half Width Katakana → Full Katakana
 command-f-hankatatozenhira = Half Katakana → Full Hiragana
-command-f-tozenei = Half Alphabetic → Full Alphabetic
-command-f-tohanei = Full Alphabetic → Half Alphabetic
+# Sakura has "Half Alphabetic → Full Alphabetic", but it converts the digits too.
+command-f-tozenei = Half Alphanumeric → Full Alphanumeric
+# Sakura has "Full Alphabetic → Half Alphabetic", but it converts the digits too.
+command-f-tohanei = Full Alphanumeric → Half Alphanumeric
 command-f-tabtospace = TAB→Spaces
 command-f-spacetotab = Spaces→TAB
 # MATSU's own

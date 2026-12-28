@@ -34,6 +34,7 @@ const LEFT: f32 = 540.0;
 const LIST_WIDTH: f32 = 400.0;
 
 /// One function of the list.
+/// It keeps the text while the list is open: a change of the language (ADR-0036, stage 3) has to make it again.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Row {
     pub code: u16,
@@ -46,6 +47,7 @@ pub(crate) struct Row {
 }
 
 /// One group, with its functions.
+/// It keeps the text while the list is open: a change of the language (ADR-0036, stage 3) has to make it again.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Group {
     pub name: &'static str,
