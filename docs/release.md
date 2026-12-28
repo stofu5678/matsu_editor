@@ -303,7 +303,7 @@ GitHub の文書は、自前の実行機は environment を使っても隔離さ
 
 ### 署名の確かめ方
 
-署名を始める前の版は、Windows では `NotSigned`、macOS では `Signature=adhoc` と出る。
+署名を始める前の版は、Windows では `NotSigned` と出る。macOS では、アプリは `Signature=adhoc` と出て、`.dmg` は署名がないと出る（`code object is not signed at all`）。どちらも、壊れているのではない。
 
 Windows（PowerShell）。`Status` が `Valid` で、署名者が SignPath Foundation であること。この証明書は SignPath Foundation のほかのプロジェクトと共通なので、ファイルをこのリポジトリの[リリース](https://github.com/stofu5678/matsu_editor/releases)から取ったことも確かめる:
 
