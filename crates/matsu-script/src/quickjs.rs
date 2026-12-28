@@ -109,7 +109,9 @@ impl Vm {
     /// then a promise that was rejected and not handled is an error.
     fn finish(&self) -> Result<(), String> {
         self.context.with(|ctx| {
-            // A callback that threw (`queueMicrotask`) stops the queue with its exception.
+            // A callback that threw (`queueMicrotask`) stops the queue with its exception. rquickjs
+            // keeps a copy of it, and what it refers to, in the runtime until 32 newer ones push it
+            // out or the runtime is dropped: bounded, so the long-lived VM of a plugin does not grow.
             if let Err(failed) = ctx.drain_jobs() {
                 let exception = failed.into_value(&ctx).map_err(|e| e.to_string())?;
                 let hooks = restore_hooks(&ctx, &self.hooks)?;
