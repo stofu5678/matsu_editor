@@ -202,7 +202,7 @@ Windows 版の `matsu.exe` と `matsu-script.exe` には、C の実行時ライ�
 
 #### Apple Developer Program（macOS）
 
-1. <https://developer.apple.com/programs/enroll/> から個人で入る（年 99 USD）
+1. <https://developer.apple.com/programs/enroll/> から個人で入る（年 99 USD）。**個人で入ると、本名が公開される。** Apple の登録ページは、App Store の販売者名が本名になると説明している。Developer ID の証明書の名前にも本名が入り、署名した配布物から誰でも読める見込み（証明書では確かめていない）
 2. Developer ID Application の証明書を作る。作れるのは Account Holder だけ。Mac の「キーチェーンアクセス」で証明書署名要求（CSR）を作り、Apple の「Certificates, Identifiers & Profiles」にアップロードする。できた証明書を秘密鍵ごと `.p12` に書き出し、パスワードを付ける
 3. App Store Connect の「Users and Access」→「Integrations」で、**Team** の API キーを作る（Individual のキーは `notarytool` で使えない）。秘密鍵（`.p8`）は 1 回しかダウンロードできない。ロールは、公証ができるいちばん弱いものにする（Developer で足りる見込みだが、確かめていない）
 4. 下の secret と variable を登録する。`.p12` は `base64 -i 証明書.p12` の出力を入れる。登録したら、手元の `.p12` と `.p8` は、リポジトリの外の安全な場所に移す
@@ -228,7 +228,7 @@ variable は、ジョブを動かすかを先に決めるのに使うので、�
 
 ### リリースごとに CI がすること（予定）
 
-署名するのは版のリリースだけで、毎日版（nightly）は署名しない（SignPath は署名のたびに人の承認が要るため）。
+署名するのは版のリリースだけで、毎日版（nightly）は署名しない。SignPath は署名のたびに人の承認が要る。macOS も、秘密を使う回数を減らすために版だけにする。
 
 | 順 | ジョブ | 実行機 | すること |
 |---|---|---|---|
@@ -239,7 +239,8 @@ variable は、ジョブを動かすかを先に決めるのに使うので、�
 | 5 | macOS の署名と公証 | `macos-15` | 一時的なキーチェーンに `.p12` を取り込む。`.app` を内側から署名する（`matsu-script`、`matsu`、`.app` の順。`--options runtime --timestamp`）。`.app` を公証して staple し、tar.gz と `.dmg` を作る。`.dmg` を署名して公証し、staple する。終わったらキーチェーンと `.p8` を消す |
 | 6 | `release` | `ubuntu-24.04` | 署名の確認をしてから、リリースに添付する |
 
-- secret を読むジョブ（2・4・5）は、environment `release-signing` を使う。実行のたびに、GitHub で人が承認するまで secret を読めない
+- secret を読むジョブ（2・4・5）は、environment `release-signing` を使う。GitHub で人が承認するまで secret を読めない
+- 人の操作は、版のリリースごとに、SignPath の承認 2 回と、GitHub の environment の承認（ジョブが順に待つので、最大 3 回）になる
 - `package.yml` は PR でも動く（`package-check.yml`）ので、署名のジョブは `release.yml` の側に置き、PR からは secret を読めないようにする
 - Linux の配布物は変えない
 
