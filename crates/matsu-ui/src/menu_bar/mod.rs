@@ -160,7 +160,7 @@ impl MenuBar {
     pub(crate) fn menu_names(&self, cx: &App) -> Vec<String> {
         self.menus
             .iter()
-            .map(|m| shown(&m.read(cx).menu.name))
+            .map(|m| m.read(cx).name.to_string())
             .collect()
     }
 
@@ -478,6 +478,10 @@ fn function_picture(action: &dyn Action, scale_factor: f32) -> Option<std::sync:
 pub(crate) struct BarMenu {
     menu_bar: Entity<MenuBar>,
     ix: usize,
+    /// The name as the button shows it and as it is read aloud, made once: `menu` does not change, and
+    /// `MenuBar::reload` makes new `BarMenu`s.
+    name: SharedString,
+    spoken_name: SharedString,
     menu: OwnedMenu,
     popup_menu: Option<Entity<PopupMenu>>,
     /// The size of the window that `popup_menu` was sized for (its height and its width).
@@ -516,9 +520,12 @@ impl Clickable for Reachable {
 
 impl BarMenu {
     fn new(ix: usize, menu: OwnedMenu, menu_bar: Entity<MenuBar>, cx: &mut App) -> Entity<Self> {
+        let name = shown(&menu.name);
         cx.new(|_| Self {
             ix,
             menu_bar,
+            spoken_name: crate::a11y::without_key_hint(&name).into(),
+            name: name.into(),
             menu,
             popup_menu: None,
             popup_window_size: Size::default(),
@@ -833,7 +840,6 @@ impl Render for BarMenu {
             self._subscription = None;
         }
         let this = cx.entity();
-        let name = shown(&self.menu.name);
 
         // The popup is built before the tree. A key that waited for a new popup follows the
         // second render after it was built: by then the popup has been drawn, and the actions
@@ -867,8 +873,8 @@ impl Render for BarMenu {
                     .py_0p5()
                     .compact()
                     .ghost()
-                    .accessibility_label(crate::a11y::without_key_hint(&name))
-                    .label(name)
+                    .accessibility_label(self.spoken_name.clone())
+                    .label(self.name.clone())
                     .open(marked)
                     .on_mouse_down(
                         MouseButton::Left,

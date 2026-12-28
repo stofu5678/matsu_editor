@@ -67,9 +67,11 @@ impl MenuLabel {
         };
         let text = &mut label.text;
         if !parentheses
-            && let Some(at) = text
-                .find(key)
-                .or_else(|| key.to_lowercase().find_map(|c| text.find(c)))
+            && let Some(at) = text.find(key).or_else(|| {
+                // The lower case of `İ` is `i` and a combining dot, which are other keys.
+                let mut lower = key.to_lowercase().filter(|&c| fold(c) == fold(key));
+                lower.find_map(|c| text.find(c))
+            })
         {
             label.key_at = Some(at);
             return label;
@@ -246,6 +248,9 @@ mod tests {
         assert_eq!(label("開く(O)...", 'O'), ("開く(O)...".into(), Some('O')));
         assert_eq!(label("UTF-8", '-'), ("UTF-8".into(), Some('-')));
         assert_eq!(label("R&&D", '&'), ("R&D".into(), Some('&')));
+        // `i` is not the key `İ`, though the lower case of `İ` starts with it.
+        assert_eq!(label("File", 'İ'), ("File(İ)".into(), Some('İ')));
+        assert_eq!(label("été", 'É'), ("été".into(), Some('É')));
         // the first one is marked, the capital before the small letter
         let first = MenuLabel::with_key("Replace All", Some('A'), false);
         assert_eq!(first.marked(), format!("Replace {MARK}All"));
