@@ -33,6 +33,7 @@ use matsu_core::encoding::Eol;
 use matsu_core::exec::{
     ExecFlags, exit_code_text, feed_text, header_text, limit_command, stopped_text,
 };
+use matsu_i18n::tr;
 use matsu_platform::exec::{Event, Exit, Spec, Stopper, start, stdin_channel};
 use matsu_plugin::Value;
 use matsu_plugin::functions;
@@ -236,13 +237,7 @@ pub(crate) async fn run_command(
             })
             .unwrap_or(false)
     {
-        tell(
-            cx,
-            PromptLevel::Info,
-            "別のコマンドを実行中です。終了してから実行してください。",
-            None,
-        )
-        .await;
+        tell(cx, PromptLevel::Info, tr!("exec-error-busy"), None).await;
         return;
     }
 
@@ -250,9 +245,10 @@ pub(crate) async fn run_command(
         Ok(run) => run,
         Err(error) => {
             // STR_EDITVIEW_EXECCMD_ERR, with the command line
-            let message = format!(
-                "コマンド実行は失敗しました。\n\n{}\n\n{error}",
-                prepared.command
+            let message = tr!(
+                "exec-error-start",
+                command = &prepared.command,
+                error = &error.to_string()
             );
             tell(cx, PromptLevel::Warning, &message, None).await;
             return;

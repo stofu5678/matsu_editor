@@ -1,0 +1,16 @@
+[package]
+name = "matsu-i18n"
+description = "The texts of MATSU Editor in the display language: the locale files and the lookup (ADR-0036)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# Project Fluent (ADR-0036). Its types stay inside this crate, so that the other crates only see keys.
+fluent-bundle = "0.16.0"

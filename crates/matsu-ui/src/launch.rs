@@ -151,6 +151,8 @@ fn remove_associations() -> i32 {
 /// Runs MATSU Editor for a command line (the arguments after the program name) until the last window
 /// closes. Returns at once if the arguments were handed to a MATSU Editor that is running already.
 pub fn launch(args: Vec<OsString>) {
+    // `MATSU_LANGUAGE`: the display language, before any text is shown (ADR-0036 stage 1).
+    matsu_i18n::init_from_env();
     // The uninstaller's call (`packaging/windows/matsu.iss`): no window, no settings, no editor.
     if is_remove_associations(&args) {
         std::process::exit(remove_associations());

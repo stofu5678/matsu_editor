@@ -13,12 +13,13 @@ use gpui::{
 };
 use gpui_component::button::Button;
 use gpui_component::{Disableable as _, h_flex, v_flex};
+use matsu_i18n::{Key, key, tr};
 use matsu_platform::exec::Stopper;
 
 use crate::view::EditorView;
 
 /// キャンセル(X), the only control; Alt+X presses it.
-const CANCEL: &str = "キャンセル(X)";
+const CANCEL: Key = key!("exec-button-cancel");
 
 pub(crate) struct ExecRunning {
     command: String,
@@ -58,7 +59,7 @@ impl ExecRunning {
     /// Alt with the letter of キャンセル (`IsDialogMessage`). Returns whether it was the letter (also while the
     /// process is being stopped and the button is grey: [`Self::stop`] does nothing then).
     pub(crate) fn use_access_key(&mut self, letter: char, cx: &mut Context<Self>) -> bool {
-        if hint_of(CANCEL) != Some(letter) {
+        if hint_of(tr!(CANCEL)) != Some(letter) {
             return false;
         }
         self.stop(cx);
@@ -85,7 +86,7 @@ impl Focusable for ExecRunning {
 impl Render for ExecRunning {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let this = cx.entity();
-        let panel = crate::a11y::dialog(v_flex().id("exec-running"), "コマンド実行中")
+        let panel = crate::a11y::dialog(v_flex().id("exec-running"), tr!("exec-running-name"))
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .track_focus(&self.focus)
             // only the modal one holds the keys; the other leaves the window usable
@@ -111,7 +112,7 @@ impl Render for ExecRunning {
             .child(
                 div()
                     .font_weight(gpui::FontWeight::BOLD)
-                    .child("コマンド実行中・・・"),
+                    .child(tr!("exec-running-title")),
             )
             .child(
                 div()
@@ -123,9 +124,9 @@ impl Render for ExecRunning {
                 h_flex().child(
                     Button::new("exec-stop")
                         .labelled(if self.stopping {
-                            "中断しています…"
+                            tr!("exec-running-stopping")
                         } else {
-                            CANCEL
+                            tr!(CANCEL)
                         })
                         .disabled(self.stopping)
                         .on_click(cx.listener(|this, _, _, cx| this.stop(cx))),
