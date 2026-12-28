@@ -10,6 +10,7 @@
 
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::ffi::CString;
 use std::io::Write;
 use std::rc::Rc;
 
@@ -105,26 +106,17 @@ impl Vm {
     }
 
     /// Promise callbacks (an `async` function, `.then`) run after the script, before the end;
-    /// then a promise that was rejected and not handled is an error. This locks the runtime, so it
-    /// cannot be inside `context.with`.
+    /// then a promise that was rejected and not handled is an error.
     fn finish(&self) -> Result<(), String> {
-        loop {
-            match self.runtime.execute_pending_job() {
-                Ok(true) => {}
-                Ok(false) => break,
-                // A callback that threw (`queueMicrotask`): the exception is still pending.
-                Err(_) => {
-                    return self.context.with(|ctx| {
-                        let exception = ctx.catch();
-                        Err(match restore_hooks(&ctx, &self.hooks) {
-                            Ok(hooks) => describe_value(&hooks, exception),
-                            Err(message) => message,
-                        })
-                    });
-                }
-            }
-        }
         self.context.with(|ctx| {
+            // A callback that threw (`queueMicrotask`) stops the queue with its exception. rquickjs
+            // keeps a copy of it, and what it refers to, in the runtime until 32 newer ones push it
+            // out or the runtime is dropped: bounded, so the long-lived VM of a plugin does not grow.
+            if let Err(failed) = ctx.drain_jobs() {
+                let exception = failed.into_value(&ctx).map_err(|e| e.to_string())?;
+                let hooks = restore_hooks(&ctx, &self.hooks)?;
+                return Err(describe_value(&hooks, exception));
+            }
             let hooks = restore_hooks(&ctx, &self.hooks)?;
             let unhandled: Function = hooks.get("unhandled").map_err(|e| e.to_string())?;
             let reasons: Array = unhandled.call(()).map_err(|e| e.to_string())?;
@@ -186,7 +178,7 @@ fn run_handler(
     // in a file of its own. What a plugin wants to keep is put in `globalThis`. `this` is
     // `globalThis` (in a strict body too, as in a script).
     let source = format!("(function () {{{}\n}}).call(globalThis)", invoke.source);
-    let result = ctx.eval_with_options::<Value, _>(source, options);
+    let result = eval_script(ctx, source, options);
     match result.catch(ctx) {
         Ok(_) => Ok(()),
         Err(rquickjs::CaughtError::Exception(exception)) => {
@@ -195,6 +187,17 @@ fn run_handler(
         Err(rquickjs::CaughtError::Value(value)) => Err(describe_value(&hooks, value)),
         Err(rquickjs::CaughtError::Error(error)) => Err(error.to_string()),
     }
+}
+
+/// Evaluates the text of a macro or of a handler. A NUL character in it is an error. QuickJS itself
+/// takes one (and `rquickjs` passes it on since 0.15), but such a file has never run here.
+fn eval_script<'js>(
+    ctx: &Ctx<'js>,
+    source: impl Into<Vec<u8>>,
+    options: EvalOptions,
+) -> rquickjs::Result<Value<'js>> {
+    let source = CString::new(source)?;
+    ctx.eval_with_options(source.into_bytes(), options)
 }
 
 fn restore_hooks<'js>(
@@ -218,7 +221,7 @@ fn start(
 
     // The name is what the stack shows (`name:3:5`). A NUL cannot be in a C string.
     let options = named(init.script.name.replace('\0', "?"));
-    let result = ctx.eval_with_options::<Value, _>(init.script.source.as_str(), options);
+    let result = eval_script(ctx, init.script.source.as_str(), options);
     match result.catch(ctx) {
         Ok(_) => Ok(()),
         Err(rquickjs::CaughtError::Exception(exception)) => {

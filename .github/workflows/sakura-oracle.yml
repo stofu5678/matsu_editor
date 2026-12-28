@@ -99,7 +99,9 @@ jobs:
       - name: Check and unpack Sakura Editor
         run: |
           echo "$SAKURA_SHA256  sakura-download/sakura.zip" | sha256sum -c -
-          unzip -q -o sakura-download/sakura.zip -d sakura-release
+          mkdir -p sakura-release
+          # Windows' own tar opens zip files; the runner images of 2026-12 have no unzip
+          "$SYSTEMROOT/System32/tar.exe" -xf sakura-download/sakura.zip -C sakura-release
           ls sakura-release
       - uses: actions/download-artifact@v8
         with:
