@@ -27,7 +27,7 @@
 //! The menu bar of the window for Windows and Linux (macOS has a native one).
 //!
 //! The behavior is gpui-component's `AppMenuBar`: the menus of the application
-//! (`GlobalState::app_menus`), keyboard navigation, switching between open menus by hovering, and
+//! (`crate::app::KindMenus`), keyboard navigation, switching between open menus by hovering, and
 //! the focus that goes back to where it was. The difference is the height of a long menu, see
 //! [`popup_max_height`].
 //!
@@ -58,7 +58,7 @@ use gpui_base::ElementExt as _;
 use gpui_base::actions::{Cancel, SelectDown, SelectLeft, SelectRight, SelectUp};
 use gpui_component::button::{Button, ButtonVariants};
 use gpui_component::menu::PopupMenu;
-use gpui_component::{GlobalState, InteractiveElementExt as _, Selectable, Sizable, h_flex};
+use gpui_component::{InteractiveElementExt as _, Selectable, Sizable, h_flex};
 use matsu_i18n::tr;
 use std::rc::Rc;
 
@@ -164,12 +164,11 @@ impl MenuBar {
             .collect()
     }
 
-    /// Reload the menus from the app: those of the kind of the active tab when the application has
-    /// made them (`crate::app::KindMenus`), else gpui-component's copy.
+    /// Reload the menus from the app: those of the kind of the active tab (`crate::app::KindMenus`), none
+    /// until the application has made them.
     pub fn reload(&mut self, cx: &mut Context<Self>) {
         let menu_bar = cx.entity();
-        let menus: Vec<OwnedMenu> = crate::app::KindMenus::of(cx, self.kind)
-            .unwrap_or_else(|| GlobalState::global(cx).app_menus().to_vec());
+        let menus = crate::app::KindMenus::of(cx, self.kind).unwrap_or_default();
         self.menus = menus
             .into_iter()
             .enumerate()
@@ -969,7 +968,7 @@ mod tests {
     fn open_menu(cx: &mut TestAppContext) -> (Entity<MenuBar>, &mut gpui::VisualTestContext) {
         cx.update(|cx| {
             gpui_component::init(cx);
-            GlobalState::global_mut(cx).set_app_menus(vec![long_menu().owned()]);
+            crate::app::KindMenus::set_for_editor(cx, vec![long_menu()]);
         });
         let (root, cx) = cx.add_window_view(|window, cx| {
             let first_focus = cx.focus_handle();
@@ -1026,7 +1025,7 @@ mod tests {
     ) -> (Entity<MenuBar>, &mut gpui::VisualTestContext) {
         cx.update(|cx| {
             gpui_component::init(cx);
-            GlobalState::global_mut(cx).set_app_menus(vec![Menu::new("m").items(items).owned()]);
+            crate::app::KindMenus::set_for_editor(cx, vec![Menu::new("m").items(items)]);
         });
         let (root, cx) = cx.add_window_view(|window, cx| {
             let first_focus = cx.focus_handle();

@@ -17,7 +17,8 @@ use matsu_config::settings::main_menu::{F_NODE, MAX_MAINMENU_TOP};
 use matsu_config::settings::{CustomMenus, MainMenu, MenuRow, RowKind};
 use matsu_i18n::tr;
 
-use crate::menu_label::{BEFORE_SHORTCUT, MenuLabel};
+use crate::menu_label::BEFORE_SHORTCUT;
+pub use crate::menu_label::MenuLabel;
 
 /// `F_EXITALL`, "マツエディタの全終了" (Sakura: "サクラエディタの全終了"). Until a command implements
 /// it, the item runs the `Exit` action of the application (which the first window already had).

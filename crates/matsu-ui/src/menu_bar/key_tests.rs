@@ -401,7 +401,7 @@ fn probe_with_marked(
 ) -> (Entity<Probe>, &mut gpui::VisualTestContext) {
     cx.update(|cx| {
         gpui_component::init(cx);
-        GlobalState::global_mut(cx).set_app_menus(vec![menu.owned()]);
+        crate::app::KindMenus::set_for_editor(cx, vec![menu]);
     });
     // As the workspace does: the letters of the popups reach `popup_keys::key` before the bindings.
     cx.update(|cx| {

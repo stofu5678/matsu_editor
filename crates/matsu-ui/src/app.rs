@@ -7,7 +7,7 @@ use gpui::{
     IntoElement, Menu, MenuItem, MouseButton, ParentElement, Render, Styled, Window, actions, div,
     prelude::FluentBuilder, px, rgb,
 };
-use gpui_component::{GlobalState, TitleBar};
+use gpui_component::TitleBar;
 use gpui_platform::application;
 
 use crate::custom_menu::{ChainedLists, model::CustomMenuList};
@@ -71,6 +71,10 @@ impl gpui::Global for MenuStates {}
 /// The menus of every kind of tab (ADR-0024), as the menu bars of the windows show them: a window
 /// shows the menus of the kind of its active tab. The native menu of macOS shows those of the
 /// active window's active tab, through `cx.set_menus`.
+///
+/// These are the only menus that a bar reads, and their names are
+/// [marked](crate::menu_label::MenuLabel::marked). Those that `cx.set_menus` gets, and `cx.get_menus`
+/// gives back, are for the system: without marks, so without keys.
 pub(crate) struct KindMenus(std::collections::HashMap<MenuKind, Vec<gpui::OwnedMenu>>);
 
 impl gpui::Global for KindMenus {}
@@ -79,6 +83,13 @@ impl KindMenus {
     /// The menus of `kind`, once the application has made them.
     pub(crate) fn of(cx: &App, kind: MenuKind) -> Option<Vec<gpui::OwnedMenu>> {
         cx.try_global::<Self>()?.0.get(&kind).cloned()
+    }
+
+    /// Makes `menus`, whose names are marked, the menus of an editor tab.
+    #[cfg(test)]
+    pub(crate) fn set_for_editor(cx: &mut App, menus: Vec<Menu>) {
+        let menus = menus.into_iter().map(Menu::owned).collect();
+        cx.set_global(Self([(MenuKind::Editor, menus)].into()));
     }
 }
 
@@ -292,7 +303,7 @@ fn reopen(cx: &mut App) {
 /// Sets the menus of the application: Sakura's main menu (`crate::menu`) for an editor tab, and
 /// the menus of the other kinds of tab (ADR-0024). macOS shows the menus of the active window's
 /// active tab in the menu bar of the screen; elsewhere each window draws the menus of its active
-/// tab (`AppMenuBar`), from [`KindMenus`]. An item runs its Sakura function on the editor
+/// tab (`crate::menu_bar`), from [`KindMenus`]. An item runs its Sakura function on the editor
 /// ([`RunFunction`]); a function without a command is grayed out. The shortcuts shown are those
 /// of `keymap`, the user's key map (matsu.ini).
 fn set_menus(cx: &mut App, keymap: &KeyMap) {
@@ -339,8 +350,6 @@ fn set_menus(cx: &mut App, keymap: &KeyMap) {
         states,
         kind: kind_now,
     });
-    let owned = cx.get_menus().unwrap_or_default();
-    GlobalState::global_mut(cx).set_app_menus(owned);
     let generation = cx.try_global::<MenuGeneration>().map_or(0, |g| g.0);
     cx.set_global(MenuGeneration(generation + 1));
 }
