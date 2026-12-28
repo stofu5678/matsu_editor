@@ -283,16 +283,22 @@ mod unix_only {
     #[test]
     fn a_program_is_found_on_the_path_of_the_spec() {
         let dir = tempfile::tempdir().unwrap();
-        // a link to `echo` (a script that was just written can be "busy" while others fork)
-        std::os::unix::fs::symlink("/bin/echo", dir.path().join("matsu-only-here")).unwrap();
+        // A link to `sh`, which reads a script (a script that was just written and is started
+        // itself can be "busy" while others fork). Not a link to `echo`: the coreutils of Ubuntu
+        // 26.04 (uutils) refuse to run under a name that is not theirs.
+        std::os::unix::fs::symlink("/bin/sh", dir.path().join("matsu-only-here")).unwrap();
+        std::fs::write(dir.path().join("say-found"), "echo found\n").unwrap();
         // plain words: the program itself is started, by its name, on the PATH of the spec
-        let mut spec = Spec::new("matsu-only-here found");
+        let mut spec = Spec::new("matsu-only-here say-found");
+        spec.folder = Some(dir.path().into());
         spec.path = Some(format!("{}:/usr/bin:/bin", dir.path().display()).into());
         let done = finish(start(spec).unwrap());
         assert_eq!(done.text(), "found\n");
         assert_eq!(done.exit.code, Some(0));
         // without it the name is not found
-        assert_ne!(run("matsu-only-here found").exit.code, Some(0));
+        let mut spec = Spec::new("matsu-only-here say-found");
+        spec.folder = Some(dir.path().into());
+        assert_ne!(finish(start(spec).unwrap()).exit.code, Some(0));
     }
 
     #[test]
