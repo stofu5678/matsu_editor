@@ -21,7 +21,7 @@
 |---|---|---|
 | Windows | `matsu-<版>-windows-x64-setup.exe`（ARM64 は `windows-arm64`） | インストーラ。既定は利用者ごと（管理者権限は要りません）。最初のダイアログで全利用者も選べます。Windows の表示言語が日本語なら、画面も日本語です。SmartScreen が止めたら「詳細情報」から実行します |
 | Windows | `matsu-<版>-windows-x64.zip` | 好きなフォルダーに展開して `matsu.exe` を起動します（持ち運び用） |
-| macOS（Apple Silicon） | `matsu-<版>-macos-arm64.dmg` | 開いて、`MATSU Editor.app` を `Applications` にドラッグします。アドホック署名だけなので、初回は右クリックの「開く」で開くか、`xattr -dr com.apple.quarantine "/Applications/MATSU Editor.app"` で隔離属性を外します。（`.tar.gz` も同じ中身です） |
+| macOS（Apple Silicon） | `matsu-<版>-macos-arm64.dmg` | 開いて、`MATSU Editor.app` を `Applications` にドラッグします。アドホック署名だけなので、初回は OS が止めます。一度開こうとしてから、「システム設定」の「プライバシーとセキュリティ」で「このまま開く」を選ぶか（[手順](docs/release.md#署名されていない-macos-版の開き方)）、`xattr -dr com.apple.quarantine "/Applications/MATSU Editor.app"` で隔離属性を外します。（`.tar.gz` も同じ中身です） |
 | Linux | `matsu-<版>-linux-x64.deb`（ARM64 は `linux-arm64`） | `sudo apt install ./matsu-<版>-linux-x64.deb` |
 | Linux | `matsu-<版>-linux-x64.rpm` | `sudo dnf install ./matsu-<版>-linux-x64.rpm` |
 | Linux | `matsu-<版>-linux-x64.tar.gz` | 展開して `matsu` を起動します |
@@ -92,12 +92,12 @@ $env:MATSU_FONT_DIAGNOSTICS = "1"; .\matsu.exe 2> matsu-font.txt
 
 ## Code signing policy
 
-**今の配布物は、まだ署名していません。** SignPath Foundation への申請と Apple Developer Program への登録の前です。この節は、署名を始めるための方針です。署名の有無の確かめ方と手順は [docs/release.md の「署名」](docs/release.md#署名) にあります。
+**今の配布物は、まだ署名していません。** Windows は、SignPath Foundation への申請の前です。この節は、署名の方針です。署名の有無の確かめ方と手順は [docs/release.md の「署名」](docs/release.md#署名) にあります。
 
 ### 署名と証明書の提供者
 
 - Windows（予定。SignPath Foundation に受け入れられた場合）: Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org)
-- macOS（予定）: Apple の Developer ID で署名し、Apple の公証を受けます
+- macOS: 当面は署名しません。組織（非営利団体や、オープンソースの受け皿の団体など）の Developer ID を使えるようになったら、それで署名して Apple の公証を受けます。個人の Apple のアカウントは使いません
 - Linux の配布物には、署名しません
 
 ### 役割（Team roles）

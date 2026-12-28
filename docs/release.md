@@ -185,7 +185,7 @@ Windows 版の `matsu.exe` と `matsu-script.exe` には、C の実行時ライ�
 
 配布物にはまだ署名していない。macOS のバンドルに、アドホック署名（`codesign -s -`）を付けているだけである（Developer ID も公証もない）。そのため、macOS では「開発元を確認できない」、Windows では SmartScreen の警告が出る。
 
-2026-11-29 にユーザーが、Windows は SignPath Foundation だけを使うこと、Apple は Apple Developer Program に入ることを決めた。公開する方針は [README の「Code signing policy」](../README.md#code-signing-policy)。**この章の CI の部分は、これから作る予定で、まだワークフローにない**（別の PR）。SignPath と Apple の条件は、2026-12-28 に読んだページによる（下の「出典」）。
+2026-11-29 にユーザーが、Windows は SignPath Foundation だけを使うと決めた。macOS は、2026-12-29 にユーザーが、当面は署名せず、個人の Apple のアカウントは使わないと決めた。組織の Developer ID を、費用をかけずに使える道は残す（下の「macOS」）。公開する方針は [README の「Code signing policy」](../README.md#code-signing-policy)。**この章の CI の部分は、これから作る予定で、まだワークフローにない**（別の PR）。SignPath と Apple などの条件は、下の「出典」のページによる。
 
 ### 人が 1 回だけすること
 
@@ -200,12 +200,44 @@ Windows 版の `matsu.exe` と `matsu-script.exe` には、C の実行時ライ�
    - 署名の依頼を出すだけの CI 用のユーザーを作り、API トークンを発行する
 4. 下の secret と variable を登録する
 
-#### Apple Developer Program（macOS）
+#### macOS: 組織のアカウントを得る道
 
-1. <https://developer.apple.com/programs/enroll/> から個人で入る（年 99 USD）。**個人で入ると、本名が公開される。** Apple の登録ページは、App Store の販売者名が本名になると説明している。Developer ID の証明書の名前にも本名が入り、署名した配布物から誰でも読める見込み（証明書では確かめていない）
-2. Developer ID Application の証明書を作る。作れるのは Account Holder だけ。Mac の「キーチェーンアクセス」で証明書署名要求（CSR）を作り、Apple の「Certificates, Identifiers & Profiles」にアップロードする。できた証明書を秘密鍵ごと `.p12` に書き出し、パスワードを付ける
-3. App Store Connect の「Users and Access」→「Integrations」で、**Team** の API キーを作る（Individual のキーは `notarytool` で使えない）。秘密鍵（`.p8`）は 1 回しかダウンロードできない。ロールは、公証ができるいちばん弱いものにする（Developer で足りる見込みだが、確かめていない）
-4. 下の secret と variable を登録する。`.p12` は `base64 -i 証明書.p12` の出力を入れる。登録したら、手元の `.p12` と `.p8` は、リポジトリの外の安全な場所に移す
+当面は何もしなくてよい。署名する場合は、組織が Apple Developer Program に入っている必要がある。Apple の登録ページが組織に求めるのは次のもの。
+
+- 法人であること（屋号、通称、支部は不可）。登録する人に、組織を代表して契約する権限があること
+- D-U-N-S 番号（多くの国で無料）
+- 組織のドメインのメールアドレスと、そのドメインの公開している Web サイト。ドメインをまだ持たない組織には、取得の費用がかかる
+
+年会費は 99 USD だが、非営利団体などは免除を申請できる。条件は、法人で、公的な機関に認められた非営利団体（または認定された教育機関、政府機関）であること、個人や一人の事業でないこと、アプリで何も売らないこと。
+
+| 道 | 要るもの | 費用 | 確かめていないこと |
+|---|---|---|---|
+| 日本の NPO法人を使う（新しく作るか、既にある法人に受けてもらう） | 上の登録の条件と年会費の免除の条件。新しく作るには、社員 10 人以上を含む書類で所轄庁の認証を受けて登記する（縦覧 2 週間、そのあと原則 2 か月以内に認証か不認証が決まる） | 年会費は免除の見込み。ドメインの費用。法人は毎年の事業報告などの義務がある | NPO法人が免除の対象になるか（Apple に聞く） |
+| オープンソースの受け皿の団体（fiscal host）に入る。例: [Software in the Public Interest](https://www.spi-inc.org/)（SPI） | プロジェクトとしての受け入れ。SPI は、本物で、中身と重要性のあるフリーソフトウェアのプロジェクトかを理事会が判断する。参加に費用はない。契約は SPI の役員が結ぶ | 団体への参加は無料（SPI の場合） | SPI が Apple の開発者アカウントを持つか、持てるか。SPI のサービスの説明には書かれていないので、聞く必要がある |
+| ほかの組織のアカウントを借りる | その組織が Apple Developer Program に入っていて、MATSU をその組織の名前で署名することを引き受けること。証明書と API キーの扱い（CI に登録するか）の合意 | 組織が入っていれば、追加の年会費はない | 引き受ける組織があるか |
+
+どの道でも、署名と公証の結果には、その組織の名前が出る。
+
+#### 組織のアカウントができたら
+
+CI の作りは下の表と同じで、secret と variable を登録すれば使える（その CI は、これから作る）。
+
+1. その組織の Account Holder が、Developer ID Application の証明書を作る（作れるのは Account Holder だけ）。Mac の「キーチェーンアクセス」で証明書署名要求（CSR）を作り、Apple の「Certificates, Identifiers & Profiles」にアップロードする。できた証明書を秘密鍵ごと `.p12` に書き出し、パスワードを付ける
+2. App Store Connect の「Users and Access」→「Integrations」で、**Team** の API キーを作る（Individual のキーは `notarytool` で使えない）。秘密鍵（`.p8`）は 1 回しかダウンロードできない。ロールは、公証ができるいちばん弱いものにする（Developer で足りる見込みだが、確かめていない）
+3. 下の secret と variable を登録する。`.p12` は `base64 -i 証明書.p12` の出力を入れる。登録したら、手元の `.p12` と `.p8` は、リポジトリの外の安全な場所に移す
+
+### 署名されていない macOS 版の開き方
+
+今の macOS では、署名と公証のないアプリは、右クリックの「開く」では開けない（macOS Sequoia から）。次のようにする。
+
+1. `MATSU Editor.app` を `Applications` に置いて、開こうとする。警告が出るので閉じる
+2. アップルメニューの「システム設定」を開き、サイドバーの「プライバシーとセキュリティ」を選んで、「セキュリティ」まで下にスクロールする
+3. 「このまま開く」（英語では Open Anyway）を押す。このボタンは、開こうとしてから約 1 時間だけ出る
+4. ログインパスワードを入れて「OK」を押す
+
+一度この操作をすると、次からはダブルクリックで開ける。アプリが「壊れている」と出るなど、この方法で開けないときは、ターミナルで `xattr -dr com.apple.quarantine "/Applications/MATSU Editor.app"` を実行して、隔離属性を外す。どちらも OS の保護を外す操作なので、このリポジトリのリリースから取ったファイルだけにする。
+
+Homebrew の公式の cask は、利用者が回避せずに Gatekeeper の検査を通ることを求める。そのため、署名するまで MATSU は公式の cask に入れられない（`packaging/homebrew/` は自分の tap 用）。
 
 #### 登録する secret と variable
 
@@ -228,7 +260,7 @@ variable は、ジョブを動かすかを先に決めるのに使うので、�
 
 ### リリースごとに CI がすること（予定）
 
-署名するのは版のリリースだけで、毎日版（nightly）は署名しない。SignPath は署名のたびに人の承認が要る。macOS も、秘密を使う回数を減らすために版だけにする。
+署名するのは版のリリースだけで、毎日版（nightly）は署名しない。macOS の行は、組織のアカウントがある場合だけ動く。SignPath は署名のたびに人の承認が要る。macOS も、秘密を使う回数を減らすために版だけにする。
 
 | 順 | ジョブ | 実行機 | すること |
 |---|---|---|---|
@@ -240,7 +272,7 @@ variable は、ジョブを動かすかを先に決めるのに使うので、�
 | 6 | `release` | `ubuntu-24.04` | 署名の確認をしてから、リリースに添付する |
 
 - secret を読むジョブ（2・4・5）は、environment `release-signing` を使う。GitHub で人が承認するまで secret を読めない
-- 人の操作は、版のリリースごとに、SignPath の承認 2 回と、GitHub の environment の承認（ジョブが順に待つので、最大 3 回）になる
+- 人の操作は、版のリリースごとに、SignPath の承認 2 回と、GitHub の environment の承認（ジョブが順に待つので、Windows だけなら 2 回、macOS も署名するなら最大 3 回）になる
 - `package.yml` は PR でも動く（`package-check.yml`）ので、署名のジョブは `release.yml` の側に置き、PR からは secret を読めないようにする
 - Linux の配布物は変えない
 
@@ -283,7 +315,7 @@ signtool verify /pa /v .\matsu-<版>-windows-x64-setup.exe
 
 macOS。`spctl` が `accepted` と出るだけでは、誰かの Developer ID で署名されて公証されたことしか分からない。アプリと `.dmg` の両方で、`codesign -dv` の出力の `TeamIdentifier` と `Authority`（証明書の名前）が、次の MATSU のものと同じことを確かめる。
 
-- チーム ID: （未定。Apple に登録したらここに書く）
+- チーム ID: （未定。組織のアカウントができたらここに書く）
 - 証明書の名前: `Developer ID Application: （未定）`
 
 ```sh
@@ -295,12 +327,19 @@ spctl --assess --type open --context context:primary-signature -vv matsu-<版>-m
 xcrun stapler validate matsu-<版>-macos-arm64.dmg
 ```
 
-### 出典（2026-12-28 に読んだ）
+### 出典（SignPath、証明書、API キー、公証、GitHub、Inno Setup は 2026-12-28、それ以外は 2026-12-29 に読んだ）
 
 - SignPath Foundation の条件: <https://signpath.org/terms>
 - SignPath の GitHub との連携: <https://docs.signpath.io/trusted-build-systems/github>
 - origin verification: <https://docs.signpath.io/origin-verification>
 - 承認の設定: <https://docs.signpath.io/projects>
+- Apple の組織の登録: <https://developer.apple.com/help/account/membership/program-enrollment>
+- 年会費の免除: <https://developer.apple.com/help/account/membership/fee-waivers/>
+- NPO法人の認証制度: <https://www.npo-homepage.go.jp/about/npo-kisochishiki/ninshouseido>
+- SPI の参加の手順とサービス: <https://www.spi-inc.org/projects/associated-project-howto/>、<https://www.spi-inc.org/projects/services/>
+- 署名のないアプリの開き方: <https://support.apple.com/guide/mac-help/mh40616/mac>
+- Sequoia で右クリックの「開く」が効かなくなったこと: <https://developer.apple.com/news/?id=saqachfa>
+- Homebrew の cask の条件: <https://docs.brew.sh/FAQ>
 - Developer ID の証明書: <https://developer.apple.com/help/account/certificates/create-developer-id-certificates>
 - 証明書署名要求: <https://developer.apple.com/help/account/certificates/create-a-certificate-signing-request>
 - API キー: <https://developer.apple.com/documentation/appstoreconnectapi/creating-api-keys-for-app-store-connect-api>
