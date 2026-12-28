@@ -92,12 +92,12 @@ $env:MATSU_FONT_DIAGNOSTICS = "1"; .\matsu.exe 2> matsu-font.txt
 
 ## Code signing policy
 
-**今の配布物は、まだ署名していません。** Windows は、SignPath Foundation への申請の前です。この節は、署名の方針です。署名の有無の確かめ方と手順は [docs/release.md の「署名」](docs/release.md#署名) にあります。
+**今の配布物は、まだ署名していません。** Windows は SignPath Foundation への申請の前、macOS は Apple Developer Program への登録の前で、始める時期は決めていません。この節は、署名の方針です。署名の有無の確かめ方と手順は [docs/release.md の「署名」](docs/release.md#署名) にあります。
 
 ### 署名と証明書の提供者
 
 - Windows（予定。SignPath Foundation に受け入れられた場合）: Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org)
-- macOS: 当面は署名しません。組織（非営利団体や、オープンソースの受け皿の団体など）の Developer ID を使えるようになったら、それで署名して Apple の公証を受けます。個人の Apple のアカウントは使いません
+- macOS: 当面は署名しません。予定は、個人の Apple Developer Program のアカウントの Developer ID で署名し、Apple の公証を受けることです。署名の証明書には、開発者の名前が出ます
 - Linux の配布物には、署名しません
 
 ### 役割（Team roles）
