@@ -19,8 +19,9 @@ raw-window-handle = "0.6"
 [target.'cfg(not(target_os = "macos"))'.dependencies]
 krilla = "0.8.2"
 # The advances of the characters in the font that krilla embeds (src/print/sfnt.rs), for the
-# widths of the print layout. The version krilla uses, so Cargo.lock gets no new crate.
-skrifa = "0.42"
+# widths of the print layout. The version swash (GPUI) uses, so Cargo.lock gets no new crate.
+# krilla has its own, older one; both read the advances from `hmtx`.
+skrifa = "0.44"
 
 # Linux: the print portal over D-Bus, through the crate and the version that GPUI uses.
 [target.'cfg(not(any(windows, target_os = "macos")))'.dependencies]
@@ -48,7 +49,7 @@ windows = { version = "0.62", features = [
 ] }
 # The `implement` macro names this crate in what it writes, so it must be a dependency of ours.
 windows-core = "0.62"
-windows-sys = { version = "0.61", features = [
+windows-sys = { version = "0.101", features = [
     # The named pipe of src/instance/windows.rs: the user's SID in its security descriptor.
     "Win32_Foundation",
     "Win32_Security",
