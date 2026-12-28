@@ -7,6 +7,7 @@ use std::sync::Arc;
 use matsu_config::settings::ai::{AiDestinations, F_AI_PROMPT_0, F_AI_PROMPT_LIST};
 
 use crate::menu::{Item, Lists, MenuAction};
+use crate::menu_label::MenuLabel;
 
 /// The name of the submenu that holds the destinations and the rest of the AI items (the right-click menu names it
 /// from here; the main menu has it as a row of its own).
@@ -32,7 +33,7 @@ impl Lists for AiPromptList {
             .filter(|(_, destination)| destination.is_registered())
             .filter_map(|(index, destination)| {
                 Some(Item {
-                    label: destination.title().to_owned(),
+                    label: MenuLabel::plain(destination.title()),
                     action: MenuAction::Function(F_AI_PROMPT_0 + u16::try_from(index).ok()?),
                     shortcut: None,
                     enabled: true,

@@ -16,6 +16,7 @@ use gpui::{
 };
 
 use crate::common_settings::model::parse_label;
+use crate::menu_label::BEFORE_SHORTCUT;
 
 /// The name of the text view.
 pub(crate) const EDITOR_NAME: &str = "テキストエディタ";
@@ -206,8 +207,15 @@ pub(crate) fn without_key_hint(label: &str) -> String {
 /// without the `(K)` mark has none that can be read from it. The shortcut after the name of a menu
 /// item (`元に戻す(U)    Ctrl+Z`) is not part of it.
 pub(crate) fn key_hint(label: &str) -> Option<char> {
-    let name = label.rsplit_once("    ").map_or(label, |(name, _)| name);
+    let name = label
+        .rsplit_once(BEFORE_SHORTCUT)
+        .map_or(label, |(name, _)| name);
     split_key_hint(name).map(|(_, key, _)| key.to_ascii_uppercase())
+}
+
+/// Where in `label` the key of its `(K)` mark is, in bytes.
+pub(crate) fn hint_position(label: &str) -> Option<usize> {
+    split_key_hint(label).map(|(stem, _, _)| stem.len() + 1)
 }
 
 /// A label cut into the text before the `(K)` mark, the key, and the `...` after the mark.
@@ -361,13 +369,14 @@ pub(crate) trait AriaDisabled: StatefulInteractiveElement + Sized {
 impl<T: StatefulInteractiveElement> AriaDisabled for T {}
 
 /// A label of a menu item as `(name, shortcut)`: a menu draws the shortcut after the label,
-/// four spaces apart (`menu::label_with_shortcut`). The name has no access key hint either.
+/// four spaces apart (`menu::name_with_shortcut`). The name has no access key hint either. The label is what
+/// is drawn, so a `&` in it is one (a file `R&D.txt`).
 pub(crate) fn split_menu_label(label: &str) -> (String, Option<String>) {
-    let (name, shortcut) = match label.rsplit_once("    ") {
+    let (name, shortcut) = match label.rsplit_once(BEFORE_SHORTCUT) {
         Some((name, shortcut)) if !shortcut.is_empty() => (name, Some(shortcut.to_owned())),
         _ => (label, None),
     };
-    (without_key_hint(&plain_name(name)), shortcut)
+    (without_key_hint(name), shortcut)
 }
 
 /// What a screen reader says of a checked popup menu item, and of a gray one.
@@ -599,8 +608,8 @@ mod tests {
             ("元に戻す".to_owned(), Some("Ctrl+Z".to_owned()))
         );
         assert_eq!(
-            split_menu_label("開く(&O)..."),
-            ("開く...".to_owned(), None)
+            split_menu_label("1 R&D (F).txt    Ctrl+1"),
+            ("1 R&D (F).txt".to_owned(), Some("Ctrl+1".to_owned()))
         );
         assert_eq!(split_menu_label("コピー(C)"), ("コピー".to_owned(), None));
         assert_eq!(split_menu_label(""), (String::new(), None));

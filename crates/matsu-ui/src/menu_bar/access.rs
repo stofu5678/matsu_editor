@@ -5,26 +5,16 @@
 //! for the letters typed in an open menu: no item with the key is ignored, one is executed, several
 //! are selected one after the other (the one after the highlighted item, round the end).
 
-use crate::a11y::key_hint;
-use gpui::{Modifiers, OwnedMenuItem};
+use crate::menu_label::{fold, key_in};
+use gpui::{Keystroke, Modifiers, OwnedMenuItem};
 
-/// The access key of an item, upper-cased, read from the `(K)` mark of its name.
+/// The access key of an item, which the mark in its name tells (`crate::menu_label`).
 pub(super) fn item_key(item: &OwnedMenuItem) -> Option<char> {
     match item {
-        OwnedMenuItem::Action { name, .. } => key_hint(name).or_else(|| leading_key(name)),
-        OwnedMenuItem::Submenu(submenu) => key_hint(&submenu.name),
+        OwnedMenuItem::Action { name, .. } => key_in(name),
+        OwnedMenuItem::Submenu(submenu) => key_in(&submenu.name),
         OwnedMenuItem::Separator | OwnedMenuItem::SystemMenu(_) => None,
     }
-}
-
-/// The access key of a label that starts with it and a space, as the window list's items do
-/// (`1 name`, `A name`: `CFileNameManager::GetMenuFullLabel`, which Sakura draws as `&1 name`).
-fn leading_key(name: &str) -> Option<char> {
-    let name = name.rsplit_once("    ").map_or(name, |(name, _)| name);
-    let mut chars = name.chars();
-    let (key, space) = (chars.next()?, chars.next()?);
-    (key.is_ascii_alphanumeric() && space == ' ' && !chars.as_str().is_empty())
-        .then(|| key.to_ascii_uppercase())
 }
 
 /// The items as the popup menu holds them, so that an index here is an index there: it drops what
@@ -45,13 +35,27 @@ pub(super) fn as_in_popup(items: Vec<OwnedMenuItem>) -> Vec<OwnedMenuItem> {
     out
 }
 
-/// The character of a key that can be an access key (a letter or a digit), upper-cased.
-pub(super) fn key_of(name: &str) -> Option<char> {
-    let mut chars = name.chars();
-    let (Some(c), None) = (chars.next(), chars.next()) else {
-        return None;
+/// The access keys that a keystroke can mean, the first that an item has counting. It is the character that is
+/// typed (what `WM_MENUCHAR` tells), not the key: `:` is Shift and `;` on a US keyboard and a key of its own on a
+/// Japanese one. A key that types a letter of another script means the Latin letter of the key too, so that the
+/// keys work with a Russian layout.
+pub(super) fn typed_keys(keystroke: &Keystroke) -> impl Iterator<Item = char> + use<> {
+    let key = single(&keystroke.key);
+    let typed = keystroke.key_char.as_deref().and_then(single);
+    let of_the_key = match typed {
+        None => key,
+        Some(typed) => key.filter(|key| !typed.is_ascii() && key.is_ascii_alphanumeric()),
     };
-    c.is_ascii_alphanumeric().then(|| c.to_ascii_uppercase())
+    typed.into_iter().chain(of_the_key).map(fold)
+}
+
+/// The character of a text of one character that is not a control character (Enter types one).
+fn single(text: &str) -> Option<char> {
+    let mut chars = text.chars();
+    match (chars.next(), chars.next()) {
+        (Some(c), None) if !c.is_control() => Some(c),
+        _ => None,
+    }
 }
 
 /// The item to go to for a letter that several items share: the first after `current`, else the
@@ -162,6 +166,7 @@ impl AltTap {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::menu_label::{MenuLabel, mark_written};
     use gpui::{Menu, MenuItem, actions};
 
     actions!(access_tests, [Nothing]);
@@ -173,28 +178,53 @@ mod tests {
         }
     }
 
-    #[test]
-    fn a_label_that_starts_with_its_key_has_it() {
-        let item = |name: &str| MenuItem::action(name.to_owned(), Nothing).owned();
-        // The window list: `1 name`, and the 36th is `0`.
-        assert_eq!(item_key(&item("1 file.txt *")), Some('1'));
-        assert_eq!(item_key(&item("a file")), Some('A'));
-        assert_eq!(item_key(&item("0 file    Ctrl+O")), Some('0'));
-        // Not a key: a word, a lone character, a mark in parentheses wins.
-        assert_eq!(item_key(&item("ab file")), None);
-        assert_eq!(item_key(&item("1")), None);
-        assert_eq!(item_key(&item("1 ")), None);
-        assert_eq!(item_key(&item("あ file")), None);
-        assert_eq!(item_key(&item("1 file(K)")), Some('K'));
+    fn item(label: &MenuLabel) -> OwnedMenuItem {
+        MenuItem::action(label.marked(), Nothing).owned()
     }
 
     #[test]
-    fn a_letter_or_a_digit_is_a_key_and_nothing_else() {
-        assert_eq!(key_of("t"), Some('T'));
-        assert_eq!(key_of("7"), Some('7'));
-        assert_eq!(key_of("enter"), None);
-        assert_eq!(key_of("-"), None);
-        assert_eq!(key_of(""), None);
+    fn the_key_of_an_item_is_the_marked_one_and_nothing_that_its_name_looks_like() {
+        let numbered = |name: &str| item_key(&item(&MenuLabel::starting_with_key(name)));
+        // The window list: `1 name`, and the 36th is `0`.
+        assert_eq!(numbered("1 file.txt *"), Some('1'));
+        assert_eq!(numbered("a file"), Some('A'));
+        assert_eq!(numbered("0 file(K)"), Some('0'));
+        for name in ["1 file", "file(K)", "R&D (F).txt", "&File"] {
+            assert_eq!(item_key(&item(&MenuLabel::plain(name))), None, "{name}");
+        }
+    }
+
+    fn typed(key: &str, key_char: Option<&str>) -> Vec<char> {
+        typed_keys(&Keystroke {
+            modifiers: Modifiers::default(),
+            key: key.to_owned(),
+            key_char: key_char.map(str::to_owned),
+        })
+        .collect()
+    }
+
+    #[test]
+    fn a_keystroke_means_the_character_it_types() {
+        assert_eq!(typed("t", Some("t")), ['T']);
+        assert_eq!(typed("t", Some("T")), ['T']);
+        assert_eq!(typed("7", Some("7")), ['7']);
+        assert_eq!(typed("-", Some("-")), ['-']);
+        // Shift: the systems name the key by the character (`:`), and if one does not, the character counts.
+        assert_eq!(typed(":", Some(":")), [':']);
+        assert_eq!(typed(";", Some(":")), [':']);
+        // Alt: nothing is typed.
+        assert_eq!(typed("f", None), ['F']);
+        assert_eq!(typed("@", None), ['@']);
+        // A Russian layout, with the Latin letter of the key.
+        assert_eq!(typed("f", Some("а")), ['А', 'F']);
+        for (key, key_char) in [
+            ("enter", Some("\n")),
+            ("tab", Some("\t")),
+            ("down", None),
+            ("", None),
+        ] {
+            assert!(typed(key, key_char).is_empty(), "{key}");
+        }
     }
 
     #[test]
@@ -208,29 +238,27 @@ mod tests {
     }
 
     fn items() -> Vec<OwnedMenuItem> {
-        Menu::new("m")
-            .items([
-                MenuItem::action("a(A)", Nothing),
-                MenuItem::separator(),
-                MenuItem::action("b(B)", Nothing),
-                MenuItem::submenu(Menu::new("c(C)").items([MenuItem::action("x", Nothing)])),
-            ])
-            .owned()
-            .items
+        mark_written(Menu::new("m").items([
+            MenuItem::action("a(A)", Nothing),
+            MenuItem::separator(),
+            MenuItem::action("b(B)", Nothing),
+            MenuItem::submenu(Menu::new("c(C)").items([MenuItem::action("x", Nothing)])),
+        ]))
+        .owned()
+        .items
     }
 
     #[test]
     fn the_items_are_listed_as_the_popup_holds_them() {
-        let items = Menu::new("m")
-            .items([
-                MenuItem::separator(),
-                MenuItem::action("a(A)", Nothing),
-                MenuItem::separator(),
-                MenuItem::separator(),
-                MenuItem::action("b(B)", Nothing),
-            ])
-            .owned()
-            .items;
+        let items = mark_written(Menu::new("m").items([
+            MenuItem::separator(),
+            MenuItem::action("a(A)", Nothing),
+            MenuItem::separator(),
+            MenuItem::separator(),
+            MenuItem::action("b(B)", Nothing),
+        ]))
+        .owned()
+        .items;
         let listed = as_in_popup(items);
         assert_eq!(listed.len(), 3);
         assert_eq!(item_key(&listed[0]), Some('A'));

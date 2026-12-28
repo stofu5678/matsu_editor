@@ -40,10 +40,11 @@ pub(crate) mod popup_keys;
 
 use crate::app::Workspace;
 use crate::menu_bar::access::{
-    AltTap, Clickable, after_down, after_up, as_in_popup, is_clickable, item_key, key_of,
-    next_match, presses_to_reach,
+    AltTap, Clickable, after_down, after_up, as_in_popup, is_clickable, item_key, next_match,
+    presses_to_reach, typed_keys,
 };
 use crate::menu_bar::popup_keys::{KeyList, Rebuild};
+use crate::menu_label::shown;
 use crate::menu_width::{Layout, Opening, Place, Row};
 use crate::tabs::content::MenuKind;
 use gpui::{
@@ -59,7 +60,6 @@ use gpui_component::button::{Button, ButtonVariants};
 use gpui_component::menu::PopupMenu;
 use gpui_component::{GlobalState, InteractiveElementExt as _, Selectable, Sizable, h_flex};
 use matsu_i18n::tr;
-use std::borrow::Cow;
 use std::rc::Rc;
 
 /// The key context that `gpui_component::init` binds Escape, Left and Right to.
@@ -160,7 +160,7 @@ impl MenuBar {
     pub(crate) fn menu_names(&self, cx: &App) -> Vec<String> {
         self.menus
             .iter()
-            .map(|m| m.read(cx).name.to_string())
+            .map(|m| shown(&m.read(cx).menu.name))
             .collect()
     }
 
@@ -403,7 +403,8 @@ fn fit_width(
 }
 
 /// `items` with the labels that are wider than the room of the menu at `place` cut
-/// (`menu_width`), how the menu opens (its `max_w` and the place of its submenus), and the width
+/// (`menu_width`) and all of them as they are shown (the marks of the access keys are off:
+/// `menu_label`), how the menu opens (its `max_w` and the place of its submenus), and the width
 /// each submenu would like, in the order of the submenus.
 fn fit_widths(
     items: Vec<OwnedMenuItem>,
@@ -426,7 +427,7 @@ fn fit_widths(
                 checked,
                 disabled,
             } => {
-                let name = fit.owned(name, Row::Action);
+                let name = fit.owned(shown(&name), Row::Action);
                 own = own.max(fit.width_of(&name, Row::Action));
                 OwnedMenuItem::Action {
                     name,
@@ -437,13 +438,7 @@ fn fit_widths(
                 }
             }
             OwnedMenuItem::Submenu(mut menu) => {
-                let cut = match fit.label(&menu.name, Row::Submenu) {
-                    Cow::Owned(cut) => Some(cut),
-                    Cow::Borrowed(_) => None,
-                };
-                if let Some(cut) = cut {
-                    menu.name = cut.into();
-                }
+                menu.name = fit.owned(shown(&menu.name), Row::Submenu).into();
                 own = own.max(fit.width_of(&menu.name, Row::Submenu));
                 // The labels of the submenu are cut when it is filled, to its own room.
                 let width = widest_label(&menu.items, &fit, mode);
@@ -469,7 +464,7 @@ fn widest_label(items: &[OwnedMenuItem], fit: &crate::menu_width::Fit, mode: Ico
             OwnedMenuItem::Submenu(menu) => Some((menu.name.as_ref(), Row::Submenu)),
             _ => None,
         })
-        .map(|(name, row)| fit.natural(name, row))
+        .map(|(name, row)| fit.natural(&shown(name), row))
         .fold(Pixels::ZERO, Pixels::max)
 }
 
@@ -483,7 +478,6 @@ fn function_picture(action: &dyn Action, scale_factor: f32) -> Option<std::sync:
 pub(crate) struct BarMenu {
     menu_bar: Entity<MenuBar>,
     ix: usize,
-    name: SharedString,
     menu: OwnedMenu,
     popup_menu: Option<Entity<PopupMenu>>,
     /// The size of the window that `popup_menu` was sized for (its height and its width).
@@ -522,11 +516,9 @@ impl Clickable for Reachable {
 
 impl BarMenu {
     fn new(ix: usize, menu: OwnedMenu, menu_bar: Entity<MenuBar>, cx: &mut App) -> Entity<Self> {
-        let name = menu.name.clone();
         cx.new(|_| Self {
             ix,
             menu_bar,
-            name,
             menu,
             popup_menu: None,
             popup_window_size: Size::default(),
@@ -651,10 +643,7 @@ impl BarMenu {
         {
             return;
         }
-        let Some(key) = key_of(&keystroke.key) else {
-            return;
-        };
-        if self.access_key(key, window, cx) {
+        if typed_keys(keystroke).any(|key| self.access_key(key, window, cx)) {
             cx.stop_propagation();
         }
     }
@@ -844,6 +833,7 @@ impl Render for BarMenu {
             self._subscription = None;
         }
         let this = cx.entity();
+        let name = shown(&self.menu.name);
 
         // The popup is built before the tree. A key that waited for a new popup follows the
         // second render after it was built: by then the popup has been drawn, and the actions
@@ -877,8 +867,8 @@ impl Render for BarMenu {
                     .py_0p5()
                     .compact()
                     .ghost()
-                    .label(self.name.clone())
-                    .accessibility_label(crate::a11y::without_key_hint(&self.name))
+                    .accessibility_label(crate::a11y::without_key_hint(&name))
+                    .label(name)
                     .open(marked)
                     .on_mouse_down(
                         MouseButton::Left,

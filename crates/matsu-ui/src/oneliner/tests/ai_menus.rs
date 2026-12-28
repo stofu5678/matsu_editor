@@ -41,9 +41,9 @@ fn labels(entries: &[Entry]) -> Vec<String> {
     entries
         .iter()
         .map(|e| match e {
-            Entry::Item(i) => i.label.clone(),
+            Entry::Item(i) => i.label.text().to_owned(),
             Entry::Separator => "-".to_owned(),
-            Entry::Submenu { label, .. } => format!("> {label}"),
+            Entry::Submenu { label, .. } => format!("> {}", label.text()),
         })
         .collect()
 }
@@ -57,7 +57,7 @@ fn the_list_expands_to_the_registered_destinations_by_name() {
     let items = list.items(F_AI_PROMPT_LIST);
     let shape: Vec<_> = items
         .iter()
-        .map(|i| (i.label.as_str(), i.action.clone(), i.enabled))
+        .map(|i| (i.label.text(), i.action.clone(), i.enabled))
         .collect();
     // a destination without a name shows its command
     assert_eq!(
@@ -104,7 +104,9 @@ fn right_click(table: AiDestinations) -> Vec<Entry> {
 fn ai_submenu(rows: &[Entry]) -> &[Entry] {
     rows.iter()
         .find_map(|e| match e {
-            Entry::Submenu { label, entries } if label.starts_with("生成 AI") => Some(entries),
+            Entry::Submenu { label, entries } if label.text().starts_with("生成 AI") => {
+                Some(entries)
+            }
             _ => None,
         })
         .unwrap_or_else(|| panic!("no submenu 「生成 AI」 in {:?}", labels(rows)))
@@ -160,7 +162,7 @@ fn with_no_destination_the_submenu_of_the_destinations_says_none_and_is_gray() {
     let Entry::Item(none) = &entries[0] else {
         panic!("{entries:?}");
     };
-    assert_eq!(none.label, "(なし)");
+    assert_eq!(none.label.text(), "(なし)");
     assert!(!none.enabled);
     assert_eq!(none.action, MenuAction::Placeholder);
     // the rest of the submenu is there all the same
@@ -175,7 +177,7 @@ fn the_main_menu_has_the_ai_submenu_in_the_tool_menu_after_the_oneliners() {
     let menus = main_menu_with(&keymap, &|_| true, &list);
     let tool = menus
         .iter()
-        .find(|m| m.label.starts_with("ツール"))
+        .find(|m| m.label.text().starts_with("ツール"))
         .expect("the tool menu");
     let names = labels(&tool.entries);
     let at = names
@@ -199,7 +201,7 @@ fn the_main_menu_has_the_ai_submenu_in_the_tool_menu_after_the_oneliners() {
         .entries
         .iter()
         .find_map(|e| match e {
-            Entry::Submenu { label, entries } if label.starts_with("ワンライナー") => {
+            Entry::Submenu { label, entries } if label.text().starts_with("ワンライナー") => {
                 Some(entries)
             }
             _ => None,

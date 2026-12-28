@@ -493,10 +493,7 @@ fn the_oneliner_list_has_no_ai_log_item_and_grays_a_slot_still_marked_for_an_ai(
     let table = OneLiners::from_profile(&matsu_config::Profile::from_bytes(text.as_bytes()));
     let list = crate::oneliner::OneLinerList(std::sync::Arc::new(table));
     let items = list.items(F_ONELINER_LIST);
-    let shape: Vec<_> = items
-        .iter()
-        .map(|i| (i.label.as_str(), i.enabled))
-        .collect();
+    let shape: Vec<_> = items.iter().map(|i| (i.label.text(), i.enabled)).collect();
     assert_eq!(shape, [("plain", true), ("marked", false)]);
     assert!(
         items

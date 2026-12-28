@@ -529,10 +529,10 @@ fn shape(entries: &[Entry]) -> Vec<String> {
         .iter()
         .flat_map(|entry| match entry {
             Entry::Separator => vec!["-".to_owned()],
-            Entry::Item(item) if !item.enabled => vec![format!("({})", item.label)],
-            Entry::Item(item) => vec![item.label.clone()],
+            Entry::Item(item) if !item.enabled => vec![format!("({})", item.label.text())],
+            Entry::Item(item) => vec![item.label.text().to_owned()],
             Entry::Submenu { label, entries } => {
-                let mut rows = vec![format!("{label} >")];
+                let mut rows = vec![format!("{} >", label.text())];
                 rows.extend(shape(entries));
                 rows
             }

@@ -15,6 +15,7 @@ use matsu_core::encoding::Encoding;
 
 use crate::file_names::FileNames;
 use crate::menu::{Item, Lists, MenuAction};
+use crate::menu_label::MenuLabel;
 use crate::window_ops::list::access_key;
 
 /// `F_FILE_USED_RECENTLY`, the row of the File menu that stands for the recent files.
@@ -24,7 +25,7 @@ pub(crate) const F_FILE_USED_RECENTLY: u16 = 29002;
 pub(crate) const F_FOLDER_USED_RECENTLY: u16 = 29003;
 
 /// The text of a recent file in the menu (`GetMenuFullLabel` with a path). Sakura puts `&` before
-/// the access key and doubles `&` in the path; a GPUI menu has no mnemonics, so neither is done.
+/// the access key and doubles `&` in the path; here [`MenuLabel::starting_with_key`] tells the key.
 ///
 /// `shown` is the path as 「ファイル名表示」 makes it ([`FileNames::transform`]).
 pub(crate) fn label(index: usize, entry: &FileEntry, shown: &str) -> String {
@@ -86,7 +87,11 @@ impl Lists for RecentLists {
                 .iter()
                 .enumerate()
                 .map(|(i, entry)| Item {
-                    label: label(i, entry, &self.names.transform(&entry.path, true)),
+                    label: MenuLabel::starting_with_key(label(
+                        i,
+                        entry,
+                        &self.names.transform(&entry.path, true),
+                    )),
                     action: MenuAction::RecentFile(entry.path.clone()),
                     shortcut: None,
                     enabled: true,
@@ -98,7 +103,11 @@ impl Lists for RecentLists {
                 .iter()
                 .enumerate()
                 .map(|(i, entry)| Item {
-                    label: folder_label(i, entry, &self.names.transform(&entry.path, true)),
+                    label: MenuLabel::starting_with_key(folder_label(
+                        i,
+                        entry,
+                        &self.names.transform(&entry.path, true),
+                    )),
                     action: MenuAction::RecentFolder(entry.path.clone()),
                     shortcut: None,
                     enabled: true,

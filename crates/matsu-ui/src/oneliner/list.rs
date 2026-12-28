@@ -6,6 +6,7 @@ use std::sync::Arc;
 use matsu_config::settings::oneliner::{F_ONELINER_LIST, OneLiners, function_of_index};
 
 use crate::menu::{Item, Lists, MenuAction};
+use crate::menu_label::MenuLabel;
 
 /// The items of `F_ONELINER_LIST`: every one-liner that has a command, in the order of the slots, named by its name
 /// (its command when it has none). Whether an item can be chosen (a document that cannot be edited, a run that goes
@@ -27,7 +28,7 @@ impl Lists for OneLinerList {
             .filter(|(_, one)| one.is_registered())
             .filter_map(|(index, one)| {
                 Some(Item {
-                    label: one.title().to_owned(),
+                    label: MenuLabel::plain(one.title()),
                     action: MenuAction::Function(function_of_index(index)?),
                     shortcut: None,
                     enabled: !one.is_ai_marked(),

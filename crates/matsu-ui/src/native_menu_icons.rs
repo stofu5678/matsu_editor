@@ -9,7 +9,8 @@
 use matsu_commands::keymap::DisplayStyle;
 use matsu_platform::menu_icons::Node;
 
-use crate::menu::{Entry, MenuAction, label_with_shortcut};
+use crate::menu::{Entry, MenuAction, name_with_shortcut};
+use crate::menu_label::shown;
 
 /// The screen scale the pictures are made for. A Retina screen is the common case on a Mac; a
 /// 1x screen scales the 32x32 pictures down.
@@ -22,7 +23,7 @@ pub(crate) fn tree(entries: &[Entry], style: DisplayStyle) -> Vec<Node> {
         .filter_map(|entry| match entry {
             Entry::Separator => Some(Node::Plain),
             Entry::Submenu { label, entries } => Some(Node::Submenu {
-                title: label.clone(),
+                title: label.text().to_owned(),
                 items: tree(entries, style),
             }),
             Entry::Item(item) => match &item.action {
@@ -32,7 +33,7 @@ pub(crate) fn tree(entries: &[Entry], style: DisplayStyle) -> Vec<Node> {
                 MenuAction::Function(code) => Some(
                     crate::menu_icons::picture(*code, SCALE)
                         .map(|image| Node::Icon {
-                            title: label_with_shortcut(item, style),
+                            title: shown(&name_with_shortcut(item, style)),
                             png: image.bytes.as_slice().into(),
                         })
                         .unwrap_or(Node::Plain),
@@ -62,7 +63,7 @@ mod tests {
             match (node, item) {
                 (Node::Plain, _) => {}
                 (Node::Icon { title, .. }, gpui::OwnedMenuItem::Action { name, .. }) => {
-                    assert_eq!(title, name);
+                    assert_eq!(*title, shown(name));
                 }
                 (
                     Node::Submenu {
@@ -71,7 +72,7 @@ mod tests {
                     },
                     gpui::OwnedMenuItem::Submenu(menu),
                 ) => {
-                    assert_eq!(title, &menu.name.to_string());
+                    assert_eq!(*title, shown(&menu.name));
                     same_shape(nodes, &menu.items);
                 }
                 (node, _) => panic!("{node:?} does not match a GPUI item"),
@@ -93,7 +94,7 @@ mod tests {
         let mut icons = 0;
         for top in tops {
             let items = crate::app::gpui_items(top.entries.clone(), DisplayStyle::Mac);
-            let owned = gpui::Menu::new(top.label.clone()).items(items).owned();
+            let owned = gpui::Menu::new(top.label.marked()).items(items).owned();
             let nodes = tree(&top.entries, DisplayStyle::Mac);
             same_shape(&nodes, &owned.items);
             icons += count_icons(&nodes);

@@ -35,8 +35,16 @@ fn the_items_are_the_windows_in_the_order_they_were_opened(cx: &mut TestAppConte
     let list = items(cx);
     assert_eq!(list.len(), 2);
     // `GetMenuFullLabel_WinList`: the access keys 1 and 2, and the name of a document with no file.
-    assert!(list[0].label.starts_with("1 (無題)"), "{}", list[0].label);
-    assert!(list[1].label.starts_with("2 (無題)"), "{}", list[1].label);
+    assert!(
+        list[0].label.text().starts_with("1 (無題)"),
+        "{}",
+        list[0].label.text()
+    );
+    assert!(
+        list[1].label.text().starts_with("2 (無題)"),
+        "{}",
+        list[1].label.text()
+    );
     assert!(list.iter().all(|item| item.enabled));
     // The action of an item names the document of its window.
     let ids = cx.update(|cx| {
@@ -66,8 +74,16 @@ fn a_changed_document_shows_its_mark(cx: &mut TestAppContext) {
         .simulate_input("a");
     cx.run_until_parked();
     let list = items(cx);
-    assert!(list[0].label.contains(" *"), "{}", list[0].label);
-    assert!(!list[1].label.contains(" *"), "{}", list[1].label);
+    assert!(
+        list[0].label.text().contains(" *"),
+        "{}",
+        list[0].label.text()
+    );
+    assert!(
+        !list[1].label.text().contains(" *"),
+        "{}",
+        list[1].label.text()
+    );
 }
 
 #[gpui::test]
@@ -102,7 +118,7 @@ fn choosing_an_item_brings_that_window_to_the_front(cx: &mut TestAppContext) {
 fn names_of(items: &[gpui::OwnedMenuItem], out: &mut Vec<String>) {
     for item in items {
         match item {
-            gpui::OwnedMenuItem::Action { name, .. } => out.push(name.clone()),
+            gpui::OwnedMenuItem::Action { name, .. } => out.push(crate::menu_label::shown(name)),
             gpui::OwnedMenuItem::Submenu(menu) => names_of(&menu.items, out),
             _ => {}
         }

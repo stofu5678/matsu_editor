@@ -10,7 +10,8 @@
 use matsu_commands::keymap::KeyMap;
 
 use crate::history::menu::{F_FILE_USED_RECENTLY, F_FOLDER_USED_RECENTLY};
-use crate::menu::{Available, Entry, Item, Lists, MenuAction, function_label, menu_label_with};
+use crate::menu::{Available, Entry, Item, Lists, MenuAction, function_label};
+use crate::menu_label::MenuLabel;
 
 /// `F_FILENEW`, `F_FILENEW_NEWWINDOW`, `F_FILEOPEN` and `F_FAVORITE`.
 const FILENEW: u16 = 30101;
@@ -29,7 +30,7 @@ pub(crate) fn entries(
     let name_of = |code: u16| function_label(code).unwrap_or_default();
     let function = |code: u16, key: char| {
         Entry::Item(Item {
-            label: menu_label_with(&name_of(code), Some(key), parentheses),
+            label: MenuLabel::with_key(&name_of(code), Some(key), parentheses),
             action: MenuAction::Function(code),
             shortcut: keymap.shortcut_for(code),
             enabled: available.is_available(code),
@@ -41,7 +42,7 @@ pub(crate) fn entries(
         rows.extend(files.into_iter().map(Entry::Item));
         rows.push(Entry::Separator);
     }
-    let label = menu_label_with(&name_of(F_FOLDER_USED_RECENTLY), None, parentheses);
+    let label = MenuLabel::with_key(&name_of(F_FOLDER_USED_RECENTLY), None, parentheses);
     let folders = lists.items(F_FOLDER_USED_RECENTLY);
     rows.push(if folders.is_empty() {
         // `MF_GRAYED`.

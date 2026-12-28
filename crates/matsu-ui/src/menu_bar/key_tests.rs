@@ -1,6 +1,7 @@
 //! The access keys of the menu bar, in a whole window and in a bar of its own.
 
 use super::*;
+use crate::menu_label::{MenuLabel, mark_written};
 use gpui::{Menu, MenuItem, Modifiers, TestAppContext, actions, point};
 
 /// The keys of the whole window: macOS has a native menu and none of this.
@@ -98,6 +99,36 @@ mod window_keys {
         assert_eq!(open_menu_name(&bar, cx).as_deref(), Some("ファイル(F)"));
         cx.simulate_keystrokes("escape");
         assert_eq!(open_menu_name(&bar, cx), None);
+    }
+
+    /// 「アクセスキーを必ず( )付で表示」 off: the names of the default menu that have their key as a letter show
+    /// no key, and the menus open and run by the keys all the same.
+    #[gpui::test]
+    fn the_keys_of_a_users_menu_work_with_the_setting_off(cx: &mut TestAppContext) {
+        let ini = "[MainMenu]\nnMainMenuNum=4\nbKeyParentheses=0\n\
+                   MM[000]=0,0,0,F,File\nMM[001]=1,1,30210,U\nMM[002]=0,0,0,@,Find\nMM[003]=1,1,30210,:\n";
+        let user = crate::settings::UserSettings::from_profile(
+            matsu_config::Profile::from_bytes(ini.as_bytes()),
+            None,
+        );
+        cx.update(|cx| cx.set_global(user));
+        let (workspace, shared, cx) = window(cx, KeyMap::default());
+        let bar = bar_of(&workspace, cx);
+        let names = bar.read_with(cx, |bar, cx| bar.menu_names(cx));
+        assert_eq!(names, ["File", "Find(@)"]);
+        cx.simulate_input("x");
+        cx.simulate_keystrokes("alt-f");
+        assert_eq!(open_menu_name(&bar, cx).as_deref(), Some("File"));
+        cx.simulate_keystrokes("u");
+        assert_eq!(text(&shared, cx), "abc");
+        cx.simulate_input("x");
+        cx.simulate_keystrokes("alt-@");
+        assert_eq!(open_menu_name(&bar, cx).as_deref(), Some("Find(@)"));
+        cx.simulate_keystrokes(":");
+        assert_eq!(text(&shared, cx), "abc");
+        tap_alt(cx);
+        cx.simulate_keystrokes("@");
+        assert_eq!(open_menu_name(&bar, cx).as_deref(), Some("Find(@)"));
     }
 
     #[gpui::test]
@@ -355,8 +386,16 @@ fn probe(cx: &mut TestAppContext) -> (Entity<Probe>, &mut gpui::VisualTestContex
     )
 }
 
-/// A window whose bar has `menu`, open.
+/// A window whose bar has `menu`, open. The key of an item is in brackets at the end of its name.
 fn probe_with(
+    cx: &mut TestAppContext,
+    menu: Menu,
+) -> (Entity<Probe>, &mut gpui::VisualTestContext) {
+    probe_with_marked(cx, mark_written(menu))
+}
+
+/// A window whose bar has `menu`, open. The names have the marks of the keys (`menu_label`).
+fn probe_with_marked(
     cx: &mut TestAppContext,
     menu: Menu,
 ) -> (Entity<Probe>, &mut gpui::VisualTestContext) {
@@ -640,19 +679,21 @@ fn a_submenu_takes_its_keys_again_after_the_menu_was_closed_and_opened(cx: &mut 
 #[gpui::test]
 fn the_digits_of_the_window_list_submenu_run_its_items(cx: &mut TestAppContext) {
     let list = || {
-        Menu::new("ウィンドウ(W)").items([MenuItem::submenu(Menu::new("ウィンドウ一覧(W)").items(
-            [
-                MenuItem::action("1 一つ目 *", First),
-                MenuItem::action("2 二つ目", Second),
-                MenuItem::action("A 十一番目", Third),
-            ],
-        ))])
+        let name = |name: &str| MenuLabel::starting_with_key(name).marked();
+        let key_w = |name: &str| MenuLabel::written(name).marked();
+        Menu::new(key_w("ウィンドウ(W)")).items([MenuItem::submenu(
+            Menu::new(key_w("ウィンドウ一覧(W)")).items([
+                MenuItem::action(name("1 一つ目 *"), First),
+                MenuItem::action(name("2 二つ目"), Second),
+                MenuItem::action(name("A 十一番目"), Third),
+            ]),
+        )])
     };
-    let (probe, cx) = probe_with(cx, list());
+    let (probe, cx) = probe_with_marked(cx, list());
     cx.simulate_keystrokes("w");
     cx.simulate_keystrokes("2");
     assert_eq!(ran(&probe, cx), ["second"]);
-    let (probe, cx) = self::probe_with(cx, list());
+    let (probe, cx) = self::probe_with_marked(cx, list());
     cx.simulate_keystrokes("w");
     cx.simulate_keystrokes("a");
     assert_eq!(ran(&probe, cx), ["third"]);
@@ -684,4 +725,94 @@ fn a_submenu_that_is_entered_again_after_the_arrows_moved_in_it_is_not_followed_
     cx.simulate_keystrokes("s");
     cx.simulate_keystrokes("i down down left right j");
     assert_eq!(ran(&probe, cx), ["second"]);
+}
+
+/// A label as `[MainMenu]` makes it from the name and the key of a row.
+fn label(name: &str, key: char, parentheses: bool) -> String {
+    MenuLabel::with_key(name, Some(key), parentheses).marked()
+}
+
+/// A menu with the setting 「アクセスキーを必ず( )付で表示」 off: `Save` shows no key, and so does the submenu
+/// `More`.
+fn menu_without_brackets() -> Menu {
+    Menu::new(label("File", 'F', false)).items([
+        MenuItem::action(label("Open", 'O', false), First),
+        MenuItem::action(label("Save", 'A', false), Second),
+        MenuItem::submenu(Menu::new(label("More", 'M', false)).items([
+            MenuItem::action(label("Print", 'P', false), Third),
+            MenuItem::action(label("Find", 'N', false), Inner),
+        ])),
+    ])
+}
+
+#[gpui::test]
+fn a_key_that_the_label_does_not_show_in_brackets_works(cx: &mut TestAppContext) {
+    let (probe, cx) = probe_with_marked(cx, menu_without_brackets());
+    let bar = probe.read_with(cx, |p, _| p.menu_bar.clone());
+    assert_eq!(bar.read_with(cx, |b, cx| b.menu_names(cx)), ["File"]);
+    cx.simulate_keystrokes("a");
+    assert_eq!(ran(&probe, cx), ["second"]);
+    // The menu itself opens by its key.
+    assert!(bar.update_in(cx, |bar, window, cx| bar.open_by_key('F', window, cx)));
+    cx.run_until_parked();
+    cx.simulate_keystrokes("m");
+    cx.simulate_keystrokes("n");
+    assert_eq!(ran(&probe, cx), ["second", "inner"]);
+}
+
+/// A key press with Shift that types `typed`, as the systems tell it: the key is named by the character and
+/// Shift is not among the modifiers.
+fn press_sign(cx: &mut gpui::VisualTestContext, typed: &str) {
+    let keystroke = gpui::Keystroke {
+        modifiers: Modifiers::default(),
+        key: typed.to_owned(),
+        key_char: Some(typed.to_owned()),
+    };
+    cx.update(|window, cx| window.dispatch_keystroke(keystroke, cx));
+    cx.run_until_parked();
+}
+
+#[gpui::test]
+fn a_key_that_is_no_letter_works_in_a_menu_and_in_a_submenu(cx: &mut TestAppContext) {
+    let menu = || {
+        Menu::new(label("検索", 'S', true)).items([
+            MenuItem::action(label("前", '-', true), First),
+            MenuItem::action(label("後", ':', true), Second),
+            MenuItem::submenu(Menu::new(label("枝", '@', true)).items([
+                MenuItem::action(label("中", '[', true), Inner),
+                MenuItem::action(label("外", '^', true), Third),
+            ])),
+        ])
+    };
+    let (probe, cx) = probe_with_marked(cx, menu());
+    press_sign(cx, ";");
+    assert!(ran(&probe, cx).is_empty(), "the key of `:` types `;` here");
+    press_sign(cx, ":");
+    assert_eq!(ran(&probe, cx), ["second"]);
+
+    let (probe, cx) = self::probe_with_marked(cx, menu());
+    press_sign(cx, "@");
+    press_sign(cx, "^");
+    assert_eq!(ran(&probe, cx), ["third"]);
+}
+
+#[gpui::test]
+fn a_file_name_shows_as_it_is_and_gives_no_key(cx: &mut TestAppContext) {
+    let name = "1 R&D (F).txt";
+    let file = MenuLabel::starting_with_key(name).marked();
+    let menu = |file: String| Menu::new("m").items([MenuItem::action(file, First)]);
+    let (probe, cx) = probe_with_marked(cx, menu(file.clone()));
+    let items = menu(file).owned().items;
+    let drawn = cx.update(|window, _| {
+        let mode = IconMode {
+            enabled: false,
+            scale: 1.0,
+        };
+        fit_width(items, window, Place::at(window, px(0.)), mode).0
+    });
+    assert!(matches!(&drawn[0], OwnedMenuItem::Action { name: drawn, .. } if drawn == name));
+    cx.simulate_keystrokes("d f");
+    assert!(ran(&probe, cx).is_empty());
+    cx.simulate_keystrokes("1");
+    assert_eq!(ran(&probe, cx), ["first"]);
 }

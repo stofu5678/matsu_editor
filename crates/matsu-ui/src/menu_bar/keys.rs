@@ -12,25 +12,25 @@
 //! handled by `BarMenu`. Nothing here reacts while the IME composes.
 
 use super::MenuBar;
-use super::access::key_of;
+use super::access::typed_keys;
 use crate::app::{MenuKeyMap, Workspace};
+use crate::menu_label::key_in;
 use gpui::{
     Context, KeyDownEvent, Keystroke, Modifiers, ModifiersChangedEvent, MouseDownEvent, Window,
 };
 use matsu_commands::keymap::Lookup;
 
 impl MenuBar {
-    /// Opens the menu whose access key is `key`; with several, the next one after the menu that is
-    /// open or marked. Returns whether a menu was opened.
+    /// Opens the menu whose access key is `key` (as `menu_label::fold` gives it); with several, the next
+    /// one after the menu that is open or marked. Returns whether a menu was opened.
     pub(crate) fn open_by_key(
         &mut self,
         key: char,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
-        let key = key.to_ascii_uppercase();
         let matches: Vec<usize> = (0..self.menus.len())
-            .filter(|&i| crate::a11y::key_hint(&self.menus[i].read(cx).name) == Some(key))
+            .filter(|&i| key_in(&self.menus[i].read(cx).menu.name) == Some(key))
             .collect();
         let from = self.selected_index.or(self.armed);
         let Some(ix) = super::access::next_match(&matches, from) else {
@@ -124,15 +124,13 @@ impl MenuBar {
                 cx.notify();
             }
             key => {
-                let Some(letter) = key_of(key) else {
+                let opened =
+                    typed_keys(keystroke).any(|letter| self.open_by_key(letter, window, cx));
+                if !opened {
                     self.armed = None;
                     cx.notify();
-                    return false;
-                };
-                // A letter that no menu has is swallowed too (Windows beeps).
-                if !self.open_by_key(letter, window, cx) {
-                    self.armed = None;
-                    cx.notify();
+                    // A letter or a digit that no menu has is swallowed too (Windows beeps).
+                    return key.len() == 1 && key.as_bytes()[0].is_ascii_alphanumeric();
                 }
             }
         }
@@ -208,9 +206,6 @@ impl Workspace {
         {
             return;
         }
-        let Some(key) = key_of(&keystroke.key) else {
-            return;
-        };
         // A chord of the key map wins: the command runs (or says that it is not there yet).
         if let Some(chord) = crate::keys::chord_of(keystroke)
             && cx.try_global::<MenuKeyMap>().is_some_and(|map| {
@@ -226,10 +221,9 @@ impl Workspace {
         if !in_menu && !self.menu_keys_apply(window, cx) {
             return;
         }
-        if self
-            .menu_bar
-            .update(cx, |bar, cx| bar.open_by_key(key, window, cx))
-        {
+        if self.menu_bar.update(cx, |bar, cx| {
+            typed_keys(keystroke).any(|key| bar.open_by_key(key, window, cx))
+        }) {
             cx.stop_propagation();
         }
     }

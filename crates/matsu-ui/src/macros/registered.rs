@@ -33,6 +33,7 @@ use matsu_config::settings::macros::RegisteredMacros;
 use super::{FileKind, file_kind};
 use crate::file_dialog;
 use crate::menu::{Item, Lists, MenuAction};
+use crate::menu_label::MenuLabel;
 use crate::settings::UserSettings;
 use crate::view::EditorView;
 
@@ -117,7 +118,7 @@ impl Lists for MacroList {
             .filter(|(_, rec)| rec.is_enabled())
             .filter_map(|(index, rec)| {
                 Some(Item {
-                    label: rec.title().to_owned(),
+                    label: MenuLabel::plain(rec.title()),
                     action: MenuAction::Function(
                         matsu_config::settings::macros::function_of_index(index)?,
                     ),

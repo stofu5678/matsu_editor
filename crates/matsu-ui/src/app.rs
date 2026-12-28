@@ -15,8 +15,9 @@ use crate::document::SharedDocument;
 use crate::file_ops::start_options::LaunchOptions;
 use crate::file_ops::windows::{open_from_outside, open_from_outside_with};
 use crate::launch::OpenRequest;
-use crate::menu::{Entry, MenuAction, Registered, label_with_shortcut, main_menu_for};
+use crate::menu::{Entry, MenuAction, Registered, main_menu_for, name_with_shortcut};
 use crate::menu_bar::MenuBar;
+use crate::menu_label::{for_system, mark_written};
 use crate::panes::PaneSet;
 use crate::tabs::content::MenuKind;
 use crate::view::{EditorView, OpenRecentFile, OpenRecentFolder, RunFunction, SelectWindow};
@@ -316,7 +317,7 @@ fn set_menus(cx: &mut App, keymap: &KeyMap) {
         .collect();
     cx.set_global(KindMenus(by_kind));
     let native = menus_of(cx, keymap, kind_now, style, states.as_ref());
-    cx.set_menus(native.menus);
+    cx.set_menus(native.menus.into_iter().map(for_system));
     cx.set_global(ListedWindows(
         crate::window_ops::menu_list::WindowListMenu::collect(cx).into_items(),
     ));
@@ -344,10 +345,25 @@ fn set_menus(cx: &mut App, keymap: &KeyMap) {
     cx.set_global(MenuGeneration(generation + 1));
 }
 
-/// The menus of one kind of tab, and the pictures of their items (macOS, `native_menu_icons`).
+/// The menus of one kind of tab, their names [marked](crate::menu_label::MenuLabel::marked), and the
+/// pictures of their items (macOS, `native_menu_icons`).
 struct BuiltMenus {
     menus: Vec<Menu>,
     icons: Vec<matsu_platform::menu_icons::Menu>,
+}
+
+impl BuiltMenus {
+    /// Adds menus whose names are the texts of the language files. They have no Sakura function, so no
+    /// picture.
+    fn push_written(&mut self, menus: Vec<Menu>) {
+        for menu in menus {
+            self.icons.push(matsu_platform::menu_icons::Menu {
+                title: menu.name.to_string(),
+                items: vec![matsu_platform::menu_icons::Node::Plain; menu.items.len()],
+            });
+            self.menus.push(mark_written(menu));
+        }
+    }
 }
 
 /// Makes the menus of `kind`, with the marks of `states` on the items of the editor's.
@@ -375,34 +391,11 @@ fn menus_of(
     match kind {
         MenuKind::Editor => editor_menus(cx, keymap, style, states, &mut built),
         MenuKind::Preview => {
-            for menu in crate::preview::menus::menus(!cfg!(target_os = "macos")) {
-                // No Sakura function, so no picture.
-                built.icons.push(matsu_platform::menu_icons::Menu {
-                    title: menu.name.to_string(),
-                    items: vec![matsu_platform::menu_icons::Node::Plain; menu.items.len()],
-                });
-                built.menus.push(menu);
-            }
+            built.push_written(crate::preview::menus::menus(!cfg!(target_os = "macos")));
         }
-        MenuKind::Terminal => {
-            for menu in crate::terminal::menus::menus() {
-                // No Sakura function, so no picture.
-                built.icons.push(matsu_platform::menu_icons::Menu {
-                    title: menu.name.to_string(),
-                    items: vec![matsu_platform::menu_icons::Node::Plain; menu.items.len()],
-                });
-                built.menus.push(menu);
-            }
-        }
+        MenuKind::Terminal => built.push_written(crate::terminal::menus::menus()),
         MenuKind::AiLog => {
-            for menu in crate::ai_log::menus::menus(!cfg!(target_os = "macos")) {
-                // No Sakura function, so no picture.
-                built.icons.push(matsu_platform::menu_icons::Menu {
-                    title: menu.name.to_string(),
-                    items: vec![matsu_platform::menu_icons::Node::Plain; menu.items.len()],
-                });
-                built.menus.push(menu);
-            }
+            built.push_written(crate::ai_log::menus::menus(!cfg!(target_os = "macos")));
         }
         #[cfg(test)]
         MenuKind::Probe => {
@@ -458,7 +451,7 @@ fn editor_menus(
     for top in main_menu_for(&main_menu, keymap, &Registered, &lists, &custom_menus) {
         if cfg!(target_os = "macos") {
             built.icons.push(matsu_platform::menu_icons::Menu {
-                title: top.label.clone(),
+                title: top.label.text().to_owned(),
                 items: crate::native_menu_icons::tree(&top.entries, style),
             });
         }
@@ -466,7 +459,7 @@ fn editor_menus(
         if let Some(states) = states {
             crate::menu_state::apply_to_menu_items(&mut items, states);
         }
-        built.menus.push(Menu::new(top.label).items(items));
+        built.menus.push(Menu::new(top.label.marked()).items(items));
     }
 }
 
@@ -511,16 +504,17 @@ pub(crate) fn active_states(cx: &mut App) -> Option<crate::menu_state::FuncState
     active_menu_context(cx).1
 }
 
+/// The GPUI items of `entries`, their names [marked](crate::menu_label::MenuLabel::marked).
 pub(crate) fn gpui_items(entries: Vec<Entry>, style: DisplayStyle) -> Vec<MenuItem> {
     entries
         .into_iter()
         .filter_map(|entry| match entry {
             Entry::Separator => Some(MenuItem::separator()),
             Entry::Submenu { label, entries } => Some(MenuItem::submenu(
-                Menu::new(label).items(gpui_items(entries, style)),
+                Menu::new(label.marked()).items(gpui_items(entries, style)),
             )),
             Entry::Item(item) => {
-                let label = label_with_shortcut(&item, style);
+                let label = name_with_shortcut(&item, style);
                 match item.action {
                     MenuAction::Exit if cfg!(target_os = "macos") => None,
                     MenuAction::Exit => Some(MenuItem::action(label, Exit)),

@@ -16,6 +16,7 @@ use gpui::{App, EntityId};
 use super::list::label;
 use crate::file_ops::windows::listed_workspaces;
 use crate::menu::{Item, Lists, MenuAction};
+use crate::menu_label::MenuLabel;
 
 /// `F_WINDOW_LIST`, the row of the Window menu that stands for the open windows.
 pub(crate) const F_WINDOW_LIST: u16 = 29001;
@@ -40,12 +41,12 @@ impl WindowListMenu {
             .map(|(index, view)| {
                 let shared = view.read(cx).document().read(cx);
                 Item {
-                    label: label(
+                    label: MenuLabel::starting_with_key(label(
                         index,
                         &names.name_of(shared.path(), shared.untitled_number(), true),
                         shared.model().is_modified(),
                         shared.file().encoding,
-                    ),
+                    )),
                     action: MenuAction::Window {
                         id: view.entity_id().as_u64(),
                         current: shown == Some(view.entity_id()),

@@ -28,6 +28,7 @@ use matsu_i18n::{Key, key};
 
 use crate::app::Workspace;
 use crate::menu::{Entry, Item, MenuAction};
+use crate::menu_label::MenuLabel;
 use crate::status::{Part, StatusInfo};
 use crate::view::EditorView;
 
@@ -68,8 +69,8 @@ pub(crate) fn eol_menu_entries() -> Vec<Entry> {
         let function = FUNCTIONS.iter().find(|f| f.name == name)?;
         Some(Entry::Item(Item {
             label: match label {
-                Some(label) => label.text().to_owned(),
-                None => function.label?.text().into_owned(),
+                Some(label) => MenuLabel::written(label.text()),
+                None => MenuLabel::with_key(&function.label?.text(), None, true),
             },
             action: MenuAction::Function(function.code),
             shortcut: None,

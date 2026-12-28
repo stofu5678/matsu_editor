@@ -365,7 +365,7 @@ fn the_recent_folders_are_in_the_menu_and_open_the_dialog_there(cx: &mut TestApp
         .iter()
         .flat_map(|menu| flatten(&menu.entries))
         .filter_map(|entry| match &entry.action {
-            MenuAction::RecentFolder(path) => Some((entry.label.clone(), path.clone())),
+            MenuAction::RecentFolder(path) => Some((entry.label.text().to_owned(), path.clone())),
             _ => None,
         })
         .collect();

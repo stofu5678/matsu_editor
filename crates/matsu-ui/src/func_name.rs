@@ -114,7 +114,7 @@ fn resolve<'a>(
     FUNCTIONS
         .iter()
         .find(|f| f.code == code)
-        .map(|f| crate::menu::menu_label(&f.label_or_name(), None))
+        .map(|f| f.label_or_name().replace("&&", "&"))
 }
 
 /// Gives the names of functions from the settings now. The custom menus and the registered macros are
