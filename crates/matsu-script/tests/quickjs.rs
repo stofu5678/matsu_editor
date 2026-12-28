@@ -346,6 +346,27 @@ fn a_rejection_that_is_handled_does_not_hide_one_that_is_not() {
 }
 
 #[test]
+fn a_script_with_a_nul_character_does_not_run() {
+    let (report, doc) = run("Editor.InsText('a');\n// \0\n", "");
+    assert_eq!(report.finished.exit_code, Some(1));
+    let err = stderr(&report);
+    assert!(err.contains("null bytes"), "{err}");
+    assert_eq!(doc.text(), "");
+}
+
+/// QuickJS-NG's own rule (since 0.18), which the help page tells the user.
+#[test]
+fn an_internal_error_cannot_be_caught() {
+    let code = "try { throw new InternalError('boom'); } \
+                catch (e) { console.log('caught'); } finally { console.log('finally'); }";
+    let (report, _) = run(code, "");
+    assert_eq!(report.finished.exit_code, Some(1));
+    assert!(stdout(&report).is_empty());
+    let err = stderr(&report);
+    assert!(err.contains("InternalError: boom"), "{err}");
+}
+
+#[test]
 fn a_runaway_recursion_is_an_error_not_a_crash() {
     let code = "function f() { return f() + 1; }\ntry { f(); } catch (e) { console.log(e.name); }";
     let (report, _) = run(code, "");
