@@ -8,7 +8,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| 処理系 | QuickJS-NG。Rust のクレート `rquickjs`（0.14）が、C のソースを取り込んで、一緒にビルドしたもの |
+| 処理系 | QuickJS-NG。Rust のクレート `rquickjs`（0.15）が、C のソースを取り込んで、一緒にビルドしたもの |
 | ライセンス | MIT |
 | 言語の範囲 | QuickJS が持つ範囲。ブラウザーや Node.js の機能は、ありません |
 
@@ -53,6 +53,8 @@
 
 受けなかったエラーは、`スクリプト名:行:桁` つきのスタックとして、標準エラーに出ます。`throw` した値が `Error` でないときは、「Uncaught」に値を付けた形で出ます。どちらも、スクリプトは終了コード 1 で終わります。
 
+`InternalError`（文字列が長くなりすぎた、メモリが足りない、など）は、`try` と `catch` で受けられません。`finally` の中も実行せず、スクリプトはエラーで終わります。`throw new InternalError(...)` で投げたものも同じです。これは QuickJS-NG の動きです。
+
 ## プラグインとして動かすとき
 
 - ハンドラのファイルごとに、別の実行環境（QuickJS のランタイム）が作られます。プロセスが残っている間、同じファイルの次の呼び出しは、同じ実行環境を使います。
@@ -67,4 +69,4 @@
 - 値の変換と上限: `quickjs.rs` の `js_to_json`、`json_to_js`、`MAX_DEPTH`、`MAX_STACK`
 - Promise: `quickjs.rs` の `Vm::finish`
 - ライセンス: `THIRD_PARTY_NOTICES.txt`
-- 試験: `crates/matsu-script/tests/quickjs.rs`（`a_script_is_a_classic_script_not_a_module`、`promises_settle_after_the_script_and_an_unhandled_rejection_ends_the_macro`、`a_runaway_recursion_is_an_error_not_a_crash` ほか）、`crates/matsu-script/tests/plugin_host.rs`
+- 試験: `crates/matsu-script/tests/quickjs.rs`（`a_script_is_a_classic_script_not_a_module`、`promises_settle_after_the_script_and_an_unhandled_rejection_ends_the_macro`、`a_runaway_recursion_is_an_error_not_a_crash`、`an_internal_error_cannot_be_caught` ほか）、`crates/matsu-script/tests/plugin_host.rs`
