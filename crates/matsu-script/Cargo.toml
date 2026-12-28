@@ -18,6 +18,14 @@ matsu-micropython-sys = { path = "../matsu-micropython-sys" }
 matsu-mruby-sys = { path = "../matsu-mruby-sys" }
 matsu-plugin = { path = "../matsu-plugin" }
 
+# Embeds the version information in matsu-script.exe on Windows (build.rs).
+[build-dependencies]
+embed-resource = "3.0.12"
+
+# Reads the version information back in tests/windows_version_info.rs.
+[target.'cfg(windows)'.dev-dependencies]
+windows = { version = "0.62", features = ["Win32_Storage_FileSystem"] }
+
 [dev-dependencies]
 matsu-commands = { path = "../matsu-commands" }
 matsu-core = { path = "../matsu-core" }

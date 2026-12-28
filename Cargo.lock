@@ -4201,6 +4201,7 @@ dependencies = [
 name = "matsu-script"
 version = "0.31.0"
 dependencies = [
+ "embed-resource",
  "matsu-commands",
  "matsu-core",
  "matsu-micropython-sys",
@@ -4210,6 +4211,7 @@ dependencies = [
  "rquickjs",
  "serde_json",
  "tempfile",
+ "windows 0.62.2",
 ]
 
 [[package]]

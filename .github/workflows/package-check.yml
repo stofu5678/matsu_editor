@@ -12,6 +12,8 @@ on:
       - packaging/windows/**
       - crates/matsu/matsu.rc
       - crates/matsu/build.rs
+      - crates/matsu-script/build.rs
+      - build-support/**
       - scripts/package-mac-app.sh
       - scripts/package-mac-dmg.sh
       - scripts/check-mac-dmg.sh

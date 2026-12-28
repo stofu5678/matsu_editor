@@ -120,6 +120,9 @@ Check ($info.FileDescription -eq 'MATSU Editor') "matsu.exe has FileDescription 
 Check ($info.ProductVersion -eq $Version) "matsu.exe has ProductVersion $Version ($($info.ProductVersion))"
 Check ($info.FileVersion -eq $Version) "matsu.exe has FileVersion $Version ($($info.FileVersion))"
 Check ($info.LegalCopyright -like '*MIT OR Apache-2.0*') "matsu.exe has the license in LegalCopyright ($($info.LegalCopyright))"
+$script = (Get-Item (Join-Path $userDir 'matsu-script.exe')).VersionInfo
+Check ($script.ProductName -eq 'MATSU Editor') "matsu-script.exe has ProductName MATSU Editor ($($script.ProductName))"
+Check ($script.ProductVersion -eq $Version) "matsu-script.exe has ProductVersion $Version ($($script.ProductVersion))"
 $commandKey = "HKCU:\Software\Classes\Applications\matsu.exe\shell\open\command"
 Check (Test-Path $commandKey) '"Open with" is registered by default'
 Check ((Get-ItemProperty $commandKey).'(default)' -eq "`"$userDir\matsu.exe`" `"%1`"") 'the "Open with" command opens the file with matsu.exe'

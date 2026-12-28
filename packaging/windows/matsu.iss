@@ -44,7 +44,7 @@ AppId={{7A716E2B-C55F-4618-92F3-3058FA1AAEEB}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
-; The copyright holder in LICENSE-MIT (the same as CompanyName in crates/matsu/matsu.rc).
+; The copyright holder in LICENSE-MIT (the same as CompanyName in build-support/version.rc).
 AppPublisher=stofu5678
 AppPublisherURL=https://github.com/stofu5678/matsu_editor
 AppSupportURL=https://github.com/stofu5678/matsu_editor/issues
