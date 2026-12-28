@@ -7,6 +7,8 @@
 //! list ([`crate::common_settings::table`]); OK writes it and the windows show their paths with it
 //! ([`crate::file_names`]).
 
+use matsu_i18n::key;
+
 use super::super::Env;
 use super::super::label::Label;
 use super::super::model::{Control, Item, Values};
@@ -25,15 +27,15 @@ const MAX_ROWS: usize = 16;
 static LIST: TableSpec = TableSpec {
     columns: &[
         Column {
-            title: Label::Raw("置換前"),
-            edit_label: Label::Raw("置換前(&F)"),
+            title: Label::Key(key!("settings-file-name-list-from-title")),
+            edit_label: Label::Key(key!("settings-file-name-list-from")),
             key: "From",
             width: 60,
             max_chars: 259,
         },
         Column {
-            title: Label::Raw("置換後"),
-            edit_label: Label::Raw("置換後(&R)"),
+            title: Label::Key(key!("settings-file-name-list-to-title")),
+            edit_label: Label::Key(key!("settings-file-name-list-to")),
             key: "To",
             width: 35,
             max_chars: 259,
@@ -57,7 +59,7 @@ static LIST: TableSpec = TableSpec {
         digits: 2,
     },
     // `STR_PROPCOMFNM_ERR_REG`
-    full_message: Label::Raw("これ以上登録できません。"),
+    full_message: Label::Key(key!("settings-file-name-list-full")),
     prepare: None,
     confirm: None,
 };
@@ -65,12 +67,17 @@ static LIST: TableSpec = TableSpec {
 pub(in crate::common_settings) fn items() -> Vec<Item> {
     vec![
         Item::Row(vec![
-            Control::check("short_path", "長いパスの省略表示(&L)", "bShortPath", true)
-                .in_section(SECTION)
-                .into(),
+            Control::check(
+                "short_path",
+                key!("settings-file-name-short-path"),
+                "bShortPath",
+                true,
+            )
+            .in_section(SECTION)
+            .into(),
             Control::number(
                 "short_path_max_width",
-                "文字数(&N)",
+                key!("settings-file-name-short-path-max-width"),
                 "nShortPathMaxWidth",
                 100,
                 0,
@@ -80,10 +87,10 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
             .into(),
         ]),
         Item::group(
-            "ファイル名の簡易表示(&I)",
+            key!("settings-file-name-group-list"),
             vec![
-                Control::table("file_name_list", "", &LIST)
-                    .named("ファイル名の簡易表示")
+                Control::table("file_name_list", Label::Empty, &LIST)
+                    .named(key!("settings-file-name-list-name"))
                     .into(),
             ],
         ),

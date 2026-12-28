@@ -11,10 +11,12 @@ use gpui_component::checkbox::Checkbox;
 use gpui_component::menu::{DropdownMenu as _, PopupMenuItem};
 use gpui_component::{Disableable as _, h_flex, v_flex};
 use matsu_config::settings::keywords::{MAX_KEYWORD_LEN, compare_words};
+use matsu_i18n::tr;
 
 use super::entry::{Entry, from_rows, space};
 use super::{CASE, SETS, WORD_SEL, current};
 use crate::common_settings::dialog::CommonSettingsDialog;
+use crate::common_settings::model::parse_label;
 
 const SELECTED_BG: u32 = 0x2f6fd0;
 const LIST_BORDER: u32 = 0xaaaaaa;
@@ -51,7 +53,7 @@ pub(super) fn set_picker(
         });
     v_flex()
         .gap_1()
-        .child("セット名")
+        .child(tr!("settings-keyword-set"))
         .child(picker)
         .into_any_element()
 }
@@ -94,7 +96,12 @@ pub(super) fn word_list(
         .and_then(|at| entries.get(at))
         .map_or(0, |entry| entry.words.len());
     let free = at.map_or(0, |at| space(&entries, at));
-    let info = format!("(最大 {MAX_KEYWORD_LEN} 文字, 登録数 {count}, 空き {free} 個)");
+    let info = tr!(
+        "settings-keyword-info",
+        max = MAX_KEYWORD_LEN,
+        count = count,
+        free = free
+    );
     v_flex()
         .gap_1()
         .child(
@@ -132,7 +139,7 @@ pub(super) fn case_box(
     h_flex()
         .child(
             Checkbox::new("keyword-case")
-                .label("英大文字小文字区別(C)")
+                .label(parse_label(tr!("settings-keyword-case")).0)
                 .checked(case)
                 .disabled(current(values).is_none())
                 .on_click(cx.listener(|this, _: &bool, _, cx| {

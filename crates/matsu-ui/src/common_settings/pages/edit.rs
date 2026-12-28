@@ -13,9 +13,11 @@
 
 use gpui::{Context, Window};
 use matsu_commands::edit_options;
+use matsu_i18n::{key, tr};
 
 use super::super::Env;
 use super::super::dialog::CommonSettingsDialog;
+use super::super::label::Label;
 use super::super::model::{Control, Item, Values};
 
 /// `OPENDIALOGDIR_CUR`, `OPENDIALOGDIR_MRU`, `OPENDIALOGDIR_SEL` (`eOpenDialogDir`).
@@ -36,39 +38,39 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
     vec![Item::Columns(vec![
         vec![
             Item::group(
-                "コピー",
+                key!("settings-edit-group-copy"),
                 vec![
                     Control::check(
                         "add_crlf_when_copy",
-                        "折り返し行に改行を付けてコピー(&C)",
+                        key!("settings-edit-add-crlf-when-copy"),
                         "bAddCRLFWhenCopy",
                         false,
                     )
                     .into(),
                     Control::check(
                         "copy_and_disable_selection",
-                        "コピーしたら選択解除(&R)",
+                        key!("settings-edit-copy-and-disable-selection"),
                         "bCopyAndDisablSelection",
                         false,
                     )
                     .into(),
                     Control::check(
                         "enable_no_select_copy",
-                        "選択なしでコピーを可能にする(&E)",
+                        key!("settings-edit-enable-no-select-copy"),
                         "bEnableNoSelectCopy",
                         true,
                     )
                     .into(),
                     Control::check(
                         "enable_line_mode_paste",
-                        "ラインモード貼り付けを可能にする(&L)",
+                        key!("settings-edit-enable-line-mode-paste"),
                         "bEnableLineModePaste",
                         true,
                     )
                     .into(),
                     Control::check(
                         "convert_eol_paste",
-                        "改行コードを変換して貼り付ける(&P)",
+                        key!("settings-edit-convert-eol-paste"),
                         "bConvertEOLPaste",
                         false,
                     )
@@ -76,18 +78,18 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                 ],
             ),
             Item::group(
-                "ドラッグ && ドロップ",
+                key!("settings-edit-group-drag-drop"),
                 vec![
                     Control::check(
                         "use_ole_drag_drop",
-                        "ドラッグ && ドロップ編集する(&D)",
+                        key!("settings-edit-use-ole-drag-drop"),
                         "bUseOLE_DragDrop",
                         true,
                     )
                     .into(),
                     Control::check(
                         "use_ole_drop_source",
-                        "ドロップ元にする(&S)",
+                        key!("settings-edit-use-ole-drop-source"),
                         "bUseOLE_DropSource",
                         true,
                     )
@@ -96,25 +98,25 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                 ],
             ),
             Item::group(
-                "上書きモード",
+                key!("settings-edit-group-overwrite"),
                 vec![
                     Control::check(
                         "not_overwrite_crlf",
-                        "改行コードは上書きしない(&N)",
+                        key!("settings-edit-not-overwrite-crlf"),
                         "bNotOverWriteCRLF",
                         true,
                     )
                     .into(),
                     Control::check(
                         "overwrite_fix_mode",
-                        "文字幅に合わせてスペースを詰める(&F)",
+                        key!("settings-edit-overwrite-fix-mode"),
                         "bOverWriteFixMode",
                         false,
                     )
                     .into(),
                     Control::check(
                         "overwrite_box_delete",
-                        "矩形入力で選択範囲を削除する(&G)",
+                        key!("settings-edit-overwrite-box-delete"),
                         "bOverWriteBoxDelete",
                         false,
                     )
@@ -124,11 +126,11 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
         ],
         vec![
             Item::group(
-                "クリッカブルURL",
+                key!("settings-edit-group-clickable-url"),
                 vec![
                     Control::check(
                         "select_clicked_url",
-                        "クリックで&URLを選択する",
+                        key!("settings-edit-select-clicked-url"),
                         "bSelectClickedURL",
                         true,
                     )
@@ -136,11 +138,11 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                 ],
             ),
             Item::group(
-                "ファイルダイアログの初期位置",
+                key!("settings-edit-group-open-dialog-dir"),
                 vec![
                     Control::radio(
                         "open_dialog_dir",
-                        "カレントフォルダー(&U)",
+                        key!("settings-edit-open-dialog-dir-current"),
                         "eOpenDialogDir",
                         DIR_CURRENT,
                         DIR_CURRENT,
@@ -148,7 +150,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                     .into(),
                     Control::radio(
                         "open_dialog_dir",
-                        "最近使ったフォルダー(&M)",
+                        key!("settings-edit-open-dialog-dir-recent"),
                         "eOpenDialogDir",
                         DIR_RECENT,
                         DIR_CURRENT,
@@ -156,7 +158,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                     .into(),
                     Control::radio(
                         "open_dialog_dir",
-                        "指定フォルダー(&F)",
+                        key!("settings-edit-open-dialog-dir-selected"),
                         "eOpenDialogDir",
                         DIR_SELECTED,
                         DIR_CURRENT,
@@ -165,41 +167,45 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                     Item::Row(vec![
                         Control::text(
                             "open_dialog_sel_dir",
-                            "",
+                            Label::Empty,
                             "szOpenDialogSelDir",
                             matsu_config::dialog_dir::DEFAULT_SELECTED,
                         )
-                        .named("指定フォルダー")
+                        .named(key!("settings-edit-open-dialog-sel-dir-name"))
                         .when(given_folder_is_chosen)
                         .into(),
-                        Control::button("open_dialog_sel_dir_browse", "...", browse)
-                            .named("指定フォルダーを参照")
-                            .when(given_folder_is_chosen)
-                            .into(),
+                        Control::button(
+                            "open_dialog_sel_dir_browse",
+                            key!("settings-edit-open-dialog-sel-dir-browse"),
+                            browse,
+                        )
+                        .named(key!("settings-edit-open-dialog-sel-dir-browse-name"))
+                        .when(given_folder_is_chosen)
+                        .into(),
                     ]),
                 ],
             ),
             Control::check(
                 "vista_style_file_dialog",
-                "Vistaスタイルのファイルダイアログ(&I)",
+                key!("settings-edit-vista-style-file-dialog"),
                 "bVistaStyleFileDialog",
                 true,
             )
             .unavailable()
             .into(),
             Item::group(
-                "その他",
+                key!("settings-edit-group-other"),
                 vec![
                     Control::check(
                         "enable_ext_eol",
-                        "改行コードNEL, PS, LSを有効にする(&O)",
+                        key!("settings-edit-enable-ext-eol"),
                         "bEnableExtEol",
                         false,
                     )
                     .into(),
                     Control::check(
                         "box_select_lock",
-                        "矩形選択移動で選択をロックする(&B)",
+                        key!("settings-edit-box-select-lock"),
                         "bBoxSelectLock",
                         true,
                     )
@@ -208,10 +214,10 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
             ),
             // Sakura has no control for it, only the key in the settings file (`bAutoColmnPaste`,
             // `CShareData_IO.cpp`; not in `IDD_PROP_EDIT`). The dialog keeps the value and
-            // writes it back, and the paste reads it.
+            // writes it back, and the paste reads it: the text of a box copy is always pasted as a box.
             Item::Hidden(vec![Control::check(
                 "auto_column_paste",
-                "矩形コピーのテキストは常に矩形貼り付け",
+                Label::Empty,
                 "bAutoColmnPaste",
                 true,
             )]),
@@ -228,7 +234,7 @@ fn browse(
 ) {
     dialog.choose_folder(
         "open_dialog_sel_dir",
-        "ファイルダイアログの指定フォルダーの選択",
+        tr!("settings-edit-open-dialog-sel-dir-title"),
         window,
         cx,
     );

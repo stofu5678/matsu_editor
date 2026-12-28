@@ -33,6 +33,7 @@ macro_rules! locale {
             "keys",
             "menus",
             "settings",
+            "settings-edit",
             "settings-view",
         )
     };

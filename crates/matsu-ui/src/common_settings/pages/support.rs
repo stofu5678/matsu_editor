@@ -18,8 +18,10 @@
 
 use super::super::CommonSettingsDialog;
 use matsu_config::settings::FontSetting;
+use matsu_i18n::{key, tr};
 
 use super::super::Env;
+use super::super::label::Label;
 use super::super::model::{Control, Item, Values};
 use crate::support::browse::{browse_folder_into, browse_into, browse_into_filtered};
 use crate::support::prefs::HelperPrefs;
@@ -33,7 +35,13 @@ fn browse_ext_help(
     window: &mut gpui::Window,
     cx: &mut gpui::Context<CommonSettingsDialog>,
 ) {
-    browse_into(dialog, window, cx, EXT_HELP, "外部ヘルプファイルの選択");
+    browse_into(
+        dialog,
+        window,
+        cx,
+        EXT_HELP,
+        tr!("settings-support-ext-help-title"),
+    );
 }
 
 /// `IDC_BUTTON_OPENEXTHTMLHELP`: chooses the external HTML help file (`*.chm;*.col`).
@@ -47,7 +55,7 @@ fn browse_ext_html_help(
         window,
         cx,
         EXT_HTML_HELP,
-        "外部HTMLヘルプファイルの選択",
+        tr!("settings-support-ext-html-help-title"),
     );
 }
 
@@ -101,7 +109,7 @@ fn browse_migemo_dll(
         window,
         cx,
         MIGEMO_DLL,
-        "Migemoライブラリの選択",
+        tr!("settings-support-migemo-dll-title"),
         Some(wildcard),
     );
 }
@@ -118,46 +126,72 @@ fn browse_migemo_dict(
         window,
         cx,
         MIGEMO_DICT,
-        "検索するフォルダーを選んでください",
+        tr!("settings-support-migemo-dict-title"),
     );
 }
 
 pub(in crate::common_settings) fn items() -> Vec<Item> {
     vec![
         Item::group(
-            "入力補完機能",
+            key!("settings-support-group-hokan"),
             vec![Item::Row(vec![
-                Item::label("候補決定キー"),
-                Control::check("helper_hokan_return", "&Enter", "bHokanKey_RETURN", true).into(),
-                Control::check("helper_hokan_tab", "&Tab", "bHokanKey_TAB", false).into(),
-                Control::check("helper_hokan_right", "→(&R)", "bHokanKey_RIGHT", true).into(),
+                Item::label(key!("settings-support-hokan-keys")),
+                Control::check(
+                    "helper_hokan_return",
+                    key!("settings-support-hokan-return"),
+                    "bHokanKey_RETURN",
+                    true,
+                )
+                .into(),
+                Control::check(
+                    "helper_hokan_tab",
+                    key!("settings-support-hokan-tab"),
+                    "bHokanKey_TAB",
+                    false,
+                )
+                .into(),
+                Control::check(
+                    "helper_hokan_right",
+                    key!("settings-support-hokan-right"),
+                    "bHokanKey_RIGHT",
+                    true,
+                )
+                .into(),
             ])],
         ),
         Item::group(
-            "外部ヘルプの設定(&L)",
+            key!("settings-support-group-ext-help"),
             vec![Item::Row(vec![
-                Control::text(EXT_HELP, "", "szExtHelp", "")
-                    .named("外部ヘルプの設定")
+                Control::text(EXT_HELP, Label::Empty, "szExtHelp", "")
+                    .named(key!("settings-support-ext-help-name"))
                     .into(),
-                Control::button("helper_ext_help_ref", "(&1)...", browse_ext_help)
-                    .named("外部ヘルプの設定を参照")
-                    .into(),
+                Control::button(
+                    "helper_ext_help_ref",
+                    key!("settings-support-ext-help-ref"),
+                    browse_ext_help,
+                )
+                .named(key!("settings-support-ext-help-ref-name"))
+                .into(),
             ])],
         ),
         Item::group(
-            "外部HTMLヘルプの設定(&P)",
+            key!("settings-support-group-ext-html-help"),
             vec![
                 Item::Row(vec![
-                    Control::text(EXT_HTML_HELP, "", "szExtHtmlHelp", "")
-                        .named("外部HTMLヘルプの設定")
+                    Control::text(EXT_HTML_HELP, Label::Empty, "szExtHtmlHelp", "")
+                        .named(key!("settings-support-ext-html-help-name"))
                         .into(),
-                    Control::button("helper_ext_html_help_ref", "(&2)...", browse_ext_html_help)
-                        .named("外部HTMLヘルプの設定を参照")
-                        .into(),
+                    Control::button(
+                        "helper_ext_html_help_ref",
+                        key!("settings-support-ext-html-help-ref"),
+                        browse_ext_html_help,
+                    )
+                    .named(key!("settings-support-ext-html-help-ref-name"))
+                    .into(),
                 ]),
                 Control::check(
                     "helper_html_help_single",
-                    "ビューアを複数起動しない(&N)",
+                    key!("settings-support-html-help-single"),
                     "bHtmlHelpIsSingle",
                     true,
                 )
@@ -165,27 +199,52 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
             ],
         ),
         Item::group(
-            "キーワードヘルプ",
+            key!("settings-support-group-key-help"),
             vec![Item::Row(vec![
                 Item::Custom(font_label),
-                Control::button("helper_font_button", "フォント(&F)...", choose_font).into(),
+                Control::button(
+                    "helper_font_button",
+                    key!("settings-support-font-button"),
+                    choose_font,
+                )
+                .into(),
                 Item::Hidden(vec![Control::font(FONT, "khlf", Some("khps"), None)]),
             ])],
         ),
         Item::group(
-            "migemo設定",
+            key!("settings-support-group-migemo"),
             vec![
                 Item::Row(vec![
-                    Control::text(MIGEMO_DLL, "DLL(&M)", "szMigemoDll", "").into(),
-                    Control::button("helper_migemo_dll_ref", "(&3)...", browse_migemo_dll)
-                        .named("DLLを参照")
-                        .into(),
+                    Control::text(
+                        MIGEMO_DLL,
+                        key!("settings-support-migemo-dll"),
+                        "szMigemoDll",
+                        "",
+                    )
+                    .into(),
+                    Control::button(
+                        "helper_migemo_dll_ref",
+                        key!("settings-support-migemo-dll-ref"),
+                        browse_migemo_dll,
+                    )
+                    .named(key!("settings-support-migemo-dll-ref-name"))
+                    .into(),
                 ]),
                 Item::Row(vec![
-                    Control::text(MIGEMO_DICT, "辞書(&I)", "szMigemoDict", "").into(),
-                    Control::button("helper_migemo_dict_ref", "(&4)...", browse_migemo_dict)
-                        .named("辞書を参照")
-                        .into(),
+                    Control::text(
+                        MIGEMO_DICT,
+                        key!("settings-support-migemo-dict"),
+                        "szMigemoDict",
+                        "",
+                    )
+                    .into(),
+                    Control::button(
+                        "helper_migemo_dict_ref",
+                        key!("settings-support-migemo-dict-ref"),
+                        browse_migemo_dict,
+                    )
+                    .named(key!("settings-support-migemo-dict-ref-name"))
+                    .into(),
                 ]),
             ],
         ),

@@ -8,9 +8,11 @@
 
 use matsu_commands::convert::datetime::{DEFAULT_DATE_PICTURE, DEFAULT_TIME_PICTURE};
 use matsu_commands::format_options::{self, FormatOptions};
+use matsu_i18n::key;
 use matsu_outline::text::DEFAULT_HEADING_MARKS;
 
 use super::super::Env;
+use super::super::label::Label;
 use super::super::model::{Control, Item, Values};
 
 /// `m_nDateFormatType`, `m_nTimeFormatType`: 0 is the standard format, 1 the one written below.
@@ -29,38 +31,81 @@ fn custom_time(values: &Values) -> bool {
 pub(in crate::common_settings) fn items() -> Vec<Item> {
     vec![
         Item::group(
-            "日付書式",
+            key!("settings-format-group-date"),
             vec![Item::Row(vec![
-                Control::radio("date_format_type", "標準(&S)", "nDateFormatType", 0, 0).into(),
-                Control::radio("date_format_type", "カスタム(&C)", "nDateFormatType", 1, 0).into(),
-                Control::text("date_format", "&D:", "szDateFormat", DEFAULT_DATE_PICTURE)
-                    .when(custom_date)
-                    .into(),
+                Control::radio(
+                    "date_format_type",
+                    key!("settings-format-date-standard"),
+                    "nDateFormatType",
+                    0,
+                    0,
+                )
+                .into(),
+                Control::radio(
+                    "date_format_type",
+                    key!("settings-format-date-custom"),
+                    "nDateFormatType",
+                    1,
+                    0,
+                )
+                .into(),
+                Control::text(
+                    "date_format",
+                    key!("settings-format-date"),
+                    "szDateFormat",
+                    DEFAULT_DATE_PICTURE,
+                )
+                .when(custom_date)
+                .into(),
             ])],
         ),
         Item::group(
-            "時刻書式",
+            key!("settings-format-group-time"),
             vec![Item::Row(vec![
-                Control::radio("time_format_type", "標準(&N)", "nTimeFormatType", 0, 0).into(),
-                Control::radio("time_format_type", "カスタム(&U)", "nTimeFormatType", 1, 0).into(),
-                Control::text("time_format", "&T:", "szTimeFormat", DEFAULT_TIME_PICTURE)
-                    .when(custom_time)
-                    .into(),
+                Control::radio(
+                    "time_format_type",
+                    key!("settings-format-time-standard"),
+                    "nTimeFormatType",
+                    0,
+                    0,
+                )
+                .into(),
+                Control::radio(
+                    "time_format_type",
+                    key!("settings-format-time-custom"),
+                    "nTimeFormatType",
+                    1,
+                    0,
+                )
+                .into(),
+                Control::text(
+                    "time_format",
+                    key!("settings-format-time"),
+                    "szTimeFormat",
+                    DEFAULT_TIME_PICTURE,
+                )
+                .when(custom_time)
+                .into(),
             ])],
         ),
         Item::group(
-            "見出し記号(&R)",
+            key!("settings-format-group-heading-marks"),
             vec![
-                Control::text("heading_marks", "", "szMidashiKigou", DEFAULT_HEADING_MARKS)
-                    .named("見出し記号")
-                    .into(),
+                Control::text(
+                    "heading_marks",
+                    Label::Empty,
+                    "szMidashiKigou",
+                    DEFAULT_HEADING_MARKS,
+                )
+                .named(key!("settings-format-heading-marks-name"))
+                .into(),
             ],
         ),
         Item::group(
-            "引用符(&Q)",
+            key!("settings-format-group-quote-string"),
             vec![
-                Control::text("quote_string", "", "szInyouKigou", "> ")
-                    .named("引用符")
+                Control::text("quote_string", Label::Empty, "szInyouKigou", "> ")
+                    .named(key!("settings-format-quote-string-name"))
                     .into(),
             ],
         ),

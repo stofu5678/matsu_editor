@@ -27,11 +27,14 @@ mod store;
 mod transfer;
 
 use gpui::{Context, PromptLevel, Window};
+use matsu_config::settings::keywords::MAX_KEYWORD_SETS;
+use matsu_i18n::{Key, key, tr};
 
 use super::super::Env;
 use super::super::dialog::CommonSettingsDialog;
-use super::super::label::Choices;
+use super::super::label::{Choices, Label};
 use super::super::model::{Control, Item, Value, Values};
+use super::super::table::Op;
 use entry::{Edited, Entry, Refused, from_rows, rows_of};
 
 /// The sets, as the rows of a hidden list.
@@ -50,23 +53,15 @@ const WORD: &str = "keyword_word";
 /// is for its Alt key.
 const CASE: &str = "keyword_case";
 
-/// `STR_PROPCOMKEYWORD_SETMAX` (`%d` is `MAX_SETNUM`).
-const SETS_FULL: &str = "セットは100個までしか登録できません。\n";
 /// `STR_PROPCOMKEYWORD_KEYMAX`
-const WORDS_FULL: &str = "登録できるキーワード数が上限に達しています。\n";
+const WORDS_FULL: Key = key!("settings-keyword-words-full");
 /// `STR_PROPCOMKEYWORD_DEL`
-const CLEAN_QUESTION: &str =
-    "現在の設定では強調キーワードとして表示できないキーワードを削除しますか？";
+const CLEAN_QUESTION: Key = key!("settings-keyword-clean-question");
 /// What OK says when the sets in the file are not the ones the dialog started from (not in Sakura, whose
 /// sets are in shared memory).
-const CHANGED_ELSEWHERE: &str = "強調キーワードのセットが、このダイアログを開いたあとに別の場所で変更されたため、セットは保存しませんでした。\nダイアログを開き直してください。";
+const CHANGED_ELSEWHERE: Key = key!("settings-keyword-changed-elsewhere");
 /// `STR_IMPEXP_KEYWORD`
-const IMPORT_FULL: &str =
-    "キーワードの数が上限に達したため、いくつかのキーワードを追加できませんでした。";
-/// `STR_IMPEXP_ERR_FILEOPEN`
-pub(super) const CANNOT_OPEN: &str = "ファイルを開けませんでした。\n\n";
-/// `STR_IMPEXP_OK_EXPORT`
-const EXPORTED: &str = "ファイルをエクスポートしました。\n\n";
+const IMPORT_FULL: Key = key!("settings-keyword-import-full");
 
 /// The number of the chosen set: `None` when there is no set. A number past the sets is the last set.
 pub(super) fn current(values: &Values) -> Option<usize> {
@@ -126,53 +121,65 @@ fn toggle_case(values: &mut Values, id: &'static str) {
 pub(in crate::common_settings) fn items() -> Option<Vec<Item>> {
     Some(vec![
         Item::Hidden(vec![
-            Control::table(STAMP, "", &store::STAMP),
-            Control::table(SETS, "", &store::SETS),
-            Control::choice(CURRENT, "", "nCurrentKeyWordSetIdx", 0, Choices::NONE)
-                .in_section(matsu_config::settings::keywords::SECTION)
-                .on_change(set_chosen),
-            Control::choice(WORD_SEL, "", "", -1, Choices::NONE),
-            Control::check(CASE, "英大文字小文字区別(&C)", "", false)
+            Control::table(STAMP, Label::Empty, &store::STAMP),
+            Control::table(SETS, Label::Empty, &store::SETS),
+            Control::choice(
+                CURRENT,
+                Label::Empty,
+                "nCurrentKeyWordSetIdx",
+                0,
+                Choices::NONE,
+            )
+            .in_section(matsu_config::settings::keywords::SECTION)
+            .on_change(set_chosen),
+            Control::choice(WORD_SEL, Label::Empty, "", -1, Choices::NONE),
+            Control::check(CASE, key!("settings-keyword-case"), "", false)
                 .when(has_set)
                 .on_change(toggle_case),
         ]),
         Item::Row(vec![
             Item::Custom(draw::set_picker),
-            Control::text(NAME, "セット名の入力(&N)", "", "").into(),
-            Control::button("keyword_add_set", "セット追加(&M)", |d, w, cx| {
-                d.keyword_add_set(w, cx)
-            })
+            Control::text(NAME, key!("settings-keyword-name"), "", "").into(),
+            Control::button(
+                "keyword_add_set",
+                key!("settings-keyword-add-set"),
+                |d, w, cx| d.keyword_add_set(w, cx),
+            )
             .into(),
-            Control::button("keyword_rename_set", "変更(&H)", |d, w, cx| {
-                d.keyword_rename_set(w, cx)
-            })
+            Control::button(
+                "keyword_rename_set",
+                key!("settings-keyword-rename-set"),
+                |d, w, cx| d.keyword_rename_set(w, cx),
+            )
             .when(has_set)
             .into(),
             Control::button(
                 "keyword_delete_set",
-                "セット削除(&R)...",
+                key!("settings-keyword-delete-set"),
                 |d, w, cx| d.keyword_delete_set(w, cx),
             )
             .when(has_set)
             .into(),
         ]),
         Item::group(
-            "強調キーワード(&K)",
+            key!("settings-keyword-group-words"),
             vec![
                 Item::Custom(draw::word_list),
                 Item::Row(vec![
-                    Control::text(WORD, "キーワードの入力(&W)", "", "").into(),
-                    Control::button("keyword_add_word", "追加(&A)", |d, w, cx| {
+                    Control::text(WORD, key!("settings-keyword-word"), "", "").into(),
+                    Control::button("keyword_add_word", Op::Add.label(), |d, w, cx| {
                         d.keyword_add_word(w, cx)
                     })
                     .when(has_set)
                     .into(),
-                    Control::button("keyword_edit_word", "編集(&E)", |d, w, cx| {
-                        d.keyword_edit_word(w, cx)
-                    })
+                    Control::button(
+                        "keyword_edit_word",
+                        key!("settings-keyword-edit-word"),
+                        |d, w, cx| d.keyword_edit_word(w, cx),
+                    )
                     .when(has_word)
                     .into(),
-                    Control::button("keyword_delete_word", "削除(&D)", |d, w, cx| {
+                    Control::button("keyword_delete_word", Op::Delete.label(), |d, w, cx| {
                         d.keyword_delete_word(w, cx)
                     })
                     .when(has_word)
@@ -180,19 +187,25 @@ pub(in crate::common_settings) fn items() -> Option<Vec<Item>> {
                 ]),
                 Item::Row(vec![
                     Item::Custom(draw::case_box),
-                    Control::button("keyword_clean", "整理(&O)", |d, w, cx| {
-                        d.keyword_clean(w, cx)
-                    })
+                    Control::button(
+                        "keyword_clean",
+                        key!("settings-keyword-clean"),
+                        |d, w, cx| d.keyword_clean(w, cx),
+                    )
                     .when(has_set)
                     .into(),
-                    Control::button("keyword_import", "インポート(&I)...", |d, w, cx| {
-                        d.keyword_import(w, cx)
-                    })
+                    Control::button(
+                        "keyword_import",
+                        key!("settings-keyword-import"),
+                        |d, w, cx| d.keyword_import(w, cx),
+                    )
                     .when(has_set)
                     .into(),
-                    Control::button("keyword_export", "エクスポート(&X)...", |d, w, cx| {
-                        d.keyword_export(w, cx)
-                    })
+                    Control::button(
+                        "keyword_export",
+                        key!("settings-keyword-export"),
+                        |d, w, cx| d.keyword_export(w, cx),
+                    )
                     .when(has_set)
                     .into(),
                 ]),
@@ -213,7 +226,13 @@ pub(in crate::common_settings) fn apply(env: &mut Env, after: &Values, before: O
         if let Some(opener) = env.opener {
             opener
                 .update(env.cx, |_, window, cx| {
-                    crate::boxes::tell(window, PromptLevel::Info, CHANGED_ELSEWHERE, None, cx);
+                    crate::boxes::tell(
+                        window,
+                        PromptLevel::Info,
+                        CHANGED_ELSEWHERE.text(),
+                        None,
+                        cx,
+                    );
                 })
                 .ok();
         }
@@ -284,8 +303,12 @@ impl CommonSettingsDialog {
         let name = self.input_text(NAME, cx).unwrap_or_default();
         let mut entries = self.keyword_entries();
         match entry::add_set(&mut entries, &name) {
-            Err(Refused::TooManySets) => say(window, cx, SETS_FULL),
-            Err(Refused::NoRoom) => say(window, cx, WORDS_FULL),
+            Err(Refused::TooManySets) => {
+                // `STR_PROPCOMKEYWORD_SETMAX`
+                let full = tr!("settings-keyword-sets-full", count = MAX_KEYWORD_SETS);
+                say(window, cx, &full);
+            }
+            Err(Refused::NoRoom) => say(window, cx, WORDS_FULL.text()),
             Ok(None) => {}
             Ok(Some(at)) => {
                 self.keyword_put(&entries, cx);
@@ -317,17 +340,12 @@ impl CommonSettingsDialog {
         let name = row.get(1).cloned().unwrap_or_default();
         let users = origin.map_or_else(String::new, |origin| types_using(cx, origin));
         // `STR_PROPCOMKEYWORD_SETDEL`
-        let question = format!(
-            "「{name}」のセットを削除します。\nよろしいですか？\n削除しようとするセットは、以下のファイルタイプに割り当てられています。\n削除したセットは無効になります。\n\n{users}"
+        let question = tr!(
+            "settings-keyword-delete-set-question",
+            name = name,
+            types = users
         );
-        let answer = crate::boxes::prompt(
-            window,
-            PromptLevel::Info,
-            &question,
-            None,
-            &["OK", "キャンセル"],
-            cx,
-        );
+        let answer = crate::boxes::ok_or_cancel(window, PromptLevel::Info, &question, None, cx);
         cx.spawn_in(window, async move |this, cx| {
             if let Ok(0) = answer.await {
                 this.update_in(cx, |this, window, cx| {
@@ -363,7 +381,7 @@ impl CommonSettingsDialog {
         let text = self.input_text(WORD, cx).unwrap_or_default();
         let mut entries = self.keyword_entries();
         match entry::add_word(&mut entries, at, &text) {
-            Err(_) => say(window, cx, WORDS_FULL),
+            Err(_) => say(window, cx, WORDS_FULL.text()),
             Ok(false) => {}
             Ok(true) => {
                 self.keyword_put(&entries, cx);
@@ -416,9 +434,9 @@ impl CommonSettingsDialog {
         let answer = crate::boxes::prompt(
             window,
             PromptLevel::Info,
-            CLEAN_QUESTION,
+            CLEAN_QUESTION.text(),
             None,
-            &["はい(&Y)", "いいえ(&N)"],
+            &[tr!("settings-box-yes"), tr!("settings-box-no")],
             cx,
         );
         cx.spawn_in(window, async move |this, cx| {
