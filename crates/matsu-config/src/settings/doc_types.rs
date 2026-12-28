@@ -61,8 +61,10 @@
 //! list (`szTypeExts`) matches the file name wins. A file that matches no type is type 0, "基本".
 //! "テキスト" (`txt`) comes before the others, so `.log` is テキスト even though TeX lists it too.
 
+use std::sync::{Arc, LazyLock};
+
 use super::builtin_types::{BUILTIN_TYPE_COUNT, added_type_name, builtin_types};
-use super::extra_types::{ExtraSet, extra_types};
+use super::extra_types::extra_types;
 use super::keywords::{KeywordSet, KeywordSets};
 use super::types::{TypeSettings, types_count};
 use crate::profile::Profile;
@@ -165,8 +167,18 @@ impl DocumentTypes {
     /// What the editor has without a settings file: Sakura's 17 types and keyword sets, MATSU Editor's own types
     /// and sets after them (ADR-0017), and copies of the basic type up to 30 types (as for a file without
     /// `nTypesCount`).
+    ///
+    /// A copy of [`DocumentTypes::shared_builtin`], for a caller that changes it or keeps it.
     pub fn builtin() -> Self {
-        Self::from_profile(&Profile::new())
+        Self::clone(Self::shared_builtin())
+    }
+
+    /// [`DocumentTypes::builtin`] without a copy: built once per process, and owned by it. Borrow it, or
+    /// clone the `Arc` to keep it.
+    pub fn shared_builtin() -> &'static Arc<Self> {
+        static BUILTIN: LazyLock<Arc<DocumentTypes>> =
+            LazyLock::new(|| Arc::new(DocumentTypes::from_profile(&Profile::new())));
+        &BUILTIN
     }
 
     /// The types of a settings file. Like Sakura (`ShareData_IO_Types`), the number of types is
@@ -192,11 +204,7 @@ impl DocumentTypes {
                 Some(t) => {
                     let mut t = t.clone();
                     // A built-in type may use one of MATSU Editor's sets: the file may have put it elsewhere.
-                    for slot in &mut t.keyword_set_idx {
-                        if let Some(set) = ExtraSet::from_default_index(*slot) {
-                            *slot = keywords.extra_index(set);
-                        }
-                    }
+                    keywords.place_extra_sets(&mut t.keyword_set_idx);
                     t
                 }
                 None => TypeSettings {
@@ -352,6 +360,14 @@ mod tests {
         let mut bytes = vec![0xEF, 0xBB, 0xBF];
         bytes.extend_from_slice(text.as_bytes());
         Profile::from_bytes(&bytes)
+    }
+
+    #[test]
+    fn the_shared_built_in_data_is_the_same_as_freshly_built() {
+        assert_eq!(
+            **DocumentTypes::shared_builtin(),
+            DocumentTypes::from_profile(&Profile::new())
+        );
     }
 
     #[test]

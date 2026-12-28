@@ -500,7 +500,12 @@ impl Default for ViewSettings {
     /// Sakura's defaults for a new document, as without a settings file: the basic type of the
     /// built-in types.
     fn default() -> Self {
-        Self::from_types(&DocumentTypes::builtin(), 0, &Profile::new(), Os::current())
+        Self::from_types(
+            DocumentTypes::shared_builtin(),
+            0,
+            &Profile::new(),
+            Os::current(),
+        )
     }
 }
 

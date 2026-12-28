@@ -46,6 +46,7 @@
 //! `sakura_core/types/CType_*.cpp`; they are all in the Sakura clone (none is loaded from a file).
 
 use std::cmp::Ordering;
+use std::sync::{Arc, LazyLock};
 
 use super::extra_types::ExtraSet;
 use super::keyword_data as data;
@@ -74,13 +75,15 @@ pub const EXTRA_SETS_IN_FILE_KEY: &str = "bUmeExtraSetsInFile";
 const LEGACY_EXTRA_SET_COUNT: usize = 10;
 
 /// One keyword set (`CKeyWordSetMgr` keeps these side by side in arrays).
+///
+/// A clone shares the words, so the built-in sets are sorted once per process.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct KeywordSet {
     pub name: String,
     /// Letters are compared with their case (`m_bKEYWORDCASEArr`).
     pub case_sensitive: bool,
     /// The words, sorted the way Sakura sorts them before it searches (`SortKeyWord`).
-    words: Vec<String>,
+    words: Arc<[String]>,
 }
 
 impl KeywordSet {
@@ -91,7 +94,7 @@ impl KeywordSet {
         Self {
             name: name.to_owned(),
             case_sensitive,
-            words,
+            words: words.into(),
         }
     }
 
@@ -143,6 +146,39 @@ pub fn compare_words(a: &str, b: &str, case_sensitive: bool) -> Ordering {
     compare(a, b, case_sensitive)
 }
 
+/// `CShareData::InitKeyword`: the 17 sets Sakura starts with, built once. [`KeywordSets`] copy them from
+/// here (a copy shares the words).
+static SAKURA_SETS: LazyLock<Vec<KeywordSet>> = LazyLock::new(sakura_sets);
+
+fn sakura_sets() -> Vec<KeywordSet> {
+    // (name, case sensitive, words), in the order of `InitKeyword`.
+    let table: [(&str, bool, &[&str]); 17] = [
+        ("C/C++", true, data::cpp::WORDS),
+        ("HTML", false, data::html::WORDS),
+        ("PL/SQL", false, data::plsql::WORDS),
+        ("COBOL", true, data::cobol::WORDS),
+        ("Java", true, data::java::WORDS),
+        ("CORBA IDL", true, data::corba_idl::WORDS),
+        ("AWK", true, data::awk::WORDS),
+        ("MS-DOS batch", false, data::bat::WORDS),
+        ("Pascal", false, data::pascal::WORDS),
+        ("TeX", true, data::tex::WORDS),
+        ("TeX2", true, data::tex2::WORDS),
+        ("Perl", true, data::perl::WORDS),
+        ("Perl2", true, data::perl2::WORDS),
+        ("Visual Basic", false, data::vb::WORDS),
+        ("Visual Basic2", false, data::vb2::WORDS),
+        ("Rich Text", true, data::rtf::WORDS),
+        ("Python", true, data::python::WORDS),
+    ];
+    table
+        .iter()
+        .map(|(name, case, words)| {
+            KeywordSet::new(name, *case, words.iter().map(|w| (*w).to_owned()))
+        })
+        .collect()
+}
+
 /// All keyword sets, in Sakura's order (the index a type stores is the index here), then MATSU Editor's own
 /// sets ([`ExtraSet`]) in the numbers after the sets of the file (ADR-0017).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -156,7 +192,7 @@ impl KeywordSets {
     /// What the editor has without a settings file: the 17 sets of Sakura (`CShareData::InitKeyword`), then
     /// MATSU Editor's own.
     pub fn builtin() -> Self {
-        Self::with_extras(Self::sakura_sets(), 0)
+        Self::with_extras(SAKURA_SETS.clone(), 0)
     }
 
     /// Finds MATSU Editor's own sets among `sets` (by name), and puts the ones that are missing after `sets`, as
@@ -185,39 +221,20 @@ impl KeywordSets {
         Self { sets, extra }
     }
 
+    /// MATSU Editor's types, and the built-in types that use one of its sets, are built with the
+    /// [default indexes](ExtraSet::default_index): puts in `slots` where those sets are here, which the file
+    /// may have moved.
+    pub(super) fn place_extra_sets(&self, slots: &mut [i32]) {
+        for slot in slots {
+            if let Some(set) = ExtraSet::from_default_index(*slot) {
+                *slot = self.extra_index(set);
+            }
+        }
+    }
+
     /// The index of one of MATSU Editor's own sets, or -1 when it did not fit.
     pub fn extra_index(&self, set: ExtraSet) -> i32 {
         self.extra.get(set.ordinal()).copied().unwrap_or(-1)
-    }
-
-    /// `CShareData::InitKeyword`: the 17 sets Sakura starts with.
-    fn sakura_sets() -> Vec<KeywordSet> {
-        // (name, case sensitive, words), in the order of `InitKeyword`.
-        let table: [(&str, bool, &[&str]); 17] = [
-            ("C/C++", true, data::cpp::WORDS),
-            ("HTML", false, data::html::WORDS),
-            ("PL/SQL", false, data::plsql::WORDS),
-            ("COBOL", true, data::cobol::WORDS),
-            ("Java", true, data::java::WORDS),
-            ("CORBA IDL", true, data::corba_idl::WORDS),
-            ("AWK", true, data::awk::WORDS),
-            ("MS-DOS batch", false, data::bat::WORDS),
-            ("Pascal", false, data::pascal::WORDS),
-            ("TeX", true, data::tex::WORDS),
-            ("TeX2", true, data::tex2::WORDS),
-            ("Perl", true, data::perl::WORDS),
-            ("Perl2", true, data::perl2::WORDS),
-            ("Visual Basic", false, data::vb::WORDS),
-            ("Visual Basic2", false, data::vb2::WORDS),
-            ("Rich Text", true, data::rtf::WORDS),
-            ("Python", true, data::python::WORDS),
-        ];
-        table
-            .iter()
-            .map(|(name, case, words)| {
-                KeywordSet::new(name, *case, words.iter().map(|w| (*w).to_owned()))
-            })
-            .collect()
     }
 
     /// The sets of the section `[KeyWords]` (`ShareData_IO_KeyWords`, read side). Like Sakura, a
@@ -296,7 +313,7 @@ impl KeywordSets {
             .map(|s| SetDraft {
                 name: s.name.clone(),
                 case_sensitive: s.case_sensitive,
-                words: s.words.clone(),
+                words: s.words.to_vec(),
             })
             .collect()
     }

@@ -57,7 +57,7 @@ pub use view_settings::{Colors, DiffColor, Marks, ViewSettings, WrapMethod};
 /// again only by the writers that rebuild it (the dialogs that write the file), and what other
 /// writers changed since is not in it. The live content is `IniStore::read` of the session's
 /// store (`settings::ini_store`).
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub struct UserSettings {
     /// Where writers put the file: the path of the session's store (`IniStore::path`), the one
     /// source of it, even when the file is not there yet. `None` without a store; then
@@ -77,6 +77,21 @@ pub struct UserSettings {
 }
 
 impl gpui::Global for UserSettings {}
+
+impl Default for UserSettings {
+    /// No file. The built-in document types are shared, not built (or copied) again.
+    fn default() -> Self {
+        Self {
+            destination: None,
+            profile: None,
+            types: Arc::clone(DocumentTypes::shared_builtin()),
+            oneliners: Arc::default(),
+            ai: Arc::default(),
+            path: None,
+            warnings: Vec::new(),
+        }
+    }
+}
 
 /// The defaults of a new document for a file called `file_name`, from the settings file the
 /// application read at startup (Sakura's, with the line ending of the OS, without one).

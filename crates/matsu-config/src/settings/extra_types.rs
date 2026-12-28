@@ -55,6 +55,8 @@
 //! * CSS: the at-rule names with a hyphen (`@font-face`) are not keywords; property names are not keywords
 //! * JSON: `//` and `/* */` are comments for the sake of `.jsonc`
 
+use std::sync::LazyLock;
+
 use super::builtin_types::{named, set_disp};
 use super::color::names;
 use super::keyword_data as data;
@@ -182,13 +184,21 @@ impl ExtraSet {
         }
     }
 
-    /// The set, ready to be put in [`KeywordSets`].
+    /// The set with its words. The sets are sorted once per process; a copy shares the words.
     pub(super) fn to_set(self) -> KeywordSet {
-        KeywordSet::new(
-            self.name(),
-            self.case_sensitive(),
-            self.words().iter().map(|w| (*w).to_owned()),
-        )
+        static SETS: LazyLock<Vec<KeywordSet>> = LazyLock::new(|| {
+            ExtraSet::ALL
+                .iter()
+                .map(|set| {
+                    KeywordSet::new(
+                        set.name(),
+                        set.case_sensitive(),
+                        set.words().iter().map(|w| (*w).to_owned()),
+                    )
+                })
+                .collect()
+        });
+        SETS[self.ordinal()].clone()
     }
 }
 
@@ -196,7 +206,20 @@ impl ExtraSet {
 /// the numbers of the file has no keywords). The index and the id of every type are 0: the caller gives the
 /// number of the slot.
 pub(super) fn extra_types(sets: &KeywordSets) -> Vec<TypeSettings> {
-    let kw = |s: ExtraSet| sets.extra_index(s);
+    static TYPES: LazyLock<Vec<TypeSettings>> = LazyLock::new(build_extra_types);
+    TYPES
+        .iter()
+        .map(|t| {
+            let mut t = t.clone();
+            sets.place_extra_sets(&mut t.keyword_set_idx);
+            t
+        })
+        .collect()
+}
+
+/// The types of [`extra_types`], with the sets at their [default indexes](ExtraSet::default_index).
+fn build_extra_types() -> Vec<TypeSettings> {
+    let kw = ExtraSet::default_index;
     // The values of "C/C++" (`CType_Cpp.cpp`), without the `#if 0` block.
     let c_like = |name: &str, exts: &str, set: ExtraSet| {
         let mut t = named(0, name, exts);
@@ -389,7 +412,7 @@ mod tests {
     #[test]
     fn sakuras_17_types_are_not_changed() {
         // Only Python gets a second keyword set; everything else is what `CType_*.cpp` says.
-        let mut before = builtin_types();
+        let mut before = builtin_types().to_vec();
         let python = 13;
         assert_eq!(before[python].keyword_set_idx[1], 17);
         before[python].keyword_set_idx[1] = -1;
@@ -412,7 +435,7 @@ mod tests {
         let sakura = builtin_types();
         for t in extra_types(&KeywordSets::builtin()) {
             for ext in t.type_exts.split(',') {
-                for s in &sakura {
+                for s in sakura {
                     assert!(
                         !super::super::doc_types::is_file_name_match(&s.type_exts, ext),
                         "{ext} of {} is taken by {}",
