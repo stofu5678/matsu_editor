@@ -273,7 +273,7 @@ GitHub の文書は、自前の実行機は environment を使っても隔離さ
 
 署名を始める前の版は、Windows では `NotSigned`、macOS では `Signature=adhoc` と出る。
 
-Windows（PowerShell）。`Status` が `Valid` で、署名者が SignPath Foundation であること:
+Windows（PowerShell）。`Status` が `Valid` で、署名者が SignPath Foundation であること。この証明書は SignPath Foundation のほかのプロジェクトと共通なので、ファイルをこのリポジトリの[リリース](https://github.com/stofu5678/matsu_editor/releases)から取ったことも確かめる:
 
 ```powershell
 Get-AuthenticodeSignature .\matsu-<版>-windows-x64-setup.exe | Format-List Status, SignerCertificate, TimeStamperCertificate
@@ -281,11 +281,15 @@ Get-AuthenticodeSignature .\matsu-<版>-windows-x64-setup.exe | Format-List Stat
 signtool verify /pa /v .\matsu-<版>-windows-x64-setup.exe
 ```
 
-macOS。`Authority` が `Developer ID Application` で、`spctl` が `accepted` と出ること:
+macOS。`spctl` が `accepted` と出るだけでは、誰かの Developer ID で署名されて公証されたことしか分からない。アプリと `.dmg` の両方で、`codesign -dv` の出力の `TeamIdentifier` と `Authority`（証明書の名前）が、次の MATSU のものと同じことを確かめる。
+
+- チーム ID: （未定。Apple に登録したらここに書く）
+- 証明書の名前: `Developer ID Application: （未定）`
 
 ```sh
 codesign --verify --deep --strict --verbose=2 "/Applications/MATSU Editor.app"
 codesign -dv --verbose=4 "/Applications/MATSU Editor.app"
+codesign -dv --verbose=4 matsu-<版>-macos-arm64.dmg
 spctl --assess --type execute -vv "/Applications/MATSU Editor.app"
 spctl --assess --type open --context context:primary-signature -vv matsu-<版>-macos-arm64.dmg
 xcrun stapler validate matsu-<版>-macos-arm64.dmg
