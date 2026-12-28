@@ -90,6 +90,42 @@ $env:MATSU_FONT_DIAGNOSTICS = "1"; .\matsu.exe 2> matsu-font.txt
 - [開発の計画](docs/roadmap.md)
 - [決定事項（ADR）](docs/adr/README.md)
 
+## Code signing policy
+
+**今の配布物は、まだ署名していません。** SignPath Foundation への申請と Apple Developer Program への登録の前です。この節は、署名を始めるための方針です。署名の有無の確かめ方と手順は [docs/release.md の「署名」](docs/release.md#署名) にあります。
+
+### 署名と証明書の提供者
+
+- Windows（予定。SignPath Foundation に受け入れられた場合）: Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org)
+- macOS（予定）: Apple の Developer ID で署名し、Apple の公証を受けます
+- Linux の配布物には、署名しません
+
+### 役割（Team roles）
+
+- Committers and reviewers: [stofu5678](https://github.com/stofu5678)
+- Approvers: [stofu5678](https://github.com/stofu5678)
+
+コードの多くは、stofu5678 の指示で AI エージェントが書きます。条件を満たした PR は、AI がマージします（[ADR-0019](docs/adr/0019-auto-merge-trial.md)）。ほかの人（ボットを含む）が出した変更は、stofu5678 がレビューしてからマージします。署名の依頼は、1 回ごとに stofu5678 本人が承認します。
+
+### プライバシー（Privacy policy）
+
+This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
+
+MATSU Editor には、利用状況の送信、更新の確認、クラッシュの報告の仕組みはありません。インストーラとパッケージも、通信しません。データが外に出る可能性があるのは、次の場合です。
+
+| 場合 | 何が出るか | いつ |
+|---|---|---|
+| [生成 AI に送る](docs/help/ja/matsu-only/ai-send.md) | 選んだ文字列（選んでいなければ文書全体）と指示が、利用者が登録したコマンドの標準入力に渡ります。送り先は、そのコマンドが決めます。MATSU Editor は AI のツールも API キーも持ちません | 利用者が実行したとき。送る前に確認の窓が出ます。送り先ごとに確認を切ると、窓なしで送ります |
+| 外部コマンド実行、ワンライナー、[データベースで実行](docs/help/ja/matsu-only/database.md)、[シェルのタブ](docs/help/ja/matsu-only/shell.md) | 利用者が指定したプログラムやシェルに、入力した内容や文書の内容が渡ります。通信するかは、そのプログラムによります | 利用者が実行したとき |
+| マクロとプラグイン | マクロやプラグインは、他のプログラムを動かすなどして通信できます | 利用者が実行したとき。有効にしたプラグインや、設定した自動実行のマクロは、ファイルを開く・保存するなどのときに自動で動きます |
+| URL やリンクを開く | その URL が、既定のブラウザー（メールアドレスはメールのアプリ）に渡ります | 本文の URL のダブルクリック、プレビューのリンクのクリック、シェルのタブのリンク（開く前に確認します）、「バージョン情報」のリンク、プラグインの「配布元」のボタン |
+| オンラインのヘルプ | GitHub Pages のページをブラウザーで開きます。ヘルプの検索では、選んだ文字列かキャレット位置の単語が URL に入ります | 配布物に入っているヘルプが見つからないときに、ヘルプを開いたとき |
+| 別の PC のファイル | ネットワーク上の場所にあるファイルは、OS を通して読み書きします | 利用者がそのファイルを指定したとき |
+
+プレビューは、ネットワークから画像を取りません。
+
+関係する第三者の方針: オンラインのヘルプは GitHub Pages にあり、訪問者の IP アドレスが記録されます（[GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)）。利用者が選んだ AI のサービス、データベース、プログラム、マクロ、プラグインには、それぞれの提供元の方針が当たります。
+
 ## ライセンス
 
 次のどちらかを選んで利用できます。

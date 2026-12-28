@@ -183,7 +183,125 @@ Windows 版の `matsu.exe` と `matsu-script.exe` には、C の実行時ライ�
 
 ## 署名
 
-配布物にはまだ署名していない。macOS の公証と Windows の署名は、ADR-0014 のとおり、最初の設定だけ人が行ってから CI に足す（macOS は Apple Developer Program への登録が要る）。macOS のバンドルは、リンカーが裸の実行ファイルに付けるのと同じ、アドホック署名（`codesign -s -`）だけ付けている（Developer ID も公証もない）。それまでは、macOS では「開発元を確認できない」、Windows では SmartScreen の警告が出る。
+配布物にはまだ署名していない。macOS のバンドルに、アドホック署名（`codesign -s -`）を付けているだけである（Developer ID も公証もない）。そのため、macOS では「開発元を確認できない」、Windows では SmartScreen の警告が出る。
+
+2026-11-29 にユーザーが、Windows は SignPath Foundation だけを使うこと、Apple は Apple Developer Program に入ることを決めた。公開する方針は [README の「Code signing policy」](../README.md#code-signing-policy)。**この章の CI の部分は、これから作る予定で、まだワークフローにない**（別の PR）。SignPath と Apple の条件は、2026-12-28 に読んだページによる（下の「出典」）。
+
+### 人が 1 回だけすること
+
+#### SignPath Foundation（Windows）
+
+1. GitHub と SignPath の両方で、多要素認証を使う
+2. <https://signpath.org/apply> から申請する。条件は <https://signpath.org/terms>。受け入れるかは SignPath の判断で、異議の仕組みはない
+3. 受け入れられたら、SignPath で次を設定する
+   - GitHub.com を Trusted Build System としてプロジェクトに結び、SignPath の GitHub App をリポジトリに入れる
+   - 署名の方針（signing policy）: 承認を必須にし、承認者を自分にする。origin verification を有効にし、ブランチを `main` に限る
+   - artifact configuration: 署名するファイルを指定し、製品名を `MATSU Editor`、版をその版に固定する
+   - 署名の依頼を出すだけの CI 用のユーザーを作り、API トークンを発行する
+4. 下の secret と variable を登録する
+
+#### Apple Developer Program（macOS）
+
+1. <https://developer.apple.com/programs/enroll/> から個人で入る（年 99 USD）
+2. Developer ID Application の証明書を作る。作れるのは Account Holder だけ。Mac の「キーチェーンアクセス」で証明書署名要求（CSR）を作り、Apple の「Certificates, Identifiers & Profiles」にアップロードする。できた証明書を秘密鍵ごと `.p12` に書き出し、パスワードを付ける
+3. App Store Connect の「Users and Access」→「Integrations」で、**Team** の API キーを作る（Individual のキーは `notarytool` で使えない）。秘密鍵（`.p8`）は 1 回しかダウンロードできない。ロールは、公証ができるいちばん弱いものにする（Developer で足りる見込みだが、確かめていない）
+4. 下の secret と variable を登録する。`.p12` は `base64 -i 証明書.p12` の出力を入れる。登録したら、手元の `.p12` と `.p8` は、リポジトリの外の安全な場所に移す
+
+#### 登録する secret と variable
+
+GitHub の「Settings」→「Environments」で、environment `release-signing` を作る。Required reviewers に自分を入れ、デプロイできるブランチを `main` だけにする。secret は、リポジトリ全体ではなく、この environment に登録する（名前は案。CI の PR で使う）。
+
+| 名前 | 種類 | 中身 |
+|---|---|---|
+| `SIGNPATH_API_TOKEN` | secret | 署名の依頼を出すユーザーのトークン |
+| `APPLE_CERTIFICATE_P12_BASE64` | secret | Developer ID Application の証明書と秘密鍵（`.p12` を base64 にしたもの） |
+| `APPLE_CERTIFICATE_PASSWORD` | secret | `.p12` のパスワード |
+| `APPLE_API_KEY_P8` | secret | App Store Connect の API キー（`.p8` の中身） |
+| `APPLE_API_KEY_ID` | secret | そのキーの ID |
+| `APPLE_API_ISSUER_ID` | secret | 発行者 ID |
+| `SIGNPATH_ORGANIZATION_ID` | variable | SignPath の組織の ID |
+| `SIGNPATH_PROJECT_SLUG` | variable | プロジェクトの slug |
+| `SIGNPATH_SIGNING_POLICY_SLUG` | variable | 署名の方針の slug |
+| `APPLE_TEAM_ID` | variable | チーム ID |
+
+variable は、ジョブを動かすかを先に決めるのに使うので、リポジトリの variable にする。`MATSU_` で始まる名前は使わない（ADR-0028）。
+
+### リリースごとに CI がすること（予定）
+
+署名するのは版のリリースだけで、毎日版（nightly）は署名しない（SignPath は署名のたびに人の承認が要るため）。
+
+| 順 | ジョブ | 実行機 | すること |
+|---|---|---|---|
+| 1 | `package-release` | GitHub の実行機だけ（macOS も自前の VM を使わない） | 今と同じビルドとパッケージ。SignPath の origin verification のため、ビルドのキャッシュは使わない |
+| 2 | Windows のプログラムの署名 | GitHub の実行機 | 未署名の `matsu.exe`・`matsu-script.exe`（x64・ARM64）とアンインストーラを artifact にして、SignPath に依頼する。**人が SignPath で承認する** |
+| 3 | Windows の詰め直し | `windows-2025` | 署名済みのファイルで、zip と `-setup.exe` を作り直す |
+| 4 | インストーラの署名 | GitHub の実行機 | `-setup.exe` を SignPath に依頼する。**人が承認する**（2 回目） |
+| 5 | macOS の署名と公証 | `macos-15` | 一時的なキーチェーンに `.p12` を取り込む。`.app` を内側から署名する（`matsu-script`、`matsu`、`.app` の順。`--options runtime --timestamp`）。`.app` を公証して staple し、tar.gz と `.dmg` を作る。`.dmg` を署名して公証し、staple する。終わったらキーチェーンと `.p8` を消す |
+| 6 | `release` | `ubuntu-24.04` | 署名の確認をしてから、リリースに添付する |
+
+- secret を読むジョブ（2・4・5）は、environment `release-signing` を使う。実行のたびに、GitHub で人が承認するまで secret を読めない
+- `package.yml` は PR でも動く（`package-check.yml`）ので、署名のジョブは `release.yml` の側に置き、PR からは secret を読めないようにする
+- Linux の配布物は変えない
+
+CI の PR で決める、または実機で確かめること:
+
+- `matsu-script.exe` には版情報がない。SignPath は、署名する全ファイルに製品名と版を求めるので、足す
+- アンインストーラは、Inno Setup の `SignedUninstaller`（`SignTool` を指定しないとき、1 回目のコンパイルでアンインストーラを書き出し、署名してから 2 回目で埋め込む）を使う。アンインストーラの版情報が SignPath の制限に通るかは、確かめていない
+- 承認を待つ間、`release.yml` の `concurrency` が次の実行（nightly）を止めないようにする。`signpath/github-action-submit-signing-request` の待ち時間（既定 600 秒）と `timeout-minutes` も、承認の時間に合わせる
+- SignPath は、OSS では署名の依頼までの全ジョブが GitHub の実行機で動くことを求める
+- Hardened Runtime を有効にした版で、シェルのタブ、外部コマンド、AppleScript のマクロ、プラグインが動くか。エンタイトルメントは空から始め、要るものだけ足す（Apple Events などが要る可能性がある。確かめていない）
+- ダウンロードのページ（リリースの説明）にも「Code signing policy」へのリンクを載せる
+
+### 何も登録していないとき
+
+署名のジョブは飛ばし、配布物は今と同じ（未署名。macOS はアドホック署名）になる。Windows と macOS は別々に判定するので、片方だけでも始められる。登録したあとに署名が失敗したときの扱いは、CI の PR で決める（案: そのリリースには未署名のファイルを添付せず、直してから失敗したジョブをやり直す）。
+
+### 秘密をどこで使うか
+
+| 署名する場所 | その場所が持つ秘密 | 手元の PC との関係 |
+|---|---|---|
+| Windows: SignPath のサービス | 証明書の秘密鍵は SignPath の HSM の中にあり、こちらには渡らない。GitHub の実行機が持つのは API トークンだけ | 手元の PC には何も置かない |
+| macOS: GitHub の `macos-15` | `.p12`、そのパスワード、API キー。ジョブの間だけで、実行機は使い捨て | 手元の PC には渡らない |
+| macOS: ユーザーの Mac の VM | 同じものがすべて VM に渡る | 秘密が手元の Mac の上に来る。VM は、このリポジトリの PR と main のコードをビルドする実行機でもある（ADR-0027） |
+
+GitHub の文書は、自前の実行機は environment を使っても隔離されないので、environment の secret もリポジトリの secret と同じ注意で扱うように、と書いている。案は、macOS も GitHub の実行機で署名し、署名する版は macOS のビルドも GitHub の実行機で行うこと（手元の VM で作ったバイナリに署名しないため）。
+
+このリポジトリで作業する AI エージェントは、ユーザーの `gh` の認証を使うことがある。environment の承認と SignPath の承認は、AI には任せない（SignPath の承認は、多要素認証のある Web の画面で行う）。
+
+### 署名の確かめ方
+
+署名を始める前の版は、Windows では `NotSigned`、macOS では `Signature=adhoc` と出る。
+
+Windows（PowerShell）。`Status` が `Valid` で、署名者が SignPath Foundation であること:
+
+```powershell
+Get-AuthenticodeSignature .\matsu-<版>-windows-x64-setup.exe | Format-List Status, SignerCertificate, TimeStamperCertificate
+# Windows SDK があれば
+signtool verify /pa /v .\matsu-<版>-windows-x64-setup.exe
+```
+
+macOS。`Authority` が `Developer ID Application` で、`spctl` が `accepted` と出ること:
+
+```sh
+codesign --verify --deep --strict --verbose=2 "/Applications/MATSU Editor.app"
+codesign -dv --verbose=4 "/Applications/MATSU Editor.app"
+spctl --assess --type execute -vv "/Applications/MATSU Editor.app"
+spctl --assess --type open --context context:primary-signature -vv matsu-<版>-macos-arm64.dmg
+xcrun stapler validate matsu-<版>-macos-arm64.dmg
+```
+
+### 出典（2026-12-28 に読んだ）
+
+- SignPath Foundation の条件: <https://signpath.org/terms>
+- SignPath の GitHub との連携: <https://docs.signpath.io/trusted-build-systems/github>
+- origin verification: <https://docs.signpath.io/origin-verification>
+- 承認の設定: <https://docs.signpath.io/projects>
+- Developer ID の証明書: <https://developer.apple.com/help/account/certificates/create-developer-id-certificates>
+- 証明書署名要求: <https://developer.apple.com/help/account/certificates/create-a-certificate-signing-request>
+- API キー: <https://developer.apple.com/documentation/appstoreconnectapi/creating-api-keys-for-app-store-connect-api>
+- 公証: <https://developer.apple.com/documentation/security/customizing-the-notarization-workflow>
+- GitHub の environment: <https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments>
+- Inno Setup の `SignedUninstaller`: <https://jrsoftware.org/ishelp/topic_setup_signeduninstaller.htm>
 
 ## 費用
 
