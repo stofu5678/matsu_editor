@@ -44,7 +44,7 @@ search-target = Substitution Method
 search-target-match = Overwrite(0)
 search-target-before = Insert before(1)
 search-target-after = Insert after(2)
-search-target-line = Line delete(3)
+search-target-line = Delete whole line(3)
 # Where すべて置換 replaces: the heading and its two choices
 search-area = Scope
 search-area-selection = Selected text(S)
@@ -123,12 +123,13 @@ grep-output = Result output
 grep-output-line = Matched line(1)
 grep-output-part = Matched part(2)
 grep-output-no-hit = Not matched line(3)
-# How the result is arranged: the heading, its three choices, and three check boxes
+# How the result is arranged: the heading, its three choices, and three check boxes. The first box limits what is
+# written, not what is replaced
 grep-format = Output format
 grep-format-normal = Normal(4)
 grep-format-per-file = Each file(5)
 grep-format-result-only = Result only(6)
-grep-file-only = Only first match each file(7)
+grep-file-only = Show only first match per file(7)
 grep-separate-folder = Output by folder(8)
 grep-base-folder = Output with relative path(9)
 grep-charset = Encoding(A)
@@ -188,9 +189,9 @@ grep-result-charset-auto = (Encoding = Auto-Detect)
 grep-result-charset = (Encoding:{ $name })
 grep-result-lines = (Matching Line displayed)
 grep-result-no-hit-lines = (Not Matching Line displayed)
-grep-result-first-part = (Matching line first position only displayed)
+grep-result-first-part = (Show only first match per line)
 grep-result-parts = (Matching Area only displayed)
-grep-result-file-only = (First Matching Area only displayed for each file)
+grep-result-file-only = (Show only first match per file)
 # The last lines
 grep-result-suspended = suspended.
 grep-result-count = { $hits ->
@@ -221,7 +222,7 @@ tags-list-jump = Jump(J)
 # The titles of the columns. 階層 is narrow: how many folders up the tags file is
 tags-list-column-keyword = Keyword
 tags-list-column-depth = Depth
-tags-list-column-line = Line Nr
+tags-list-column-line = Line
 tags-list-column-kind = Type
 tags-list-column-file = File Name
 tags-list-column-note = Notes
@@ -248,10 +249,10 @@ tags-make-failed =
 ## Texts of MATSU Editor in the same dialogs
 
 search-close = Close(X)
-# The hints in the empty boxes
+# The hints in the empty boxes. The box of the line number is narrow (35 pixels for the text)
 search-text-hint = Text to find
 search-replacement-hint = Text to replace it with
-search-line-hint = Line number
+search-line-hint = Line
 # Read aloud by a screen reader, not drawn: the boxes and the lists of what was used before
 search-find-name = Text to find
 search-find-history = History of the text to find
