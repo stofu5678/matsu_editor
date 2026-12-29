@@ -942,10 +942,10 @@ mod tests {
     #[test]
     fn values_come_from_the_file_or_the_default() {
         let list = [
-            Control::check("a", "A", "bA", true),
-            Control::check("b", "B", "bB", false),
-            Control::number("n", "N", "nN", 15, 0, 36),
-            Control::text("t", "T", "szT", "%Personal%\\"),
+            Control::check("a", Label::Name("A"), "bA", true),
+            Control::check("b", Label::Name("B"), "bB", false),
+            Control::number("n", Label::Name("N"), "nN", 15, 0, 36),
+            Control::text("t", Label::Name("T"), "szT", "%Personal%\\"),
         ];
         let v = Values::load(&list, &profile("[Common]\r\nbA=0\r\nnN=7\r\n"));
         assert!(!v.bool("a"));
@@ -960,7 +960,8 @@ mod tests {
     #[test]
     fn an_inverted_check_box_is_the_opposite_of_its_key() {
         // 「グループ化する」 is `!bDispTabWndMultiWin`; Sakura's default of the key is off.
-        let list = [Control::check("grouped", "G", "bDispTabWndMultiWin", true).inverted()];
+        let list =
+            [Control::check("grouped", Label::Name("G"), "bDispTabWndMultiWin", true).inverted()];
         assert!(Values::load(&list, &Profile::new()).bool("grouped"));
         let on = profile("[Common]\r\nbDispTabWndMultiWin=1\r\n");
         let v = Values::load(&list, &on);
@@ -972,7 +973,7 @@ mod tests {
 
     #[test]
     fn numbers_are_clamped_not_refused() {
-        let list = [Control::number("n", "N", "nN", 15, 0, 36)];
+        let list = [Control::number("n", Label::Name("N"), "nN", 15, 0, 36)];
         let mut v = Values::load(&list, &profile("[Common]\r\nnN=99\r\n"));
         assert_eq!(v.int("n"), 99);
         v.clamp_numbers(&list);
@@ -985,10 +986,10 @@ mod tests {
     #[test]
     fn only_live_controls_are_written_and_the_rest_of_the_file_stays() {
         let list = [
-            Control::check("a", "A", "bA", false),
-            Control::check("b", "B", "bB", false).unavailable(),
-            Control::radio("r", "R0", "eR", 0, 0),
-            Control::radio("r", "R1", "eR", 1, 0),
+            Control::check("a", Label::Name("A"), "bA", false),
+            Control::check("b", Label::Name("B"), "bB", false).unavailable(),
+            Control::radio("r", Label::Name("R0"), "eR", 0, 0),
+            Control::radio("r", Label::Name("R1"), "eR", 1, 0),
         ];
         let mut v = Values::load(&list, &Profile::new());
         v.set("a", Value::Bool(true));
@@ -1008,11 +1009,12 @@ mod tests {
     fn a_control_can_be_a_part_of_a_number_in_another_section() {
         // `nBackUpType_Opt1` holds bits; `_Opt2` the generations in the low 16 bits.
         let list = [
-            Control::flag("year", "Y", "bOpt1", 32, 56),
-            Control::flag("sec", "S", "bOpt1", 1, 56),
-            Control::flag("auto", "A", "bOpt1", 64, 56),
-            Control::number("gens", "G", "bOpt2", 10, 1, 99).packed(0xffff, (98 << 16) + 10),
-            Control::check("short", "S", "bShortPath", true).in_section("Nickname"),
+            Control::flag("year", Label::Name("Y"), "bOpt1", 32, 56),
+            Control::flag("sec", Label::Name("S"), "bOpt1", 1, 56),
+            Control::flag("auto", Label::Name("A"), "bOpt1", 64, 56),
+            Control::number("gens", Label::Name("G"), "bOpt2", 10, 1, 99)
+                .packed(0xffff, (98 << 16) + 10),
+            Control::check("short", Label::Name("S"), "bShortPath", true).in_section("Nickname"),
         ];
         let v = Values::load(&list, &Profile::new());
         assert!(v.bool("year") && !v.bool("sec") && !v.bool("auto"));

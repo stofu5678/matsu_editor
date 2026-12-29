@@ -8,6 +8,7 @@
 use gpui::{Context, Window};
 use matsu_commands::context::ModifiedLineJump;
 use matsu_core::search::Direction;
+use matsu_i18n::tr;
 
 use super::state::{not_found_status, wrapped_message};
 use crate::view::EditorView;
@@ -16,8 +17,8 @@ use crate::view::EditorView;
 /// text of the box.
 pub fn modified_line_not_found_message(direction: Direction) -> &'static str {
     match direction {
-        Direction::Forward => "前方(↓) に変更行が見つかりません。",
-        Direction::Backward => "後方(↑) に変更行が見つかりません。",
+        Direction::Forward => tr!("search-modified-line-not-found-next"),
+        Direction::Backward => tr!("search-modified-line-not-found-prev"),
     }
 }
 

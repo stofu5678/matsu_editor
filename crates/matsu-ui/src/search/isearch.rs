@@ -20,6 +20,7 @@ use gpui::Context;
 use matsu_commands::command::Arg;
 use matsu_core::buffer::Pos;
 use matsu_core::search::{Control, Direction, find, start_after};
+use matsu_i18n::tr;
 
 use super::migemo::{Engine, MigemoHost, MigemoPaths, Unavailable};
 use crate::view::EditorView;
@@ -40,9 +41,6 @@ pub enum ISearchMode {
 const HISTORY_SIZE: usize = 256;
 /// How many of the oldest entries go when the history is full (`i - 100` in `ISearchExec`).
 const HISTORY_DROP: usize = 100;
-
-/// `STR_EDITVWISRCH_NOMATCH`.
-const NO_MATCH: &str = " (見つかりません)";
 
 /// One step of the history: what was selected (or where the caret was) after a search, and
 /// whether the step searched for the next match without changing the pattern
@@ -423,7 +421,9 @@ impl EditorView {
         a.wrap = !matched && (next || a.wrap);
         a.message = a.status();
         if !matched {
-            a.message.push_str(NO_MATCH);
+            // `STR_EDITVWISRCH_NOMATCH`
+            a.message.push(' ');
+            a.message.push_str(tr!("search-isearch-not-found"));
         }
         cx.notify();
     }

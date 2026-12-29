@@ -10,6 +10,7 @@ use gpui::Context;
 use matsu_commands::command::CommandError;
 use matsu_core::buffer::{Document, Pos};
 use matsu_core::search::AppliedEdit;
+use matsu_i18n::{Key, key};
 
 use super::engine::TextShift;
 use crate::file_ops::windows::editors;
@@ -18,8 +19,7 @@ use crate::view::EditorView;
 
 /// What the result window says when the document changed while the search ran: the edits were
 /// planned for the text that was read, so none of them is made.
-pub(crate) const CHANGED: &str =
-    "編集中のテキストが検索の間に変わったので、置換しませんでした。もう一度実行してください。";
+pub(crate) const CHANGED: Key = key!("grep-text-changed");
 
 impl EditorView {
     /// Makes the edits of a Grep 置換 in the document that was searched (`replace_target`: its

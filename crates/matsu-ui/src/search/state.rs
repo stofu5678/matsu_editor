@@ -11,6 +11,7 @@ use std::sync::Arc;
 
 use matsu_core::buffer::Pos;
 use matsu_core::search::{Direction, Matcher, PlainMatcher, PlainOptions, ReplaceTarget};
+use matsu_i18n::{Key, key, tr};
 use matsu_regex::{PatternError, RegexMatcher, RegexSearchOptions};
 
 use crate::word::word_range;
@@ -144,11 +145,11 @@ pub fn build_matcher(
 /// `STR_REGEX_COMPILE_ERR_PREAMBLE`: the box for a pattern that does not compile (the title is
 /// [`REGEX_ERROR_TITLE`]).
 pub fn regex_error_message(error: &impl std::fmt::Display) -> String {
-    format!("正規表現の構文に誤りがあります。\n詳細：{error}")
+    tr!("search-regex-error", reason = error.to_string())
 }
 
 /// `STR_BREGONIG_TITLE`.
-pub const REGEX_ERROR_TITLE: &str = "正規表現エラー";
+pub const REGEX_ERROR_TITLE: Key = key!("search-regex-error-title");
 
 impl SearchState {
     pub fn pattern(&self) -> &str {
@@ -291,16 +292,16 @@ pub fn search_origin(direction: Direction, caret: Pos, selection: Option<&Range<
 /// `sakura_core/sakura_rc.rc`).
 pub fn wrapped_message(direction: Direction) -> &'static str {
     match direction {
-        Direction::Forward => "▼先頭から再検索しました",
-        Direction::Backward => "▲末尾から再検索しました",
+        Direction::Forward => tr!("search-wrapped-next"),
+        Direction::Backward => tr!("search-wrapped-prev"),
     }
 }
 
 /// The status bar text when nothing was found (`STR_ERR_SRNEXT2`, `STR_ERR_SRPREV2`).
 pub fn not_found_status(direction: Direction) -> &'static str {
     match direction {
-        Direction::Forward => "▽見つかりませんでした",
-        Direction::Backward => "△見つかりませんでした",
+        Direction::Forward => tr!("search-not-found-next"),
+        Direction::Backward => tr!("search-not-found-prev"),
     }
 }
 
@@ -312,19 +313,19 @@ pub fn not_found_message(direction: Direction, pattern: &str) -> String {
         key.push_str("...");
     }
     match direction {
-        Direction::Forward => format!("前方(↓) に文字列 '{key}' が１つも見つかりません。"),
-        Direction::Backward => format!("後方(↑) に文字列 '{key}' が１つも見つかりません。"),
+        Direction::Forward => tr!("search-not-found-box-next", text = key),
+        Direction::Backward => tr!("search-not-found-box-prev", text = key),
     }
 }
 
 /// `STR_DLGFIND1`: the find button with no text.
-pub const NO_PATTERN_MESSAGE: &str = "検索条件を指定してください。";
+pub const NO_PATTERN_MESSAGE: Key = key!("search-no-pattern");
 /// `STR_ERR_CEDITVIEW_CMD11`: the box after "replace" ran through the last match.
-pub const REPLACED_TO_END_MESSAGE: &str = "最後まで置換しました。";
+pub const REPLACED_TO_END_MESSAGE: Key = key!("search-replaced-to-end");
 
 /// `STR_DLGREPLC_REPLACE`: the box after "replace all".
 pub fn replaced_count_message(count: usize) -> String {
-    format!("{count}箇所を置換しました。")
+    tr!("search-replaced-count", count = count)
 }
 
 #[cfg(test)]

@@ -10,6 +10,7 @@
 use gpui::{Context, Window};
 use matsu_commands::context::BookmarkJump;
 use matsu_core::search::{Control, Direction, matching_lines};
+use matsu_i18n::tr;
 
 use super::state::{not_found_status, wrapped_message};
 use crate::view::EditorView;
@@ -18,8 +19,8 @@ use crate::view::EditorView;
 /// the text of the box.
 pub fn bookmark_not_found_message(direction: Direction) -> &'static str {
     match direction {
-        Direction::Forward => "前方(↓) にブックマークが見つかりません。",
-        Direction::Backward => "後方(↑) にブックマークが見つかりません。",
+        Direction::Forward => tr!("search-bookmark-not-found-next"),
+        Direction::Backward => tr!("search-bookmark-not-found-prev"),
     }
 }
 
@@ -73,7 +74,7 @@ impl EditorView {
                 self.run_with(cx, |c| c.add_bookmarks(lines));
             }
             Err(e) => {
-                self.notice = Some(format!("検索できなかった: {e}"));
+                self.notice = Some(tr!("search-failed", reason = e));
                 cx.notify();
             }
         }

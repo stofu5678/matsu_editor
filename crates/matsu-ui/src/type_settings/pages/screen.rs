@@ -21,6 +21,7 @@ use super::super::ids::{
 };
 use super::super::plugin_choices::{list_unusable, smart_indent_plugs};
 use crate::common_settings::CommonSettingsDialog;
+use crate::common_settings::label::Label;
 use crate::common_settings::model::{Control, Item, Value, Values};
 
 /// `TABSPACE_MAX`, and the least TAB width of `GetData` (`t_max(1, t_min(64, ...))`).
@@ -286,13 +287,13 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
                                 TAB_ARROWS,
                             )
                             .into(),
-                            Control::text(TAB_VIEW_STRING, "", "", "^       ")
+                            Control::text(TAB_VIEW_STRING, Label::Empty, "", "^       ")
                                 .named(key!("types-screen-tab-view-string-name"))
                                 .when(tab_is_a_string)
                                 .into(),
                         ]),
                         Control::check(INS_SPACE, key!("types-screen-ins-space"), "", false).into(),
-                        Control::choice(TSV_MODE, "", "", 0, TSV_MODES)
+                        Control::choice(TSV_MODE, Label::Empty, "", 0, TSV_MODES)
                             .named(key!("types-screen-tsv-mode-name"))
                             .into(),
                     ],
@@ -352,10 +353,16 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
                         )
                         .on_change(outline_mode_changed)
                         .into(),
-                        Control::dynamic_choice(OUTLINE, "", "", OUTLINES[0].1, outline_types)
-                            .named(key!("types-screen-outline-name"))
-                            .when(outline_is_standard)
-                            .into(),
+                        Control::dynamic_choice(
+                            OUTLINE,
+                            Label::Empty,
+                            "",
+                            OUTLINES[0].1,
+                            outline_types,
+                        )
+                        .named(key!("types-screen-outline-name"))
+                        .when(outline_is_standard)
+                        .into(),
                         Control::radio(
                             OUTLINE_MODE,
                             key!("types-screen-outline-file"),
@@ -366,7 +373,7 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
                         .on_change(outline_mode_changed)
                         .into(),
                         Item::Row(vec![
-                            Control::text(OUTLINE_RULE_FILE, "", "", "")
+                            Control::text(OUTLINE_RULE_FILE, Label::Empty, "", "")
                                 .named(key!("types-screen-outline-rule-file-name"))
                                 .when(outline_is_file)
                                 .into(),
@@ -423,7 +430,7 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
                                 false,
                             )
                             .into(),
-                            Control::text(KINSOKU_KUTO_CHARS, "", "", "、。，．､｡,.")
+                            Control::text(KINSOKU_KUTO_CHARS, Label::Empty, "", "、。，．､｡,.")
                                 .named(key!("types-screen-kinsoku-kuto-chars-name"))
                                 .into(),
                         ]),
@@ -435,7 +442,7 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
                                 false,
                             )
                             .into(),
-                            Control::text(KINSOKU_HEAD_CHARS, "", "", "")
+                            Control::text(KINSOKU_HEAD_CHARS, Label::Empty, "", "")
                                 .named(key!("types-screen-kinsoku-head-chars-name"))
                                 .into(),
                         ]),
@@ -447,7 +454,7 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
                                 false,
                             )
                             .into(),
-                            Control::text(KINSOKU_TAIL_CHARS, "", "", "")
+                            Control::text(KINSOKU_TAIL_CHARS, Label::Empty, "", "")
                                 .named(key!("types-screen-kinsoku-tail-chars-name"))
                                 .into(),
                         ]),

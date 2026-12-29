@@ -36,14 +36,21 @@
 //! Sakura writes the lines with `\r\n` and counts the columns in UTF-16 code units, and so does
 //! this, so that the tag jump (`matsu_core::tag_jump`) reads the result as it reads Sakura's.
 //! Nothing here touches a file or a window.
+//!
+//! The words are in the language of the display. What the tag jump reads is the same in every language and is
+//! written here, not in the files of the texts: the marks (`□`, `■`, `◎`, `◆`, `・`), the position `(line,column)`,
+//! the quotation marks, `Window:[...]` and `HWND handle error.`.
 
 use matsu_commands::clipboard::mib;
 use matsu_core::encoding::Encoding;
+use matsu_i18n::{Language, key, tr};
 
 use super::keys::GrepKeys;
 
 /// The line break of the result (Sakura appends `\r\n` as it is).
 pub const EOL: &str = "\r\n";
+/// The blanks before an option in the heading.
+const OPTION_INDENT: &str = "    ";
 
 /// 出力形式 (`nGrepOutputStyle`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -363,11 +370,22 @@ fn charset_name(encoding: Encoding) -> &'static str {
 
 /// The heading of the result (the `cmemMessage` that `DoGrep` writes before the search).
 pub fn header(c: &HeaderConditions<'_>, keys: &GrepKeys) -> String {
+    header_in(c, keys, matsu_i18n::language())
+}
+
+/// [`header`] in a language, for the tests of the other ones.
+fn header_in(c: &HeaderConditions<'_>, keys: &GrepKeys, language: Language) -> String {
     let mut out = String::new();
+    let option = |out: &mut String, text: &str| {
+        out.push_str(OPTION_INDENT);
+        out.push_str(text);
+        out.push_str(EOL);
+    };
     out.push_str(EOL);
-    out.push_str("□検索条件  ");
+    out.push('□');
+    out.push_str(key!("grep-result-condition").text_for(language));
     if c.key.is_empty() {
-        out.push_str("「ファイル検索」");
+        out.push_str(key!("grep-result-file-search").text_for(language));
         out.push_str(EOL);
     } else {
         out.push('"');
@@ -379,9 +397,9 @@ pub fn header(c: &HeaderConditions<'_>, keys: &GrepKeys) -> String {
         // `STR_GREP_REPLACE_TO`, then the text in quotation marks. Sakura writes
         // the string for 貼り付け without a line break, which joins the next line to it; the
         // break is added here.
-        out.push_str("置換後         ");
+        out.push_str(key!("grep-result-replace-to").text_for(language));
         if replace.paste {
-            out.push_str("(クリップボードから貼り付け)");
+            out.push_str(key!("grep-result-paste").text_for(language));
         } else {
             out.push('"');
             out.push_str(&escape_key(replace.text));
@@ -395,7 +413,7 @@ pub fn header(c: &HeaderConditions<'_>, keys: &GrepKeys) -> String {
         out.push_str("HWND handle error.\n");
         return out;
     }
-    out.push_str("検索対象       ");
+    out.push_str(key!("grep-result-target").text_for(language));
     match c.window {
         // `GetHwndTitle`
         Some(title) => {
@@ -408,71 +426,69 @@ pub fn header(c: &HeaderConditions<'_>, keys: &GrepKeys) -> String {
         )),
     }
     out.push_str(EOL);
-    out.push_str("フォルダー       ");
+    out.push_str(key!("grep-result-folder").text_for(language));
     out.push_str(&format_path_list(c.folders.iter().map(String::as_str)));
     out.push_str(EOL);
-    out.push_str("除外ファイル   ");
+    out.push_str(key!("grep-result-exclude-file").text_for(language));
     out.push_str(&format_path_list(keys.exclude_files()));
     out.push_str(EOL);
-    out.push_str("除外フォルダー   ");
+    out.push_str(key!("grep-result-exclude-folder").text_for(language));
     out.push_str(&format_path_list(keys.exclude_folders()));
     out.push_str(EOL);
-    out.push_str(if c.sub_folder {
-        "    (サブフォルダーも検索)"
+    let sub_folder = if c.sub_folder {
+        key!("grep-result-sub-folder-yes")
     } else {
-        "    (サブフォルダーを検索しない)"
-    });
-    out.push_str(EOL);
+        key!("grep-result-sub-folder-no")
+    };
+    option(&mut out, sub_folder.text_for(language));
     if c.except_file_regex {
-        out.push_str("    (除外ファイルは正規表現)");
-        out.push_str(EOL);
+        option(
+            &mut out,
+            key!("grep-result-except-regex").text_for(language),
+        );
     }
     // The options of the pattern are not written for a search of the names only.
     if !c.key.is_empty() {
         if c.whole_word {
-            out.push_str("    (単語単位で探す)");
-            out.push_str(EOL);
+            option(&mut out, key!("grep-result-whole-word").text_for(language));
         }
-        out.push_str(if c.match_case {
-            "    (英大文字小文字を区別する)"
+        let match_case = if c.match_case {
+            key!("grep-result-case-yes")
         } else {
-            "    (英大文字小文字を区別しない)"
-        });
-        out.push_str(EOL);
+            key!("grep-result-case-no")
+        };
+        option(&mut out, match_case.text_for(language));
         if c.regex {
-            out.push_str("    (正規表現:");
-            out.push_str(c.regex_version);
-            out.push(')');
-            out.push_str(EOL);
+            option(
+                &mut out,
+                &tr!("grep-result-regex", version = c.regex_version; language),
+            );
         }
     }
     match c.charset {
-        None => {
-            out.push_str("    (文字コードセットの自動判別)");
-            out.push_str(EOL);
-        }
-        Some(encoding) => {
-            out.push_str("    (文字コードセット：");
-            out.push_str(charset_name(encoding));
-            out.push(')');
-            out.push_str(EOL);
-        }
+        None => option(
+            &mut out,
+            key!("grep-result-charset-auto").text_for(language),
+        ),
+        Some(encoding) => option(
+            &mut out,
+            &tr!("grep-result-charset", name = charset_name(encoding); language),
+        ),
     }
     if !c.key.is_empty() {
-        out.push_str(match c.layout.line_type {
-            LineType::Line => "    (一致した行を出力)",
-            LineType::NoHitLine => "    (一致しなかった行を出力)",
+        let lines = match c.layout.line_type {
+            LineType::Line => key!("grep-result-lines"),
+            LineType::NoHitLine => key!("grep-result-no-hit-lines"),
             // `STR_GREP_SHOW_FIRST_LINE`: a replacement with a regular expression changes a
             // line at once, so only its first match is shown.
             LineType::MatchPart if c.regex && c.replace.is_some_and(|replace| !replace.paste) => {
-                "    (一致した行の最初の箇所のみ出力)"
+                key!("grep-result-first-part")
             }
-            LineType::MatchPart => "    (一致した箇所のみ出力)",
-        });
-        out.push_str(EOL);
+            LineType::MatchPart => key!("grep-result-parts"),
+        };
+        option(&mut out, lines.text_for(language));
         if c.file_only {
-            out.push_str("    (ファイル毎最初のみ検索)");
-            out.push_str(EOL);
+            option(&mut out, key!("grep-result-file-only").text_for(language));
         }
     }
     out.push_str(EOL);
@@ -480,61 +496,68 @@ pub fn header(c: &HeaderConditions<'_>, keys: &GrepKeys) -> String {
     out
 }
 
+/// A text of the result with the line break after it.
+fn line(text: &str) -> String {
+    format!("{text}{EOL}")
+}
+
 /// The line that ends a stopped search (`STR_GREP_SUSPENDED`).
-pub const SUSPENDED: &str = "中断しました。\r\n";
+pub fn suspended_line() -> String {
+    line(tr!("grep-result-suspended"))
+}
 
 /// The line with the count (`STR_GREP_MATCH_COUNT`).
 pub fn count_line(hits: usize) -> String {
-    format!("{hits} 個が検索されました。{EOL}")
+    line(&tr!("grep-result-count", hits = hits))
 }
 
 /// `STR_GREP_REPLACE_COUNT`: the line with the number of replacements.
 pub fn replace_count_line(replaced: usize) -> String {
-    format!("{replaced} 個を置換しました。{EOL}")
+    line(&tr!("grep-result-replace-count", count = replaced))
 }
 
 /// `STR_GREP_REP_ERR_DELETE`: the old file could not be removed.
 pub fn replace_delete_error(path: &str) -> String {
-    format!("ファイルの削除に失敗しました。[{path}]{EOL}")
+    line(&tr!("grep-result-delete-failed", path = path))
 }
 
 /// `STR_GREP_REP_ERR_REPLACE`: the new file could not take the place of the old one.
 pub fn replace_replace_error(path: &str) -> String {
-    format!("ファイルの置き換えに失敗しました。[{path}]{EOL}")
+    line(&tr!("grep-result-replace-failed", path = path))
 }
 
 /// The file changed while the replacement was made, so it was not replaced (MATSU only: Sakura
 /// writes `name.skrnew` and replaces the file without looking, so it has no text for this; type F).
 pub fn replace_changed_error(path: &str) -> String {
-    format!("置換中にファイルが変更されたため、置換しませんでした。[{path}]{EOL}")
+    line(&tr!("grep-result-changed", path = path))
 }
 
 /// A file in a folder that takes no temporary file is not replaced: the replacement never writes
 /// into the file (MATSU only, ADR-0005 of 2026-11-30; type F).
 pub fn replace_no_temp_error(path: &str) -> String {
-    format!("フォルダーに一時ファイルを作れないため、置換しませんでした。[{path}]{EOL}")
+    line(&tr!("grep-result-no-temp", path = path))
 }
 
 /// A file with hard links is replaced, and the other names keep the old content (MATSU only;
 /// type F).
 pub fn replace_links_note(path: &str) -> String {
-    format!("ハードリンクの別の名前のファイルは、古い内容のままです。[{path}]{EOL}")
+    line(&tr!("grep-result-links", path = path))
 }
 
 /// The replace of a file on Windows fell back to a rename: the creation time, the named streams
 /// and the ACL entries of the old file are lost (MATSU only; type F).
 pub fn replace_attributes_note(path: &str) -> String {
-    format!("作成日時・名前つきストリーム・ACL は、引き継げませんでした。[{path}]{EOL}")
+    line(&tr!("grep-result-attributes", path = path))
 }
 
 /// The copy of the old file that the replace moved aside could not be removed (MATSU only; type F).
 pub fn replace_leftover_note(path: &str, left: &str) -> String {
-    format!("一時の控え {left} を消せませんでした。[{path}]{EOL}")
+    line(&tr!("grep-result-leftover", left = left, path = path))
 }
 
 /// `STR_GREP_ERR_FILEWRITE`: the new content could not be written.
 pub fn file_write_error(path: &str) -> String {
-    format!("書き込めませんでした。 [{path}]{EOL}")
+    line(&tr!("grep-result-write-failed", path = path))
 }
 
 /// `STR_GREP_ERR_FILEOPEN`: a file that could not be opened.
@@ -545,30 +568,40 @@ pub fn file_open_error(path: &str) -> String {
 /// A line of a huge file that is too long to be searched (ADR-0020; Sakura has no text for it,
 /// type F). It names the file as the other errors do, and is not a hit.
 pub fn line_too_long(path: &str, line: u64, bytes: u64, limit: u64) -> String {
-    format!(
-        "{line}行目が長すぎる（{} MB。上限は {} MB）ので検索しませんでした。 [{path}]{EOL}",
-        mib(usize::try_from(bytes).unwrap_or(usize::MAX)),
-        mib(usize::try_from(limit).unwrap_or(usize::MAX))
-    )
+    let mib = |bytes| mib(usize::try_from(bytes).unwrap_or(usize::MAX));
+    self::line(&tr!(
+        "grep-result-line-too-long",
+        line = line,
+        size = mib(bytes),
+        limit = mib(limit),
+        path = path
+    ))
 }
 
 /// A line over the limit in a Grep 置換: it is neither searched nor replaced, and stays as it is
 /// (type C: Sakura has no limit).
 pub fn line_too_long_kept(path: &str, line: u64, bytes: u64, limit: u64) -> String {
-    format!(
-        "{line}行目が長すぎる（{} MB。上限は {} MB）ので検索も置換もせず、そのまま残しました。 [{path}]{EOL}",
-        mib(usize::try_from(bytes).unwrap_or(usize::MAX)),
-        mib(usize::try_from(limit).unwrap_or(usize::MAX))
-    )
+    let mib = |bytes| mib(usize::try_from(bytes).unwrap_or(usize::MAX));
+    self::line(&tr!(
+        "grep-result-line-too-long-kept",
+        line = line,
+        size = mib(bytes),
+        limit = mib(limit),
+        path = path
+    ))
 }
 
 /// `STR_GREP_ERR_FILEREAD`: a file that failed while it was read.
 pub fn file_read_error(path: &str) -> String {
-    format!("ファイルの読み込み中にエラーが発生しました。[{path}]{EOL}")
+    line(&tr!("grep-result-read-failed", path = path))
 }
 
 #[cfg(test)]
 mod tests {
+    use std::path::Path;
+
+    use matsu_core::tag_jump::find_target;
+
     use super::*;
 
     fn layout(style: OutputStyle, line_type: LineType) -> Layout {
@@ -956,10 +989,137 @@ mod tests {
     fn the_last_lines() {
         assert_eq!(count_line(0), "0 個が検索されました。\r\n");
         assert_eq!(count_line(12), "12 個が検索されました。\r\n");
-        assert_eq!(SUSPENDED, "中断しました。\r\n");
+        assert_eq!(suspended_line(), "中断しました。\r\n");
         assert_eq!(replace_count_line(3), "3 個を置換しました。\r\n");
         assert_eq!(file_open_error("a.txt"), "file open error [a.txt]\r\n");
         assert!(file_read_error("a.txt").ends_with("[a.txt]\r\n"));
+    }
+
+    #[test]
+    fn the_english_heading_lines_the_values_up() {
+        let keys = GrepKeys::parse("*.txt;!*.bak;#.git", false).unwrap();
+        let folders = vec![r"C:\work".to_owned()];
+        let c = HeaderConditions {
+            regex: true,
+            charset: Some(Encoding::Utf8),
+            replace: Some(ReplaceHeader {
+                text: "bar",
+                paste: false,
+            }),
+            ..conditions(&folders)
+        };
+        // □ is two columns wide
+        assert_eq!(
+            header_in(&c, &keys, Language::English),
+            "\r\n□Search Conditions  \"foo\"\r\n\
+             Replace To           \"bar\"\r\n\
+             Search Target        *.txt\r\n\
+             Folder               C:\\work\r\n\
+             Exclude File         *.bak\r\n\
+             Exclude Folder       .git\r\n\
+             \x20   (search sub-folders = Yes)\r\n\
+             \x20   (Case Sensitivity = No)\r\n\
+             \x20   (RegEx:Onigmo)\r\n\
+             \x20   (Encoding:UTF-8)\r\n\
+             \x20   (Matching Line displayed)\r\n\
+             \r\n\r\n"
+        );
+    }
+
+    /// The tag jump reads the marks and the positions, and no word of the heading: in every language and layout it
+    /// finds the file, the line and the column of a hit, and nothing on the other lines.
+    #[test]
+    fn the_tag_jump_reads_the_result_in_every_language() {
+        const FILE: &str = r"C:\work\sub\a.txt";
+        let jump = |lines: &[&str], at: usize| {
+            find_target(
+                &|i| lines.get(i).map(|line| (*line).to_owned()),
+                at,
+                Some(Path::new(r"C:\work")),
+                &|path| path == Path::new(FILE),
+            )
+        };
+        let keys = GrepKeys::parse("*.txt;!*.bak;#.git", false).unwrap();
+        let folders = vec![r"C:\work".to_owned()];
+        let styles = [OutputStyle::Normal, OutputStyle::PerFile];
+        let line_types = [LineType::Line, LineType::MatchPart, LineType::NoHitLine];
+        for language in Language::ALL {
+            for (n, style) in styles.into_iter().cycle().take(24).enumerate() {
+                let layout = Layout {
+                    style,
+                    line_type: line_types[n / 8],
+                    base_folder: n & 2 != 0,
+                    separate_folder: n & 4 != 0,
+                };
+                let c = HeaderConditions {
+                    // every option that the heading can have
+                    whole_word: true,
+                    match_case: n & 1 != 0,
+                    regex: true,
+                    sub_folder: n & 2 != 0,
+                    except_file_regex: true,
+                    charset: (n & 4 != 0).then_some(Encoding::Utf8),
+                    file_only: true,
+                    replace: Some(ReplaceHeader {
+                        text: "x",
+                        paste: n & 1 != 0,
+                    }),
+                    layout,
+                    ..conditions(&folders)
+                };
+                let paths = FilePaths {
+                    folder: if layout.base_folder {
+                        "sub"
+                    } else {
+                        r"C:\work\sub"
+                    },
+                    relative: if layout.separate_folder {
+                        "a.txt"
+                    } else {
+                        r"sub\a.txt"
+                    },
+                    ..paths()
+                };
+                let mut text = header_in(&c, &keys, language);
+                let first = text.lines().count();
+                let mut state = PathInfoState::default();
+                push_path_info(&mut text, &layout, &paths, "  [UTF-8]", &mut state);
+                let hits = text.lines().count()..text.lines().count() + 2;
+                let shown = paths.shown(layout);
+                push_result(
+                    &mut text,
+                    &layout,
+                    shown,
+                    "  [UTF-8]",
+                    12,
+                    3,
+                    Body::Line("foo"),
+                );
+                push_result(&mut text, &layout, shown, "", 3456, 78, Body::Line("a foo"));
+                text.push_str(&line(&tr!("grep-result-count", hits = 2usize; language)));
+
+                let lines: Vec<&str> = text.lines().collect();
+                let found: Vec<_> = hits
+                    .clone()
+                    .map(|at| {
+                        let target = jump(&lines, at).expect(lines[at]);
+                        (target.path, target.line, target.column)
+                    })
+                    .collect();
+                let file = Path::new(FILE).to_owned();
+                assert_eq!(
+                    found,
+                    [
+                        (file.clone(), Some(12), Some(3)),
+                        (file, Some(3456), Some(78))
+                    ],
+                    "{language:?} {layout:?}"
+                );
+                for at in (0..first).chain([hits.end]) {
+                    assert_eq!(jump(&lines, at), None, "{language:?}: {}", lines[at]);
+                }
+            }
+        }
     }
 
     #[test]

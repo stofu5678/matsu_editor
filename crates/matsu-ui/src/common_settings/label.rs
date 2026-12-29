@@ -14,9 +14,6 @@ pub(crate) enum Label {
     Key(Key),
     /// A name that is the same in every language, such as the name of an encoding.
     Name(&'static str),
-    /// A text of a page that has not moved to the language files yet. It goes away, with the `From` of a `&str`
-    /// and [`Choices::Raw`], when the last page has moved (the end of stage 2c of ADR-0036).
-    Raw(&'static str),
 }
 
 impl Label {
@@ -25,7 +22,7 @@ impl Label {
         match self {
             Label::Empty => "",
             Label::Key(key) => key.text(),
-            Label::Name(text) | Label::Raw(text) => text,
+            Label::Name(text) => text,
         }
     }
 }
@@ -36,12 +33,6 @@ impl From<Key> for Label {
     }
 }
 
-impl From<&'static str> for Label {
-    fn from(text: &'static str) -> Self {
-        Label::Raw(text)
-    }
-}
-
 /// The choices of a list: the label and the number of each. A page writes them as a table of its own,
 /// `const MODES: &[(Key, i32)] = &[(key!("…"), 0), …];`, and gives the table to the constructor of the control.
 #[derive(Clone, Copy)]
@@ -49,8 +40,6 @@ pub(crate) enum Choices {
     Keys(&'static [(Key, i32)]),
     /// Names that are the same in every language ([`Label::Name`]).
     Names(&'static [(&'static str, i32)]),
-    /// The table of a page that has not moved yet ([`Label::Raw`]).
-    Raw(&'static [(&'static str, i32)]),
 }
 
 impl Choices {
@@ -60,7 +49,7 @@ impl Choices {
     pub(crate) fn len(self) -> usize {
         match self {
             Choices::Keys(table) => table.len(),
-            Choices::Names(table) | Choices::Raw(table) => table.len(),
+            Choices::Names(table) => table.len(),
         }
     }
 
@@ -68,7 +57,7 @@ impl Choices {
     pub(crate) fn value(self, index: usize) -> i32 {
         match self {
             Choices::Keys(table) => table[index].1,
-            Choices::Names(table) | Choices::Raw(table) => table[index].1,
+            Choices::Names(table) => table[index].1,
         }
     }
 
@@ -81,7 +70,6 @@ impl Choices {
         (0..self.len()).map(move |index| match self {
             Choices::Keys(table) => (table[index].0.into(), table[index].1),
             Choices::Names(table) => (Label::Name(table[index].0), table[index].1),
-            Choices::Raw(table) => (table[index].0.into(), table[index].1),
         })
     }
 }
@@ -92,21 +80,9 @@ impl From<&'static [(Key, i32)]> for Choices {
     }
 }
 
-impl From<&'static [(&'static str, i32)]> for Choices {
-    fn from(table: &'static [(&'static str, i32)]) -> Self {
-        Choices::Raw(table)
-    }
-}
-
 impl<const N: usize> From<&'static [(Key, i32); N]> for Choices {
     fn from(table: &'static [(Key, i32); N]) -> Self {
         Choices::Keys(table)
-    }
-}
-
-impl<const N: usize> From<&'static [(&'static str, i32); N]> for Choices {
-    fn from(table: &'static [(&'static str, i32); N]) -> Self {
-        Choices::Raw(table)
     }
 }
 
@@ -119,24 +95,20 @@ mod tests {
     #[test]
     fn a_label_is_a_text_of_the_language_files_or_one_written_in_the_code() {
         assert_eq!(Label::from(key!("common-button-ok")).text(), "OK");
-        assert_eq!(Label::from("名前(&N)").text(), "名前(&N)");
+        assert_eq!(Label::Name("名前(&N)").text(), "名前(&N)");
         assert_eq!(Label::Empty.text(), "");
     }
 
     #[test]
-    fn a_table_of_choices_reads_the_same_with_keys_and_with_texts() {
+    fn a_table_of_choices_reads_the_same_with_keys_and_with_names() {
         const KEYS: &[(Key, i32)] = &[
             (key!("common-button-ok"), 3),
             (key!("common-box-cancel"), 5),
         ];
-        const RAW: [(&str, i32); 2] = [("OK", 3), ("キャンセル", 5)];
-        for choices in [
-            Choices::from(KEYS),
-            Choices::Names(&RAW),
-            Choices::from(&RAW),
-        ] {
+        const NAMES: [(&str, i32); 2] = [("OK", 3), ("キャンセル", 5)];
+        for choices in [Choices::from(KEYS), Choices::Names(&NAMES)] {
             let read: Vec<_> = choices.iter().map(|(l, v)| (l.text(), v)).collect();
-            assert_eq!(read, RAW);
+            assert_eq!(read, NAMES);
             assert_eq!(choices.values().collect::<Vec<_>>(), [3, 5]);
         }
     }

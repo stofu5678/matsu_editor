@@ -16,6 +16,7 @@ use std::path::{Path, PathBuf};
 use std::rc::{Rc, Weak};
 
 use gpui::{App, Global};
+use matsu_i18n::tr;
 
 use crate::support::prefs;
 
@@ -48,10 +49,10 @@ impl Unavailable {
     /// The text of the status bar.
     pub fn message(self) -> &'static str {
         match self {
-            Self::Library => "MIGEMO.DLLが使用できません。",
-            Self::Dictionary => "MIGEMOは使用できません。",
+            Self::Library => tr!("search-migemo-no-library"),
+            Self::Dictionary => tr!("search-migemo-no-dictionary"),
             Self::DictionaryPath => {
-                "MIGEMOの辞書の場所に、システムの文字コードで書けない文字があります。"
+                tr!("search-migemo-dictionary-path")
             }
         }
     }

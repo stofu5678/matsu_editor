@@ -30,17 +30,20 @@ use gpui_component::checkbox::Checkbox;
 use gpui_component::input::{Input, InputEvent, InputState};
 use gpui_component::{h_flex, v_flex};
 use matsu_core::tags_make::TagsMakeOptions;
+use matsu_i18n::tr;
 
 use crate::view::EditorView;
 
 /// The labels that show an access key (`IDD_TAG_MAKE`: `sakura_core/sakura_rc.rc`; 中断 is the
 /// button of the box that stands for `CDlgCancel`).
 mod labels {
-    pub(super) const UP: &str = "上(B)";
-    pub(super) const MAKE: &str = "作成(O)";
-    pub(super) const CANCEL: &str = "キャンセル(X)";
-    pub(super) const STOP: &str = "中断(X)";
-    pub(super) const HELP: &str = crate::support::help::BUTTON_LABEL;
+    use matsu_i18n::{Key, key};
+
+    pub(super) const UP: Key = key!("tags-make-up");
+    pub(super) const MAKE: Key = key!("tags-make-create");
+    pub(super) const CANCEL: Key = key!("common-button-cancel");
+    pub(super) const STOP: Key = key!("tags-make-stop");
+    pub(super) const HELP: Key = key!("common-button-help");
 }
 
 /// What an access key does in the dialog.
@@ -90,12 +93,13 @@ impl TagsMakeDialog {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let folder_input = cx.new(|cx| input_field(window, cx).placeholder("タグ作成フォルダー"));
+        let folder_input =
+            cx.new(|cx| input_field(window, cx).placeholder(tr!("tags-make-folder")));
         folder_input.update(cx, |state, cx| {
             state.set_value(folder.to_owned(), window, cx)
         });
         let command_line =
-            cx.new(|cx| input_field(window, cx).placeholder("コマンドラインオプション"));
+            cx.new(|cx| input_field(window, cx).placeholder(tr!("tags-make-command-line")));
         command_line.update(cx, |state, cx| {
             state.set_value(options.command_line.clone(), window, cx)
         });
@@ -204,15 +208,15 @@ impl TagsMakeDialog {
     ) -> bool {
         let form = !self.is_running();
         let entries = [
-            Entry::labelled(labels::UP, form, Use::Up),
-            Entry::labelled(labels::MAKE, form, Use::Make),
+            Entry::labelled(labels::UP.text(), form, Use::Up),
+            Entry::labelled(labels::MAKE.text(), form, Use::Make),
             Entry::labelled(
-                if form { labels::CANCEL } else { labels::STOP },
+                if form { labels::CANCEL } else { labels::STOP }.text(),
                 true,
                 Use::Cancel,
             ),
             // `IDD_TAG_MAKE` has the button; the box of the running ctags (`CDlgCancel`) has none
-            Entry::labelled(labels::HELP, form, Use::Help),
+            Entry::labelled(labels::HELP.text(), form, Use::Help),
         ];
         match pick(letter, &entries) {
             Found::Nothing => return false,
@@ -265,73 +269,76 @@ impl Focusable for TagsMakeDialog {
 impl Render for TagsMakeDialog {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let this = cx.entity();
-        let body =
-            match self.phase {
-                Phase::Running => {
-                    v_flex()
-                        .gap_2()
-                        // STR_ERR_CEDITVIEW_CMD05
-                        .child("タグファイルを作成中です。")
-                        .child(h_flex().child(
-                            Button::new("tags-stop").labelled(labels::STOP).on_click(
-                                cx.listener(|this, _, window, cx| this.cancel(window, cx)),
-                            ),
-                        ))
-                        .into_any_element()
-                }
-                Phase::Form => v_flex()
+        let body = match self.phase {
+            Phase::Running => {
+                v_flex()
                     .gap_2()
-                    .child("タグ作成フォルダー")
+                    // STR_ERR_CEDITVIEW_CMD05
+                    .child(tr!("tags-make-running"))
                     .child(
-                        h_flex()
-                            .gap_2()
-                            .child(div().flex_1().child(Input::new(&self.folder)))
-                            .child(
-                                Button::new("tags-browse")
-                                    .label("...")
-                                    .accessibility_label("タグ作成フォルダーを参照")
-                                    .on_click(
-                                        cx.listener(|this, _, window, cx| this.browse(window, cx)),
-                                    ),
-                            )
-                            .child(Button::new("tags-up").labelled(labels::UP).on_click(
-                                cx.listener(|this, _, window, cx| this.folder_up(window, cx)),
-                            )),
+                        h_flex().child(
+                            Button::new("tags-stop")
+                                .labelled(labels::STOP.text())
+                                .on_click(
+                                    cx.listener(|this, _, window, cx| this.cancel(window, cx)),
+                                ),
+                        ),
                     )
-                    .child(
-                        Checkbox::new("tags-recursive")
-                            .labelled("サブフォルダーも対象にする")
-                            .checked(self.recursive)
-                            .on_click(cx.listener(|this, value: &bool, _, cx| {
-                                this.set_recursive(*value, cx)
-                            })),
-                    )
-                    .child("コマンドラインオプション")
-                    .child(Input::new(&self.command_line))
-                    .child(
-                        h_flex()
-                            .gap_2()
-                            .child(
-                                Button::new("tags-make")
-                                    .labelled(labels::MAKE)
-                                    .on_click(cx.listener(|this, _, _, cx| this.make(cx))),
-                            )
-                            .child(
-                                Button::new("tags-cancel")
-                                    .labelled(labels::CANCEL)
-                                    .on_click(
-                                        cx.listener(|this, _, window, cx| this.cancel(window, cx)),
-                                    ),
-                            )
-                            .child(
-                                Button::new("tags-help")
-                                    .labelled(labels::HELP)
-                                    .on_click(cx.listener(|this, _, _, cx| this.open_help(cx))),
-                            ),
-                    )
-                    .into_any_element(),
-            };
-        let panel = crate::a11y::dialog(v_flex().id("tags-make"), "タグファイルの作成")
+                    .into_any_element()
+            }
+            Phase::Form => v_flex()
+                .gap_2()
+                .child(tr!("tags-make-folder"))
+                .child(
+                    h_flex()
+                        .gap_2()
+                        .child(div().flex_1().child(Input::new(&self.folder)))
+                        .child(
+                            Button::new("tags-browse")
+                                .label("...")
+                                .accessibility_label(tr!("tags-make-browse"))
+                                .on_click(
+                                    cx.listener(|this, _, window, cx| this.browse(window, cx)),
+                                ),
+                        )
+                        .child(Button::new("tags-up").labelled(labels::UP.text()).on_click(
+                            cx.listener(|this, _, window, cx| this.folder_up(window, cx)),
+                        )),
+                )
+                .child(
+                    Checkbox::new("tags-recursive")
+                        .labelled(tr!("tags-make-recursive"))
+                        .checked(self.recursive)
+                        .on_click(
+                            cx.listener(|this, value: &bool, _, cx| this.set_recursive(*value, cx)),
+                        ),
+                )
+                .child(tr!("tags-make-command-line"))
+                .child(Input::new(&self.command_line))
+                .child(
+                    h_flex()
+                        .gap_2()
+                        .child(
+                            Button::new("tags-make")
+                                .labelled(labels::MAKE.text())
+                                .on_click(cx.listener(|this, _, _, cx| this.make(cx))),
+                        )
+                        .child(
+                            Button::new("tags-cancel")
+                                .labelled(labels::CANCEL.text())
+                                .on_click(
+                                    cx.listener(|this, _, window, cx| this.cancel(window, cx)),
+                                ),
+                        )
+                        .child(
+                            Button::new("tags-help")
+                                .labelled(labels::HELP.text())
+                                .on_click(cx.listener(|this, _, _, cx| this.open_help(cx))),
+                        ),
+                )
+                .into_any_element(),
+        };
+        let panel = crate::a11y::dialog(v_flex().id("tags-make"), tr!("tags-make-title"))
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .track_focus(&self.focus)
             .keep_tab_inside(&self.focus)
@@ -356,7 +363,7 @@ impl Render for TagsMakeDialog {
             .child(
                 div()
                     .font_weight(gpui::FontWeight::BOLD)
-                    .child("タグファイルの作成"),
+                    .child(tr!("tags-make-title")),
             )
             .child(body);
         div()
@@ -390,5 +397,17 @@ impl EditorView {
         dialog.update(cx, |dialog, cx| dialog.focus_first(window, cx));
         self.support.tags_make = Some(dialog);
         cx.notify();
+    }
+}
+
+#[cfg(test)]
+mod label_tests {
+    use super::labels::*;
+    use crate::access_keys::assert_letters_in_every_language;
+
+    #[test]
+    fn the_buttons_have_their_letters_in_every_language() {
+        assert_letters_in_every_language(&[UP, MAKE, CANCEL, HELP]);
+        assert_letters_in_every_language(&[STOP]);
     }
 }

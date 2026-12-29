@@ -27,6 +27,7 @@ use super::super::ids::{
 };
 use super::super::plugin_choices::list_unusable;
 use crate::common_settings::CommonSettingsDialog;
+use crate::common_settings::label::Label;
 use crate::common_settings::model::{Control, Item};
 
 /// `GetHokanMethodList`: the plugins that complete are added to the list after なし
@@ -101,7 +102,7 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
                     )
                     .named(key!("types-support-hokan-file-browse-name"))
                     .into(),
-                    Control::dynamic_choice(HOKAN_TYPE, "", "", 0, hokan_types)
+                    Control::dynamic_choice(HOKAN_TYPE, Label::Empty, "", 0, hokan_types)
                         .named(key!("types-support-hokan-type-name"))
                         .into(),
                 ]),
@@ -129,7 +130,7 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
         Item::group(
             key!("types-support-group-ext-help"),
             vec![Item::Row(vec![
-                Control::text(EXT_HELP, "", "", "")
+                Control::text(EXT_HELP, Label::Empty, "", "")
                     .named(key!("types-support-ext-help-name"))
                     .into(),
                 Control::button(
@@ -145,7 +146,7 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
             key!("types-support-group-ext-html-help"),
             vec![
                 Item::Row(vec![
-                    Control::text(EXT_HTML_HELP, "", "", "")
+                    Control::text(EXT_HTML_HELP, Label::Empty, "", "")
                         .named(key!("types-support-ext-html-help-name"))
                         .into(),
                     Control::button(

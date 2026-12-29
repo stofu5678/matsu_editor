@@ -373,15 +373,15 @@ mod tests {
 
     const COLUMNS: &[Column] = &[
         Column {
-            title: Label::Raw("前"),
-            edit_label: Label::Raw("前(&F)"),
+            title: Label::Name("前"),
+            edit_label: Label::Name("前(&F)"),
             key: "From",
             width: 60,
             max_chars: 259,
         },
         Column {
-            title: Label::Raw("後"),
-            edit_label: Label::Raw("後(&R)"),
+            title: Label::Name("後"),
+            edit_label: Label::Name("後(&R)"),
             key: "To",
             width: 35,
             max_chars: 259,
@@ -398,7 +398,7 @@ mod tests {
             count_key: "ArrNum",
             digits: 2,
         },
-        full_message: Label::Raw("これ以上登録できません。"),
+        full_message: Label::Name("これ以上登録できません。"),
         prepare: None,
         confirm: None,
     };

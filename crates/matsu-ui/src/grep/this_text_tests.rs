@@ -612,7 +612,7 @@ fn a_grep_replace_of_a_window_that_changed_meanwhile_replaces_nothing(cx: &mut T
     );
     assert_eq!(
         result[0].read_with(cx, |v, _| v.notice.clone()),
-        Some(super::replace_window::CHANGED.to_owned())
+        Some(super::replace_window::CHANGED.text().to_owned())
     );
 }
 
@@ -1014,7 +1014,7 @@ fn the_check_box_shows_the_document_and_puts_the_boxes_back(cx: &mut TestAppCont
         [&p.file, &p.folder, &p.exclude_file, &p.exclude_folder]
             .map(|state| state.read(app).value().to_string())
     });
-    assert_eq!(shown, [THIS_DOCUMENT, THIS_DOCUMENT, "", ""]);
+    assert_eq!(shown, [THIS_DOCUMENT.text(), THIS_DOCUMENT.text(), "", ""]);
     panel.update_in(cx, |p, window, cx| p.set_from_this_text(false, window, cx));
     let back = panel.read_with(cx, |p, app| {
         [&p.file, &p.folder].map(|state| state.read(app).value().to_string())

@@ -446,7 +446,7 @@ impl LaunchOptions {
         if grep.args.paste && grep.args.replace.is_some() && clipboard.is_none() {
             // `CGrepAgent::DoGrep`: the clipboard has no text
             view.update(cx, |view, cx| {
-                view.notice = Some(crate::grep::panel::NO_CLIPBOARD.to_owned());
+                view.notice = Some(crate::grep::panel::NO_CLIPBOARD.text().to_owned());
                 cx.notify();
             });
             if grep.args.stdout {
@@ -455,7 +455,7 @@ impl LaunchOptions {
                 view.update(cx, |view, cx| self.apply_type_and_encoding(view, cx));
                 crate::grep::stdout::write_message(
                     view.read(cx).document().read(cx).file().encoding,
-                    crate::grep::panel::NO_CLIPBOARD,
+                    crate::grep::panel::NO_CLIPBOARD.text(),
                 );
             }
             return;

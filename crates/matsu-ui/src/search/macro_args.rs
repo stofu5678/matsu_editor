@@ -135,7 +135,7 @@ impl EditorView {
                 let answer = crate::boxes::prompt(
                     window,
                     gpui::PromptLevel::Warning,
-                    super::state::REGEX_ERROR_TITLE,
+                    super::state::REGEX_ERROR_TITLE.text(),
                     Some(&regex_error_message(&error)),
                     &["OK"],
                     cx,

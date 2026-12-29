@@ -10,6 +10,7 @@ use std::path::Path;
 
 use matsu_commands::command::{Arg, CommandError};
 use matsu_core::encoding::{AUTODETECT_CODE, Encoding};
+use matsu_i18n::{Key, key, tr};
 
 use super::engine::{GrepInfo, ReplaceInfo};
 use super::format::{Layout, LineType, OutputStyle};
@@ -184,7 +185,7 @@ impl GrepSettings {
     pub fn check_replace(&mut self, clipboard: Option<String>) -> Result<GrepInfo, DialogError> {
         if self.key.is_empty() {
             // STR_DLGREPLC_REPSTR
-            return Err(DialogError::warning("置換条件を指定してください。"));
+            return Err(DialogError::warning(tr!("grep-error-no-pattern")));
         }
         self.check_boxes(Some(clipboard))
     }
@@ -195,9 +196,7 @@ impl GrepSettings {
             || has_unclosed_quote(&self.exclude_file)
             || has_unclosed_quote(&self.exclude_folder)
         {
-            return Err(DialogError::warning(
-                "対象ファイル・除外ファイル・除外フォルダーの指定は、引用符で正しく囲んでください。",
-            ));
+            return Err(DialogError::warning(tr!("grep-error-quotes")));
         }
         if !self.file.is_empty()
             && let Err(e) = GrepKeys::parse(&self.file, self.except_file_regex)
@@ -208,17 +207,13 @@ impl GrepSettings {
             self.file = "*.*".to_owned();
         }
         if self.folder.is_empty() {
-            return Err(DialogError::warning(
-                "検索対象フォルダーを指定してください。",
-            ));
+            return Err(DialogError::warning(tr!("grep-error-no-folder")));
         }
         let mut folders = Vec::new();
         for folder in split_folders(&self.folder) {
             let path = Path::new(&folder);
             if !path.is_dir() {
-                return Err(DialogError::warning(
-                    "検索対象フォルダーが正しくありません。",
-                ));
+                return Err(DialogError::warning(tr!("grep-error-folder")));
             }
             let absolute = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
             folders.push(quote_folder(&super::engine::chop_yen(
@@ -352,9 +347,7 @@ impl GrepSettings {
     pub fn from_replace_macro_args(args: &[Arg]) -> Result<GrepSettings, CommandError> {
         // STR_ERR_DLGMACRO11 and 17: the pattern must not be empty either
         if !matches!(args.first(), Some(Arg::Text(t)) if !t.is_empty()) {
-            return Err(CommandError::BadArgs(
-                "GREPパターンが指定されていません．".into(),
-            ));
+            return Err(CommandError::BadArgs(tr!("grep-macro-no-key").into()));
         }
         let replacement = match args.get(1) {
             Some(Arg::Text(t)) => t.clone(),
@@ -365,7 +358,7 @@ impl GrepSettings {
             }
             None => {
                 return Err(CommandError::BadArgs(
-                    "GREP置換後が指定されていません．".into(),
+                    tr!("grep-macro-no-replacement").into(),
                 ));
             }
         };
@@ -383,25 +376,23 @@ impl GrepSettings {
     /// The arguments of `Grep` start at `first` (1 after the new text of `GrepReplace`).
     fn from_macro_args_at(args: &[Arg], first: usize) -> Result<GrepSettings, CommandError> {
         let at = |i: usize| i + first;
-        let text = |i: usize, missing: &str| match args.get(i) {
+        let text = |i: usize, missing: Key| match args.get(i) {
             Some(Arg::Text(t)) => Ok(t.clone()),
             Some(other) => Err(CommandError::BadArgs(format!(
                 "argument {} must be text, not {other:?}",
                 i + 1
             ))),
-            None => Err(CommandError::BadArgs(missing.to_owned())),
+            None => Err(CommandError::BadArgs(missing.text().to_owned())),
         };
         // STR_ERR_DLGMACRO11, 12 and 13
         let key = match args.first() {
             Some(Arg::Text(t)) => t.clone(),
             _ => {
-                return Err(CommandError::BadArgs(
-                    "GREPパターンが指定されていません．".into(),
-                ));
+                return Err(CommandError::BadArgs(tr!("grep-macro-no-key").into()));
             }
         };
-        let file = text(at(1), "ファイル種別が指定されていません．")?;
-        let folder = text(at(2), "検索先フォルダーが指定されていません．")?;
+        let file = text(at(1), key!("grep-macro-no-file"))?;
+        let folder = text(at(2), key!("grep-macro-no-folder"))?;
         // `wtoi_def(Argument[3], 5)`: without the flags the folders and the case are the default.
         let flags = match args.get(at(3)) {
             None => 5,

@@ -127,6 +127,30 @@ pub(crate) trait OnAccessKey: InteractiveElement + Sized {
 
 impl<E: InteractiveElement> OnAccessKey for E {}
 
+/// Checks the labels that a dialog shows together: each has the same letter in every language, and no two share one.
+#[cfg(test)]
+pub(crate) fn assert_letters_in_every_language(labels: &[matsu_i18n::Key]) {
+    use matsu_i18n::Language;
+
+    let letters = |language| -> Vec<char> {
+        labels
+            .iter()
+            .map(|label| {
+                let text = label.text_for(language);
+                hint_of(text).unwrap_or_else(|| panic!("{language:?}: {text} has no letter"))
+            })
+            .collect()
+    };
+    let japanese = letters(Language::Japanese);
+    for language in Language::ALL {
+        assert_eq!(letters(language), japanese, "{language:?}");
+    }
+    let mut once = japanese.clone();
+    once.sort_unstable();
+    once.dedup();
+    assert_eq!(once.len(), japanese.len(), "a letter twice: {japanese:?}");
+}
+
 #[cfg(test)]
 mod tests {
     use gpui::{Keystroke, Modifiers};
