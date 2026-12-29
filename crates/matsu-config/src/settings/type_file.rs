@@ -58,6 +58,7 @@ use super::keyword_file;
 use super::keywords::{
     KeywordSets, MAX_KEYWORD_LEN, MAX_KEYWORD_SETS, MAX_SET_NAME_LEN, SetDraft, store_sets,
 };
+use super::language_defaults::TYPE_BASIC;
 use super::type_list::{
     Entry, FIRST_IMPLIED, ListError, check_count, end_regex_list, load, new_id, store,
 };
@@ -74,8 +75,6 @@ const TYPE_HEADER: &str = " タイプ別設定 Ver1";
 const COLOR_HEADER: &str = " テキストエディタ色設定 Ver3";
 /// `szSecColor`
 const COLOR_SECTION: &str = "SakuraColor";
-/// `STR_TYPE_NAME_BASIS`
-const BASIC_NAME: &str = "基本";
 const INFO: &str = "Info";
 const TYPES: &str = "Types";
 const TYPE_EX: &str = "TypeEx";
@@ -275,7 +274,8 @@ pub fn import_type(
     }
     settings.read_over(&temp, 0);
     if index == 0 {
-        settings.type_name = BASIC_NAME.to_owned();
+        // `STR_TYPE_NAME_BASIS`
+        settings.type_name = TYPE_BASIC.text().to_owned();
         settings.type_exts.clear();
         settings.id = 0;
     } else {

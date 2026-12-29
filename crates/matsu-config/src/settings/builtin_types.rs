@@ -67,10 +67,13 @@
 //! difference from Sakura is the second keyword set of Python (ADR-0017). MATSU Editor's own types are in
 //! [`extra_types`](super::extra_types).
 
-use std::sync::OnceLock;
+use matsu_i18n::{Language, PerLanguage};
 
 use super::color::names;
 use super::extra_types::ExtraSet;
+use super::language_defaults::{
+    TYPE_ASSEMBLER, TYPE_BASIC, TYPE_BATCH, TYPE_INI, TYPE_RICH_TEXT, TYPE_TEXT, numbered_type_name,
+};
 use super::type_rules::{BlockComment, LineComment, outline_type, smart_indent, string_type};
 use super::types::TypeSettings;
 
@@ -93,7 +96,7 @@ pub const BUILTIN_TYPE_COUNT: usize = 17;
 
 /// `STR_TRAY_TYPE_NAME` ("設定%d"): the name of a type that is added to the 17 built-in ones.
 pub fn added_type_name(index: i32) -> String {
-    format!("設定{index}")
+    numbered_type_name(index, matsu_i18n::language())
 }
 
 pub(super) fn set_disp(t: &mut TypeSettings, name: &str, disp: bool) {
@@ -114,32 +117,38 @@ pub(super) fn named(index: usize, name: &str, exts: &str) -> TypeSettings {
     }
 }
 
-/// `CShareData::InitTypeConfigs`: the built-in types, in the order of their index. Built at the first call, then
-/// shared: only constants of the program go in, so they never get out of date.
+/// `CShareData::InitTypeConfigs`: the built-in types, in the order of their index, with their names in the
+/// language of the program.
 pub fn builtin_types() -> &'static [TypeSettings] {
-    static TYPES: OnceLock<Vec<TypeSettings>> = OnceLock::new();
-    TYPES.get_or_init(build_builtin_types)
+    builtin_types_for(matsu_i18n::language())
 }
 
-fn build_builtin_types() -> Vec<TypeSettings> {
+/// [`builtin_types`] in `language`. Built at the first call for it, then shared: only constants of the program go in, so
+/// they never get out of date.
+pub(super) fn builtin_types_for(language: Language) -> &'static [TypeSettings] {
+    static TYPES: PerLanguage<Vec<TypeSettings>> = PerLanguage::new();
+    TYPES.get_or_init(language, || build_builtin_types(language))
+}
+
+fn build_builtin_types(language: Language) -> Vec<TypeSettings> {
     let mut types = vec![
-        basic(),
-        text(),
+        basic(language),
+        text(language),
         cpp(),
         html(),
         sql(),
         cobol(),
         java(),
-        asm(),
+        asm(language),
         awk(),
-        dos(),
+        dos(language),
         pascal(),
         tex(),
         perl(),
         python(),
         vb(),
-        rich(),
-        ini(),
+        rich(language),
+        ini(language),
     ];
     for (i, t) in types.iter_mut().enumerate() {
         let index = i32::try_from(i).unwrap_or(0);
@@ -150,8 +159,8 @@ fn build_builtin_types() -> Vec<TypeSettings> {
 }
 
 /// `CType_Basis`.
-pub(super) fn basic() -> TypeSettings {
-    let mut t = named(0, "基本", "");
+pub(super) fn basic(language: Language) -> TypeSettings {
+    let mut t = named(0, TYPE_BASIC.text_for(language), "");
     t.default_outline = outline_type::TEXT;
     set_disp(&mut t, names::SINGLE_QUOTE, false);
     set_disp(&mut t, names::DOUBLE_QUOTE, false);
@@ -159,8 +168,8 @@ pub(super) fn basic() -> TypeSettings {
 }
 
 /// `CType_Text`.
-fn text() -> TypeSettings {
-    let mut t = named(1, "テキスト", "txt,log,1st,err,ps");
+fn text(language: Language) -> TypeSettings {
+    let mut t = named(1, TYPE_TEXT.text_for(language), "txt,log,1st,err,ps");
     t.max_line_ketas = 120;
     t.default_outline = outline_type::TEXT;
     set_disp(&mut t, names::SINGLE_QUOTE, false);
@@ -250,8 +259,8 @@ fn java() -> TypeSettings {
 }
 
 /// `CType_Asm`.
-fn asm() -> TypeSettings {
-    let mut t = named(7, "アセンブラ", "asm");
+fn asm(language: Language) -> TypeSettings {
+    let mut t = named(7, TYPE_ASSEMBLER.text_for(language), "asm");
     t.line_comments[0] = LineComment::new(";", -1);
     t.default_outline = outline_type::ASM;
     set_disp(&mut t, names::NUMBER, true);
@@ -268,8 +277,8 @@ fn awk() -> TypeSettings {
 }
 
 /// `CType_Dos`.
-fn dos() -> TypeSettings {
-    let mut t = named(9, "MS-DOSバッチファイル", "bat");
+fn dos(language: Language) -> TypeSettings {
+    let mut t = named(9, TYPE_BATCH.text_for(language), "bat");
     t.line_comments[0] = LineComment::new("REM ", -1);
     t.default_outline = outline_type::TEXT;
     t.keyword_set_idx[0] = 7;
@@ -349,8 +358,8 @@ fn vb() -> TypeSettings {
 }
 
 /// `CType_Rich`.
-fn rich() -> TypeSettings {
-    let mut t = named(15, "リッチテキスト", "rtf");
+fn rich(language: Language) -> TypeSettings {
+    let mut t = named(15, TYPE_RICH_TEXT.text_for(language), "rtf");
     t.default_outline = outline_type::TEXT;
     t.keyword_set_idx[0] = 15;
     set_disp(&mut t, names::NUMBER, true);
@@ -361,8 +370,8 @@ fn rich() -> TypeSettings {
 }
 
 /// `CType_Ini`.
-fn ini() -> TypeSettings {
-    let mut t = named(16, "設定ファイル", "ini,inf,cnf,kwd,col");
+fn ini(language: Language) -> TypeSettings {
+    let mut t = named(16, TYPE_INI.text_for(language), "ini,inf,cnf,kwd,col");
     t.line_comments[0] = LineComment::new("//", -1);
     t.line_comments[1] = LineComment::new(";", -1);
     t.default_outline = outline_type::TEXT;

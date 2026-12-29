@@ -33,7 +33,7 @@
 //! The document types (タイプ別設定) of a settings file, and which type a file has.
 //!
 //! [`DocumentTypes`] is the list of types in the order of the index `N` of `Types(N)`: the 17
-//! built-in types of Sakura ([`builtin_types`]) with what the file `matsu.ini` overrides, then the
+//! built-in types of Sakura ([`builtin_types`](super::builtin_types())) with what the file `matsu.ini` overrides, then the
 //! types the file adds, and MATSU Editor's own types ([`extra_types`](super::extra_types), ADR-0017) in the
 //! numbers after 17 that the file does not use. It also has the [keyword sets](KeywordSets) that the types refer to.
 //!
@@ -61,11 +61,14 @@
 //! list (`szTypeExts`) matches the file name wins. A file that matches no type is type 0, "基本".
 //! "テキスト" (`txt`) comes before the others, so `.log` is テキスト even though TeX lists it too.
 
-use std::sync::{Arc, OnceLock};
+use std::sync::Arc;
 
-use super::builtin_types::{BUILTIN_TYPE_COUNT, added_type_name, builtin_types};
-use super::extra_types::{ExtraSet, extra_types};
+use matsu_i18n::{Language, PerLanguage};
+
+use super::builtin_types::{BUILTIN_TYPE_COUNT, builtin_types_for};
+use super::extra_types::{ExtraSet, extra_types_for};
 use super::keywords::{self, KeywordSet, KeywordSets};
+use super::language_defaults::{is_same_type_name, numbered_type_name};
 use super::types::{TypeSettings, types_count};
 use crate::profile::Profile;
 
@@ -131,8 +134,11 @@ fn glob_match(pattern: &str, text: &str) -> bool {
 
 /// Does the settings file leave the type number `index` unused? That is the case when it has no
 /// `Types(index)` section, or the section is what Sakura writes for a number it does not use: the name
-/// `設定N` (or none) and no extensions.
+/// `設定N` in any language (or none) and no extensions. A number of a built-in type is always used.
 pub fn is_unused_slot(profile: &Profile, index: i32) -> bool {
+    if usize::try_from(index).is_ok_and(|index| index < BUILTIN_TYPE_COUNT) {
+        return false;
+    }
     let section = TypeSettings::section_name(index);
     if profile.entries(&section).next().is_none() {
         return true;
@@ -140,9 +146,11 @@ pub fn is_unused_slot(profile: &Profile, index: i32) -> bool {
     let no_exts = profile
         .get(&section, "szTypeExts")
         .is_none_or(|v| v.trim().is_empty());
-    let placeholder_name = profile
-        .get(&section, "szTypeName")
-        .is_none_or(|v| v == added_type_name(index));
+    let placeholder_name = profile.get(&section, "szTypeName").is_none_or(|name| {
+        Language::ALL
+            .into_iter()
+            .any(|language| numbered_type_name(index, language) == name)
+    });
     no_exts && placeholder_name
 }
 
@@ -178,11 +186,17 @@ impl DocumentTypes {
     /// and sets after them (ADR-0017), and copies of the basic type up to 30 types (as for a file without
     /// `nTypesCount`).
     ///
-    /// Built at the first call, then shared: an empty settings file and constants of the program go in, so it
-    /// never gets out of date.
+    /// The names are in the language of the program. Built at the first call for a language, then shared: an empty
+    /// settings file and constants of the program go in, so it never gets out of date.
     pub fn builtin() -> Self {
-        static BUILTIN: OnceLock<DocumentTypes> = OnceLock::new();
-        BUILTIN.get_or_init(|| Self::read(&Profile::new())).clone()
+        Self::builtin_for(matsu_i18n::language())
+    }
+
+    fn builtin_for(language: Language) -> Self {
+        static BUILTIN: PerLanguage<DocumentTypes> = PerLanguage::new();
+        BUILTIN
+            .get_or_init(language, || Self::read(&Profile::new(), language))
+            .clone()
     }
 
     /// The types of a settings file. Like Sakura (`ShareData_IO_Types`), the number of types is
@@ -198,7 +212,7 @@ impl DocumentTypes {
     /// type, as in Sakura.
     pub fn from_profile(profile: &Profile) -> Self {
         if has_types_or_sets(profile) {
-            Self::read(profile)
+            Self::read(profile, matsu_i18n::language())
         } else {
             // Nothing to read: the same as without a file.
             Self::builtin()
@@ -206,11 +220,11 @@ impl DocumentTypes {
     }
 
     /// [`DocumentTypes::from_profile`] for any file. What it reads of the file is what [`has_types_or_sets`]
-    /// looks for.
-    fn read(profile: &Profile) -> Self {
+    /// looks for. What the file does not say is in `language`.
+    fn read(profile: &Profile, language: Language) -> Self {
         let count = usize::try_from(types_count(profile)).unwrap_or(1);
         let keywords = KeywordSets::from_profile(profile);
-        let builtin = builtin_types();
+        let builtin = builtin_types_for(language);
         // A copy of a type of the program for this file. The type may use one of MATSU Editor's sets: the file
         // may have put it elsewhere.
         let copy_of = |t: &TypeSettings| {
@@ -231,7 +245,7 @@ impl DocumentTypes {
                 None => TypeSettings {
                     idx: index,
                     id: index,
-                    type_name: added_type_name(index),
+                    type_name: numbered_type_name(index, language),
                     ..builtin[0].clone()
                 },
             };
@@ -240,21 +254,21 @@ impl DocumentTypes {
             t.idx = index;
             t
         };
-        let is_free = |i: usize| {
-            i >= BUILTIN_TYPE_COUNT && is_unused_slot(profile, i32::try_from(i).unwrap_or(0))
-        };
+        let is_free = |i: usize| i32::try_from(i).is_ok_and(|i| is_unused_slot(profile, i));
         let mut types: Vec<Option<TypeSettings>> = (0..count)
             .map(|i| (!is_free(i)).then(|| from_file(i)))
             .collect();
 
-        // MATSU Editor's types, but not the ones the file has: a type that was saved (it has its name in a
-        // number of the file), and not the extensions that a type of the file has, because the first
+        // MATSU Editor's types, but not the ones the file has: a type that was saved (it has its name, in any
+        // language, in a number of the file), and not the extensions that a type of the file has, because the first
         // matching type wins and the file must keep what it says.
-        let mut extras: Vec<TypeSettings> = extra_types()
+        let mut extras: Vec<TypeSettings> = extra_types_for(language)
             .iter()
             .filter_map(|t| {
                 let used = || types.iter().flatten();
-                if used().any(|u| u.type_name == t.type_name && u.idx >= 17) {
+                if used()
+                    .any(|u| u.idx >= 17 && is_same_type_name(&u.type_name, &t.type_name, u.idx))
+                {
                     return None;
                 }
                 let kept: Vec<&str> = t
@@ -333,9 +347,12 @@ impl DocumentTypes {
         self.types.iter()
     }
 
-    /// The index of the type called `name` (the first, if two have the same name).
+    /// The index of the type called `name` (the first, if two have the same name). When no type has the name, it may be
+    /// the default name of a type in another language: a macro that asks for 「テキスト」 also works in English.
     pub fn index_of_name(&self, name: &str) -> Option<usize> {
-        self.types.iter().position(|t| t.type_name == name)
+        let position = |is_it: &dyn Fn(&TypeSettings) -> bool| self.types.iter().position(is_it);
+        position(&|t| t.type_name == name)
+            .or_else(|| position(&|t| is_same_type_name(&t.type_name, name, t.idx)))
     }
 
     /// `GetDocumentTypeOfPath`: the type of a file called `file_name` (the name only, no folder).
@@ -498,7 +515,11 @@ mod tests {
             let p = profile(text);
             assert!(shares(&DocumentTypes::from_profile(&p)), "{text}");
             // They are what reading the file gives.
-            assert_eq!(DocumentTypes::read(&p), builtin, "{text}");
+            assert_eq!(
+                DocumentTypes::read(&p, Language::Japanese),
+                builtin,
+                "{text}"
+            );
         }
         // Any one of the things that are read is enough for the file to be read.
         for text in [
@@ -547,6 +568,55 @@ mod tests {
         assert_eq!(types.type_index_for_file_name("lib.rs"), 17);
         assert_eq!(types.index_of_name("Rust"), Some(17));
         assert_eq!(types.index_of_name("nope"), None);
+    }
+
+    #[test]
+    fn the_types_have_the_names_of_the_language() {
+        let types = DocumentTypes::builtin_for(Language::English);
+        let japanese = DocumentTypes::builtin_for(Language::Japanese);
+        assert!(types.iter().all(|t| t.type_name.is_ascii()));
+        assert_eq!(types.index_of_name("Default"), Some(0));
+        assert_eq!(types.index_of_name("Ini file"), Some(16));
+        // the name in the other language finds the type too
+        assert_eq!(types.index_of_name("テキスト"), Some(1));
+        assert_eq!(japanese.index_of_name("Text"), Some(1));
+        assert_eq!(
+            types.index_of_name("Shell script"),
+            japanese.index_of_name("シェルスクリプト")
+        );
+        // nothing but the names is different
+        assert_eq!(types.len(), japanese.len());
+        for (english, japanese) in types.iter().zip(japanese.iter()) {
+            let renamed = TypeSettings {
+                type_name: english.type_name.clone(),
+                ..japanese.clone()
+            };
+            assert_eq!(*english, renamed);
+        }
+    }
+
+    #[test]
+    fn a_saved_type_and_a_placeholder_are_known_in_the_other_language() {
+        // The type that was saved in one language is not added again in the other, whichever the program has.
+        for (saved, unused, language) in [
+            ("シェルスクリプト", "設定18", Language::English),
+            ("Shell script", "Set 18", Language::Japanese),
+        ] {
+            let text = format!(
+                "[Other]\r\nnTypesCount=40\r\n[Types(17)]\r\nszTypeName={saved}\r\nszTypeExts=mine\r\n\
+                 [Types(18)]\r\nszTypeName={unused}\r\nszTypeExts=\r\n"
+            );
+            let types = DocumentTypes::read(&profile(&text), language);
+            let shells = ["シェルスクリプト", "Shell script"];
+            let count = types
+                .iter()
+                .filter(|t| shells.contains(&t.type_name.as_str()))
+                .count();
+            assert_eq!(count, 1, "{saved}");
+            assert_eq!(types.get(17).unwrap().type_name, saved);
+            // the placeholder got the first type of MATSU Editor
+            assert_eq!(types.get(18).unwrap().type_name, "JavaScript");
+        }
     }
 
     #[test]

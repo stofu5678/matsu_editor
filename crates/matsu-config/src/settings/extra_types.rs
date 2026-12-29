@@ -57,6 +57,8 @@
 
 use std::sync::{Arc, OnceLock};
 
+use matsu_i18n::{Language, PerLanguage};
+
 use super::builtin_types::{named, set_disp};
 use super::color::names;
 use super::keyword_data as data;
@@ -206,12 +208,12 @@ impl ExtraSet {
 /// What depends on the settings file is left to the caller: the index and the id of every type are 0, and the
 /// keyword sets have the indexes of a file with Sakura's 17 sets only ([`ExtraSet::default_index`]), as in
 /// [`builtin_types`](super::builtin_types()).
-pub(super) fn extra_types() -> &'static [TypeSettings] {
-    static TYPES: OnceLock<Vec<TypeSettings>> = OnceLock::new();
-    TYPES.get_or_init(build_extra_types)
+pub(super) fn extra_types_for(language: Language) -> &'static [TypeSettings] {
+    static TYPES: PerLanguage<Vec<TypeSettings>> = PerLanguage::new();
+    TYPES.get_or_init(language, || build_extra_types(language))
 }
 
-fn build_extra_types() -> Vec<TypeSettings> {
+fn build_extra_types(language: Language) -> Vec<TypeSettings> {
     let kw = ExtraSet::default_index;
     // The values of "C/C++" (`CType_Cpp.cpp`), without the `#if 0` block.
     let c_like = |name: &str, exts: &str, set: ExtraSet| {
@@ -287,7 +289,7 @@ fn build_extra_types() -> Vec<TypeSettings> {
 
     let mut shell = named(
         0,
-        "シェルスクリプト",
+        super::language_defaults::TYPE_SHELL.text_for(language),
         "sh,bash,zsh,.bashrc,.bash_profile,.zshrc,.profile",
     );
     shell.line_comments[0] = LineComment::new("#", -1);
@@ -426,7 +428,7 @@ mod tests {
     #[test]
     fn none_of_the_extensions_belongs_to_a_type_of_sakura() {
         let sakura = builtin_types();
-        for t in extra_types() {
+        for t in extra_types_for(Language::Japanese) {
             for ext in t.type_exts.split(',') {
                 for s in sakura {
                     assert!(

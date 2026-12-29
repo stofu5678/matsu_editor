@@ -50,7 +50,7 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use super::builtin_types::builtin_types;
+use super::builtin_types::{added_type_name, builtin_types};
 use super::doc_types::DocumentTypes;
 use super::types::{MAX_TYPES, SAKURA_TYPES_COUNT, TypeSettings};
 use crate::profile::{Profile, ProfileError};
@@ -231,7 +231,7 @@ pub(crate) fn new_id(index: usize, entries: &[Entry]) -> i32 {
 
 /// `STR_TRAY_TYPE_NAME` ("設定%d").
 fn numbered_name(n: usize) -> String {
-    format!("設定{n}")
+    added_type_name(i32::try_from(n).unwrap_or(i32::MAX))
 }
 
 /// The name of a type added at `insert` (`OnAddTypeSetting`): `設定(insert + 1)`, and the next number while a

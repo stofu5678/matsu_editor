@@ -469,7 +469,7 @@ impl TypeSettings {
     /// The basic type "基本" with its defaults (`CType_Basis::InitTypeConfigImp`): single and double quoted
     /// strings are not coloured.
     pub fn basic() -> Self {
-        super::builtin_types::basic()
+        super::builtin_types::basic(matsu_i18n::language())
     }
 
     /// Reads the settings of type `index` from its `Types(N)` section over `self`. Keys that are missing or

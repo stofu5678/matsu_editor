@@ -50,8 +50,11 @@
 //! a negative level is 0; a line that is missing is a blank row, where Sakura reuses the text of the line
 //! before it; `nMainMenuNum` of 0 or less leaves the default.
 
+use matsu_i18n::Key;
+
 use super::ai::{F_AI_ASK, F_AI_PROMPT_LIST, F_AI_SETTINGS};
 use super::custom_menu::{parse_function, unreadable_text};
+use super::language_defaults::{MENU_AI, MENU_AI_PLAIN, MENU_ONELINER};
 use super::oneliner::{F_AI_LOG_SHOW, F_ONELINER_DIALOG, F_ONELINER_LIST, F_ONELINER_SETTINGS};
 use crate::profile::{Profile, ProfileError};
 use crate::value::parse_long;
@@ -230,25 +233,34 @@ fn parse_row(line: &str, by_name: &dyn Fn(&str) -> Option<u16>) -> MenuRow {
         row.text = unreadable_text(function, by_name);
     }
     let Some(rest) = rest else { return row };
-    // The access key: a `,` is "no key" unless another `,` follows (then it is the key `,`).
-    let after_key = match rest.chars().next() {
-        None => return row,
-        Some(',') if rest[1..].starts_with(',') => {
-            row.key = Some(',');
-            &rest[1..]
-        }
-        Some(',') => rest,
-        Some(key) => {
-            row.key = Some(key);
-            &rest[key.len_utf8()..]
-        }
+    let (key, name) = split_key(rest);
+    row.key = key;
+    row.name = cut_name(name);
+    row
+}
+
+/// The access key and the name, from the end `key,name` of a line `MM[nnn]`.
+fn split_key(rest: &str) -> (Option<char>, &str) {
+    // A `,` is "no key" unless another `,` follows (then it is the key `,`).
+    let (key, after_key) = match rest.chars().next() {
+        None => return (None, ""),
+        Some(',') if rest[1..].starts_with(',') => (Some(','), &rest[1..]),
+        Some(',') => (None, rest),
+        Some(key) => (Some(key), &rest[key.len_utf8()..]),
     };
     // The character after the key (the comma) is skipped, and the rest is the name.
     let mut after = after_key.chars();
-    if after.next().is_some() {
-        row.name = cut_name(after.as_str());
-    }
-    row
+    after.next();
+    (key, after.as_str())
+}
+
+/// The name in a line `MM[nnn]`, if the row is a node with a name of its own ([`F_NODE`]). It is the end of the line.
+pub(super) fn own_name_of_line(line: &str) -> Option<&str> {
+    let mut parts = line.splitn(4, ',').skip(1);
+    let (kind, function, rest) = (parts.next()?, parts.next()?, parts.next()?);
+    let is_node = RowKind::from_number(parse_long(kind)?) == RowKind::Node
+        && parse_long(function)? == i32::from(F_NODE);
+    is_node.then(|| split_key(rest).1)
 }
 
 /// The line of a row: `level,type,function,key,name` (the name only for a node that has its own).
@@ -305,8 +317,8 @@ struct BlockRow {
     kind: RowKind,
     function: u16,
     key: Option<char>,
-    /// The name of a node (`F_NODE`).
-    name: &'static str,
+    /// The name of a node (`F_NODE`), which is put in in the language of the program.
+    name: Option<Key>,
 }
 
 impl Addition {
@@ -410,35 +422,35 @@ const ONELINER_SUBMENU: &[BlockRow] = &[
         kind: RowKind::Node,
         function: F_NODE,
         key: Some('O'),
-        name: "ワンライナー",
+        name: Some(MENU_ONELINER),
     },
     BlockRow {
         depth: 1,
         kind: RowKind::Special,
         function: F_ONELINER_LIST,
         key: None,
-        name: "",
+        name: None,
     },
     BlockRow {
         depth: 1,
         kind: RowKind::Separator,
         function: F_SEPARATOR,
         key: None,
-        name: "",
+        name: None,
     },
     BlockRow {
         depth: 1,
         kind: RowKind::Leaf,
         function: F_ONELINER_DIALOG,
         key: Some('I'),
-        name: "",
+        name: None,
     },
     BlockRow {
         depth: 1,
         kind: RowKind::Leaf,
         function: F_ONELINER_SETTINGS,
         key: Some('S'),
-        name: "",
+        name: None,
     },
 ];
 
@@ -450,49 +462,49 @@ const AI_SUBMENU: &[BlockRow] = &[
         kind: RowKind::Node,
         function: F_NODE,
         key: Some('G'),
-        name: "生成 AI",
+        name: Some(MENU_AI),
     },
     BlockRow {
         depth: 1,
         kind: RowKind::Node,
         function: F_NODE,
         key: Some('P'),
-        name: "そのまま送る",
+        name: Some(MENU_AI_PLAIN),
     },
     BlockRow {
         depth: 2,
         kind: RowKind::Special,
         function: F_AI_PROMPT_LIST,
         key: None,
-        name: "",
+        name: None,
     },
     BlockRow {
         depth: 1,
         kind: RowKind::Leaf,
         function: F_AI_ASK,
         key: Some('I'),
-        name: "",
+        name: None,
     },
     BlockRow {
         depth: 1,
         kind: RowKind::Separator,
         function: F_SEPARATOR,
         key: None,
-        name: "",
+        name: None,
     },
     BlockRow {
         depth: 1,
         kind: RowKind::Leaf,
         function: F_AI_LOG_SHOW,
         key: Some('L'),
-        name: "",
+        name: None,
     },
     BlockRow {
         depth: 1,
         kind: RowKind::Leaf,
         function: F_AI_SETTINGS,
         key: Some('S'),
-        name: "",
+        name: None,
     },
 ];
 
@@ -598,7 +610,9 @@ impl MainMenu {
                         kind: b.kind,
                         function: b.function,
                         key: b.key,
-                        name: b.name.to_owned(),
+                        name: b
+                            .name
+                            .map_or_else(String::new, |name| name.text().to_owned()),
                         text: None,
                     })
                     .collect();
