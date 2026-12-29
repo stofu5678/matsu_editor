@@ -347,12 +347,9 @@ impl DocumentTypes {
         self.types.iter()
     }
 
-    /// The index of the type called `name` (the first, if two have the same name). When no type has the name, it may be
-    /// the default name of a type in another language: a macro that asks for 「テキスト」 also works in English.
+    /// The index of the type called `name` (the first, if two have the same name).
     pub fn index_of_name(&self, name: &str) -> Option<usize> {
-        let position = |is_it: &dyn Fn(&TypeSettings) -> bool| self.types.iter().position(is_it);
-        position(&|t| t.type_name == name)
-            .or_else(|| position(&|t| is_same_type_name(&t.type_name, name, t.idx)))
+        self.types.iter().position(|t| t.type_name == name)
     }
 
     /// `GetDocumentTypeOfPath`: the type of a file called `file_name` (the name only, no folder).
@@ -577,9 +574,9 @@ mod tests {
         assert!(types.iter().all(|t| t.type_name.is_ascii()));
         assert_eq!(types.index_of_name("Default"), Some(0));
         assert_eq!(types.index_of_name("Ini file"), Some(16));
-        // the name in the other language finds the type too
-        assert_eq!(types.index_of_name("テキスト"), Some(1));
-        assert_eq!(japanese.index_of_name("Text"), Some(1));
+        // a type is looked up by the name it has, not by the one of another language
+        assert_eq!(types.index_of_name("テキスト"), None);
+        assert_eq!(japanese.index_of_name("Text"), None);
         assert_eq!(
             types.index_of_name("Shell script"),
             japanese.index_of_name("シェルスクリプト")
