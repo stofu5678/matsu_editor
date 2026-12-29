@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.34.0](https://github.com/stofu5678/matsu_editor/compare/v0.33.0...v0.34.0) (2026-12-29)
+
+
+### Features
+
+* **i18n:** take the file, tab and window messages from the language files (ADR-0036 stage 2e) ([#700](https://github.com/stofu5678/matsu_editor/issues/700)) ([a27e540](https://github.com/stofu5678/matsu_editor/commit/a27e5407b70206db3a2bacf956afdfbee5ec1f7b))
+* **i18n:** take the macro, plugin and system messages from the language files (ADR-0036 stage 2e) ([#697](https://github.com/stofu5678/matsu_editor/issues/697)) ([cccdfe9](https://github.com/stofu5678/matsu_editor/commit/cccdfe9e014c678d7661741c1cb45aee308e842d))
+* **i18n:** take the one-liner, AI, database and shell texts from the language files (ADR-0036 stage 2d) ([#695](https://github.com/stofu5678/matsu_editor/issues/695)) ([4b15c11](https://github.com/stofu5678/matsu_editor/commit/4b15c11be7f13ff7786b1b54174168fcbcfe2b48))
+* **i18n:** take the outline, compare and history dialogs from the language files (ADR-0036 stage 2d) ([#693](https://github.com/stofu5678/matsu_editor/issues/693)) ([a45bcc4](https://github.com/stofu5678/matsu_editor/commit/a45bcc4904ea9f84954d9f97e42ad6f2b15230e2))
+* **i18n:** take the print, font, type list and profile dialogs from the language files (ADR-0036 stage 2d) ([#694](https://github.com/stofu5678/matsu_editor/issues/694)) ([df9d54b](https://github.com/stofu5678/matsu_editor/commit/df9d54b6e135c7cbe60674eab862c1971769f875))
+* **i18n:** take the search, Grep and tag dialogs from the language files (ADR-0036 stage 2d) ([#692](https://github.com/stofu5678/matsu_editor/issues/692)) ([546e90d](https://github.com/stofu5678/matsu_editor/commit/546e90def85762d4ede3abdaa56c31492775a8ae))
+
+
+### Bug Fixes
+
+* **ai:** give the text to the tool in PowerShell and turn its tools off in every shell ([#699](https://github.com/stofu5678/matsu_editor/issues/699)) ([3e73b70](https://github.com/stofu5678/matsu_editor/commit/3e73b70b8a3ec89065db545d23967e6e6a8665d5))
+* **database:** repair what real psql, mysql, mariadb and sqlite3 clients showed ([#701](https://github.com/stofu5678/matsu_editor/issues/701)) ([5d1b6f8](https://github.com/stofu5678/matsu_editor/commit/5d1b6f8573f4e35d8e57002eb6671f49b3f7f667))
+
 ## [0.33.0](https://github.com/stofu5678/matsu_editor/compare/v0.32.0...v0.33.0) (2026-12-29)
 
 
