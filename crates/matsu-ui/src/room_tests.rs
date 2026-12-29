@@ -9,10 +9,10 @@ use std::sync::{Arc, Mutex};
 
 use gpui::{
     AnyWindowHandle, AppContext as _, AtlasKey, AtlasTextureId, AtlasTextureKind, AtlasTile,
-    Bounds, Context, Window, DevicePixels, Font, FontId, FontMetrics, FontRun, GlyphId, HeadlessAppContext,
+    Bounds, Context, DevicePixels, Font, FontId, FontMetrics, FontRun, GlyphId, HeadlessAppContext,
     LineLayout, NoopTextSystem, Pixels, PlatformAtlas, PlatformHeadlessRenderer,
     PlatformTextSystem, Point, RenderGlyphParams, Scene, ShapedGlyph, ShapedRun, Size,
-    TestAppContext, TextRenderingMode, TileId, point, px, size,
+    TestAppContext, TextRenderingMode, TileId, Window, point, px, size,
 };
 use matsu_commands::keymap::KeyMap;
 use matsu_core::ai_send::{PreviewLimits, preview_range};
@@ -159,10 +159,7 @@ impl PlatformAtlas for Letters {
             _ => (AtlasTextureKind::Polychrome, 0),
         };
         Ok(Some(AtlasTile {
-            texture_id: AtlasTextureId {
-                index: 0,
-                kind,
-            },
+            texture_id: AtlasTextureId { index: 0, kind },
             tile_id: TileId(letter),
             padding: 0,
             bounds: Bounds {
@@ -236,11 +233,15 @@ impl Picture {
     /// The letters that nothing lies on.
     fn seen(&self) -> Vec<Drawn> {
         let covered = |l: &Drawn| {
-            self.frames.iter().any(|f| {
-                f.opaque && f.order > l.order && f.place.contains(&l.place.center())
-            })
+            self.frames
+                .iter()
+                .any(|f| f.opaque && f.order > l.order && f.place.contains(&l.place.center()))
         };
-        self.letters.iter().filter(|l| !covered(l)).copied().collect()
+        self.letters
+            .iter()
+            .filter(|l| !covered(l))
+            .copied()
+            .collect()
     }
 
     /// The letters as lines of text: what stands beside each other without a gap.
@@ -297,19 +298,23 @@ impl Picture {
             {
                 fault("cut");
             }
+            // a button and a cell shorten their text themselves
+            if text.ends_with('…') {
+                fault("shortened");
+            }
             if line.iter().any(|l| {
-                let whole =
-                    overlap(&l.place, &l.mask).height > l.place.size.height - SLACK;
+                let whole = overlap(&l.place, &l.mask).height > l.place.size.height - SLACK;
                 // the page scrolls
-                whole && self.frames.iter().any(|f| {
-                    let both = overlap(&l.place, &f.place);
-                    // the ruler and the borders are no boxes of the text on them
-                    f.place.size.height > l.place.size.height
-                        && both.width > l.place.size.width / 2.
-                        && both.height > SLACK
-                        && both.height < l.place.size.height - SLACK
-                        && is_on(l, f)
-                })
+                whole
+                    && self.frames.iter().any(|f| {
+                        let both = overlap(&l.place, &f.place);
+                        // the ruler and the borders are no boxes of the text on them
+                        f.place.size.height > l.place.size.height
+                            && both.width > l.place.size.width / 2.
+                            && both.height > SLACK
+                            && both.height < l.place.size.height - SLACK
+                            && is_on(l, f)
+                    })
             }) {
                 fault("higher than its box");
             }
@@ -331,9 +336,10 @@ impl Picture {
             });
             if let Some(b) = other {
                 let line_of = |l: &Drawn| -> String {
-                    let line = lines
-                        .iter()
-                        .find(|line| line.iter().any(|m| m.place == l.place && m.order == l.order));
+                    let line = lines.iter().find(|line| {
+                        line.iter()
+                            .any(|m| m.place == l.place && m.order == l.order)
+                    });
                     line.unwrap().iter().map(|l| l.letter).collect()
                 };
                 faults.push(format!(
@@ -354,9 +360,10 @@ impl Picture {
 fn context(letters: &Letters) -> TestAppContext {
     let text_system = Arc::new(Wide(NoopTextSystem));
     let renderer = letters.clone();
-    let headless = HeadlessAppContext::with_platform(text_system.clone(), Arc::new(()), move || {
-        Ok(Some(Box::new(renderer.clone())))
-    });
+    let headless =
+        HeadlessAppContext::with_platform(text_system.clone(), Arc::new(()), move || {
+            Ok(Some(Box::new(renderer.clone())))
+        });
     let dispatcher = headless.background_executor.dispatcher();
     let dispatcher = dispatcher.as_test().unwrap().clone();
     let mut cx = TestAppContext::build_with_text_system(dispatcher, None, text_system);
@@ -443,18 +450,28 @@ impl Look<'_> {
 
     fn everything(&mut self) {
         self.dialogs_with_arguments();
-        for function in IN_THE_WINDOW {
-            let window = self.editor();
-            common::run(self.cx, window, function);
-            self.at(function, window);
-            if function == "F_FILETREE" {
-                crate::outline::file_tree_dialog::tests::open_dialog(self.cx, window);
-                self.at("file tree", window);
-            }
-            self.close(window);
+        for function in DIALOGS {
+            self.function(function, "");
+        }
+        for function in PANES {
+            self.function(function, "");
+        }
+        for function in DIALOGS {
+            self.function(function, " beside a pane");
         }
         self.settings();
         self.windows();
+    }
+
+    fn function(&mut self, function: &str, place: &str) {
+        let window = self.editor();
+        common::run(self.cx, window, function);
+        self.at(&format!("{function}{place}"), window);
+        if function == "F_FILETREE" {
+            crate::outline::file_tree_dialog::tests::open_dialog(self.cx, window);
+            self.at("file tree", window);
+        }
+        self.close(window);
     }
 
     fn dialogs_with_arguments(&mut self) {
@@ -536,16 +553,23 @@ impl Look<'_> {
         for page in Page::ALL {
             self.cx
                 .update(|app| crate::common_settings::open(app, Some(page), None));
-            let window = self.cx.update(|app| crate::common_settings::dialog_window(app));
+            let window = self
+                .cx
+                .update(|app| crate::common_settings::dialog_window(app));
             self.at(&format!("common settings, {page:?}"), window.unwrap());
         }
         for page in 0..crate::type_settings::PAGE_TITLES.len() {
             self.cx
                 .update(|app| crate::type_settings::open(app, 0, Some(page), None));
-            let window = self.cx.update(|app| crate::type_settings::dialog_window(app));
+            let window = self
+                .cx
+                .update(|app| crate::type_settings::dialog_window(app));
             self.at(&format!("type settings, {page}"), window.unwrap());
         }
-        for (n, open) in crate::type_settings::tests::dialogs::OPEN_EACH.iter().enumerate() {
+        for (n, open) in crate::type_settings::tests::dialogs::OPEN_EACH
+            .iter()
+            .enumerate()
+        {
             open(self.cx);
             self.newest(&format!("dialog {n} of the colors"));
             let window = *self.cx.windows().last().unwrap();
@@ -570,9 +594,8 @@ impl Look<'_> {
     }
 }
 
-/// The functions that open a dialog or a pane inside of the window.
-const IN_THE_WINDOW: [&str; 23] = [
-    "F_FILETREE",
+/// The functions that open a dialog inside of the window.
+const DIALOGS: [&str; 20] = [
     "F_ABOUT",
     "F_CTRL_CODE_DIALOG",
     "F_MENU_ALLFUNC",
@@ -592,25 +615,33 @@ const IN_THE_WINDOW: [&str; 23] = [
     "F_GREP_REPLACE_DLG",
     "F_EXECMD_DIALOG",
     "F_ONELINER_DIALOG",
-    "F_OUTLINE",
-    "F_BOOKMARK_VIEW",
     "F_ISEARCH_NEXT",
 ];
 
-/// A value in a box that scrolls: it may be longer than the box.
-fn is_value(fault: &str) -> bool {
+/// The panes, which every window has after one opened it: a dialog has less room then.
+const PANES: [&str; 3] = ["F_OUTLINE", "F_BOOKMARK_VIEW", "F_FILETREE"];
+
+/// What does not count: a value in a box that scrolls, and a cell of a list that has no room beside a pane. (Our own
+/// texts have three dots and not `…`.)
+fn is_fine(fault: &str) -> bool {
     let folder = std::env::current_dir().unwrap().display().to_string();
     let folder: String = folder.split(' ').collect();
-    let values = [
+    let folder: String = folder.chars().take(8).collect();
+    [
         // the title of a window and of a tab, and the marks of a list
-        "${w?",
-        "１２３",
+        "cut: \"${w?",
+        "cut: \"１２３",
+        // the place of the result, which the list below the table shows in full
+        "common settings, Ai: shortened",
+        "F_TAGJUMP_LIST: shortened",
+        "F_TAGJUMP_LIST beside a pane: shortened",
+        "F_MENU_ALLFUNC beside a pane: shortened",
+        "file tree: shortened: \"<",
+    ]
+    .iter()
+    .any(|fine| fault.contains(fine))
         // the folder of the tags
-        &folder[..folder.len().min(8)],
-    ];
-    values
-        .iter()
-        .any(|value| fault.contains(&format!(": cut: {value:?}").trim_end_matches('"')))
+        || fault.contains(format!("cut: {folder:?}").trim_end_matches('"'))
 }
 
 /// Set for the processes of their own, to the tag of the language or to [`LONG`].
@@ -652,13 +683,14 @@ fn the_dialogs_have_room_for_the_texts_of_every_language_and_for_longer_ones() {
         faults: Vec::new(),
     };
     look.everything();
-    look.faults.retain(|fault| !is_value(fault));
+    look.faults.retain(|fault| !is_fine(fault));
     assert!(look.faults.is_empty(), "{:#?}", look.faults);
     cx.quit();
 }
 
 fn in_a_process_of_its_own(texts: &str) {
-    let name = "room_tests::the_dialogs_have_room_for_the_texts_of_every_language_and_for_longer_ones";
+    let name =
+        "room_tests::the_dialogs_have_room_for_the_texts_of_every_language_and_for_longer_ones";
     let output = std::process::Command::new(std::env::current_exe().unwrap())
         .args([name, "--exact"])
         .env(ALONE, texts)

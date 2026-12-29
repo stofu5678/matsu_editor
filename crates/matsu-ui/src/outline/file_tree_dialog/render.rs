@@ -345,7 +345,8 @@ impl FileTreeDialog {
         let update = self.can_update();
         v_flex()
             .gap_1()
-            .w(px(150.))
+            .flex_none()
+            .min_w(px(150.))
             .child(self.button(
                 "ft-delete",
                 tr!("filetree-button-delete"),

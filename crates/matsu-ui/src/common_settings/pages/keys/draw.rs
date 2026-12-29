@@ -77,7 +77,8 @@ fn list_box(id: &'static str, height: f32, rows: Vec<AnyElement>) -> gpui::State
     v_flex()
         .id(id)
         .debug_selector(|| id.into())
-        .w_full()
+        .w(px(LIST_WIDTH))
+        .max_w_full()
         .h(px(height))
         .border_1()
         .border_color(rgb(LIST_BORDER))
@@ -212,12 +213,7 @@ pub(super) fn draw(
     };
 
     // The lists get narrower when the buttons between them are wider than in Japanese.
-    let column = || {
-        v_flex()
-            .gap_1()
-            .w(px(LIST_WIDTH))
-            .min_w(px(MIN_LIST_WIDTH))
-    };
+    let column = || v_flex().gap_1().min_w(px(MIN_LIST_WIDTH));
     let left = column()
         .child(
             h_flex()
@@ -255,7 +251,8 @@ pub(super) fn draw(
             div()
                 .id("keybind-key-function")
                 .debug_selector(|| "keybind-key-function".into())
-                .w_full()
+                .w(px(LIST_WIDTH))
+                .max_w_full()
                 .h(px(24.))
                 .px_1()
                 .flex()
@@ -268,7 +265,8 @@ pub(super) fn draw(
             div()
                 .id("keybind-unusable")
                 .debug_selector(|| "keybind-unusable".into())
-                .w_full()
+                .w(px(LIST_WIDTH))
+                .max_w_full()
                 .text_size(px(11.))
                 .text_color(rgb(MUTED))
                 .child(why.text())

@@ -760,7 +760,8 @@ impl Render for ProfileManagerDialog {
         };
         let side = v_flex()
             .gap_2()
-            .w(px(140.))
+            .flex_none()
+            .min_w(px(140.))
             .child(button(
                 "prof-create",
                 CREATE_LABEL,

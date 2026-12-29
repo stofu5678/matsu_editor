@@ -44,7 +44,11 @@ fn lengthened(text: &str) -> String {
     let mut word = String::new();
     let end = |word: &mut String, out: &mut String| {
         let count = word.len();
-        let more = if count < 2 { 0 } else { (count * 4).div_ceil(10) };
+        let more = if count < 2 {
+            0
+        } else {
+            (count * 4).div_ceil(10)
+        };
         let (first, last) = word.split_at(count / 2);
         out.push_str(first);
         out.push_str(&"e".repeat(more));

@@ -170,11 +170,7 @@ pub(super) fn draw(
                             } else {
                                 text.clone()
                             };
-                            div()
-                                .w(width(c.width))
-                                .px_1()
-                                .truncate()
-                                .child(text)
+                            div().w(width(c.width)).px_1().truncate().child(text)
                         }),
                 )
                 .on_click(cx.listener(move |this, event: &ClickEvent, window, cx| {
