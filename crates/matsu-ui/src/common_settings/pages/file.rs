@@ -9,17 +9,20 @@
 //! decoding of MIME headers of ISO-2022-JP files and the lock of the open files
 //! (`crate::file_ops::lock`).
 
+use matsu_i18n::{Key, key};
+
 use super::super::Env;
+use super::super::label::Label;
 use super::super::model::{Control, Item, Values};
 use crate::file_ops::prefs::FilePrefs;
 use crate::history::HistoryOptions;
 
 /// `SHAREMODE_NOT_EXCLUSIVE`, `SHAREMODE_DENY_WRITE`, `SHAREMODE_DENY_READWRITE` (`nFileShareMode`),
 /// with the names of `STR_EXCLU_*`.
-const SHARE_MODES: &[(&str, i32)] = &[
-    ("しない", 0),
-    ("上書きを禁止する", 1),
-    ("読み書きを禁止する", 2),
+const SHARE_MODES: &[(Key, i32)] = &[
+    (key!("settings-file-share-mode-none"), 0),
+    (key!("settings-file-share-mode-deny-write"), 1),
+    (key!("settings-file-share-mode-deny-read-write"), 2),
 ];
 
 /// `BKUP_AUTO`: the bit of `bBackUpType2_Opt1` that turns the automatic save on
@@ -62,11 +65,11 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
     vec![
         Item::Columns(vec![
             vec![Item::group(
-                "ファイルの排他制御",
+                key!("settings-file-group-share"),
                 vec![
                     Control::choice(
                         "file_share_mode",
-                        "排他制御(&H)",
+                        key!("settings-file-share-mode"),
                         "nFileShareMode",
                         0,
                         SHARE_MODES,
@@ -75,7 +78,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                     Item::Row(vec![
                         Control::check(
                             "check_file_time_stamp",
-                            "更新の監視(&W)",
+                            key!("settings-file-check-file-time-stamp"),
                             "bCheckFileTimeStamp",
                             true,
                         )
@@ -83,7 +86,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                         .into(),
                         Control::number(
                             "autoload_delay",
-                            "自動読込時遅延(&A)",
+                            key!("settings-file-autoload-delay"),
                             "nAutoloadDelay",
                             0,
                             0,
@@ -95,7 +98,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                     ]),
                     Control::check(
                         "uneditable_if_unwritable",
-                        "上書き禁止検出時は編集禁止にする(&N)",
+                        key!("settings-file-uneditable-if-unwritable"),
                         "bUneditableIfUnwritable",
                         true,
                     )
@@ -103,18 +106,18 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                 ],
             )],
             vec![Item::group(
-                "ファイルの保存",
+                key!("settings-file-group-save"),
                 vec![
                     Control::check(
                         "enable_unmodified_overwrite",
-                        "無変更でも上書きする(&S)",
+                        key!("settings-file-enable-unmodified-overwrite"),
                         "bEnableUnmodifiedOverwrite",
                         false,
                     )
                     .into(),
                     Control::flag(
                         "auto_save",
-                        "自動的に保存する(&U)",
+                        key!("settings-file-auto-save"),
                         "bBackUpType2_Opt1",
                         BKUP_AUTO,
                         BACKUP_OPT1_DEFAULT,
@@ -123,7 +126,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                     Item::Row(vec![
                         Control::number(
                             "auto_save_interval",
-                            "間隔は(&I)",
+                            key!("settings-file-auto-save-interval-before"),
                             "bBackUpType2_Opt3",
                             5,
                             1,
@@ -132,12 +135,12 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                         .spin_range(1, i16::MAX as i32)
                         .when(auto_save_is_on)
                         .into(),
-                        Item::label("分ごと"),
+                        Item::label(key!("settings-file-auto-save-interval-after")),
                     ]),
                     // Not Sakura's (ADR-0022): the section [MATSU] is MATSU Editor's own.
                     Control::check(
                         "keep_unsaved",
-                        "保存していない文書を残し、次の起動で戻す(&K)",
+                        key!("settings-file-keep-unsaved"),
                         crate::unsaved::prefs::KEY_KEEP,
                         true,
                     )
@@ -145,7 +148,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                     .into(),
                     Control::check(
                         "keep_unsaved_no_ask",
-                        "終了のとき保存の確認をしない(&Z)",
+                        key!("settings-file-keep-unsaved-no-ask"),
                         crate::unsaved::prefs::KEY_NO_ASK,
                         false,
                     )
@@ -156,18 +159,18 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
             )],
         ]),
         Item::group(
-            "「名前を付けて保存」でファイルの種類が[ユーザー指定]のときのファイル一覧表示",
+            key!("settings-file-group-no-filter-save"),
             vec![Item::Row(vec![
                 Control::check(
                     "no_filter_save_new",
-                    "新規から保存時は全ファイル表示(&O)",
+                    key!("settings-file-no-filter-save-new"),
                     "bNoFilterSaveNew",
                     true,
                 )
                 .into(),
                 Control::check(
                     "no_filter_save_file",
-                    "新規以外から保存時は全ファイル表示(&F)",
+                    key!("settings-file-no-filter-save-file"),
                     "bNoFilterSaveFile",
                     true,
                 )
@@ -175,22 +178,22 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
             ])],
         ),
         Item::group(
-            "ファイルオープン",
+            key!("settings-file-group-open"),
             vec![
                 Item::Row(vec![
                     Control::check(
                         "drop_file_and_close",
-                        "ファイルのドロップは「閉じて開く」にする(&L)",
+                        key!("settings-file-drop-file-and-close"),
                         "bDropFileAndClose",
                         false,
                     )
                     .into(),
-                    Item::label("←注：ドロップファイルは1つのみ有効"),
+                    Item::label(key!("settings-file-drop-file-and-close-note")),
                 ]),
                 Item::Row(vec![
                     Control::number(
                         "drop_file_num_max",
-                        "ファイルのドロップは一度に&MAX",
+                        key!("settings-file-drop-file-num-max-before"),
                         "nDropFileNumMax",
                         8,
                         1,
@@ -199,39 +202,39 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                     .spin()
                     .when(drop_opens_many)
                     .into(),
-                    Item::label("個までとする"),
+                    Item::label(key!("settings-file-drop-file-num-max-after")),
                 ]),
                 Control::check(
                     "restore_cur_position",
-                    "ファイルを開いたときにカーソル位置を復元する(&C)",
+                    key!("settings-file-restore-cur-position"),
                     "m_bRestoreCurPosition",
                     true,
                 )
                 .into(),
                 Control::check(
                     "restore_bookmarks",
-                    "ファイルを開いたときにブックマークを復元する(&B)",
+                    key!("settings-file-restore-bookmarks"),
                     "m_bRestoreBookmarks",
                     true,
                 )
                 .into(),
                 Control::check(
                     "auto_mime_decode",
-                    "ファイルを開いたときにMIMEエンコードされたヘッダーをデコードする(&D)",
+                    key!("settings-file-auto-mime-decode"),
                     "bAutoMIMEdecode",
                     false,
                 )
                 .into(),
                 Control::check(
                     "query_if_code_change",
-                    "前回と異なる文字コードのとき問い合わせを行う(&Q)",
+                    key!("settings-file-query-if-code-change"),
                     "bQueryIfCodeChange",
                     true,
                 )
                 .into(),
                 Control::check(
                     "alert_if_file_not_exist",
-                    "開こうとしたファイルが存在しないとき警告する(&E)",
+                    key!("settings-file-alert-if-file-not-exist"),
                     "bAlertIfFileNotExist",
                     false,
                 )
@@ -239,31 +242,38 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                 Item::Row(vec![
                     Control::check(
                         "alert_if_large_file",
-                        "開こうとしたファイルが大きい場合に警告する(&T)",
+                        key!("settings-file-alert-if-large-file"),
                         "bAlertIfLargeFile",
                         false,
                     )
                     .into(),
-                    Control::number("alert_file_size", "", "nAlertFileSize", 10, 1, 2048)
-                        .spin()
-                        .named("警告するファイルの大きさ（MB）")
-                        .when(large_file_is_warned)
-                        .into(),
-                    Item::label("MBから"),
+                    Control::number(
+                        "alert_file_size",
+                        Label::Empty,
+                        "nAlertFileSize",
+                        10,
+                        1,
+                        2048,
+                    )
+                    .spin()
+                    .named(key!("settings-file-alert-file-size-name"))
+                    .when(large_file_is_warned)
+                    .into(),
+                    Item::label(key!("settings-file-alert-file-size-after")),
                 ]),
                 // Not Sakura's (ADR-0020, chapter 7): the name of the key is a proposal.
                 Item::Row(vec![
                     Control::number(
                         "huge_file_size_mb",
-                        "",
+                        Label::Empty,
                         "nHugeFileSizeMB",
                         crate::file_ops::prefs::HUGE_FILE_SIZE_MB_DEFAULT,
                         1,
                         1_000_000,
                     )
-                    .named("範囲ごとに読むファイルの大きさ（MB）")
+                    .named(key!("settings-file-huge-file-size-mb-name"))
                     .into(),
-                    Item::label("MB以上のファイルは、範囲ごとに読んで開く(&H)"),
+                    Item::label(key!("settings-file-huge-file-size-mb-after")),
                 ]),
             ],
         ),

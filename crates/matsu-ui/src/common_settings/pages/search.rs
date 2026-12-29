@@ -8,46 +8,48 @@
 //! condition of another view (`m_bInheritKeyOtherView`, [`SearchPrefs`]). Not available: the
 //! choice of the regular expression library (MATSU Editor has its own, `matsu-regex`).
 
+use matsu_i18n::{Key, key};
+
 use super::super::Env;
 use super::super::model::{Control, Item, Values};
 use crate::search::prefs::SearchPrefs;
 
 /// `STR_TAGJUMP_0` .. `STR_TAGJUMP_3` (`nTagJumpMode`, `nTagJumpModeKeyword`). The first box has
 /// no 2, the second has all four (`CPropGrep::SetData`).
-const TAG_MODES: &[(&str, i32)] = &[
-    ("次のファイルを検索しない", 0),
-    ("ヒットしたら次のファイルを検索しない", 1),
-    ("次のファイルを検索する", 3),
+const TAG_MODES: &[(Key, i32)] = &[
+    (key!("settings-search-tag-jump-mode-first"), 0),
+    (key!("settings-search-tag-jump-mode-hit"), 1),
+    (key!("settings-search-tag-jump-mode-all"), 3),
 ];
-const TAG_MODES_KEYWORD: &[(&str, i32)] = &[
-    ("次のファイルを検索しない", 0),
-    ("ヒットしたら次のファイルを検索しない", 1),
-    ("完全一致でヒットしたら次のファイルを検索しない", 2),
-    ("次のファイルを検索する", 3),
+const TAG_MODES_KEYWORD: &[(Key, i32)] = &[
+    (key!("settings-search-tag-jump-mode-first"), 0),
+    (key!("settings-search-tag-jump-mode-hit"), 1),
+    (key!("settings-search-tag-jump-mode-exact"), 2),
+    (key!("settings-search-tag-jump-mode-all"), 3),
 ];
 
 pub(in crate::common_settings) fn items() -> Vec<Item> {
     vec![
         Item::group(
-            "検索／置換／Grep",
+            key!("settings-search-group-search"),
             vec![
                 Control::check(
                     "caret_text_for_search",
-                    "カーソル位置の文字列をデフォルトの検索文字列にする(&C)",
+                    key!("settings-search-caret-text-for-search"),
                     "bCaretTextForSearch",
                     true,
                 )
                 .into(),
                 Control::check(
                     "inherit_key_other_view",
-                    "次・前検索で他のビューでの検索条件変更を引き継ぐ(&I)",
+                    key!("settings-search-inherit-key-other-view"),
                     "m_bInheritKeyOtherView",
                     true,
                 )
                 .into(),
                 Control::text(
                     "regexp_lib",
-                    "正規表現ライブラリ指定(&L)",
+                    key!("settings-search-regexp-lib"),
                     "szRegexpLib",
                     "",
                 )
@@ -56,18 +58,18 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
             ],
         ),
         Item::group(
-            "Grep",
+            key!("settings-search-group-grep"),
             vec![
                 Control::check(
                     "grep_exit_confirm",
-                    "Grepモードで保存確認する(&V)",
+                    key!("settings-search-grep-exit-confirm"),
                     "bGrepExitConfirm",
                     false,
                 )
                 .into(),
                 Control::check(
                     "grep_real_time",
-                    "リアルタイムで表示する(&R)",
+                    key!("settings-search-grep-real-time"),
                     "bGrepRealTime",
                     false,
                 )
@@ -75,18 +77,18 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
             ],
         ),
         Item::group(
-            "Grep結果からのタグジャンプ",
+            key!("settings-search-group-grep-tag-jump"),
             vec![
                 Control::check(
                     "gtjw_return",
-                    "エンターキーでタグジャンプ(&E)",
+                    key!("settings-search-gtjw-return"),
                     "bGTJW_RETURN",
                     true,
                 )
                 .into(),
                 Control::check(
                     "gtjw_ldblclk",
-                    "ダブルクリックでタグジャンプ(&W)",
+                    key!("settings-search-gtjw-ldblclk"),
                     "bGTJW_LDBLCLK",
                     true,
                 )
@@ -94,11 +96,11 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
             ],
         ),
         Item::group(
-            "タグジャンプ",
+            key!("settings-search-group-tag-jump"),
             vec![
                 Control::choice(
                     "tag_jump_mode",
-                    "タグファイルの検索(&T):",
+                    key!("settings-search-tag-jump-mode"),
                     "nTagJumpMode",
                     1,
                     TAG_MODES,
@@ -106,7 +108,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                 .into(),
                 Control::choice(
                     "tag_jump_mode_keyword",
-                    "キーワード指定のタグファイル検索(&K):",
+                    key!("settings-search-tag-jump-mode-keyword"),
                     "nTagJumpModeKeyword",
                     3,
                     TAG_MODES_KEYWORD,

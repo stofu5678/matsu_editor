@@ -9,8 +9,9 @@ use gpui_component::button::Button;
 use gpui_component::checkbox::Checkbox;
 use gpui_component::menu::{DropdownMenu as _, PopupMenuItem};
 use gpui_component::{Disableable as _, h_flex, v_flex};
+use matsu_i18n::{Key, key};
 
-use super::super::super::dialog::CommonSettingsDialog;
+use super::super::super::dialog::{CommonSettingsDialog, NOT_AVAILABLE};
 use super::super::super::func_lookup::{codes_of_kind, kind_name, kinds};
 use super::super::super::model::{Kind, parse_label};
 use super::UNASSIGNED;
@@ -63,6 +64,11 @@ fn row(
         .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| on_click(this, cx)))
         .child(text)
         .into_any_element()
+}
+
+/// A caption beside or over a list, with its access key as the dialog shows it (`種別(K)`).
+fn caption(key: Key) -> String {
+    parse_label(key.text()).0
 }
 
 fn list_box(id: &'static str, height: f32, rows: Vec<AnyElement>) -> gpui::Stateful<gpui::Div> {
@@ -146,7 +152,7 @@ pub(super) fn draw(
 
     // The function of the selected key.
     let key_function = key_sel.map_or_else(String::new, |key| match table.function(key, mods) {
-        0 => UNASSIGNED.to_owned(),
+        0 => UNASSIGNED.text().to_owned(),
         code => names.name(cx, code),
     });
     let unusable = key_sel
@@ -175,7 +181,8 @@ pub(super) fn draw(
         let Kind::Button { run } = control.kind else {
             return div().into_any_element();
         };
-        let note = (!control.live).then(|| div().text_color(rgb(MUTED)).child("（未対応）"));
+        let note =
+            (!control.live).then(|| div().text_color(rgb(MUTED)).child(NOT_AVAILABLE.text()));
         h_flex()
             .gap_1()
             .items_center()
@@ -208,12 +215,12 @@ pub(super) fn draw(
             h_flex()
                 .gap_1()
                 .items_center()
-                .child("種別(K)")
+                .child(caption(key!("settings-keys-kind")))
                 .child(kind_button),
         )
-        .child("機能(F)")
+        .child(caption(key!("settings-keys-functions")))
         .child(list_box("keybind-functions", 220., function_rows))
-        .child("機能に割り当てられているキー(G)")
+        .child(caption(key!("settings-keys-assigned")))
         .child(list_box("keybind-assigned", 96., shown_rows));
     let middle = v_flex()
         .gap_2()
@@ -232,9 +239,9 @@ pub(super) fn draw(
                 .child(button("keybind_import", cx))
                 .child(button("keybind_export", cx)),
         )
-        .child("キー(Y)")
+        .child(caption(key!("settings-keys-keys")))
         .child(key_list)
-        .child("キーに割り当てられている機能")
+        .child(caption(key!("settings-keys-key-function")))
         .child(
             div()
                 .id("keybind-key-function")
@@ -255,7 +262,7 @@ pub(super) fn draw(
                 .w(px(LIST_WIDTH))
                 .text_size(px(11.))
                 .text_color(rgb(MUTED))
-                .child(why)
+                .child(why.text())
         }));
 
     h_flex()

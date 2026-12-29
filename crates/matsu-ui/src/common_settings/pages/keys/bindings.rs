@@ -8,6 +8,7 @@
 use matsu_commands::keymap::user::{format_entries, function_text, parse_entries};
 use matsu_commands::keymap::{Key, KeyMap, KeyMapOptions, MouseAction, Platform, UserRow};
 use matsu_config::{Profile, ProfileError};
+use matsu_i18n::key;
 
 /// The section of the file (`ShareData_IO_KeyBind`).
 const SECTION: &str = "KeyBind";
@@ -122,7 +123,7 @@ fn entry_number(name: &str) -> Option<usize> {
 ///   not looked up in the key table; only the wheel (`crate::view::paging`) and the right click
 ///   (`crate::custom_menu::mouse`) are.
 /// * `_(PC-98)` is a key of the PC-98 keyboard, which no event of the window stands for.
-pub(super) fn why_unusable(key: Key) -> Option<&'static str> {
+pub(super) fn why_unusable(key: Key) -> Option<matsu_i18n::Key> {
     match key {
         Key::Mouse(
             MouseAction::DoubleClick
@@ -131,10 +132,8 @@ pub(super) fn why_unusable(key: Key) -> Option<&'static str> {
             | MouseAction::RightSideClick
             | MouseAction::TripleClick
             | MouseAction::QuadrupleClick,
-        ) => Some("MATSU Editor は、この操作をキー割り当てから引きません。"),
-        Key::UnderscorePc98 => {
-            Some("PC-98 のキーボードにあるキーで、MATSU Editor では押せません。")
-        }
+        ) => Some(key!("settings-keys-unusable-mouse")),
+        Key::UnderscorePc98 => Some(key!("settings-keys-unusable-pc98")),
         _ => None,
     }
 }

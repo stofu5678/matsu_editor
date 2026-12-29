@@ -15,6 +15,7 @@ use std::path::Path;
 use gpui::{Context, Window};
 use matsu_commands::keymap::user::{format_entries_named, parse_entries};
 use matsu_config::Profile;
+use matsu_i18n::tr;
 
 use super::super::super::dialog::CommonSettingsDialog;
 use super::bindings::Bindings;
@@ -34,7 +35,10 @@ const KEYNAME_SIZE: i32 = 0x100;
 
 /// `STR_IMPEXP_KEY_FORMAT`.
 fn wrong_format(path: &Path) -> String {
-    format!("キー設定ファイルの形式が違います。\n\n{}", path.display())
+    tr!(
+        "settings-keys-wrong-format",
+        path = path.display().to_string()
+    )
 }
 
 /// `CImpExpKeybind::Import`: the table with the rows of `file` over `table`. `None` when the file is not
@@ -79,7 +83,10 @@ impl CommonSettingsDialog {
     /// 「インポート」: asks for a file and reads it over the table.
     pub(super) fn import_keys(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.pick_settings_file(
-            Ask::open(false).titled("キー割り当てのインポート", "インポート"),
+            Ask::open(false).titled(
+                tr!("settings-keys-import-title"),
+                tr!("settings-keys-import-button"),
+            ),
             WILDCARD,
             window,
             cx,
@@ -114,7 +121,10 @@ impl CommonSettingsDialog {
     /// 「エクスポート」: asks for a name and writes the table.
     pub(super) fn export_keys(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.pick_settings_file(
-            Ask::save().titled("キー割り当てのエクスポート", "保存"),
+            Ask::save().titled(
+                tr!("settings-keys-export-title"),
+                tr!("settings-keys-export-button"),
+            ),
             WILDCARD,
             window,
             cx,

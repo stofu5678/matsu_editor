@@ -18,9 +18,11 @@
 //! of the page ファイル (`file.rs`, `auto_save`).
 
 use gpui::{Context, Window};
+use matsu_i18n::{Key, key, tr};
 
 use super::super::Env;
 use super::super::dialog::CommonSettingsDialog;
+use super::super::label::Label;
 use super::super::model::{Control, Item, Value, Values};
 use crate::file_ops::backup::{BackupPrefs, DAY, HOUR, MIN, MONTH, SEC, YEAR};
 
@@ -70,7 +72,7 @@ fn folder_enabled(values: &Values) -> bool {
 }
 
 /// `IDC_CHECK_BACKUP_YEAR` and the like.
-fn date_flag(id: &'static str, label: &'static str, mask: i32) -> Item {
+fn date_flag(id: &'static str, label: Key, mask: i32) -> Item {
     Control::flag(id, label, OPT1, mask, OPT1_DEFAULT)
         .when(date_enabled)
         .into()
@@ -78,30 +80,24 @@ fn date_flag(id: &'static str, label: &'static str, mask: i32) -> Item {
 
 pub(in crate::common_settings) fn items() -> Vec<Item> {
     vec![Item::group(
-        "バックアップの作成",
+        key!("settings-backup-group"),
         vec![
-            Control::check(
-                "backup",
-                "保存時にバックアップを作成する(&K)",
-                "bBackUp",
-                false,
-            )
-            .into(),
+            Control::check("backup", key!("settings-backup-on"), "bBackUp", false).into(),
             Control::check(
                 "backup_advanced",
-                "詳細設定する(&A)",
+                key!("settings-backup-advanced"),
                 "bBackUpPathAdvanced",
                 false,
             )
             .when(on)
             .into(),
-            Control::text("backup_file", "", "szBackUpPathAdvanced", "")
-                .named("詳細設定の書式")
+            Control::text("backup_file", Label::Empty, "szBackUpPathAdvanced", "")
+                .named(key!("settings-backup-file-name"))
                 .when(advanced_enabled)
                 .into(),
             Control::radio(
                 "backup_type",
-                "拡張子を .bakに変更したもの(1世代 &B)",
+                key!("settings-backup-type-bak"),
                 "nBackUpType",
                 1,
                 2,
@@ -110,19 +106,19 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
             .into(),
             Control::radio(
                 "backup_type",
-                "拡張子を連番(.b00～b98)に変更したもの(&G)",
+                key!("settings-backup-type-numbered"),
                 "nBackUpType",
                 3,
                 2,
             )
             .when(simple)
             .into(),
-            Control::check(RETAIN_EXT, "元の拡張子を保存(&R)", "", false)
+            Control::check(RETAIN_EXT, key!("settings-backup-retain-ext"), "", false)
                 .when(retain_enabled)
                 .into(),
             Control::number(
                 "backup_generations",
-                "保存する世代数(1-99 &N)",
+                key!("settings-backup-generations"),
                 OPT2,
                 10,
                 1,
@@ -134,7 +130,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
             .into(),
             Control::radio(
                 "backup_type",
-                "ファイル名の後ろに保存時の日付・時刻を付加したもの(&E)",
+                key!("settings-backup-type-date"),
                 "nBackUpType",
                 2,
                 2,
@@ -143,7 +139,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
             .into(),
             Control::radio(
                 "backup_type",
-                "ファイル名の後ろに前回の保存時の日付・時刻を付加したもの(&U)",
+                key!("settings-backup-type-previous-date"),
                 "nBackUpType",
                 4,
                 2,
@@ -151,19 +147,17 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
             .when(simple)
             .into(),
             Item::Row(vec![
-                date_flag("backup_year", "西暦(&Y)", YEAR),
-                date_flag("backup_month", "月(&M)", MONTH),
-                date_flag("backup_day", "日(&D)", DAY),
-                date_flag("backup_hour", "時(&H)", HOUR),
-                date_flag("backup_min", "分(&I)", MIN),
-                date_flag("backup_sec", "秒(&S)", SEC),
+                date_flag("backup_year", key!("settings-backup-year"), YEAR),
+                date_flag("backup_month", key!("settings-backup-month"), MONTH),
+                date_flag("backup_day", key!("settings-backup-day"), DAY),
+                date_flag("backup_hour", key!("settings-backup-hour"), HOUR),
+                date_flag("backup_min", key!("settings-backup-min"), MIN),
+                date_flag("backup_sec", key!("settings-backup-sec"), SEC),
             ]),
-            Item::label(
-                "詳細設定\n$x : x個上のフォルダー名(0-9)\n* : 拡張子\n\n%Y/%m/%d : 年月日 %y西暦(2桁)\n%H:%M:%S: 時分秒\n%% : '%'記号",
-            ),
+            Item::label(key!("settings-backup-advanced-help")),
             Control::radio(
                 "backup_advanced_type",
-                "保存時の日付・時刻を使用",
+                key!("settings-backup-advanced-type-now"),
                 "bBackUpType2_Opt4",
                 2,
                 0,
@@ -172,7 +166,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
             .into(),
             Control::radio(
                 "backup_advanced_type",
-                "前回のファイル更新時の日付・時刻を使用",
+                key!("settings-backup-advanced-type-previous"),
                 "bBackUpType2_Opt4",
                 4,
                 0,
@@ -182,7 +176,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
             Item::Row(vec![
                 Control::check(
                     "backup_folder_on",
-                    "指定フォルダーに作成する(&P)",
+                    key!("settings-backup-folder-on"),
                     "bBackUpFolder",
                     false,
                 )
@@ -190,7 +184,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                 .into(),
                 Control::check(
                     "backup_folder_removable",
-                    "リムーバブルメディアのみ(&L)",
+                    key!("settings-backup-folder-removable"),
                     "bBackUpFolderRM",
                     false,
                 )
@@ -198,17 +192,26 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                 .into(),
             ]),
             Item::Row(vec![
-                Control::text("backup_folder", "フォルダー名(&F)", "szBackUpFolder", "")
-                    .when(folder_enabled)
-                    .into(),
-                Control::button("backup_folder_browse", "&...", browse)
-                    .named("バックアップフォルダーを参照")
-                    .when(folder_enabled)
-                    .into(),
+                Control::text(
+                    "backup_folder",
+                    key!("settings-backup-folder"),
+                    "szBackUpFolder",
+                    "",
+                )
+                .when(folder_enabled)
+                .into(),
+                Control::button(
+                    "backup_folder_browse",
+                    key!("settings-backup-folder-browse"),
+                    browse,
+                )
+                .named(key!("settings-backup-folder-browse-name"))
+                .when(folder_enabled)
+                .into(),
             ]),
             Control::check(
                 "backup_dust_box",
-                "バックアップファイルをごみ箱に放り込む(&X)",
+                key!("settings-backup-dust-box"),
                 "bBackUpDustBox",
                 false,
             )
@@ -216,7 +219,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
             .into(),
             Control::check(
                 "backup_dialog",
-                "作成前に確認する(&V)",
+                key!("settings-backup-dialog"),
                 "bBackUpDialog",
                 true,
             )
@@ -234,7 +237,7 @@ fn browse(
 ) {
     dialog.choose_folder(
         "backup_folder",
-        "バックアップを作成するフォルダーの選択",
+        tr!("settings-backup-folder-title"),
         window,
         cx,
     );
@@ -257,7 +260,8 @@ fn preview(values: &Values) -> String {
     let mut text = if values.bool("backup_folder_on") {
         String::new()
     } else if values.bool("backup_dust_box") {
-        // `STR_PROPCOMBK_DUSTBOX`
+        // `STR_PROPCOMBK_DUSTBOX`. OK writes it into the file (`szBackUpPathAdvanced`), so it stays Japanese until
+        // stage 3 of ADR-0036.
         "(ゴミ箱)\\".to_owned()
     } else {
         ".\\".to_owned()
