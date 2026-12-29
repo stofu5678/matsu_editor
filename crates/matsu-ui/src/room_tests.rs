@@ -217,6 +217,11 @@ impl Drawn {
     fn em(&self) -> f32 {
         self.place.size.height / 0.95
     }
+
+    /// Whether a part of its height is cut.
+    fn is_low(&self) -> bool {
+        overlap(&self.place, &self.mask).height < self.place.size.height - SLACK
+    }
 }
 
 fn overlap(a: &Bounds<f32>, b: &Bounds<f32>) -> Size<f32> {
@@ -301,10 +306,7 @@ impl Picture {
             {
                 fault("cut");
             }
-            if line
-                .iter()
-                .any(|l| overlap(&l.place, &l.mask).height < l.place.size.height - SLACK)
-            {
+            if line.iter().any(Drawn::is_low) {
                 fault("cut in its height");
             }
             // a button and a cell shorten their text themselves
@@ -407,7 +409,8 @@ impl Look<'_> {
         self.look(name, window, false);
     }
 
-    fn look(&mut self, name: &str, window: AnyWindowHandle, scrolled: bool) {
+    /// Gives the texts that are there in their whole height.
+    fn look(&mut self, name: &str, window: AnyWindowHandle, scrolled: bool) -> Vec<String> {
         let picture = picture_of(self.cx, &self.letters, window);
         if std::env::var_os("MATSU_TEST_ROOM_TEXTS").is_some() {
             println!("== {name} {:?}", picture.size.map(|v| v / 2.));
@@ -420,6 +423,11 @@ impl Look<'_> {
         assert!(!picture.letters.is_empty(), "{name} shows nothing");
         self.faults
             .extend(faults.iter().map(|fault| format!("{name}: {fault}")));
+        let lines = picture.lines().into_iter();
+        lines
+            .filter(|line| !line.iter().any(Drawn::is_low))
+            .map(|line| line.iter().map(|l| l.letter).collect())
+            .collect()
     }
 
     fn editor(&mut self) -> AnyWindowHandle {
@@ -570,7 +578,8 @@ impl Look<'_> {
         dialog: Option<gpui::Entity<CommonSettingsDialog>>,
     ) {
         let window = window.unwrap();
-        self.at(name, window);
+        let before = self.faults.len();
+        let mut whole = self.look(name, window, false);
         let body = dialog
             .unwrap()
             .read_with(self.cx, |dialog, _| dialog.body_scroll.clone());
@@ -581,8 +590,14 @@ impl Look<'_> {
         while at < end {
             at = (at + step).min(end);
             body.set_offset(point(px(0.), -at));
-            self.look(&format!("{name}, scrolled by {at}"), window, true);
+            whole.extend(self.look(&format!("{name}, scrolled by {at}"), window, true));
         }
+        // what the edge of the page cuts in one picture is whole in the next one
+        let of_page = self.faults.split_off(before);
+        self.faults.extend(of_page.into_iter().filter(|fault| {
+            let cut = |text: &String| fault.contains(&format!("cut in its height: {text:?}"));
+            !whole.iter().any(cut)
+        }));
     }
 
     fn settings(&mut self) {
@@ -694,8 +709,9 @@ fn is_fine(fault: &str) -> bool {
     let low = fault.split_once(": cut in its height: \"");
     let is_low = low.is_some_and(|(name, rest)| {
         let scrolls = [
-            "common settings",
-            "type settings",
+            // their lists
+            "common settings, Keys",
+            "common settings, Plugin",
             "F_MENU_ALLFUNC",
             "F_GREP_",
             "ai ask",
