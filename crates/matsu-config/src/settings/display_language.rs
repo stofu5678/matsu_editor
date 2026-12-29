@@ -13,6 +13,10 @@ use crate::profile::{Profile, ProfileError};
 const SECTION: &str = "MATSU";
 const KEY: &str = "Language";
 
+/// The section and the key of Sakura.
+const SAKURA_SECTION: &str = "Common";
+const SAKURA_KEY: &str = "szLanguageDll";
+
 /// What the names of Sakura's language files start with (`sakura_core/CSelectLang.cpp`).
 const SAKURA_PREFIX: &str = "sakura_lang_";
 
@@ -23,9 +27,16 @@ pub fn from_profile(profile: &Profile) -> Option<Language> {
         .and_then(Language::from_tag)
         .or_else(|| {
             profile
-                .get("Common", "szLanguageDll")
+                .get(SAKURA_SECTION, SAKURA_KEY)
                 .and_then(from_sakura_file)
         })
+}
+
+/// Whether `matsu.ini` has one of the keys, also with a language that MATSU Editor does not have.
+pub fn is_in(profile: &Profile) -> bool {
+    [(SECTION, KEY), (SAKURA_SECTION, SAKURA_KEY)]
+        .into_iter()
+        .any(|(section, key)| profile.get(section, key).is_some())
 }
 
 /// The language that `szDllLanguage` of the list of the profiles asks for: a tag, or the name of Sakura's file.

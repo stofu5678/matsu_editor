@@ -26,6 +26,7 @@ use matsu_config::location::FILE_NAME;
 use matsu_config::settings::display_language;
 use matsu_i18n::Language;
 
+use crate::command_line;
 use crate::profile_manager::Store;
 use crate::settings::FileContent;
 
@@ -115,8 +116,8 @@ pub(crate) fn settle(
 /// start finds no file again and asks the OS again.
 fn keep_first(store: &IniStore, language: Language) {
     let written = store.update(|profile| {
-        // Another start may have been faster.
-        if display_language::from_profile(profile).is_some() {
+        // Another start may have been faster. A language that MATSU Editor does not have stays in the file too.
+        if display_language::is_in(profile) {
             return Ok(false);
         }
         display_language::store(profile, language).map_err(std::io::Error::other)?;
@@ -145,8 +146,10 @@ fn choose_for_picker(
     let language = environment.or_else(|| display_language::from_profile_list(&list.dll_language));
     // -1, no default profile, is the one without a name too.
     let row = usize::try_from(list.default_index).unwrap_or(0);
+    // The name comes from a file: the check of the launch, so that it cannot leave the folder of the profiles.
+    let name = command_line::valid_profile_name(list.profile_of(row)).unwrap_or_default();
     let file = store
-        .dir(list.profile_of(row))
+        .dir(name)
         .map(|dir| dir.join(FILE_NAME))
         .filter(|path| path.is_file())
         .map_or(FileContent::Missing, |path| match Profile::load(&path) {
@@ -274,6 +277,41 @@ mod tests {
         keep_first(&store, Japanese);
         let profile = store.read().unwrap();
         assert_eq!(display_language::from_profile(&profile), Some(English));
+    }
+
+    #[test]
+    fn a_key_that_is_there_already_is_not_overruled() {
+        for text in [
+            "[MATSU]\nLanguage=xx\n",
+            "[Common]\nszLanguageDll=sakura_lang_zh_CN.dll\n",
+            "[Common]\nszLanguageDll=sakura_lang_en_US.dll\n",
+        ] {
+            let dir = tempfile::tempdir().unwrap();
+            let path = dir.path().join("matsu.ini");
+            std::fs::write(&path, text).unwrap();
+            keep_first(&test_store(&path), Japanese);
+            assert_eq!(std::fs::read_to_string(&path).unwrap(), text);
+        }
+    }
+
+    #[test]
+    fn a_name_that_leaves_the_folder_of_the_profiles_is_not_read() {
+        let dir = tempfile::tempdir().unwrap();
+        let (base, other) = (dir.path().join("base"), dir.path().join("other"));
+        for (folder, language) in [(&base, "ja"), (&other, "en")] {
+            std::fs::create_dir_all(folder).unwrap();
+            let text = format!("[MATSU]\nLanguage={language}\n");
+            std::fs::write(folder.join("matsu.ini"), text).unwrap();
+        }
+        let store = Store::in_folder(&base);
+        let absolute = other.display().to_string();
+        for name in ["../other", "..\\other", absolute.as_str()] {
+            let list = format!("[Profile]\nnCount=1\nP[1]={name}\nnDefaultIndex=1\n");
+            std::fs::write(base.join("matsu_prof.ini"), list).unwrap();
+            // the file of the profile without a name
+            let start = choose_for_picker(None, &store, || Some("en-US".to_owned()));
+            assert_eq!(start, Start::Known(Japanese), "{name}");
+        }
     }
 
     #[test]
