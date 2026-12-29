@@ -38,7 +38,7 @@ bars-status-overwrite = 改写
 # digits, the character encoding with a BOM, and the wider one of the two input modes
 # (Sakura has them only in Japanese, in CEditWnd.cpp.)
 bars-status-width-position = 99999 行 9999 列
-bars-status-width-charset = UTF-16 BOM
+bars-status-width-charset = UTF-16 带 BOM
 bars-status-width-mode = 改写
 
 # The menu of the line endings, after the ones for CRLF, LF and CR

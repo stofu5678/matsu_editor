@@ -31,7 +31,7 @@
 | 共通設定 | Common Settings | 通用设置 | 複数形。Setting にしない |
 | タイプ別設定、タイプ別設定一覧 | File Type Settings、File Type List | 文件类型设置、文件类型列表 | Document Type にしない。前後で分かる所は type だけでよい |
 | 設定（もの） | settings | 设置 | Setup にしない |
-| 設定（一番上のメニュー） | Options | 设置 | サクラの英語版の Option に近い形 |
+| 設定（一番上のメニュー） | Options | 选项 | サクラの英語版の Option に近い形 |
 | ツールバー、ステータスバー、タブバー、ミニマップ | Toolbar、Status Bar、Tab Bar、Minimap | 工具栏、状态栏、标签栏、缩略图 | |
 | アウトプット | Output Window | 输出窗口 | |
 | アウトライン解析 | Outline Analysis | 大纲分析 | |
