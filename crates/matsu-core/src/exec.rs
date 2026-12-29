@@ -200,14 +200,10 @@ pub fn input_choice(flags: ExecFlags) -> usize {
         .unwrap_or(0)
 }
 
-/// `STR_EDITVIEW_EXECCMD_STOP`, with the line breaks as `eol`.
-pub fn stopped_text(eol: &str) -> String {
-    format!("{eol}中断しました。{eol}")
-}
-
-/// `STR_EDITVIEW_EXECCMD_RET`, with the line breaks as `eol`.
-pub fn exit_code_text(code: i32, eol: &str) -> String {
-    format!("{eol}終了コード: {code}{eol}")
+/// A line of its own after the output, with the line breaks as `eol`: `words` are that the command was stopped
+/// (`STR_EDITVIEW_EXECCMD_STOP`) or its exit code (`STR_EDITVIEW_EXECCMD_RET`).
+pub fn closing_line(words: &str, eol: &str) -> String {
+    format!("{eol}{words}{eol}")
 }
 
 /// The lines that come before the output when the extra information is on: a line of `=`, the

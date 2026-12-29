@@ -37,6 +37,8 @@ use std::fmt;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use matsu_i18n::tr;
+
 /// Which dialog to show.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
@@ -232,8 +234,10 @@ pub enum Error {
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Unavailable(why) => write!(f, "ファイルダイアログを使えません: {why}"),
-            Self::Failed(why) => write!(f, "ファイルダイアログが失敗しました: {why}"),
+            Self::Unavailable(why) => {
+                f.write_str(&tr!("system-dialog-unavailable", reason = why.as_str()))
+            }
+            Self::Failed(why) => f.write_str(&tr!("system-dialog-failed", reason = why.as_str())),
         }
     }
 }

@@ -28,6 +28,7 @@ use matsu_config::plugins::consent::{Consent, ConsentFile};
 use matsu_config::plugins::def::Jack;
 use matsu_config::plugins::options::PluginOptions;
 use matsu_config::plugins::{DEFAULT_LANGUAGE, PluginDef, SearchDirs};
+use matsu_i18n::tr;
 use matsu_plugin::bridge;
 use matsu_plugin::plugin_host::{
     self, HostSettings, MAX_FAILURES, Outcome, PluginApi, PluginHost, Progress, limit_of,
@@ -511,15 +512,14 @@ pub(crate) fn prepare_function(
     dirs: &SearchDirs,
     code: u16,
 ) -> Result<Prepared, String> {
-    let info = plugin_commands::info(code)
-        .ok_or("このプラグインコマンドは、今は使えません（プラグインが有効でないか、読み込まれていません）")?;
+    let info = plugin_commands::info(code).ok_or(tr!("plugin-command-unusable"))?;
     let settings = crate::doc_types::with_user(cx, crate::plugin_commands::settings_of);
     let folder = settings
         .table
         .get(info.slot)
         .filter(|rec| rec.is_used() && rec.id == info.plugin_id)
         .map(|rec| rec.name.as_str())
-        .ok_or("このプラグインはもう登録されていません")?;
+        .ok_or(tr!("plugin-not-registered"))?;
     prepare(
         cx,
         dirs,
@@ -614,19 +614,14 @@ fn prepare(
 ) -> Result<Prepared, String> {
     let settings = crate::doc_types::with_user(cx, crate::plugin_commands::settings_of);
     if !settings.enabled {
-        return Err(
-            "「プラグインを有効にする」が入っていません。入れて OK で保存してから試してください"
-                .into(),
-        );
+        return Err(tr!("settings-plugin-test-not-enabled").into());
     }
     let Some(slot) = settings.find_folder(folder) else {
-        return Err(
-            "このプラグインはまだ保存されていません。OK で保存してから試してください".into(),
-        );
+        return Err(tr!("plugin-not-saved").into());
     };
     let def = dirs
         .load_def(folder, DEFAULT_LANGUAGE)
-        .ok_or("plugin.def を読めません")?;
+        .ok_or(tr!("plugin-no-definition"))?;
     if let Some(why) = def.unsupported() {
         return Err(crate::common_settings::plugin_unsupported_text(&why));
     }
@@ -635,14 +630,10 @@ fn prepare(
     match consent_file.consent_for_dir_cached(&def.id, plugin_dir.as_deref()) {
         Consent::On => {}
         Consent::Off => {
-            return Err(
-                "有効にしていません。「有効にする」を押して OK で保存してから試してください".into(),
-            );
+            return Err(tr!("plugin-not-enabled").into());
         }
         Consent::Changed(_) => {
-            return Err(
-                "ファイルが変わったので止めています。もう一度「有効にする」を押してください".into(),
-            );
+            return Err(tr!("plugin-files-changed").into());
         }
     }
     // The files the user agreed to: the host hashes what it reads against these, and hands Node.js
@@ -666,7 +657,7 @@ fn prepare(
                     .checked_sub(1)
                     .and_then(|index| def.commands.get(index))
                     .map(|item| item.handler.clone())
-                    .ok_or("このプラグインにコマンドがありません")?,
+                    .ok_or(tr!("plugin-no-command"))?,
             };
             ("Command", handler, command, false)
         }
@@ -678,14 +669,11 @@ fn prepare(
                 .iter()
                 .any(|plug| plug.jack == jack && plug.handler == handler)
             {
-                return Err("このプラグインは、このジャックを使わなくなりました".into());
+                return Err(tr!("plugin-jack-gone").into());
             }
             // A key calls this jack: only a plugin that stays can have it (ADR-0026, chapter 2).
             if jack.needs_resident() && !def.resident {
-                return Err(
-                    "このジャックは、常駐するプラグイン（plugin.def の [Wsh] に UseCache=1、または [Matsu] に Resident=1）だけが使えます"
-                        .into(),
-                );
+                return Err(tr!("plugin-jack-needs-resident").into());
             }
             event_jack = Some(jack);
             (jack.name(), handler, 0, true)
@@ -694,9 +682,7 @@ fn prepare(
     let language = match Language::of_file(Path::new(&handler)) {
         Some(language) if language.runs_here() => language,
         _ => {
-            return Err(format!(
-                "{handler} は動かせません。プラグインのハンドラは .js、.cjs、.mjs、.ts、.py、.rb、.php、.ps1、.pl、.el、.applescript (macOS だけ)、.lua、.mruby、.upy のどれかにしてください"
-            ));
+            return Err(tr!("plugin-unknown-handler", handler = handler));
         }
     };
     let host_key = (def.id.clone(), language);
@@ -739,7 +725,7 @@ fn prepare(
         }
     };
     if host.borrow().is_stopped() || is_stopped(&def.id) {
-        return Err("失敗が続いたので止めています。もう一度「有効にする」を押すと戻ります".into());
+        return Err(tr!("plugin-stopped").into());
     }
     let label = if def.name.is_empty() {
         folder.to_owned()
@@ -1057,11 +1043,11 @@ fn replaced_reply(text: &str) -> Option<String> {
 /// The words for how a call ended, for the output panel.
 pub(crate) fn describe(outcome: &Outcome, limit: Duration) -> String {
     match outcome {
-        Outcome::Ok => "正常に終了しました".to_owned(),
-        Outcome::Failed(_) => "エラーで終了しました".to_owned(),
-        Outcome::TimedOut => format!("時間切れで中止しました ({} 秒)", limit.as_secs_f64()),
-        Outcome::Cancelled => "中断しました".to_owned(),
-        Outcome::Died(text) => format!("プラグインのプロセスが終わりました ({text})"),
+        Outcome::Ok => tr!("plugin-result-ended").to_owned(),
+        Outcome::Failed(_) => tr!("plugin-result-failed").to_owned(),
+        Outcome::TimedOut => matsu_plugin::timed_out(limit),
+        Outcome::Cancelled => tr!("macro-result-stopped").to_owned(),
+        Outcome::Died(text) => tr!("plugin-result-died", reason = text.as_str()),
     }
 }
 
@@ -1115,8 +1101,7 @@ pub(crate) fn run(editor: &Entity<EditorView>, prepared: Prepared, cx: &mut App)
         // An event is dropped when another call has the window (a plugin that makes its own events
         // is not given them: ADR-0026, chapter 2).
         if !event {
-            let message =
-                format!("プラグイン {label}: ほかのプラグインかマクロが動いている間は動かせません");
+            let message = tr!("plugin-busy", name = label);
             editor.update(cx, |view, cx| {
                 view.macros.output.begin();
                 view.macros.output.push(Kind::Note, message.clone());
@@ -1130,7 +1115,7 @@ pub(crate) fn run(editor: &Entity<EditorView>, prepared: Prepared, cx: &mut App)
         end(Ending::Refused(error.to_string()));
         // A plugin that three failures stopped has said so already.
         if !(event && matches!(error, plugin_host::BeginError::Stopped)) {
-            let message = format!("プラグイン {label}: {error}");
+            let message = tr!("plugin-message", name = label, message = error.to_string());
             editor.update(cx, |view, cx| {
                 if event {
                     view.macros.output.show();
@@ -1149,7 +1134,12 @@ pub(crate) fn run(editor: &Entity<EditorView>, prepared: Prepared, cx: &mut App)
             view.macros.output.begin();
             view.macros.output.push(
                 Kind::Note,
-                format!("プラグイン {label} の {jack} ({handler}) を開始します"),
+                tr!(
+                    "plugin-started",
+                    name = label.as_str(),
+                    jack = jack,
+                    handler = handler.as_str(),
+                ),
             );
             cx.notify();
         }
@@ -1195,7 +1185,9 @@ pub(crate) fn run(editor: &Entity<EditorView>, prepared: Prepared, cx: &mut App)
                 // The window loaded another document: a plugin that computes without asking
                 // anything is stopped too (the next poll tells the end).
                 let replaced = weak
-                    .update(cx, |view, cx| view.document.read(cx).generation() != generation)
+                    .update(cx, |view, cx| {
+                        view.document.read(cx).generation() != generation
+                    })
                     .unwrap_or(false);
                 if replaced {
                     host.borrow_mut().shutdown();
@@ -1296,9 +1288,9 @@ pub(crate) fn run(editor: &Entity<EditorView>, prepared: Prepared, cx: &mut App)
                             // Whoever cut the call off says so on the document (`release_document` reads it too).
                             closed |= view.document.read(cx).plugin_block_closed();
                             // The macro's blocks that were left for the end of this call.
-                            let close_later = view
-                                .document
-                                .update(cx, |shared, _| shared.take_close_blocks_after_event(generation));
+                            let close_later = view.document.update(cx, |shared, _| {
+                                shared.take_close_blocks_after_event(generation)
+                            });
                             view.document.update(cx, |shared, _| {
                                 shared.set_plugin_busy(false);
                                 shared.set_plugin_block_closed(false);
@@ -1332,7 +1324,12 @@ pub(crate) fn run(editor: &Entity<EditorView>, prepared: Prepared, cx: &mut App)
                             view.macros.output.show();
                             view.macros.output.push(
                                 Kind::Note,
-                                format!("プラグイン {label} の {jack} ({handler})"),
+                                tr!(
+                                    "plugin-call",
+                                    name = label.as_str(),
+                                    jack = jack,
+                                    handler = handler.as_str(),
+                                ),
                             );
                         }
                         if let Outcome::Failed(text) | Outcome::Died(text) = &outcome {
@@ -1340,16 +1337,24 @@ pub(crate) fn run(editor: &Entity<EditorView>, prepared: Prepared, cx: &mut App)
                         }
                         let message = describe(&outcome, limit);
                         view.notice = Some(if event {
-                            format!("プラグイン {label}: {jack}: {message}")
+                            tr!(
+                                "plugin-jack-message",
+                                name = label.as_str(),
+                                jack = jack,
+                                message = message.as_str(),
+                            )
                         } else {
-                            format!("プラグイン {label}: {message}")
+                            tr!(
+                                "plugin-message",
+                                name = label.as_str(),
+                                message = message.as_str(),
+                            )
                         });
                         view.macros.output.push(Kind::Note, message);
                         if stopped {
-                            view.macros.output.push(
-                                Kind::Note,
-                                "失敗が続いたので、このプラグインを止めました。もう一度「有効にする」を押すと戻ります",
-                            );
+                            view.macros
+                                .output
+                                .push(Kind::Note, tr!("plugin-now-stopped"));
                         }
                         cx.notify();
                     });

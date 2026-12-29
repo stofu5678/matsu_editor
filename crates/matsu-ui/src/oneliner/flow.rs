@@ -66,7 +66,7 @@ use matsu_config::settings::oneliner::OutputTo;
 use matsu_core::ai_send::{TextPreview, instruction_head};
 use matsu_core::buffer::{Document, Pos};
 use matsu_core::encoding::Eol;
-use matsu_core::exec::{exit_code_text, header_text};
+use matsu_core::exec::header_text;
 use matsu_core::oneliner::{OUTPUT_CAP_BYTES, feed_lf, for_next_line, for_replace};
 use matsu_i18n::tr;
 use matsu_oneliner::{Event, Finished, Input, OutputKind, Request, RunError, StartError, start};
@@ -74,6 +74,7 @@ use matsu_platform::exec::Stopper;
 
 use crate::ai_confirm::Request as ConfirmRequest;
 use crate::ai_log::{self, RecordHandle};
+use crate::exec::flow::exit_code_text;
 use crate::file_ops::ask::tell;
 use crate::file_ops::start as spawn_flow;
 use crate::view::EditorView;

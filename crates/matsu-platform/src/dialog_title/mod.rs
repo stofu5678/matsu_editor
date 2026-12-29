@@ -14,6 +14,8 @@
 //!
 //! `unsafe` is in `windows` only.
 
+use matsu_i18n::tr;
+
 #[cfg(windows)]
 mod windows;
 
@@ -24,8 +26,8 @@ pub const GPUI_TITLES: [&str; 3] = ["Info", "Warning", "Critical"];
 /// The class of the window of a message box and of a TaskDialog (`#32770`).
 pub const DIALOG_CLASS: &str = "#32770";
 
-/// The title of Sakura's message boxes for MATSU Editor: the name of the application in katakana (the
-/// rule of the names in `CLAUDE.md`) and the bit width of the build, as Sakura's `_GSTR_APPNAME` does
+/// The title of Sakura's message boxes for MATSU Editor: the name of the application (the rule of the
+/// names in `CLAUDE.md`: in katakana where the text is Japanese) and the bit width of the build, as Sakura's `_GSTR_APPNAME` does
 /// (`サクラエディタ(64bit)`).
 pub fn app_title() -> String {
     let bits = if cfg!(target_pointer_width = "64") {
@@ -33,7 +35,7 @@ pub fn app_title() -> String {
     } else {
         "32bit"
     };
-    format!("マツエディタ({bits})")
+    tr!("system-box-title", bits = bits)
 }
 
 /// The title that a window should get, or `None` to leave it as it is: only a window of the dialog
@@ -75,5 +77,11 @@ mod tests {
         assert!(title.ends_with("bit)"), "{title}");
         // Sakura's name is not kept
         assert!(!title.contains("サクラ"));
+    }
+
+    #[test]
+    fn the_name_is_in_english_where_the_text_is_not_japanese() {
+        let title = tr!("system-box-title", bits = "64bit"; matsu_i18n::Language::English);
+        assert_eq!(title, "MATSU Editor (64bit)");
     }
 }

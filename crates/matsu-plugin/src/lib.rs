@@ -43,19 +43,30 @@ mod tests;
 /// The JSON value of a call's argument and result, for a host that answers a call itself.
 pub use serde_json::{Value, json};
 
+use std::time::Duration;
+
+use matsu_i18n::tr;
 use session::{EndReason, Finished};
 
-/// How a finished macro reads in the output panel and the status line.
-pub fn describe(finished: &Finished, timeout_hint: &str) -> String {
+/// How a finished macro reads in the output panel and the status line. `timeout` is the time it had.
+pub fn describe(finished: &Finished, timeout: Duration) -> String {
     match finished.reason {
-        EndReason::TimedOut => format!("時間切れで中止しました ({timeout_hint})"),
-        EndReason::Cancelled => "中断しました".to_string(),
+        EndReason::TimedOut => timed_out(timeout),
+        EndReason::Cancelled => tr!("macro-result-stopped").to_string(),
         EndReason::Exited => match finished.exit_code {
-            Some(0) => "正常に終了しました (終了コード 0)".to_string(),
-            Some(code) => format!("エラーで終了しました (終了コード {code})"),
-            None => format!("異常終了しました ({})", finished.status),
+            Some(0) => tr!("macro-result-ended").to_string(),
+            Some(code) => tr!("macro-result-failed", code = code),
+            None => tr!("macro-result-crashed", status = finished.status.as_str()),
         },
     }
+}
+
+/// How a macro or the call of a plugin that had the time `limit` reads when the time was up.
+pub fn timed_out(limit: Duration) -> String {
+    tr!(
+        "macro-result-timed-out",
+        seconds = limit.as_secs_f64().to_string(),
+    )
 }
 
 #[cfg(test)]
@@ -72,8 +83,8 @@ mod describe_tests {
 
     #[test]
     fn describes_every_ending() {
-        let hint = "30 秒";
-        assert!(describe(&finished(EndReason::TimedOut, None), hint).contains(hint));
+        let hint = Duration::from_secs(30);
+        assert!(describe(&finished(EndReason::TimedOut, None), hint).contains("30 秒"));
         assert_eq!(
             describe(&finished(EndReason::Cancelled, None), hint),
             "中断しました"

@@ -1,13 +1,18 @@
 //! macOS and Linux: a program cannot start a reconversion (see the module documentation).
 
+use matsu_i18n::tr;
+
 use super::{Error, RawWindowHandle, Reconvert};
 
-const WHY: &str = "この OS では、プログラムから再変換を始められない (日本語入力のほうから始める)";
+/// Why, in the language of the program.
+fn why() -> &'static str {
+    tr!("system-reconvert-unsupported")
+}
 
 pub(super) fn query(_: RawWindowHandle, _: &mut Reconvert) -> Result<(), Error> {
-    Err(Error::Unsupported(WHY))
+    Err(Error::Unsupported(why()))
 }
 
 pub(super) fn set(_: RawWindowHandle, _: &Reconvert) -> Result<(), Error> {
-    Err(Error::Unsupported(WHY))
+    Err(Error::Unsupported(why()))
 }

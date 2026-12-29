@@ -9,6 +9,7 @@
 //! The languages and their extensions come from `matsu_plugin::session::Language::file_types`,
 //! which reads the one table of extensions; a language this OS cannot run is left out.
 
+use matsu_i18n::tr;
 use matsu_platform::dialog::FileFilter;
 use matsu_plugin::session::Language;
 
@@ -30,7 +31,7 @@ fn entry(name: &str, extensions: &[&str]) -> FileFilter {
 
 fn all_files() -> FileFilter {
     FileFilter {
-        name: "すべてのファイル".to_owned(),
+        name: tr!("macro-type-all").to_owned(),
         patterns: vec!["*.*".to_owned()],
     }
 }
@@ -45,10 +46,10 @@ pub(crate) fn runnable() -> Vec<FileFilter> {
             .flat_map(|(_, extensions)| extensions.iter().copied()),
     );
     let mut list = vec![FileFilter {
-        name: "すべての対応マクロ".to_owned(),
+        name: tr!("macro-type-every-macro").to_owned(),
         patterns: patterns(&every),
     }];
-    list.push(entry("キーマクロ", &[KEY_MACRO_EXTENSION]));
+    list.push(entry(tr!("macro-type-key-macro"), &[KEY_MACRO_EXTENSION]));
     for (language, extensions) in &languages {
         list.push(entry(language.display_name(), extensions));
     }
@@ -58,7 +59,10 @@ pub(crate) fn runnable() -> Vec<FileFilter> {
 
 /// The file types of the dialogs that load or save a key macro.
 pub(crate) fn key_macro() -> Vec<FileFilter> {
-    vec![entry("キーマクロ", &[KEY_MACRO_EXTENSION]), all_files()]
+    vec![
+        entry(tr!("macro-type-key-macro"), &[KEY_MACRO_EXTENSION]),
+        all_files(),
+    ]
 }
 
 #[cfg(test)]

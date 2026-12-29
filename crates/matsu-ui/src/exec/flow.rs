@@ -30,9 +30,8 @@ use matsu_commands::convert::datetime::{
 };
 use matsu_core::buffer::{Document, Pos};
 use matsu_core::encoding::Eol;
-use matsu_core::exec::{
-    ExecFlags, exit_code_text, feed_text, header_text, limit_command, stopped_text,
-};
+use matsu_core::exec::{ExecFlags, closing_line, feed_text, header_text, limit_command};
+use matsu_i18n::tr;
 use matsu_platform::exec::{Event, Exit, Spec, Stopper, start, stdin_channel};
 use matsu_plugin::Value;
 use matsu_plugin::functions;
@@ -395,12 +394,17 @@ pub(crate) async fn run_command(
     let mut tail = decoder.finish();
     if extra {
         if exit.stopped {
-            tail.push_str(&stopped_text(eol));
+            tail.push_str(&closing_line(tr!("system-exec-stopped"), eol));
         }
         tail.push_str(&exit_code_text(exit.code.unwrap_or(0), eol));
     }
     put(view, cx, target, &tail, jump.as_ref());
     close(view, cx, to_window, to_window, select_from);
+}
+
+/// The exit code of a command, after its output (`STR_EDITVIEW_EXECCMD_RET`), with the line breaks as `eol`.
+pub(crate) fn exit_code_text(code: i32, eol: &str) -> String {
+    closing_line(&tr!("system-exec-exit-code", code = code), eol)
 }
 
 /// Ends the process without blocking the window (stopping can take a moment).

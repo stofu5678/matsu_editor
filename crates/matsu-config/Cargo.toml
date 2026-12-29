@@ -16,7 +16,7 @@ sha2 = "0.11"
 # Inflates the files of a plugin ZIP (ADR-0026, PR 11). Already in Cargo.lock (MIT OR Apache-2.0); the ZIP
 # container itself is read by `plugins/zip.rs`, so that no ZIP crate is needed.
 flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
-# The default names of the custom menus, in the language of the program (ADR-0036).
+# The default names of the custom menus and the messages, in the language of the program (ADR-0036).
 matsu-i18n = { path = "../matsu-i18n" }
 # Sakura's print settings (`[Print]`) are read into the types of the print layout.
 matsu-print = { path = "../matsu-print" }

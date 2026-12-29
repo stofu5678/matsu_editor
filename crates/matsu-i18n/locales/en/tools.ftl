@@ -96,6 +96,9 @@ oneliner-error-cannot-insert =
 # Lines of the output window. The code writes a `#` before the first.
 oneliner-stderr = Standard error
 oneliner-truncated = (the rest is left out)
+# A hint that PowerShell writes after the error of a line that does not use $input. The code of a script has it in single
+# quotation marks: no text can have a ' in it.
+oneliner-powershell-hint = The selection can be read with $input (example: $input | ForEach-Object {"{"} $_.ToUpper() {"}"})
 oneliner-document-changed = The document changed, so the result was not put in.
 # Why a run has no answer, in the AI log
 oneliner-log-busy = Another command was running, so this was not run.
@@ -159,6 +162,18 @@ ai-confirm-secrets = Warning: lines that look like secrets (API keys, tokens, pr
 # $kinds: names of kinds of secrets, with ai-confirm-secret-separator between them; $text: the line
 ai-confirm-secret-line = Line { $line } ({ $kinds }): { $text }
 ai-confirm-secret-separator = ,{" "}
+# The names of the kinds
+ai-confirm-secret-api-key = API key (sk-)
+ai-confirm-secret-github = GitHub token
+ai-confirm-secret-gitlab = GitLab token
+ai-confirm-secret-aws = AWS access key
+ai-confirm-secret-private-key = private key
+ai-confirm-secret-slack = Slack token
+ai-confirm-secret-google = Google API key
+ai-confirm-secret-stripe = Stripe key
+ai-confirm-secret-jwt = JWT
+ai-confirm-secret-bearer = Bearer token
+ai-confirm-secret-url-password = password in a URL
 ai-confirm-more-secrets = { $count } more
 ai-confirm-text = Text to send (the beginning and the end; the parts that look like secrets are masked)
 ai-confirm-empty = (empty)

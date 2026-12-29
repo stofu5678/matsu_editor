@@ -57,6 +57,8 @@
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
 
+use matsu_i18n::tr;
+
 use super::{ID_MAX_CHARS, InstallError, check_id, same_name};
 use crate::profile::Profile;
 
@@ -73,6 +75,17 @@ pub const MAX_DEPTH: usize = 16;
 /// The longest name of one part of a path, in characters.
 pub const MAX_NAME_CHARS: usize = 100;
 
+/// The kinds of ZIP files that are not read.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Unsupported {
+    Zip64,
+    /// One file of an archive in several parts.
+    Split,
+    Encrypted,
+    /// An entry with another compression method than deflate.
+    Method,
+}
+
 /// Why a ZIP file was not installed.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ZipError {
@@ -80,8 +93,8 @@ pub enum ZipError {
     Unreadable(String),
     /// Not a ZIP file, or cut short.
     NotZip,
-    /// A kind of ZIP file that is not read (the text says which).
-    Unsupported(&'static str),
+    /// A kind of ZIP file that is not read.
+    Unsupported(Unsupported),
     /// The ZIP file is larger than [`MAX_ARCHIVE_BYTES`].
     ArchiveTooLarge,
     /// More than [`MAX_ENTRIES`] entries.
@@ -110,46 +123,45 @@ pub enum ZipError {
 }
 
 impl ZipError {
-    /// The reason, in Japanese for the message `STR_PLGMGR_INST_ZIP_ERR`.
+    /// The reason, for the message `STR_PLGMGR_INST_ZIP_ERR`.
     pub fn text(&self) -> String {
         match self {
-            ZipError::Unreadable(why) => format!("ZIPファイルにアクセス出来ません（{why}）"),
-            ZipError::NotZip => "ZIPファイルとして読めません".into(),
-            ZipError::Unsupported(what) => format!("{what}のZIPファイルは扱えません"),
-            ZipError::ArchiveTooLarge => format!(
-                "ZIPファイルが大きすぎます（{} MiB まで）",
-                MAX_ARCHIVE_BYTES / 1024 / 1024
+            ZipError::Unreadable(why) => tr!("plugin-zip-unreadable", reason = why.as_str()),
+            ZipError::NotZip => tr!("plugin-zip-not-zip").into(),
+            ZipError::Unsupported(kind) => match kind {
+                Unsupported::Zip64 => tr!("plugin-zip-zip64"),
+                Unsupported::Split => tr!("plugin-zip-split"),
+                Unsupported::Encrypted => tr!("plugin-zip-encrypted"),
+                Unsupported::Method => tr!("plugin-zip-method"),
+            }
+            .into(),
+            ZipError::ArchiveTooLarge => {
+                tr!(
+                    "plugin-zip-too-large",
+                    size = MAX_ARCHIVE_BYTES / 1024 / 1024
+                )
+            }
+            ZipError::TooManyEntries => tr!("plugin-zip-too-many-files", count = MAX_ENTRIES),
+            ZipError::TooLarge => tr!(
+                "plugin-zip-contents-too-large",
+                size = MAX_FILE_BYTES / 1024 / 1024,
+                total = MAX_TOTAL_BYTES / 1024 / 1024,
             ),
-            ZipError::TooManyEntries => {
-                format!("ZIPファイルの中のファイルが多すぎます（{MAX_ENTRIES} 個まで）")
+            ZipError::NoDefinition | ZipError::Id(InstallError::NoDefinition) => {
+                tr!("settings-plugin-error-no-definition").into()
             }
-            ZipError::TooLarge => format!(
-                "ZIPファイルの中身が大きすぎます（1 ファイル {} MiB、全体で {} MiB まで）",
-                MAX_FILE_BYTES / 1024 / 1024,
-                MAX_TOTAL_BYTES / 1024 / 1024
-            ),
-            ZipError::NoDefinition => "プラグイン定義ファイル（plugin.def）がありません".into(),
-            ZipError::NotOneFolder => {
-                "ZIPファイルの一番上には、プラグインのフォルダー 1 つだけを置いてください".into()
-            }
-            ZipError::BadFolderName => {
-                format!("プラグインのフォルダー名は{ID_MAX_CHARS}文字までで、. で始められません")
-            }
-            ZipError::UnsafePath(name) => format!("使えないパスがあります：{name}"),
-            ZipError::SpecialFile(name) => {
-                format!("リンクやデバイスのファイルは含められません：{name}")
-            }
-            ZipError::Duplicate(name) => format!("同じパスが 2 つあります：{name}"),
-            ZipError::Corrupt(name) => format!("ZIPファイルの中身が壊れています：{name}"),
-            ZipError::Write(why) => format!("解凍に失敗しました（{why}）"),
+            ZipError::NotOneFolder => tr!("plugin-zip-not-one-folder").into(),
+            ZipError::BadFolderName => tr!("plugin-zip-bad-folder-name", max = ID_MAX_CHARS),
+            ZipError::UnsafePath(name) => tr!("plugin-zip-unsafe-path", name = name.as_str()),
+            ZipError::SpecialFile(name) => tr!("plugin-zip-special-file", name = name.as_str()),
+            ZipError::Duplicate(name) => tr!("plugin-zip-duplicate", name = name.as_str()),
+            ZipError::Corrupt(name) => tr!("plugin-zip-corrupt", name = name.as_str()),
+            ZipError::Write(why) => tr!("plugin-zip-cannot-write", reason = why.as_str()),
             ZipError::Id(error) => match error {
-                InstallError::NoDefinition => {
-                    "プラグイン定義ファイル（plugin.def）がありません".into()
-                }
-                InstallError::NoId => "Plugin.IDがありません".into(),
-                InstallError::ReservedChar(_) => "Plugin.IDに使用できない文字があります".into(),
-                InstallError::IdStartsWithDigit => "Plugin.IDの先頭に数字は使用できません".into(),
-                InstallError::IdTooLong => format!("Plugin.IDは{ID_MAX_CHARS}文字までです"),
+                InstallError::NoId => tr!("settings-plugin-error-no-id").into(),
+                InstallError::ReservedChar(_) => tr!("plugin-zip-id-characters").into(),
+                InstallError::IdStartsWithDigit => tr!("settings-plugin-error-id-digit").into(),
+                InstallError::IdTooLong => tr!("settings-plugin-error-id-too-long").into(),
                 other => format!("{other:?}"),
             },
         }
@@ -384,10 +396,10 @@ impl ZipPlugin {
         let cd_size = le32(bytes, eocd + 12).ok_or(ZipError::NotZip)?;
         let cd_offset = le32(bytes, eocd + 16).ok_or(ZipError::NotZip)?;
         if total == u16::MAX || cd_size == u32::MAX || cd_offset == u32::MAX {
-            return Err(ZipError::Unsupported("ZIP64"));
+            return Err(ZipError::Unsupported(Unsupported::Zip64));
         }
         if disk != 0 || cd_disk != 0 || on_disk != total {
-            return Err(ZipError::Unsupported("複数に分かれた"));
+            return Err(ZipError::Unsupported(Unsupported::Split));
         }
         let total = usize::from(total);
         if total > MAX_ENTRIES {
@@ -419,7 +431,7 @@ impl ZipPlugin {
                 return Err(ZipError::NotZip);
             }
             if compressed == u32::MAX || size == u32::MAX || offset == u32::MAX {
-                return Err(ZipError::Unsupported("ZIP64"));
+                return Err(ZipError::Unsupported(Unsupported::Zip64));
             }
             let name = decode_name(raw, flags & 0x800 != 0)
                 .ok_or_else(|| ZipError::UnsafePath(String::from_utf8_lossy(raw).into_owned()))?;
@@ -428,10 +440,10 @@ impl ZipPlugin {
                 return Err(ZipError::SpecialFile(name));
             }
             if flags & 1 != 0 || flags & 0x40 != 0 {
-                return Err(ZipError::Unsupported("暗号化された"));
+                return Err(ZipError::Unsupported(Unsupported::Encrypted));
             }
             if !is_dir && !matches!(method, 0 | 8) {
-                return Err(ZipError::Unsupported("圧縮方式に対応していない"));
+                return Err(ZipError::Unsupported(Unsupported::Method));
             }
             if u64::from(size) > MAX_FILE_BYTES {
                 return Err(ZipError::TooLarge);

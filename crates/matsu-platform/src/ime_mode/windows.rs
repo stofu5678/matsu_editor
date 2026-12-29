@@ -7,6 +7,7 @@
     reason = "calls the Windows API through FFI, which needs unsafe"
 )]
 
+use matsu_i18n::tr;
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::UI::Input::Ime::{
     IACE_DEFAULT, ImmAssociateContextEx, ImmGetContext, ImmGetConversionStatus, ImmReleaseContext,
@@ -18,7 +19,7 @@ use super::{Error, RawWindowHandle, Steps, convert};
 fn hwnd(window: RawWindowHandle) -> Result<HWND, Error> {
     match window {
         RawWindowHandle::Win32(handle) => Ok(handle.hwnd.get() as HWND),
-        _ => Err(Error::Failed("Win32 のウィンドウではない")),
+        _ => Err(Error::Failed(tr!("system-not-win32-window"))),
     }
 }
 
@@ -43,7 +44,7 @@ pub(super) fn apply(window: RawWindowHandle, steps: Steps) -> Result<(), Error> 
             context = ImmGetContext(hwnd);
         }
         if context.is_null() {
-            return Err(Error::Failed("入力コンテキストを取得できない"));
+            return Err(Error::Failed(tr!("system-ime-no-context")));
         }
         // The order of Sakura: off, then the mode, then on.
         if steps.close {

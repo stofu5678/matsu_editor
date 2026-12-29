@@ -13,6 +13,8 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use matsu_i18n::tr;
+
 use crate::applescript;
 use crate::boot;
 use crate::protocol::{self, InitializeInfo, ScriptSource};
@@ -34,8 +36,9 @@ const OUTPUT_GRACE: Duration = Duration::from_millis(1000);
 /// 2. the boot script in `boot/` (`boot.*`), listed in `boot.rs`: the JSON-RPC lines of
 ///    docs/poc/json-rpc.md, `Editor` and `EditorError`, the line numbers of the user's file;
 /// 3. the generated API (`api_gen.*`) in `codegen.rs`, from `catalog::entries()`;
-/// 4. the extension in the error text of [`StartError::UnknownLanguage`] and in the lists of
-///    `matsu-ui` (`macros/mod.rs`, `lib.rs`, `exec_ext_macro.rs`);
+/// 4. the extension in the texts that list them (`macros.ftl` of every language: the text of
+///    [`StartError::UnknownLanguage`] and the ones beside it) and in the lists of `matsu-ui`
+///    (`macros/mod.rs`, `lib.rs`, `exec_ext_macro.rs`);
 /// 5. a sample in `samples/` and the tests in `tests.rs` (skipped when the interpreter is
 ///    missing), and the interpreter on the runners that have it: `MATSU_REQUIRE_INTERPRETERS`
 ///    makes a missing one on Linux x64 a failure.
@@ -371,34 +374,37 @@ pub enum StartError {
 impl std::fmt::Display for StartError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::UnknownLanguage { script } => write!(
-                f,
-                "{}: マクロの拡張子は .mjs、.js、.cjs、.ts、.py、.rb、.php、.ps1、.pl、.el、.applescript、.lua、.mruby、.upy のどれかにしてください",
-                script.display()
-            ),
-            Self::NotSupportedHere { language } => write!(
-                f,
-                "{} のマクロは macOS でだけ動かせます (osascript が要ります)",
-                language.display_name()
-            ),
-            Self::Boot(err) => write!(f, "マクロの準備に失敗しました: {err}"),
-            Self::ReadScript { script, source } => write!(
-                f,
-                "{} を読めませんでした (UTF-8 で保存してください): {source}",
-                script.display()
-            ),
+            Self::UnknownLanguage { script } => f.write_str(&tr!(
+                "macro-unknown-script-extension",
+                path = script.display().to_string(),
+            )),
+            Self::NotSupportedHere { language } => f.write_str(&tr!(
+                "macro-only-on-macos",
+                language = language.display_name(),
+            )),
+            Self::Boot(err) => f.write_str(&tr!("macro-cannot-prepare", reason = err.to_string())),
+            Self::ReadScript { script, source } => f.write_str(&cannot_read(script, source)),
             Self::Spawn {
                 language,
                 interpreter,
                 source,
-            } => write!(
-                f,
-                "{} を起動できませんでした ({}): {source}。インストールされているか、場所の指定が合っているか確かめてください",
-                language.display_name(),
-                interpreter.to_string_lossy()
-            ),
+            } => f.write_str(&tr!(
+                "macro-cannot-start",
+                language = language.display_name(),
+                program = interpreter.to_string_lossy().into_owned(),
+                reason = source.to_string(),
+            )),
         }
     }
+}
+
+/// The file of a macro or of a plugin could not be read.
+pub(crate) fn cannot_read(path: &Path, source: &std::io::Error) -> String {
+    tr!(
+        "macro-cannot-read",
+        path = path.display().to_string(),
+        reason = source.to_string(),
+    )
 }
 
 impl std::error::Error for StartError {}

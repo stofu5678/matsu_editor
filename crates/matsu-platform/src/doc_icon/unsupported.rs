@@ -3,14 +3,19 @@
 
 use std::path::Path;
 
+use matsu_i18n::tr;
+
 use super::{Error, RawWindowHandle};
 
-const WHY: &str = "この OS では、ウィンドウのアイコンを文書ごとに変えられない";
+/// Why, in the language of the program.
+fn why() -> &'static str {
+    tr!("system-doc-icon-unsupported")
+}
 
 pub(super) fn unsupported() -> Option<&'static str> {
-    Some(WHY)
+    Some(why())
 }
 
 pub(super) fn set(_: RawWindowHandle, _: Option<&Path>) -> Result<(), Error> {
-    Err(Error::Unsupported(WHY))
+    Err(Error::Unsupported(why()))
 }

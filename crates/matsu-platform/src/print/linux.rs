@@ -14,6 +14,7 @@ use std::path::PathBuf;
 
 use zbus::zvariant::{Fd, OwnedValue, Value};
 
+use matsu_i18n::tr;
 use matsu_print::Paper;
 
 use super::{Error, PrintJob, pdf};
@@ -44,13 +45,13 @@ pub async fn print(job: PrintJob) -> Result<bool, Error> {
         Err(Failure::Call(err)) => return Err(save_instead(&job, &err)),
         Err(Failure::Answer(err)) => return Err(Error(err)),
         Ok(Answer::Cancelled) => return Ok(false),
-        Ok(Answer::Failed) => return Err("印刷ダイアログを出せません".into()),
+        Ok(Answer::Failed) => return Err(tr!("system-print-no-dialog").into()),
         Ok(Answer::Done(results)) => results,
     };
     let token = results
         .get("token")
         .and_then(|token| token.downcast_ref::<u32>().ok())
-        .ok_or("印刷のポータルの応答に token がありません")?;
+        .ok_or_else(|| tr!("system-print-no-token"))?;
     let paper = results
         .remove("page-setup")
         .and_then(|setup| HashMap::<String, OwnedValue>::try_from(setup).ok())
@@ -73,7 +74,7 @@ pub async fn print(job: PrintJob) -> Result<bool, Error> {
     match printed {
         Answer::Done(_) => Ok(true),
         Answer::Cancelled => Ok(false),
-        Answer::Failed => Err("印刷できませんでした".into()),
+        Answer::Failed => Err(tr!("system-print-failed").into()),
     }
 }
 
@@ -89,11 +90,16 @@ impl From<Failure> for Error {
 fn save_instead(job: &PrintJob, reason: &str) -> Error {
     let saved = pdf::render(job, job.setting_paper()).and_then(|(pdf, _)| save_pdf(&pdf));
     Error(match saved {
-        Ok(path) => format!(
-            "印刷のポータルを使えません（{reason}）。PDF を {} に保存しました",
-            path.display()
+        Ok(path) => tr!(
+            "system-print-saved-instead",
+            reason = reason,
+            path = path.display().to_string(),
         ),
-        Err(err) => format!("印刷のポータルを使えません（{reason}）。PDF も保存できません: {err}"),
+        Err(err) => tr!(
+            "system-print-not-saved",
+            reason = reason,
+            error = err.to_string(),
+        ),
     })
 }
 

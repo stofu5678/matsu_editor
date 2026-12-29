@@ -11,6 +11,8 @@ publish.workspace = true
 [dependencies]
 # The text rules: the input in chunks, the output decoded and made LF, the cap.
 matsu-core = { path = "../matsu-core" }
+# The hint of PowerShell, in the language of the program (ADR-0036).
+matsu-i18n = { path = "../matsu-i18n" }
 # The process: a program with arguments, the standard error apart, the stop, the OEM code page.
 matsu-platform = { path = "../matsu-platform" }
 # The shell of the shell tab (`[Terminal]` `Shell=`), whose program part is the shell of a one-liner.

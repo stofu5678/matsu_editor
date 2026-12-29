@@ -8,6 +8,7 @@
     reason = "calls the Windows API through FFI, which needs unsafe"
 )]
 
+use matsu_i18n::tr;
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::UI::Input::Ime::{
     IACE_DEFAULT, ImmAssociateContextEx, ImmGetContext, ImmGetProperty, ImmReleaseContext,
@@ -24,7 +25,7 @@ const IGP_SETCOMPSTR: u32 = 0x0000_0014;
 fn hwnd(window: RawWindowHandle) -> Result<HWND, Error> {
     match window {
         RawWindowHandle::Win32(handle) => Ok(handle.hwnd.get() as HWND),
-        _ => Err(Error::Failed("Win32 のウィンドウではない")),
+        _ => Err(Error::Failed(tr!("system-not-win32-window"))),
     }
 }
 
@@ -63,15 +64,13 @@ fn call(
     // SAFETY: the same.
     let capabilities = unsafe { ImmGetProperty(layout, IGP_SETCOMPSTR) };
     if capabilities & SCS_CAP_SETRECONVERTSTRING == 0 {
-        return Err(Error::Unsupported(
-            "使っている日本語入力は、再変換を受け付けない",
-        ));
+        return Err(Error::Unsupported(tr!("system-reconvert-not-accepted")));
     }
     // SAFETY: `hwnd` is a window of this process (the caller's) and the context is released
     // below.
     let context = unsafe { context_of(hwnd) };
     if context.is_null() {
-        return Err(Error::Failed("入力コンテキストを取得できない"));
+        return Err(Error::Failed(tr!("system-ime-no-context")));
     }
     // SAFETY: `bytes` points to `len` bytes that the caller owns for the whole call, and the
     // structure in them says that size in `dwSize`; it is writable where the caller passes a
@@ -89,7 +88,7 @@ fn call(
     // SAFETY: `context` is the one taken above and is released once.
     unsafe { ImmReleaseContext(hwnd, context) };
     if ok == 0 {
-        return Err(Error::Failed("日本語入力が再変換を受け付けなかった"));
+        return Err(Error::Failed(tr!("system-reconvert-refused")));
     }
     Ok(())
 }

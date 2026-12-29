@@ -12,6 +12,8 @@ publish.workspace = true
 matsu-print = { path = "../matsu-print" }
 # The font of the font dialog (src/font_dialog) goes in and out as the settings file keeps it.
 matsu-config = { path = "../matsu-config" }
+# The messages, in the language of the program (ADR-0036).
+matsu-i18n = { path = "../matsu-i18n" }
 # The window of the OS under a GPUI window, for the window functions (src/window).
 raw-window-handle = "0.6"
 

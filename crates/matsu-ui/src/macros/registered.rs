@@ -29,6 +29,7 @@ use matsu_commands::command::Arg;
 use matsu_commands::key_macro::{KeyMacro, Step};
 use matsu_config::plugins::def::Jack;
 use matsu_config::settings::macros::RegisteredMacros;
+use matsu_i18n::tr;
 
 use super::{FileKind, file_kind};
 use crate::file_dialog;
@@ -167,7 +168,11 @@ impl EditorView {
         let rec = settings.get(index).cloned().unwrap_or_default();
         let failed =
             |this: &mut Self, detail: &str, window: &mut Window, cx: &mut Context<Self>| {
-                let message = format!("マクロ {index} ({}) の実行に失敗しました。", rec.file);
+                let message = tr!(
+                    "macro-registered-failed",
+                    number = index,
+                    file = rec.file.as_str(),
+                );
                 let message = if detail.is_empty() {
                     message
                 } else {
@@ -182,7 +187,7 @@ impl EditorView {
         };
         // A key macro that is playing may name a macro: its calls go on in the middle.
         if self.macros.running.is_some() || self.plugin_in_call(cx) {
-            return failed(self, "マクロを実行中です", window, cx);
+            return failed(self, tr!("macro-busy"), window, cx);
         }
         // While a key macro is recorded, the call is recorded as one call of the file, as for
         // `F_EXECEXTMACRO` (the calls of the macro itself are not). An automatic macro is not

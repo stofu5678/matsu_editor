@@ -11,6 +11,7 @@ use std::os::windows::ffi::OsStrExt as _;
 use std::path::Path;
 use std::sync::Mutex;
 
+use matsu_i18n::tr;
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::Storage::FileSystem::FILE_ATTRIBUTE_NORMAL;
 use windows_sys::Win32::UI::Shell::{
@@ -32,7 +33,7 @@ static OWNED: Mutex<Vec<(isize, isize, isize)>> = Mutex::new(Vec::new());
 fn hwnd(window: RawWindowHandle) -> Result<HWND, Error> {
     match window {
         RawWindowHandle::Win32(handle) => Ok(handle.hwnd.get() as HWND),
-        _ => Err(Error::Failed("Win32 のウィンドウではない")),
+        _ => Err(Error::Failed(tr!("system-not-win32-window"))),
     }
 }
 

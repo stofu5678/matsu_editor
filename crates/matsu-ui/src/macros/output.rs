@@ -11,6 +11,7 @@ use std::rc::Rc;
 
 use matsu_core::sql_error::{ErrorStyle, is_safe_jump_path, parse};
 use matsu_core::tag_jump::TagTarget;
+use matsu_i18n::tr;
 
 /// The most lines that the panel keeps (older ones go).
 const MAX_LINES: usize = 5000;
@@ -271,28 +272,28 @@ impl Output {
             }
         });
         let title = if actions.running {
-            "マクロの出力 (実行中)"
+            tr!("macro-output-running")
         } else {
-            "マクロの出力"
+            tr!("macro-output")
         };
         let mut buttons = div().flex().flex_row().gap_3();
         if actions.running {
             buttons = buttons.child(
-                crate::a11y::button(div().id("macro-panel-cancel"), "中断")
+                crate::a11y::button(div().id("macro-panel-cancel"), tr!("macro-output-stop"))
                     .cursor_pointer()
                     .text_color(rgb(0xb00020))
-                    .child("中断")
+                    .child(tr!("macro-output-stop"))
                     .on_click(actions.on_cancel),
             );
         }
         buttons = buttons.child(
-            crate::a11y::button(div().id("macro-panel-close"), "閉じる")
+            crate::a11y::button(div().id("macro-panel-close"), tr!("macro-output-close"))
                 .cursor_pointer()
-                .child("閉じる")
+                .child(tr!("macro-output-close"))
                 .on_click(actions.on_close),
         );
         Some(
-            crate::a11y::group(div().id("macro-panel"), "マクロの出力")
+            crate::a11y::group(div().id("macro-panel"), tr!("macro-output"))
                 .flex()
                 .flex_col()
                 .h(px(170.))
@@ -314,7 +315,7 @@ impl Output {
                 .child(
                     font.apply(div().id("macro-output"))
                         .role(gpui::Role::Log)
-                        .aria_label("出力")
+                        .aria_label(tr!("macro-output-lines"))
                         .flex_1()
                         .overflow_y_scroll()
                         .track_scroll(&self.scroll)

@@ -41,17 +41,16 @@ use std::fmt;
 /// Why a window could not be moved.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Error {
-    /// This OS (or this kind of window) cannot do it. The text says what.
+    /// This OS (or this kind of window) cannot do it. The text says what, in the language of the program.
     Unsupported(&'static str),
-    /// The OS refused, or the handle is not a window of this OS.
+    /// The OS refused, or the handle is not a window of this OS. The text says what failed.
     Failed(&'static str),
 }
 
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Unsupported(what) => write!(f, "{what}: この環境では使えない"),
-            Self::Failed(what) => write!(f, "{what}に失敗した"),
+            Self::Unsupported(what) | Self::Failed(what) => f.write_str(what),
         }
     }
 }

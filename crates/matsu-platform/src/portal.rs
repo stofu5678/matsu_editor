@@ -5,6 +5,7 @@
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU32, Ordering};
 
+use matsu_i18n::tr;
 use zbus::export::futures_core::Stream;
 use zbus::export::serde::Serialize;
 use zbus::zvariant::{DynamicType, OwnedValue, Value};
@@ -66,7 +67,7 @@ impl Portal {
         let sender = self
             .connection
             .unique_name()
-            .ok_or_else(|| Failure::Call("D-Bus の接続に名前がありません".into()))?
+            .ok_or_else(|| Failure::Call(tr!("system-portal-no-name").into()))?
             .trim_start_matches(':')
             .replace('.', "_");
         let path = format!("{PORTAL_PATH}/request/{sender}/{token}");
@@ -87,7 +88,7 @@ impl Portal {
             .map_err(call)?;
         let answer = std::future::poll_fn(|cx| answers.as_mut().poll_next(cx))
             .await
-            .ok_or_else(|| Failure::Answer("ポータルが応答しません".into()))?;
+            .ok_or_else(|| Failure::Answer(tr!("system-portal-no-answer").into()))?;
         let (code, results): (u32, HashMap<String, OwnedValue>) = answer
             .body()
             .deserialize()
