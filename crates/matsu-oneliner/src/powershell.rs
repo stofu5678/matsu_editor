@@ -62,12 +62,13 @@
 //!   written; only the script block has the `$input | ` in front, inserted where the first
 //!   statement starts (a `trap { }` before it stays in front: it is not in the statement list).
 //! * When the text is meant for a program ([`TextFor::Program`], a send to a generative AI), the script reads the
-//!   standard input only for a line that uses `$input` or that is piped as a filter ([`READ_WHEN_USED`]). For every
-//!   other line it is left alone, and the program that reads it gets the bytes as they were sent, as in `sh`: a tool
-//!   (`claude -p`), one after another statement (`$env:X = "1"; claude -p`), one that a script starts (the shims of
-//!   npm). `$input | claude -p` works too, but there PowerShell writes the text: a line break of its own (CRLF on
-//!   Windows) after every line and after the last one. A one-liner ([`TextFor::Line`]) does not get this: its script
-//!   reads everything first, and the user writes `$input | ` (decision of 2026-11-16).
+//!   standard input only for a line that uses `$input`, that is piped as a filter, or that is a block which can take
+//!   pipeline input (`param()`, `begin { }`, `process { }`, `dynamicparam { }`) ([`READ_WHEN_USED`]). For every other
+//!   line, a plain list of statements, it is left alone, and the program that reads it gets the bytes as they were
+//!   sent, as in `sh`: a tool (`claude -p`), one after another statement (`$env:X = "1"; claude -p`), one that a
+//!   script starts (the shims of npm). `$input | claude -p` works too, but there PowerShell writes the text: a line
+//!   break of its own (CRLF on Windows) after every line and after the last one. A one-liner ([`TextFor::Line`]) does
+//!   not get this: its script reads everything first, and the user writes `$input | ` (decision of 2026-11-16).
 //! * A line that does not use `$input`, was not piped like that and fails gets one more line on
 //!   the standard error ([`HINT`]) that says the selection is read with `$input`. The standard
 //!   error is shown in the output window and never goes into the document. A text for a program has no such line:
@@ -141,7 +142,7 @@ if ($__matsu_pipe) { $__matsu_text = $__matsu_line.Insert($__matsu_offset, '$inp
 /// What comes around [`READ`] after [`DECIDE`] when the text is meant for a program ([`TextFor::Program`]): only a line
 /// that takes the text as its pipeline input has it read; see the module documentation. [`HINT`] is never for it.
 pub const READ_WHEN_USED: (&str, &str) = (
-    "$global:__matsu_hint = $false\n$__matsu_reads = $__matsu_uses -or $__matsu_pipe\nif ($__matsu_reads) {\n",
+    "$global:__matsu_hint = $false\n$__matsu_reads = $__matsu_uses -or $__matsu_pipe -or ($null -ne $__matsu_ast.ParamBlock) -or ($null -ne $__matsu_ast.BeginBlock) -or ($null -ne $__matsu_ast.ProcessBlock) -or ($null -ne $__matsu_ast.DynamicParamBlock)\nif ($__matsu_reads) {\n",
     "}\n",
 );
 

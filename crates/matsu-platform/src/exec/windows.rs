@@ -2,7 +2,7 @@
 //! and if that fails `cmd.exe /C` (`/K` when the output is not taken).
 
 use std::os::windows::process::CommandExt;
-use std::process::{Command, ExitStatus, Stdio};
+use std::process::{Child, Command, ExitStatus, Stdio};
 
 use super::{Program, split_program};
 
@@ -61,13 +61,35 @@ pub(super) fn exit_code(status: ExitStatus) -> Option<i32> {
     status.code()
 }
 
-/// Ends the process and the ones it started: `taskkill /T /F` (a job object would need `unsafe`).
-pub(super) fn kill_tree(pid: u32) {
-    let _ = Command::new("taskkill")
-        .args(["/PID", &pid.to_string(), "/T", "/F"])
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .creation_flags(CREATE_NO_WINDOW)
-        .status();
+/// What [`super::Stopper`] ends a process with: the `taskkill` that was started for it, if one was.
+#[derive(Debug, Default)]
+pub(super) struct Killer(Option<Child>);
+
+impl Killer {
+    /// Starts to end the process and the ones it started: `taskkill /T /F` (a job object would need
+    /// `unsafe`). It takes up to a second, so it is not waited for here; it goes on when this program
+    /// ends. While one is under way no other is started.
+    pub(super) fn kill_tree(&mut self, pid: u32) {
+        if let Some(running) = &mut self.0
+            && matches!(running.try_wait(), Ok(None))
+        {
+            return;
+        }
+        self.0 = Command::new("taskkill")
+            .args(["/PID", &pid.to_string(), "/T", "/F"])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .creation_flags(CREATE_NO_WINDOW)
+            .spawn()
+            .ok();
+    }
+
+    /// Waits for the end of the `taskkill`: until then the id that it was given must stay the one of the
+    /// process, so the handle of the process must be kept.
+    pub(super) fn wait(self) {
+        if let Some(mut taskkill) = self.0 {
+            let _ = taskkill.wait();
+        }
+    }
 }

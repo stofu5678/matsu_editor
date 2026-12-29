@@ -183,6 +183,41 @@ fn stopping_ends_a_long_command() {
 }
 
 #[test]
+fn stopping_twice_is_one_stop() {
+    let mut run = start(Spec::new(LONG)).unwrap();
+    assert!(!matches!(
+        run.poll(Duration::from_millis(300)),
+        Some(Event::Exited(_))
+    ));
+    let stopper = run.stopper();
+    stopper.stop();
+    stopper.stop();
+    let done = finish(run);
+    assert!(done.exit.stopped);
+    stopper.stop();
+}
+
+/// A stop does not wait for `taskkill`, and what the command started is gone when the end is told.
+#[cfg(windows)]
+#[test]
+fn stopping_ends_what_the_command_started() {
+    let dir = tempfile::tempdir().unwrap();
+    let mark = dir.path().join("late");
+    // the outer shell runs an inner one, which would write the file
+    let command = format!(
+        "cmd.exe /C cmd.exe /C \"ping -n 5 127.0.0.1 >nul & echo x> {}\"",
+        mark.display()
+    );
+    let mut run = start(Spec::new(command)).unwrap();
+    assert_eq!(run.poll(Duration::from_millis(1000)), None);
+    run.stopper().stop();
+    let done = finish(run);
+    assert!(done.exit.stopped);
+    std::thread::sleep(Duration::from_secs(6));
+    assert!(!mark.exists(), "the command went on after it was stopped");
+}
+
+#[test]
 fn stopping_after_the_end_does_nothing() {
     let run = start(Spec::new("exit 4")).unwrap();
     let stopper = run.stopper();

@@ -733,6 +733,16 @@ mod powershell {
             // a filter gets it as in a one-liner, and `$input` is the user's own
             ("Sort-Object", "a\nb"),
             ("$input | Sort-Object", "a\nb"),
+            // so does a block that takes pipeline input
+            ("process { $_ }", "b\na"),
+            (
+                "param([Parameter(ValueFromPipeline)]$x) process { $x }",
+                "b\na",
+            ),
+            (
+                "begin { 'top' } process { $_ } end { 'end' }",
+                "top\nb\na\nend",
+            ),
             // a cmdlet does not take the text
             ("Write-Output own", "own"),
         ] {

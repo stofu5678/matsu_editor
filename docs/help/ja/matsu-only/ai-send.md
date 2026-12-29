@@ -122,7 +122,7 @@ AI のツールを動かすのは、利用者が書いたコマンドです。MA
 コマンドは、[シェルのタブ](shell.md)と同じシェルで動きます。Windows の既定は PowerShell です。
 
 - 行の中で標準入力を読むプログラム（`claude -p ...` など）に、文字列をそのまま渡します。`$env:X = "1"; claude -p ...` のように、先に別の文があってもかまいません。ワンライナーとは、ここが違います（ワンライナーでは、`$input | ` を自分で書きます）。
-- 自分で書いた `.ps1` が `$input` で読むときは、`$input | ./my-tool.ps1` のように書いてください。`$input` で渡すと、行の終わりの改行は PowerShell が付けたもの（Windows では CRLF）になります。
+- 自分で書いた `.ps1` が `$input` で読むときは、`$input | ./my-tool.ps1` のように書いてください。`process { ... }` や `param(...)` で始まる行は、文字列をパイプラインの入力として 1 行ずつ受け取ります。`$input` で渡すと、行の終わりの改行は PowerShell が付けたもの（Windows では CRLF）になります。
 - npm で入れたツールで「このシステムではスクリプトの実行が無効になっている」（running scripts is disabled on this system）と出るときは、`codex` のかわりに `codex.cmd` と書いてください。PowerShell は `codex.ps1` のほうを選び、Windows の既定ではスクリプトを動かせないためです。
 
 ## 確認の窓 {#confirm}

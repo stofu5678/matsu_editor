@@ -78,7 +78,8 @@ impl ExecRunning {
             return;
         };
         self.stopping = true;
-        // Stopping can take a moment (Windows starts `taskkill`): not on the window's thread.
+        // Stopping starts a program on Windows (`taskkill`, some milliseconds): not on the window's thread when nothing
+        // is lost by that.
         cx.background_executor()
             .spawn(async move { stopper.stop() })
             .detach();
