@@ -608,6 +608,7 @@ impl TypeList {
                 div()
                     .flex()
                     .items_center()
+                    .gap_3()
                     .child(tr!("windows-import-to"))
                     .child(locations.radio(
                         location_index(true),
