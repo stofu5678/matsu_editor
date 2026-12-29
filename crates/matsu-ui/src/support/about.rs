@@ -29,13 +29,12 @@ use gpui::{
     Render, StatefulInteractiveElement, Styled, WeakEntity, Window, div, img, px, rgb, rgba,
 };
 
+use matsu_i18n::tr;
+
 use crate::view::EditorView;
 
 /// The name of the product in English text (CLAUDE.md: "MATSU Editor").
 pub(crate) const PRODUCT: &str = "MATSU Editor";
-
-/// The name of the dialog for a screen reader (Sakura: the caption of `IDD_ABOUT`).
-const DIALOG_NAME: &str = "バージョン情報";
 
 /// The size of the icon in the dialog (the picture is 32 x 32).
 const ICON_SIZE: f32 = 32.;
@@ -112,14 +111,9 @@ impl AboutInfo {
     /// chose (2026-10-17). The license comes from Cargo ("MIT OR Apache-2.0"), written with a
     /// lower-case "or" as the user wrote it.
     pub(crate) fn description(&self) -> String {
-        format!(
-            "ライセンスは {} です\n\
-             マツエディタ({PRODUCT})はサクラエディタ(SAKURA Editor)を元にRustで再実装したテキストエディタです\n\
-             サクラエディタの設計を元に一部独自仕様になっています\n\
-             コードの一部はzlib Licenseの元で移植しています\n\
-             Windows、Mac、Linuxのマルチプラットフォームに対応しています\n",
-            self.license.replace(" OR ", " or ")
-        )
+        let license = self.license.replace(" OR ", " or ");
+        // the end of the last line: a language file cannot have it
+        tr!("windows-about-description", license = license) + "\n"
     }
 }
 
@@ -217,7 +211,8 @@ impl Render for AboutDialog {
         let title = format!("{PRODUCT} Ver. {}", self.info.version);
         let description = self.info.description();
         let build = self.info.build_text();
-        let panel = crate::a11y::dialog(div().id("about"), DIALOG_NAME)
+        // Sakura: the caption of `IDD_ABOUT`
+        let panel = crate::a11y::dialog(div().id("about"), tr!("windows-about-title"))
             .debug_selector(|| "about-panel".to_owned())
             .track_focus(&self.focus)
             .keep_tab_inside(&self.focus)
@@ -283,10 +278,10 @@ impl Render for AboutDialog {
                     .justify_end()
                     .gap_2()
                     .child(
-                        button("about-copy", "コピー")
+                        button("about-copy", tr!("windows-about-copy"))
                             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.copy(cx))),
                     )
-                    .child(button("about-ok", "OK").on_click(
+                    .child(button("about-ok", tr!("common-button-ok")).on_click(
                         cx.listener(|this, _: &ClickEvent, window, cx| this.close(window, cx)),
                     )),
             );

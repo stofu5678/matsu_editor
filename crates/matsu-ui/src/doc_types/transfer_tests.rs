@@ -379,3 +379,41 @@ fn the_help_of_the_question_of_the_import_is_alt_h_and_f1_and_the_question_stays
     assert!(list.read_with(cx, |l, _| l.ascertain.is_some()));
     assert_eq!(labels(&list, cx).len(), 36);
 }
+
+#[gpui::test]
+fn a_type_named_like_the_choice_of_the_file_is_still_a_type(cx: &mut TestAppContext) {
+    // what is chosen is the entry of the list, never its text
+    let name = "--そのままインポート--";
+    let (ini, handle) = setup(
+        cx,
+        &format!(
+            "[Other]\r\nnTypesCount=18\r\n\
+             [Types(17)]\r\nszTypeName={name}\r\nszTypeExts=\r\nC[CMT]=1,0,123456,ffffff,0\r\n"
+        ),
+    );
+    let cx = &mut VisualTestContext::from_window(handle, cx);
+    let view = view_of(cx);
+    let list = open_list(&view, cx);
+    let file = write_sakura_files(&ini);
+    let named_text = types(&ini).get(17).unwrap().colors.get("CMT").unwrap().text;
+    for (choice, from_the_type) in [(0, false), (18, true)] {
+        list.update_in(cx, |l, window, lcx| l.import_chosen(&file, window, lcx));
+        cx.run_until_parked();
+        let choices = list.read_with(cx, |l, _| l.ascertain.as_ref().unwrap().choices().to_vec());
+        assert_eq!(choices[0], (ColorChoice::AsFile, name.to_owned()));
+        assert_eq!(choices[18], (ColorChoice::OfType(17), name.to_owned()));
+        list.update(cx, |l, _| l.ascertain.as_mut().unwrap().color = choice);
+        list.update_in(cx, |l, window, lcx| l.ascertain_ok(window, lcx));
+        cx.run_until_parked();
+        let after = types(&ini);
+        let added = after.get(after.len() - 1).unwrap();
+        assert_eq!(added.type_name, "日本語タイプ");
+        assert_eq!(
+            added.colors.get("CMT").unwrap().text == named_text,
+            from_the_type,
+            "choice {choice}"
+        );
+        cx.simulate_prompt_answer("OK");
+        cx.run_until_parked();
+    }
+}

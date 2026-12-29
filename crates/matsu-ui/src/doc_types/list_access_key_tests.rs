@@ -1,5 +1,6 @@
 //! Alt+letter in the type list (`IsDialogMessage`, `IDD_TYPELIST`): the letters of the buttons press them.
 
+use crate::access_keys::{assert_letters_in_every_language, hint_of};
 use gpui::{TestAppContext, VisualTestContext};
 
 use super::list_tests::{labels, open_list, select, selected, setup, types};
@@ -105,4 +106,36 @@ fn the_help_of_the_type_list_is_alt_h_and_f1_and_the_list_stays(cx: &mut TestApp
     assert_eq!(take(), [page_of_function("F_TYPE_LIST")]);
     assert_eq!(labels(&list, cx).len(), 20);
     assert!(view.read_with(cx, |v, _| v.doc_type.list.is_some()));
+}
+
+#[test]
+fn the_labels_have_the_same_letters_in_every_language() {
+    use super::list::labels;
+    use matsu_i18n::key;
+
+    // ↑(U) and ↓(O) are the same text in every language, and no other label has their letters
+    let list = [
+        labels::SETTINGS,
+        labels::APPLY,
+        labels::CANCEL,
+        labels::IMPORT,
+        labels::EXPORT,
+        labels::RESET,
+        labels::COPY,
+        labels::ADD,
+        labels::DELETE,
+        labels::HELP,
+    ];
+    assert_letters_in_every_language(&list);
+    let letters = list.map(|label| hint_of(label.text()));
+    for arrow in [labels::UP, labels::DOWN] {
+        assert!(!letters.contains(&hint_of(arrow)), "{arrow}");
+    }
+    // the question of the import
+    assert_letters_in_every_language(&[key!("windows-import-add"), labels::CANCEL, labels::HELP]);
+    // the label of its list ends with a colon, which `hint_of` does not take for a label with a key
+    for language in matsu_i18n::Language::ALL {
+        let color = key!("windows-import-color").text_for(language);
+        assert!(color.ends_with("(C):"), "{color}");
+    }
 }

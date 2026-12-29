@@ -242,15 +242,15 @@ fn the_spin_buttons_of_the_numbers_have_the_ranges_of_sakura(cx: &mut TestAppCon
         cx.read_entity(&dialog, |d, app| d.values(app))
     };
     // X: down below zero and to the end
-    click(cx, "win-size-spin-X座標(&X)-down");
-    click(cx, "win-size-spin-X座標(&X)-down");
+    click(cx, "win-size-spin-x-down");
+    click(cx, "win-size-spin-x-down");
     assert_eq!(values(cx).x, -30000);
     // 幅: up, and down to 0 and no further
-    click(cx, "win-size-spin-幅(&W)-up");
+    click(cx, "win-size-spin-width-up");
     assert_eq!(values(cx).width, 2);
-    click(cx, "win-size-spin-幅(&W)-down");
-    click(cx, "win-size-spin-幅(&W)-down");
-    click(cx, "win-size-spin-幅(&W)-down");
+    click(cx, "win-size-spin-width-down");
+    click(cx, "win-size-spin-width-down");
+    click(cx, "win-size-spin-width-down");
     assert_eq!(values(cx).width, 0);
 }
 
@@ -315,4 +315,29 @@ fn the_arrow_keys_move_among_the_radio_buttons_of_a_group_and_choose(cx: &mut Te
     assert_eq!(radio_focus(cx).0, None);
     let back = crate::radio_group::testing::trail(visual(cx), &[&pos, &size], "shift-tab", 1);
     assert_eq!(back, [Some((0, 1))]);
+}
+
+#[test]
+fn the_labels_have_the_same_letters_in_every_language() {
+    let labels: Vec<_> = super::POS_LABELS
+        .into_iter()
+        .chain(super::SIZE_LABELS)
+        .chain([super::X_LABEL, super::Y_LABEL, super::WIDTH_LABEL])
+        .chain([super::HEIGHT_LABEL, super::CLOSE_LABEL, super::HELP_LABEL])
+        .collect();
+    let letters = |language| -> Vec<char> {
+        labels
+            .iter()
+            .map(|label| {
+                let (_, key) = crate::common_settings::model::parse_label(label.text_for(language));
+                key.expect("a letter").to_ascii_lowercase()
+            })
+            .collect()
+    };
+    for language in matsu_i18n::Language::ALL {
+        assert_eq!(
+            letters(language),
+            "disentxywgch".chars().collect::<Vec<_>>()
+        );
+    }
 }

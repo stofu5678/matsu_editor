@@ -65,6 +65,7 @@ use gpui::{
     rgb,
 };
 use gpui_component::input::InputState;
+use matsu_i18n::tr;
 
 actions!(
     matsu_spin,
@@ -437,8 +438,8 @@ pub(crate) fn spin_box(
             move |_, cx| release_hold.update(cx, |hold, _| hold.end()),
         )
     };
-    let up = arrow("up", "▲", format!("{name}を増やす"), 1);
-    let down = arrow("down", "▼", format!("{name}を減らす"), -1);
+    let up = arrow("up", "▲", tr!("common-spin-increase", name = name), 1);
+    let down = arrow("down", "▼", tr!("common-spin-decrease", name = name), -1);
     let keys = window.use_keyed_state(
         ElementId::from(SharedString::from(format!("{id}-keys"))),
         cx,

@@ -44,6 +44,7 @@ use gpui_component::checkbox::Checkbox;
 use gpui_component::input::{Input, InputEvent, InputState};
 use gpui_component::{Disableable as _, Root, h_flex, v_flex};
 use matsu_config::profile_manager::{MAX_NAME_LEN, NameError, ProfileSettings};
+use matsu_i18n::{Key, key, tr};
 use matsu_plugin::functions::window::truncate_utf16;
 
 pub(crate) mod in_use;
@@ -59,34 +60,32 @@ const CHOSEN_BG: u32 = 0xcfe0f8;
 const FOCUS_RING: u32 = 0x2f6fd0;
 
 /// `IDD_PROFILEMGR`: the caption and the labels, with the access key as the dialogs write it.
-const TITLE: &str = "プロファイルマネージャ";
-const DEFSTART_LABEL: &str = "デフォルト設定にして起動(E)";
-const START_LABEL: &str = "起動(S)";
-const CLOSE_LABEL: &str = "閉じる(X)";
-const HELP_LABEL: &str = "ヘルプ(H)";
-const CREATE_LABEL: &str = "新規作成(N)";
-const RENAME_LABEL: &str = "名前変更(R)";
-const DELETE_LABEL: &str = "削除(D)";
-const DEFSET_LABEL: &str = "デフォルト設定(F)";
-const DEFCLEAR_LABEL: &str = "デフォルト解除(C)";
+const TITLE: Key = key!("windows-profile-title");
+const DEFSTART_LABEL: Key = key!("windows-profile-default-start");
+const START_LABEL: Key = key!("windows-profile-start");
+const CLOSE_LABEL: Key = key!("windows-profile-close");
+const HELP_LABEL: Key = key!("common-button-help");
+const CREATE_LABEL: Key = key!("windows-profile-create");
+const RENAME_LABEL: Key = key!("windows-profile-rename");
+const DELETE_LABEL: Key = key!("windows-profile-delete");
+const DEFSET_LABEL: Key = key!("windows-profile-set-default");
+const DEFCLEAR_LABEL: Key = key!("windows-profile-clear-default");
 /// The list has no label of its own in the resource; this is its name for a screen reader.
-const LIST_NAME: &str = "プロファイル一覧";
+const LIST_NAME: Key = key!("windows-profile-name-list");
 
 /// `STR_DLGPROFILE_*` (`sakura_rc.rc`).
-pub(crate) const ERR_WRITE: &str = "プロフィール設定の書き込みに失敗しました。";
-const NEW_TITLE: &str = "新規プロファイル名";
-const NEW_MESSAGE: &str = "プロファイル名を入力してください";
-pub(crate) const ERR_INVALID_CHAR: &str = "利用できない文字が含まれています。";
-pub(crate) const ERR_ALREADY: &str = "すでに同じ名前のプロファイルがあります。";
-pub(crate) const ERR_FILE: &str = "同名のファイルがあるため作成できません。";
-const RENAME_TITLE: &str = "プロファイル名の変更";
-const RENAME_MESSAGE: &str = "プロファイル名を入力してください";
-pub(crate) const ERR_IN_USE: &str =
-    "このプロファイルは使用中です。\n使用中のプロファイルの名前変更と削除はできません。";
+pub(crate) const ERR_WRITE: Key = key!("windows-profile-cannot-write");
+const NEW_TITLE: Key = key!("windows-profile-create-title");
+const NEW_MESSAGE: Key = key!("windows-profile-create-message");
+pub(crate) const ERR_INVALID_CHAR: Key = key!("windows-profile-invalid-char");
+pub(crate) const ERR_ALREADY: Key = key!("windows-profile-already");
+pub(crate) const ERR_FILE: Key = key!("windows-profile-file-in-the-way");
+const RENAME_TITLE: Key = key!("windows-profile-rename-title");
+const RENAME_MESSAGE: Key = key!("windows-profile-rename-message");
+pub(crate) const ERR_IN_USE: Key = key!("windows-profile-in-use");
 /// Sakura has no text for it (it does not handle a second manager): the words follow the others.
-pub(crate) const ERR_GONE: &str = "選んだプロファイルは、一覧にありません。\n別のプロファイルマネージャで変更されたので、一覧を読み直しました。";
-pub(crate) const ERR_RENAME: &str =
-    "名前の変更に失敗しました。\nプロファイルは利用中の可能性があります。";
+pub(crate) const ERR_GONE: Key = key!("windows-profile-gone");
+pub(crate) const ERR_RENAME: Key = key!("windows-profile-cannot-rename");
 
 /// The page that describes the dialog (the section of `F_PROFILEMGR`).
 const HELP_PAGE: &str = "help-other/file-shell.md";
@@ -121,8 +120,8 @@ enum Asking {
 /// The panel that asks for a name (`CDlgInput1`).
 struct NameEntry {
     asking: Asking,
-    title: &'static str,
-    message: &'static str,
+    title: Key,
+    message: Key,
     input: Entity<InputState>,
     /// The text of the field after the last change, within the maximum length. A copy of what the field
     /// holds (ownership.md 2): the change event of the field does not say what was edited, so
@@ -222,11 +221,11 @@ impl ProfileManagerDialog {
     /// `ErrorMessage`: a box with the text and OK. A refusal without a text says nothing (Sakura
     /// ignores an empty name).
     fn tell(&self, failure: &Failure, window: &mut Window, cx: &mut Context<Self>) {
-        if !failure.message.is_empty() {
+        if let Some(message) = failure.message {
             crate::boxes::tell(
                 window,
                 PromptLevel::Critical,
-                failure.message,
+                message.text(),
                 failure.detail.as_deref(),
                 cx,
             );
@@ -322,7 +321,7 @@ impl ProfileManagerDialog {
             undo(&mut back);
             if let Err(error) = self.store.write(&back) {
                 let cause = failure.detail.take().unwrap_or_default();
-                failure.detail = Some(format!("{cause}\n{ERR_WRITE}({error})"));
+                failure.detail = Some(format!("{cause}\n{}({error})", ERR_WRITE.text()));
             }
             return Err(failure);
         }
@@ -479,7 +478,7 @@ impl ProfileManagerDialog {
                     .map_err(|error| Failure::because(ERR_WRITE, &error))?;
                 let plan = store.plan_rename(&old, name).map_err(|error| match error {
                     MoveError::Exists => {
-                        Failure::because(ERR_RENAME, &"同じ名前のフォルダーがあります")
+                        Failure::because(ERR_RENAME, &tr!("windows-profile-folder-exists"))
                     }
                     MoveError::FileInTheWay => Failure::new(ERR_FILE),
                     MoveError::Taken => Failure::new(ERR_ALREADY),
@@ -612,15 +611,19 @@ impl ProfileManagerDialog {
             return false;
         }
         let entries = [
-            Entry::labelled(DEFSTART_LABEL, true, Use::DefaultStart),
-            Entry::labelled(START_LABEL, true, Use::Start),
-            Entry::labelled(CLOSE_LABEL, true, Use::Close),
-            Entry::labelled(HELP_LABEL, true, Use::Help),
-            Entry::labelled(CREATE_LABEL, true, Use::Create),
-            Entry::labelled(RENAME_LABEL, self.rename_usable(), Use::Rename),
-            Entry::labelled(DELETE_LABEL, self.rename_usable(), Use::Delete),
-            Entry::labelled(DEFSET_LABEL, true, Use::SetDefault),
-            Entry::labelled(DEFCLEAR_LABEL, self.clear_usable(), Use::ClearDefault),
+            Entry::labelled(DEFSTART_LABEL.text(), true, Use::DefaultStart),
+            Entry::labelled(START_LABEL.text(), true, Use::Start),
+            Entry::labelled(CLOSE_LABEL.text(), true, Use::Close),
+            Entry::labelled(HELP_LABEL.text(), true, Use::Help),
+            Entry::labelled(CREATE_LABEL.text(), true, Use::Create),
+            Entry::labelled(RENAME_LABEL.text(), self.rename_usable(), Use::Rename),
+            Entry::labelled(DELETE_LABEL.text(), self.rename_usable(), Use::Delete),
+            Entry::labelled(DEFSET_LABEL.text(), true, Use::SetDefault),
+            Entry::labelled(
+                DEFCLEAR_LABEL.text(),
+                self.clear_usable(),
+                Use::ClearDefault,
+            ),
         ];
         match pick(letter, &entries) {
             Found::Nothing => return false,
@@ -712,7 +715,7 @@ impl Render for ProfileManagerDialog {
                 name.to_owned()
             };
             let spoken = if starred {
-                format!("{name}、デフォルト")
+                tr!("windows-profile-name-default", name = name)
             } else {
                 name.to_owned()
             };
@@ -728,7 +731,7 @@ impl Render for ProfileManagerDialog {
                     window.focus(&this.list_focus, cx);
                 }))
         });
-        let list = crate::a11y::list_box(div().id("prof-list"), LIST_NAME)
+        let list = crate::a11y::list_box(div().id("prof-list"), LIST_NAME.text())
             .track_focus(&self.list_focus)
             .h(px(220.))
             .flex_1()
@@ -740,13 +743,13 @@ impl Render for ProfileManagerDialog {
             .children(rows);
 
         let button = |id: &'static str,
-                      label: &'static str,
+                      label: Key,
                       usable: bool,
                       press: fn(&mut Self, &mut Window, &mut Context<Self>),
                       cx: &mut Context<Self>| {
             div().debug_selector(|| id.to_owned()).child(
                 Button::new(id)
-                    .labelled(crate::common_settings::model::parse_label(label).0)
+                    .labelled(crate::common_settings::model::parse_label(label.text()).0)
                     .w_full()
                     .disabled(!usable)
                     .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
@@ -794,7 +797,7 @@ impl Render for ProfileManagerDialog {
                 cx,
             ));
         let check = Checkbox::new("prof-defstart")
-            .labelled(crate::common_settings::model::parse_label(DEFSTART_LABEL).0)
+            .labelled(crate::common_settings::model::parse_label(DEFSTART_LABEL.text()).0)
             .checked(self.settings.default_select)
             .on_click(cx.listener(|this, value: &bool, _, cx| {
                 this.set_default_start(*value, cx);
@@ -807,7 +810,7 @@ impl Render for ProfileManagerDialog {
             .child(
                 div().child(
                     Button::new("prof-help")
-                        .labelled(crate::common_settings::model::parse_label(HELP_LABEL).0)
+                        .labelled(crate::common_settings::model::parse_label(HELP_LABEL.text()).0)
                         .on_click(|_: &ClickEvent, _, cx| open_help(cx)),
                 ),
             );
@@ -816,7 +819,7 @@ impl Render for ProfileManagerDialog {
             .entry
             .as_ref()
             .map(|entry| self.render_entry(entry, window, cx));
-        crate::a11y::dialog(div().id("profile-manager-dialog"), TITLE)
+        crate::a11y::dialog(div().id("profile-manager-dialog"), TITLE.text())
             .on_help_page_key(HELP_PAGE)
             .key_context("ProfileManagerDialog")
             .track_focus(&self.focus)
@@ -863,20 +866,23 @@ impl ProfileManagerDialog {
                 .bg(rgb(0xf4f4f4))
                 .child(label)
         };
-        let ok = make("prof-entry-ok", "OK", &self.entry_ok).on_click(
+        let ok = make("prof-entry-ok", tr!("common-button-ok"), &self.entry_ok).on_click(
             cx.listener(|this, _: &ClickEvent, window, cx| this.commit_entry(window, cx)),
         );
-        let cancel = make("prof-entry-cancel", "キャンセル", &self.entry_cancel).on_click(
-            cx.listener(|this, _: &ClickEvent, window, cx| this.cancel_entry(window, cx)),
-        );
-        let message: SharedString = entry.message.into();
+        let cancel = make(
+            "prof-entry-cancel",
+            tr!("common-box-cancel"),
+            &self.entry_cancel,
+        )
+        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| this.cancel_entry(window, cx)));
+        let message: SharedString = entry.message.text().into();
         let order = [
             entry.input.read(cx).focus_handle(cx),
             self.entry_ok.clone(),
             self.entry_cancel.clone(),
         ];
         let order_back = order.clone();
-        let panel = crate::a11y::dialog(div().id("prof-entry"), entry.title)
+        let panel = crate::a11y::dialog(div().id("prof-entry"), entry.title.text())
             .aria_description(message.clone())
             .key_context("InputDialog")
             .on_action(cx.listener(move |_, _: &DialogTab, window, cx| {
@@ -893,7 +899,7 @@ impl ProfileManagerDialog {
             .bg(rgb(0xf0f0f0))
             .border_1()
             .border_color(rgb(0x888888))
-            .child(entry.title)
+            .child(entry.title.text())
             .child(div().mt_2().child(message.clone()))
             .child(Input::new(&entry.input).aria_label(message))
             .child(
@@ -920,29 +926,32 @@ impl ProfileManagerDialog {
     }
 }
 
-/// Why an action did not happen: the text of the box (empty: nothing is said) and the cause.
+/// Why an action did not happen: the text of the box (none: nothing is said) and the cause.
 struct Failure {
-    message: &'static str,
+    message: Option<Key>,
     detail: Option<String>,
 }
 
 impl Failure {
-    fn new(message: &'static str) -> Self {
+    fn new(message: Key) -> Self {
         Self {
-            message,
+            message: Some(message),
             detail: None,
         }
     }
 
     /// A refusal that says nothing (an empty name, a profile that is gone).
     fn none() -> Self {
-        Self::new("")
+        Self {
+            message: None,
+            detail: None,
+        }
     }
 
     /// With the cause that the OS gave.
-    fn because(message: &'static str, cause: &dyn std::fmt::Display) -> Self {
+    fn because(message: Key, cause: &dyn std::fmt::Display) -> Self {
         Self {
-            message,
+            message: Some(message),
             detail: Some(cause.to_string()),
         }
     }
@@ -1022,7 +1031,7 @@ pub(crate) fn open(
         window_bounds: Some(WindowBounds::Windowed(bounds)),
         icon: crate::app_icon::window_icon(),
         titlebar: Some(gpui::TitlebarOptions {
-            title: Some(TITLE.into()),
+            title: Some(TITLE.text().into()),
             ..Default::default()
         }),
         ..Default::default()

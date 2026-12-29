@@ -16,6 +16,7 @@ use gpui::{
 use gpui_component::Root;
 use gpui_component::input::{Input, InputEvent, InputState};
 use matsu_config::settings::FontSetting;
+use matsu_i18n::tr;
 
 use super::model::{self, Choice, SIZES, Style};
 use crate::settings::view_settings::points_to_px;
@@ -24,7 +25,8 @@ const TEXT: u32 = 0x222222;
 const BORDER: u32 = 0xaaaaaa;
 const SELECTED_BG: u32 = 0x2f6fd0;
 
-/// The text of the sample: Latin letters and digits, then Japanese (hiragana, katakana, kanji).
+/// The text of the sample: Latin letters and digits, then Japanese (hiragana, katakana, kanji). It shows the characters
+/// of a font, so it is the same in every language.
 const SAMPLE: &str = "AaBbYyZz 0123 あいうえお アイウエオ 漢字";
 
 /// What the dialog does with the font the user chose.
@@ -249,7 +251,7 @@ impl Render for FontDialog {
             .when(self.choice.style.italic(), |d| d.italic())
             .child(SAMPLE);
 
-        crate::a11y::dialog(div().id("font-dialog"), "フォント")
+        crate::a11y::dialog(div().id("font-dialog"), tr!("windows-font-title"))
             .key_context("FontDialog")
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::on_key_down))
@@ -274,9 +276,9 @@ impl Render for FontDialog {
                             .flex_col()
                             .flex_1()
                             .min_h(px(0.))
-                            .child(heading("フォント名:"))
+                            .child(heading(tr!("windows-font-family")))
                             .child(
-                                list("font-families", "フォント名")
+                                list("font-families", tr!("windows-font-name-family"))
                                     .flex_1()
                                     .track_scroll(&self.family_scroll)
                                     .children(families),
@@ -287,8 +289,11 @@ impl Render for FontDialog {
                             .flex()
                             .flex_col()
                             .w(px(110.))
-                            .child(heading("スタイル:"))
-                            .child(list("font-styles", "スタイル").children(styles)),
+                            .child(heading(tr!("windows-font-style")))
+                            .child(
+                                list("font-styles", tr!("windows-font-name-style"))
+                                    .children(styles),
+                            ),
                     )
                     .child(
                         div()
@@ -297,22 +302,29 @@ impl Render for FontDialog {
                             .w(px(90.))
                             .min_h(px(0.))
                             .gap_1()
-                            .child(heading("サイズ:"))
-                            .child(Input::new(&self.size_input).aria_label("サイズ"))
-                            .child(list("font-sizes", "サイズ").flex_1().children(sizes)),
+                            .child(heading(tr!("windows-font-size")))
+                            .child(
+                                Input::new(&self.size_input)
+                                    .aria_label(tr!("windows-font-name-size")),
+                            )
+                            .child(
+                                list("font-sizes", tr!("windows-font-name-size"))
+                                    .flex_1()
+                                    .children(sizes),
+                            ),
                     ),
             )
-            .child(heading("サンプル"))
+            .child(heading(tr!("windows-font-sample")))
             .child(sample)
             .child(
                 div()
                     .flex()
                     .justify_end()
                     .gap_2()
-                    .child(button("font-ok", "OK").on_click(
+                    .child(button("font-ok", tr!("common-button-ok")).on_click(
                         cx.listener(|this, _: &ClickEvent, window, cx| this.ok(window, cx)),
                     ))
-                    .child(button("font-cancel", "キャンセル").on_click(
+                    .child(button("font-cancel", tr!("common-box-cancel")).on_click(
                         cx.listener(|this, _: &ClickEvent, window, _| this.cancel(window)),
                     )),
             )
@@ -361,7 +373,7 @@ pub(crate) fn open(cx: &mut App, base: FontSetting, on_done: Done) -> Option<Ent
         window_bounds: Some(WindowBounds::Windowed(bounds)),
         icon: crate::app_icon::window_icon(),
         titlebar: Some(gpui::TitlebarOptions {
-            title: Some("フォント".into()),
+            title: Some(tr!("windows-font-title").into()),
             ..Default::default()
         }),
         ..Default::default()

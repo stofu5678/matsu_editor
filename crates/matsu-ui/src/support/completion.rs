@@ -46,6 +46,7 @@ use matsu_commands::registry::Registry;
 use matsu_commands::text::complete;
 use matsu_config::settings::DocumentTypes;
 use matsu_core::buffer::Pos;
+use matsu_i18n::{Key, key, tr};
 
 use super::prefs::HelperPrefs;
 use crate::view::EditorView;
@@ -59,7 +60,7 @@ const KEEPING: [&str; 4] = ["F_HOKAN", "F_WCHAR", "F_IME_CHAR", "F_DELETE_BACK"]
 
 /// The message of the status bar when there is no word before the caret
 /// (`STR_SUPPORT_*` in `sakura_core/sakura_rc.rc`).
-pub(crate) const NOT_COMPLETABLE: &str = "補完対象がありません";
+pub(crate) const NOT_COMPLETABLE: Key = key!("windows-completion-none");
 
 /// The list that is shown.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -287,7 +288,7 @@ impl EditorView {
         // The meanings beside the list of the last session may be old (the dictionaries change).
         self.support.key_help.forget_beside_list();
         let Some(found) = self.completion_for_caret(cx) else {
-            self.notice = Some(NOT_COMPLETABLE.to_owned());
+            self.notice = Some(NOT_COMPLETABLE.text().to_owned());
             cx.notify();
             return;
         };
@@ -448,7 +449,7 @@ impl EditorView {
         let list_box = div()
             .id("hokan-list")
             .role(gpui::Role::ListBox)
-            .aria_label("入力補完")
+            .aria_label(tr!("windows-completion-name"))
             .occlude()
             .min_w(px(120.))
             .max_w(px(480.))

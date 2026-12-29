@@ -40,3 +40,7 @@ common-box-yes = はい(Y)
 common-box-no = いいえ(N)
 # The button of the system's dialog that takes the chosen file or folder
 common-button-select = 選択
+
+# Read aloud by a screen reader, not drawn: the two arrows of a number box. $name is the name of the box
+common-spin-increase = { $name }を増やす
+common-spin-decrease = { $name }を減らす

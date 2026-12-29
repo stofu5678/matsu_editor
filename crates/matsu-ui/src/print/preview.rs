@@ -19,6 +19,7 @@ use gpui::{
 };
 use gpui_component::button::Button;
 use gpui_component::{Disableable as _, Sizable as _, h_flex};
+use matsu_i18n::tr;
 use matsu_platform::print::PrintJob;
 use matsu_platform::print::draw::{DrawOp, cell_positions, font_spec, on_grid, underline_of};
 use matsu_print::{
@@ -258,11 +259,11 @@ impl PrintPreview {
     /// What printing needs, or why there is nothing to print.
     pub fn printable(&self) -> Result<PrintJob, SharedString> {
         match &self.layout {
-            Pages::Laying(_) => Err("ページの割り付けが終わるまでお待ちください。".into()),
+            Pages::Laying(_) => Err(tr!("windows-preview-wait").into()),
             Pages::Ready(Err(err)) => Err(err.to_string().into()),
             // Sakura's STR_ERR_DLGPRNPRVW7.
             Pages::Ready(Ok(layout)) if layout.page_count() == 0 => {
-                Err("印刷するページがありません。".into())
+                Err(tr!("windows-preview-no-pages").into())
             }
             Pages::Ready(Ok(_)) => Ok(self.job.clone()),
         }
@@ -273,8 +274,8 @@ impl PrintPreview {
         let setting = &self.job.setting;
         let name = find_paper_info(setting.print_paper_size).map_or("", |info| info.name);
         let orientation = match setting.print_paper_orientation {
-            Orientation::Portrait => "縦",
-            Orientation::Landscape => "横",
+            Orientation::Portrait => tr!("windows-preview-portrait"),
+            Orientation::Landscape => tr!("windows-preview-landscape"),
         };
         format!("{name}  {orientation}")
     }
@@ -465,7 +466,7 @@ impl Render for PrintPreview {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let pages = self.page_count();
         let status: SharedString = match &self.layout {
-            Pages::Laying(job) => format!("割り付け中... {} %", job.percent()).into(),
+            Pages::Laying(job) => tr!("windows-preview-laying-out", percent = job.percent()).into(),
             Pages::Ready(Err(err)) => err.to_string().into(),
             Pages::Ready(Ok(_)) => self.notice.clone().unwrap_or_default(),
         };
@@ -477,7 +478,7 @@ impl Render for PrintPreview {
                 .label(text)
         };
         let printer_button = Self::has_printer_button().then(|| {
-            button("printer", label("プリンター", 'R'))
+            button("printer", label(tr!("windows-preview-printer"), 'R'))
                 .on_click(cx.listener(|_, _, _, cx| cx.emit(PreviewEvent::SelectPrinter)))
         });
         let bar = h_flex()
@@ -489,44 +490,53 @@ impl Render for PrintPreview {
             .border_color(rgb(0xd0d0d0))
             .text_size(px(12.))
             .child(
-                button("print", format!("{}...", label("印刷", 'P')))
-                    .on_click(cx.listener(|_, _, _, cx| cx.emit(PreviewEvent::Print))),
+                button(
+                    "print",
+                    format!("{}...", label(tr!("windows-preview-print"), 'P')),
+                )
+                .on_click(cx.listener(|_, _, _, cx| cx.emit(PreviewEvent::Print))),
             )
             .child(
-                button("prev", label("前", 'V'))
+                button("prev", label(tr!("windows-preview-prev"), 'V'))
                     .disabled(self.page == 0)
                     .on_click(cx.listener(|this, _, _, cx| this.prev_page(cx))),
             )
             .child(
-                button("next", label("次", 'N'))
+                button("next", label(tr!("windows-preview-next"), 'N'))
                     .disabled(self.page + 1 >= pages)
                     .on_click(cx.listener(|this, _, _, cx| this.next_page(cx))),
             )
             // Sakura's STR_ERR_DLGPRNPRVW6.
+            .child(div().min_w(px(56.)).child(tr!(
+                "windows-preview-page",
+                page = self.page + 1,
+                pages = pages
+            )))
             .child(
-                div()
-                    .min_w(px(56.))
-                    .child(format!("{}/{}頁", self.page + 1, pages)),
-            )
-            .child(
-                button("zoom-out", label("縮小", 'O'))
+                button("zoom-out", label(tr!("windows-preview-zoom-out"), 'O'))
                     .disabled(self.zoom <= ZOOM_MIN)
                     .on_click(cx.listener(|this, _, _, cx| this.zoom_out(cx))),
             )
             .child(
-                button("zoom-in", label("拡大", 'I'))
+                button("zoom-in", label(tr!("windows-preview-zoom-in"), 'I'))
                     .disabled(self.zoom >= ZOOM_MAX)
                     .on_click(cx.listener(|this, _, _, cx| this.zoom_in(cx))),
             )
             .child(div().min_w(px(44.)).child(format!("{} %", self.zoom)))
             .children(printer_button)
             .child(
-                button("page-setup", format!("{}...", label("ページ設定", 'S')))
-                    .on_click(cx.listener(|_, _, _, cx| cx.emit(PreviewEvent::PageSetup))),
+                button(
+                    "page-setup",
+                    format!("{}...", label(tr!("windows-preview-page-setup"), 'S')),
+                )
+                .on_click(cx.listener(|_, _, _, cx| cx.emit(PreviewEvent::PageSetup))),
             )
-            .child(button("help", label("ヘルプ", 'H')).on_click(|_, _, cx| open_help(cx)))
             .child(
-                button("close", label("戻る", 'Q'))
+                button("help", label(tr!("windows-preview-help"), 'H'))
+                    .on_click(|_, _, cx| open_help(cx)),
+            )
+            .child(
+                button("close", label(tr!("windows-preview-close"), 'Q'))
                     .on_click(cx.listener(|_, _, _, cx| cx.emit(PreviewEvent::Close))),
             )
             .child(div().text_color(rgb(0x555555)).child(self.paper_name()))

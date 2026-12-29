@@ -34,6 +34,7 @@ use gpui_component::scroll::{Scrollbar, ScrollbarMode};
 use gpui_component::{Disableable as _, h_flex, v_flex};
 use matsu_config::settings::print::{NAME_MAX, PrintSettings};
 use matsu_config::settings::{FontSetting, LogFont};
+use matsu_i18n::{Key, key, tr};
 use matsu_print::{HeaderFooterFont, Orientation, PAPER_INFO, PrintSetting, find_paper_info};
 use std::borrow::Cow;
 use std::rc::Rc;
@@ -45,28 +46,30 @@ use crate::view::EditorView;
 
 /// The labels that show an access key (`IDD_PRINTSETTING`: `sakura_core/sakura_rc.rc`).
 mod labels {
-    pub(super) const SETTING: &str = "ページ設定(1)";
-    pub(super) const RENAME: &str = "設定名変更(2)...";
-    pub(super) const FONT_HAN: &str = "半角フォント(F)";
-    pub(super) const FONT_ZEN: &str = "全角フォント(K)";
-    pub(super) const FONT_HEIGHT: &str = "フォント高(P)";
-    pub(super) const LINE_SPACING: &str = "行送り(S)";
-    pub(super) const DANSUU: &str = "段数(C)";
-    pub(super) const DAN_SPACE: &str = "段の隙間(E)";
-    pub(super) const PAPER: &str = "用紙サイズ(Z)";
-    pub(super) const PORTRAIT: &str = "縦(I)";
-    pub(super) const LANDSCAPE: &str = "横(A)";
-    pub(super) const MARGIN_TOP: &str = "余白／上(T)";
-    pub(super) const MARGIN_BOTTOM: &str = "下(B)";
-    pub(super) const MARGIN_LEFT: &str = "左(L)";
-    pub(super) const MARGIN_RIGHT: &str = "右(R)";
-    pub(super) const LINE_NUMBER: &str = "行番号を印刷(N)";
-    pub(super) const WORD_WRAP: &str = "英文ワードラップ(W)";
-    pub(super) const COLOR: &str = "カラー印刷(V)";
-    pub(super) const HEADER: &str = "ヘッダー(U)";
-    pub(super) const FOOTER: &str = "フッター(D)";
-    pub(super) const CANCEL: &str = "キャンセル(X)";
-    pub(super) const HELP: &str = crate::support::help::BUTTON_LABEL;
+    use matsu_i18n::{Key, key};
+
+    pub(super) const SETTING: Key = key!("windows-print-setting");
+    pub(super) const RENAME: Key = key!("windows-print-rename");
+    pub(super) const FONT_HAN: Key = key!("windows-print-font-han");
+    pub(super) const FONT_ZEN: Key = key!("windows-print-font-zen");
+    pub(super) const FONT_HEIGHT: Key = key!("windows-print-font-height");
+    pub(super) const LINE_SPACING: Key = key!("windows-print-line-spacing");
+    pub(super) const DANSUU: Key = key!("windows-print-columns");
+    pub(super) const DAN_SPACE: Key = key!("windows-print-column-space");
+    pub(super) const PAPER: Key = key!("windows-print-paper");
+    pub(super) const PORTRAIT: Key = key!("windows-print-portrait");
+    pub(super) const LANDSCAPE: Key = key!("windows-print-landscape");
+    pub(super) const MARGIN_TOP: Key = key!("windows-print-margin-top");
+    pub(super) const MARGIN_BOTTOM: Key = key!("windows-print-margin-bottom");
+    pub(super) const MARGIN_LEFT: Key = key!("windows-print-margin-left");
+    pub(super) const MARGIN_RIGHT: Key = key!("windows-print-margin-right");
+    pub(super) const LINE_NUMBER: Key = key!("windows-print-line-number");
+    pub(super) const WORD_WRAP: Key = key!("windows-print-word-wrap");
+    pub(super) const COLOR: Key = key!("windows-print-color");
+    pub(super) const HEADER: Key = key!("windows-print-header");
+    pub(super) const FOOTER: Key = key!("windows-print-footer");
+    pub(super) const CANCEL: Key = key!("common-button-cancel");
+    pub(super) const HELP: Key = key!("common-button-help");
     /// `&OK` in the resource file: the label shows no key.
     pub(super) const OK_KEY: char = 'o';
 }
@@ -97,8 +100,17 @@ const LIST_PAGE: usize = 8;
 /// The resolution Sakura works the font height out at on the screen (96 dpi).
 const DPI: i32 = 96;
 
-/// The parts of the header and of the footer, in the order of the boxes (`m_szHeaderForm[0..3]`).
-const PLACES: [&str; 3] = ["左", "中央", "右"];
+/// The boxes of the header and of the footer for a screen reader, in their order (`m_szHeaderForm[0..3]`).
+const HEADER_NAMES: [Key; 3] = [
+    key!("windows-print-name-header-left"),
+    key!("windows-print-name-header-center"),
+    key!("windows-print-name-header-right"),
+];
+const FOOTER_NAMES: [Key; 3] = [
+    key!("windows-print-name-footer-left"),
+    key!("windows-print-name-footer-center"),
+    key!("windows-print-name-footer-right"),
+];
 
 /// What OK gives back.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -386,8 +398,8 @@ impl PrintSettingDialog {
             return;
         };
         let request = InputRequest {
-            title: "設定名の変更".into(),
-            message: "設定の名称を入力してください。".into(),
+            title: tr!("windows-print-rename-title").into(),
+            message: tr!("windows-print-rename-message").into(),
             default: self.shown().name.clone(),
             max_len: NAME_MAX,
         };
@@ -610,42 +622,66 @@ impl PrintSettingDialog {
     ) -> bool {
         let ok = self.can_ok(cx);
         let entries = [
-            Entry::labelled(labels::SETTING, true, Use::List(List::Setting)),
-            Entry::labelled(labels::RENAME, true, Use::Rename),
-            Entry::labelled(labels::FONT_HAN, true, Use::List(List::FontHan)),
-            Entry::labelled(labels::FONT_ZEN, true, Use::List(List::FontZen)),
-            Entry::labelled(labels::FONT_HEIGHT, true, Use::Number(Number::FontHeight)),
-            Entry::labelled(labels::LINE_SPACING, true, Use::Number(Number::LineSpacing)),
-            Entry::labelled(labels::DANSUU, true, Use::Number(Number::Dansuu)),
-            Entry::labelled(labels::DAN_SPACE, true, Use::Number(Number::DanSpace)),
-            Entry::labelled(labels::PAPER, true, Use::List(List::Paper)),
+            Entry::labelled(labels::SETTING.text(), true, Use::List(List::Setting)),
+            Entry::labelled(labels::RENAME.text(), true, Use::Rename),
+            Entry::labelled(labels::FONT_HAN.text(), true, Use::List(List::FontHan)),
+            Entry::labelled(labels::FONT_ZEN.text(), true, Use::List(List::FontZen)),
             Entry::labelled(
-                labels::PORTRAIT,
+                labels::FONT_HEIGHT.text(),
+                true,
+                Use::Number(Number::FontHeight),
+            ),
+            Entry::labelled(
+                labels::LINE_SPACING.text(),
+                true,
+                Use::Number(Number::LineSpacing),
+            ),
+            Entry::labelled(labels::DANSUU.text(), true, Use::Number(Number::Dansuu)),
+            Entry::labelled(
+                labels::DAN_SPACE.text(),
+                true,
+                Use::Number(Number::DanSpace),
+            ),
+            Entry::labelled(labels::PAPER.text(), true, Use::List(List::Paper)),
+            Entry::labelled(
+                labels::PORTRAIT.text(),
                 true,
                 Use::Orientation(Orientation::Portrait),
             ),
             Entry::labelled(
-                labels::LANDSCAPE,
+                labels::LANDSCAPE.text(),
                 true,
                 Use::Orientation(Orientation::Landscape),
             ),
-            Entry::labelled(labels::MARGIN_TOP, true, Use::Number(Number::MarginTop)),
             Entry::labelled(
-                labels::MARGIN_BOTTOM,
+                labels::MARGIN_TOP.text(),
+                true,
+                Use::Number(Number::MarginTop),
+            ),
+            Entry::labelled(
+                labels::MARGIN_BOTTOM.text(),
                 true,
                 Use::Number(Number::MarginBottom),
             ),
-            Entry::labelled(labels::MARGIN_LEFT, true, Use::Number(Number::MarginLeft)),
-            Entry::labelled(labels::MARGIN_RIGHT, true, Use::Number(Number::MarginRight)),
-            Entry::labelled(labels::LINE_NUMBER, true, Use::LineNumber),
-            Entry::labelled(labels::WORD_WRAP, true, Use::WordWrap),
-            Entry::labelled(labels::COLOR, true, Use::Color),
-            Entry::labelled(labels::HEADER, true, Use::Form(Part::Header)),
-            Entry::labelled(labels::FOOTER, true, Use::Form(Part::Footer)),
+            Entry::labelled(
+                labels::MARGIN_LEFT.text(),
+                true,
+                Use::Number(Number::MarginLeft),
+            ),
+            Entry::labelled(
+                labels::MARGIN_RIGHT.text(),
+                true,
+                Use::Number(Number::MarginRight),
+            ),
+            Entry::labelled(labels::LINE_NUMBER.text(), true, Use::LineNumber),
+            Entry::labelled(labels::WORD_WRAP.text(), true, Use::WordWrap),
+            Entry::labelled(labels::COLOR.text(), true, Use::Color),
+            Entry::labelled(labels::HEADER.text(), true, Use::Form(Part::Header)),
+            Entry::labelled(labels::FOOTER.text(), true, Use::Form(Part::Footer)),
             // OK is greyed out while the paper has no room (`can_ok`)
             Entry::keyed(labels::OK_KEY, ok, Use::Ok),
-            Entry::labelled(labels::CANCEL, true, Use::Cancel),
-            Entry::labelled(labels::HELP, true, Use::Help),
+            Entry::labelled(labels::CANCEL.text(), true, Use::Cancel),
+            Entry::labelled(labels::HELP.text(), true, Use::Help),
         ];
         let what = match pick(letter, &entries) {
             Found::Nothing => return false,
@@ -804,19 +840,19 @@ impl PrintSettingDialog {
         let (id, name) = match list {
             List::Setting => (
                 "ps-list-setting",
-                crate::a11y::without_key_hint(labels::SETTING),
+                crate::a11y::without_key_hint(labels::SETTING.text()),
             ),
             List::FontHan => (
                 "ps-list-han",
-                crate::a11y::without_key_hint(labels::FONT_HAN),
+                crate::a11y::without_key_hint(labels::FONT_HAN.text()),
             ),
             List::FontZen => (
                 "ps-list-zen",
-                crate::a11y::without_key_hint(labels::FONT_ZEN),
+                crate::a11y::without_key_hint(labels::FONT_ZEN.text()),
             ),
             List::Paper => (
                 "ps-list-paper",
-                crate::a11y::without_key_hint(labels::PAPER),
+                crate::a11y::without_key_hint(labels::PAPER.text()),
             ),
         };
         let mut view = v_flex()
@@ -945,18 +981,18 @@ impl PrintSettingDialog {
     }
 
     fn form_row(&self, part: Part, cx: &mut Context<Self>) -> impl IntoElement {
-        let (label, name, inputs, font, use_id, button_id) = match part {
+        let (label, names, inputs, font, use_id, button_id) = match part {
             Part::Header => (
-                labels::HEADER,
-                "ヘッダー",
+                labels::HEADER.text(),
+                HEADER_NAMES,
                 &self.header,
                 self.shown().header_font.as_ref(),
                 "ps-use-font-head",
                 "ps-font-head",
             ),
             Part::Footer => (
-                labels::FOOTER,
-                "フッター",
+                labels::FOOTER.text(),
+                FOOTER_NAMES,
                 &self.footer,
                 self.shown().footer_font.as_ref(),
                 "ps-use-font-foot",
@@ -970,10 +1006,10 @@ impl PrintSettingDialog {
             .child(
                 h_flex()
                     .gap_1()
-                    .children(inputs.iter().zip(PLACES).map(|(input, place)| {
+                    .children(inputs.iter().zip(names).map(|(input, name)| {
                         div()
                             .flex_1()
-                            .child(Input::new(input).aria_label(format!("{name}{place}")))
+                            .child(Input::new(input).aria_label(name.text()))
                     })),
             )
             .child(
@@ -982,7 +1018,7 @@ impl PrintSettingDialog {
                     .items_center()
                     .child(
                         Checkbox::new(use_id)
-                            .label("使用")
+                            .label(tr!("windows-print-use-font"))
                             .checked(has_font)
                             .disabled(!has_font)
                             .on_click(cx.listener(move |this, _: &bool, _, cx| {
@@ -991,7 +1027,7 @@ impl PrintSettingDialog {
                     )
                     .child(
                         Button::new(button_id)
-                            .label("フォント")
+                            .label(tr!("windows-print-font"))
                             .on_click(cx.listener(move |this, _, window, cx| {
                                 this.choose_font(part, window, cx);
                             })),
@@ -1054,11 +1090,11 @@ impl Render for PrintSettingDialog {
         let top = h_flex()
             .gap_2()
             .items_center()
-            .child(div().w(px(104.)).text_right().child(labels::SETTING))
+            .child(div().w(px(104.)).text_right().child(labels::SETTING.text()))
             .child(self.combo("ps-setting", self.name_ref(self.current), List::Setting, cx))
             .child(
                 Button::new("ps-rename")
-                    .label(labels::RENAME)
+                    .label(labels::RENAME.text())
                     .on_click(cx.listener(|this, _, window, cx| this.rename(window, cx))),
             );
 
@@ -1068,7 +1104,12 @@ impl Render for PrintSettingDialog {
                 h_flex()
                     .gap_2()
                     .items_center()
-                    .child(div().w(px(104.)).text_right().child(labels::FONT_HAN))
+                    .child(
+                        div()
+                            .w(px(104.))
+                            .text_right()
+                            .child(labels::FONT_HAN.text()),
+                    )
                     .child(self.combo(
                         "ps-font-han",
                         &self.shown().print_font_face_han,
@@ -1083,7 +1124,12 @@ impl Render for PrintSettingDialog {
                 h_flex()
                     .gap_2()
                     .items_center()
-                    .child(div().w(px(104.)).text_right().child(labels::FONT_ZEN))
+                    .child(
+                        div()
+                            .w(px(104.))
+                            .text_right()
+                            .child(labels::FONT_ZEN.text()),
+                    )
                     .child(self.combo(
                         "ps-font-zen",
                         &self.shown().print_font_face_zen,
@@ -1104,7 +1150,7 @@ impl Render for PrintSettingDialog {
                     .gap_2()
                     .items_center()
                     .child(self.number_row(
-                        labels::FONT_HEIGHT,
+                        labels::FONT_HEIGHT.text(),
                         Number::FontHeight,
                         "(1/10mm)",
                         window,
@@ -1112,14 +1158,26 @@ impl Render for PrintSettingDialog {
                     ))
                     .child(model::font_points_text(now.print_font_height)),
             )
-            .child(self.number_row(labels::LINE_SPACING, Number::LineSpacing, "(%)", window, cx))
-            .child(self.number_row(labels::DANSUU, Number::Dansuu, "", window, cx))
-            .child(self.number_row(labels::DAN_SPACE, Number::DanSpace, "(mm)", window, cx))
+            .child(self.number_row(
+                labels::LINE_SPACING.text(),
+                Number::LineSpacing,
+                "(%)",
+                window,
+                cx,
+            ))
+            .child(self.number_row(labels::DANSUU.text(), Number::Dansuu, "", window, cx))
+            .child(self.number_row(
+                labels::DAN_SPACE.text(),
+                Number::DanSpace,
+                "(mm)",
+                window,
+                cx,
+            ))
             .child(
                 h_flex()
                     .gap_2()
                     .items_center()
-                    .child(div().w(px(104.)).text_right().child(labels::PAPER))
+                    .child(div().w(px(104.)).text_right().child(labels::PAPER.text()))
                     .child(self.combo("ps-paper", paper_name, List::Paper, cx)),
             )
             .when(open(List::Paper), |this| {
@@ -1129,13 +1187,18 @@ impl Render for PrintSettingDialog {
                 h_flex()
                     .gap_3()
                     .items_center()
-                    .child(div().w(px(104.)).text_right().child("用紙の向き"))
+                    .child(
+                        div()
+                            .w(px(104.))
+                            .text_right()
+                            .child(tr!("windows-print-orientation")),
+                    )
                     .child(orientations.radio(
                         orientation_index(Orientation::Portrait),
                         "ps-portrait",
                         true,
                         |radio| {
-                            radio.label(labels::PORTRAIT).checked(
+                            radio.label(labels::PORTRAIT.text()).checked(
                                 self.shown().print_paper_orientation == Orientation::Portrait,
                             )
                         },
@@ -1145,23 +1208,35 @@ impl Render for PrintSettingDialog {
                         "ps-landscape",
                         true,
                         |radio| {
-                            radio.label(labels::LANDSCAPE).checked(
+                            radio.label(labels::LANDSCAPE.text()).checked(
                                 self.shown().print_paper_orientation == Orientation::Landscape,
                             )
                         },
                     )),
             )
-            .child(self.number_row(labels::MARGIN_TOP, Number::MarginTop, "(mm)", window, cx))
             .child(self.number_row(
-                labels::MARGIN_BOTTOM,
+                labels::MARGIN_TOP.text(),
+                Number::MarginTop,
+                "(mm)",
+                window,
+                cx,
+            ))
+            .child(self.number_row(
+                labels::MARGIN_BOTTOM.text(),
                 Number::MarginBottom,
                 "(mm)",
                 window,
                 cx,
             ))
-            .child(self.number_row(labels::MARGIN_LEFT, Number::MarginLeft, "(mm)", window, cx))
             .child(self.number_row(
-                labels::MARGIN_RIGHT,
+                labels::MARGIN_LEFT.text(),
+                Number::MarginLeft,
+                "(mm)",
+                window,
+                cx,
+            ))
+            .child(self.number_row(
+                labels::MARGIN_RIGHT.text(),
                 Number::MarginRight,
                 "(mm)",
                 window,
@@ -1176,7 +1251,7 @@ impl Render for PrintSettingDialog {
             .flex_1()
             .child(self.check(
                 "ps-line-number",
-                labels::LINE_NUMBER,
+                labels::LINE_NUMBER.text(),
                 self.shown().print_line_number,
                 cx,
                 |s, v| {
@@ -1185,7 +1260,7 @@ impl Render for PrintSettingDialog {
             ))
             .child(self.check(
                 "ps-word-wrap",
-                labels::WORD_WRAP,
+                labels::WORD_WRAP.text(),
                 self.shown().print_word_wrap,
                 cx,
                 |s, v| {
@@ -1197,7 +1272,7 @@ impl Render for PrintSettingDialog {
                     .gap_3()
                     .child(self.check(
                         "ps-kinsoku-head",
-                        "行頭禁則",
+                        tr!("windows-print-kinsoku-head"),
                         self.shown().print_kinsoku_head,
                         cx,
                         |s, v| {
@@ -1206,7 +1281,7 @@ impl Render for PrintSettingDialog {
                     ))
                     .child(self.check(
                         "ps-kinsoku-ret",
-                        "改行ぶら下げ",
+                        tr!("windows-print-kinsoku-ret"),
                         self.shown().print_kinsoku_ret,
                         cx,
                         |s, v| {
@@ -1219,7 +1294,7 @@ impl Render for PrintSettingDialog {
                     .gap_3()
                     .child(self.check(
                         "ps-kinsoku-tail",
-                        "行末禁則",
+                        tr!("windows-print-kinsoku-tail"),
                         self.shown().print_kinsoku_tail,
                         cx,
                         |s, v| {
@@ -1228,7 +1303,7 @@ impl Render for PrintSettingDialog {
                     ))
                     .child(self.check(
                         "ps-kinsoku-kuto",
-                        "句読点ぶら下げ",
+                        tr!("windows-print-kinsoku-kuto"),
                         self.shown().print_kinsoku_kuto,
                         cx,
                         |s, v| {
@@ -1245,19 +1320,19 @@ impl Render for PrintSettingDialog {
                     .child(
                         h_flex()
                             .gap_2()
-                            .child("行あたりの文字数：")
+                            .child(tr!("windows-print-chars-per-line"))
                             .child(div().id("ps-columns").child(columns)),
                     )
                     .child(
                         h_flex()
                             .gap_2()
-                            .child("縦方向の行数：")
+                            .child(tr!("windows-print-lines"))
                             .child(div().id("ps-lines").child(lines)),
                     ),
             )
             .child(self.check(
                 "ps-color",
-                labels::COLOR,
+                labels::COLOR.text(),
                 self.shown().color_print,
                 cx,
                 |s, v| {
@@ -1279,7 +1354,7 @@ impl Render for PrintSettingDialog {
                     .p_2()
                     .border_1()
                     .border_color(rgb(0xcccccc))
-                    .child("設定")
+                    .child(tr!("windows-print-settings"))
                     .child(h_flex().gap_4().items_start().child(left).child(right)),
             )
             .child(
@@ -1288,24 +1363,28 @@ impl Render for PrintSettingDialog {
                     .justify_center()
                     .child(
                         Button::new("ps-ok")
-                            .label("OK")
+                            .label(tr!("common-button-ok"))
                             .disabled(!ok_enabled)
                             .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx))),
                     )
                     .child(
                         Button::new("ps-cancel")
-                            .label(labels::CANCEL)
+                            .label(labels::CANCEL.text())
                             .on_click(cx.listener(|this, _, window, cx| this.cancel(window, cx))),
                     )
                     .child(
                         Button::new("ps-help")
-                            .label(labels::HELP)
+                            .label(labels::HELP.text())
                             .on_click(cx.listener(|this, _, _, cx| this.open_help(cx))),
                     ),
             );
         // The scroll bar is a sibling of the scrolling part, not its child: inside it, the bar's
         // overlay itself made a dialog that fits overflow by its padding.
-        let scrolling = crate::a11y::dialog(v_flex().id("print-setting-dialog"), "印刷ページ設定")
+        let scrolling =
+            crate::a11y::dialog(
+                v_flex().id("print-setting-dialog"),
+                tr!("windows-print-title"),
+            )
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .track_focus(&self.focus)
             .keep_tab_inside(&self.focus)
@@ -1330,7 +1409,7 @@ impl Render for PrintSettingDialog {
             .child(
                 div()
                     .font_weight(gpui::FontWeight::BOLD)
-                    .child("印刷ページ設定"),
+                    .child(tr!("windows-print-title")),
             )
             .child(body);
         let panel = v_flex()
@@ -1412,6 +1491,39 @@ impl EditorView {
         dialog.update(cx, |dialog, cx| dialog.focus_first(window, cx));
         self.print.setup_dialog = Some(dialog);
         cx.notify();
+    }
+}
+
+#[cfg(test)]
+mod label_tests {
+    use super::labels;
+
+    #[test]
+    fn the_labels_have_the_same_letters_in_every_language() {
+        crate::access_keys::assert_letters_in_every_language(&[
+            labels::SETTING,
+            labels::RENAME,
+            labels::FONT_HAN,
+            labels::FONT_ZEN,
+            labels::FONT_HEIGHT,
+            labels::LINE_SPACING,
+            labels::DANSUU,
+            labels::DAN_SPACE,
+            labels::PAPER,
+            labels::PORTRAIT,
+            labels::LANDSCAPE,
+            labels::MARGIN_TOP,
+            labels::MARGIN_BOTTOM,
+            labels::MARGIN_LEFT,
+            labels::MARGIN_RIGHT,
+            labels::LINE_NUMBER,
+            labels::WORD_WRAP,
+            labels::COLOR,
+            labels::HEADER,
+            labels::FOOTER,
+            labels::CANCEL,
+            labels::HELP,
+        ]);
     }
 }
 

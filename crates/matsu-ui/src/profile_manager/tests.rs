@@ -1111,3 +1111,18 @@ fn renaming_a_profile_that_has_only_old_settings_carries_them(cx: &mut TestAppCo
     );
     assert!(!user.join("work").exists());
 }
+
+#[test]
+fn the_labels_have_the_same_letters_in_every_language() {
+    crate::access_keys::assert_letters_in_every_language(&[
+        super::DEFSTART_LABEL,
+        super::START_LABEL,
+        super::CLOSE_LABEL,
+        super::HELP_LABEL,
+        super::CREATE_LABEL,
+        super::RENAME_LABEL,
+        super::DELETE_LABEL,
+        super::DEFSET_LABEL,
+        super::DEFCLEAR_LABEL,
+    ]);
+}

@@ -5,6 +5,7 @@
 
 use gpui::{App, Context, PromptLevel, Window};
 use matsu_config::settings::type_list::{self, ListError};
+use matsu_i18n::tr;
 
 use super::edit::edit_types;
 use super::list::{TypeList, label};
@@ -72,10 +73,10 @@ impl TypeList {
     /// Why an operation did not work, when the user has something to do about it.
     pub(super) fn explain(&self, error: &ListError, window: &mut Window, cx: &mut Context<Self>) {
         let message = match error {
-            ListError::ThirtyTypes => "タイプを 30 個にはできません。\
-                 設定ファイルの nTypesCount=30 は 36 個として読むためです。"
-                .to_owned(),
-            ListError::Profile(e) => format!("設定ファイルに書けませんでした。\n\n{e}"),
+            ListError::ThirtyTypes => tr!("windows-type-list-thirty").to_owned(),
+            ListError::Profile(e) => {
+                tr!("windows-type-list-cannot-write", reason = e.to_string())
+            }
             // The buttons are disabled in these cases.
             ListError::NoSuchType | ListError::Full | ListError::NotAllowed => return,
         };
@@ -95,7 +96,7 @@ impl TypeList {
             PromptLevel::Info,
             message,
             None,
-            &["はい(Y)", "いいえ(N)"],
+            &[tr!("common-box-yes"), tr!("common-box-no")],
             cx,
         );
         cx.spawn_in(window, async move |this, cx| {
@@ -183,7 +184,7 @@ impl TypeList {
             return;
         };
         self.confirm(
-            &format!("{name} を削除します。 よろしいですか？"),
+            &tr!("windows-type-list-ask-delete", name = name),
             window,
             cx,
             move |this, window, cx| this.delete_now(id, window, cx),
@@ -212,7 +213,7 @@ impl TypeList {
         };
         if has_exts || self.selected == 0 {
             self.confirm(
-                &format!("{name} を初期化します。 よろしいですか？"),
+                &tr!("windows-type-list-ask-reset", name = name),
                 window,
                 cx,
                 move |this, window, cx| this.reset_now(id, window, cx),
@@ -233,7 +234,7 @@ impl TypeList {
         }) {
             Ok(name) => {
                 self.reload(index, cx);
-                self.say(&format!("{name} を初期化しました。"), window, cx);
+                self.say(&tr!("windows-type-list-was-reset", name = name), window, cx);
             }
             Err(e) => self.explain(&e, window, cx),
         }

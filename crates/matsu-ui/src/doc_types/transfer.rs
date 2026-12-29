@@ -23,6 +23,7 @@ use matsu_config::settings::type_file::{
     self, Colors, STRUCTURE_VERSION, TYPE_WILDCARD, Target, TypeFile,
 };
 use matsu_config::settings::type_list::ListError;
+use matsu_i18n::{Key, key, tr};
 
 use super::edit::edit_types;
 use super::list::{SELECTED_BG, TEXT, TypeList};
@@ -37,9 +38,9 @@ use crate::radio_group::{Group, Ring};
 use crate::support::help::OnHelpKey as _;
 
 /// `STR_IMPEXP_ERR_TYPE`
-const NOT_A_TYPE_FILE: &str = "不正な形式です。\nインポートを中止します";
+const NOT_A_TYPE_FILE: Key = key!("windows-import-not-a-type-file");
 /// `STR_DLGTYPEASC_IMPORT`
-const AS_IT_IS: &str = "--そのままインポート--";
+const AS_IT_IS: Key = key!("windows-import-color-as-is");
 
 /// Where the colors of the imported type come from (`IDC_COMBO_COLORS`).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -113,7 +114,10 @@ impl TypeList {
     pub(super) fn import(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let ask = import_folder::ask_for(
             cx,
-            Ask::open(false).titled("タイプ別設定のインポート", "インポート"),
+            Ask::open(false).titled(
+                tr!("windows-type-list-import-title"),
+                tr!("windows-type-list-import-button"),
+            ),
             TYPE_WILDCARD,
         );
         let receiver = file_dialog::ask(window, cx, ask);
@@ -147,18 +151,17 @@ impl TypeList {
             return false;
         };
         let Some(file) = TypeFile::parse(&bytes) else {
-            self.say(NOT_A_TYPE_FILE, window, cx);
+            self.say(NOT_A_TYPE_FILE.text(), window, cx);
             return false;
         };
         if file.structure_version() == STRUCTURE_VERSION {
             self.ask(file, path.to_owned(), cx);
         } else {
             // `STR_IMPEXP_VER`
-            let message = format!(
-                "エクスポートした MATSU Editor({}/{}) とバージョンが異なります。\n\n\
-                 インポートしてもよろしいですか？",
-                file.version(),
-                file.structure_version()
+            let message = tr!(
+                "windows-import-other-version",
+                version = file.version(),
+                structure = file.structure_version()
             );
             let path = path.to_owned();
             self.confirm(&message, window, cx, move |this, _, cx| {
@@ -170,7 +173,7 @@ impl TypeList {
 
     /// Shows the question of the import.
     fn ask(&mut self, file: TypeFile, path: PathBuf, cx: &mut Context<Self>) {
-        let mut choices = vec![(ColorChoice::AsFile, AS_IT_IS.to_owned())];
+        let mut choices = vec![(ColorChoice::AsFile, AS_IT_IS.text().to_owned())];
         with_user(cx, |user| {
             for t in user.document_types().iter() {
                 // `CDlgTypeAscertain::SetData` has no spaces inside the parentheses.
@@ -365,18 +368,14 @@ impl TypeList {
                     shown.push(if read { name } else { format!("× {name}") });
                 }
                 // `STR_IMPEXP_OK_IMPORT`, the file, and the files that came with it.
-                let mut message = format!("ファイルをインポートしました。\n\n{}", path.display());
+                let mut message = tr!("windows-import-done", path = path.display().to_string());
                 for line in shown {
                     message.push('\n');
                     message.push_str(&line);
                 }
                 self.say(&message, window, cx);
             }
-            Err(ListError::NoSuchType) => self.say(
-                "インポート先、または色の取り込み元のタイプが無くなりました。",
-                window,
-                cx,
-            ),
+            Err(ListError::NoSuchType) => self.say(tr!("windows-import-gone"), window, cx),
             Err(e) => self.explain(&e, window, cx),
         }
     }
@@ -418,9 +417,10 @@ impl TypeList {
         };
         let ask = import_folder::ask_for(
             cx,
-            Ask::save()
-                .name(Some(name))
-                .titled("タイプ別設定のエクスポート", "保存"),
+            Ask::save().name(Some(name)).titled(
+                tr!("windows-type-list-export-title"),
+                tr!("windows-type-list-export-button"),
+            ),
             TYPE_WILDCARD,
         );
         let receiver = file_dialog::ask(window, cx, ask);
@@ -456,7 +456,7 @@ impl TypeList {
             .iter()
             .position(|t| t.id == id)
         else {
-            self.say("エクスポートするタイプが無くなりました。", window, cx);
+            self.say(tr!("windows-type-list-export-gone"), window, cx);
             return false;
         };
         let exported_type = type_file::export_type(&profile, index, env!("CARGO_PKG_VERSION"));
@@ -513,7 +513,7 @@ impl TypeList {
         let colors = q.colors.view(
             &Look {
                 id: "type-ascertain-color",
-                name: "色選択",
+                name: tr!("windows-import-name-color"),
                 width: px(300.),
             },
             q.color,
@@ -552,7 +552,7 @@ impl TypeList {
                 .cursor_pointer()
                 .child(text)
         };
-        let panel = crate::a11y::dialog(div().id("type-ascertain"), "インポート確認")
+        let panel = crate::a11y::dialog(div().id("type-ascertain"), tr!("windows-import-title"))
             // F1 and Alt+H: the page of the type list (`HLP000338` is a topic of it)
             .on_help_key("F_TYPE_LIST")
             .on_access_key(move |letter, window, cx| match letter {
@@ -603,17 +603,17 @@ impl TypeList {
             .border_color(rgb(0x888888))
             .text_color(rgb(TEXT))
             .text_size(px(14.))
-            .child(div().child("インポート確認"))
+            .child(div().child(tr!("windows-import-title")))
             .child(
                 div()
                     .flex()
                     .items_center()
-                    .child("読込先:")
+                    .child(tr!("windows-import-to"))
                     .child(locations.radio(
                         location_index(true),
                         "type-ascertain-add",
                         has_room,
-                        |radio| radio.labelled("新規追加(A)").checked(q.add),
+                        |radio| radio.labelled(tr!("windows-import-add")).checked(q.add),
                     ))
                     .child(
                         // the place of the button, for the tests that click it
@@ -634,31 +634,36 @@ impl TypeList {
                             )),
                     ),
             )
-            .child(div().child(format!("新タイプ名: {}", q.file.type_name())))
-            .child(div().child("色選択(C):"))
+            .child(div().child(tr!("windows-import-type-name", name = q.file.type_name())))
+            .child(div().child(tr!("windows-import-color")))
             .child(colors)
-            .child(div().child("上記条件でインポートします。よろしいですか？"))
+            .child(div().child(tr!("windows-import-ask")))
             .child(
                 div()
                     .flex()
                     .justify_end()
                     .gap_2()
                     .child(
-                        button("type-ascertain-ok", "OK", &q.ok_focus).on_click(cx.listener(
-                            |this, _: &ClickEvent, window, cx| this.ascertain_ok(window, cx),
-                        )),
-                    )
-                    .child(
-                        button("type-ascertain-cancel", "キャンセル(X)", &q.cancel_focus).on_click(
+                        button("type-ascertain-ok", tr!("common-button-ok"), &q.ok_focus).on_click(
                             cx.listener(|this, _: &ClickEvent, window, cx| {
-                                this.ascertain_cancel(window, cx)
+                                this.ascertain_ok(window, cx)
                             }),
                         ),
                     )
                     .child(
                         button(
+                            "type-ascertain-cancel",
+                            tr!("common-button-cancel"),
+                            &q.cancel_focus,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| this.ascertain_cancel(window, cx),
+                        )),
+                    )
+                    .child(
+                        button(
                             "type-ascertain-help",
-                            crate::support::help::BUTTON_LABEL,
+                            tr!("common-button-help"),
                             &q.help_focus,
                         )
                         .on_click(|_: &ClickEvent, _, cx| super::list::open_help(cx)),

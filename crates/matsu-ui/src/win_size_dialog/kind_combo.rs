@@ -6,6 +6,7 @@
 //! the dialog does with them. `set_size_type` stays the one writer of the choice.
 
 use gpui::{Context, KeyDownEvent, Window, px};
+use matsu_i18n::tr;
 
 use super::{KINDS, WinSizeDialog};
 use crate::drop_down::{Hooks, Keyed, Look};
@@ -74,7 +75,7 @@ impl WinSizeDialog {
     pub(super) fn kind_combo(&self, cx: &mut Context<Self>) -> gpui::AnyElement {
         let look = Look {
             id: "win-kind",
-            name: "起動時の大きさ",
+            name: tr!("windows-size-name-kind"),
             width: px(110.),
         };
         let hooks = Hooks {
@@ -90,7 +91,7 @@ impl WinSizeDialog {
         self.kind.view(
             &look,
             self.kind_row(),
-            KINDS.iter().map(|(text, _)| *text),
+            KINDS.iter().map(|(text, _)| text.text()),
             self.kind_usable(),
             &hooks,
             cx,

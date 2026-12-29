@@ -11,11 +11,13 @@ mod styler;
 
 use gpui::{App, AppContext as _, Context, Entity, Focusable as _, Subscription, Window};
 use matsu_core::buffer::Document;
+use matsu_i18n::tr;
 use matsu_platform::print::{Error, Outcome, PrintJob};
 use matsu_print::{Layout, LineSource, TypeOptions};
 
 pub use preview::{PreviewEvent, PrintPreview};
 
+use crate::file_names::NO_TITLE;
 use crate::view::EditorView;
 
 /// The document as the lines that the print layout reads. A clone of the document is a pointer
@@ -90,7 +92,7 @@ impl EditorView {
     /// The document, the print setting and what the header shows, as they are now.
     pub(crate) fn print_job(&self, cx: &App) -> PrintJob {
         let shared = self.document.read(cx);
-        let title = shared.file_name().unwrap_or_else(|| "(無題)".into());
+        let title = shared.file_name().unwrap_or_else(|| NO_TITLE.into());
         PrintJob {
             source: std::sync::Arc::new(DocLines(shared.doc().clone())),
             setting: self.current_print_setting(cx),
@@ -319,11 +321,11 @@ impl EditorView {
                     Self::remember_printer(slot, printer, cx);
                 }
                 self.close_print_preview(window, cx);
-                self.notice = Some("印刷しました".into());
+                self.notice = Some(tr!("windows-print-done").into());
                 cx.notify();
                 return;
             }
-            Ok(Outcome::Cancelled) => "印刷を取り消しました".to_owned(),
+            Ok(Outcome::Cancelled) => tr!("windows-print-cancelled").to_owned(),
             Err(err) => err.0,
         };
         match &self.print.preview {
@@ -393,7 +395,7 @@ fn os_print(
             Some(ns_window) => Ok(Outcome::from_printed(
                 matsu_platform::print::mac::print(ns_window, job, laid).await,
             )),
-            None => Err("印刷するウィンドウを取得できません".into()),
+            None => Err(tr!("windows-print-no-window").into()),
         }
     }
 }

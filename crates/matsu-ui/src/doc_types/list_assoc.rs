@@ -32,6 +32,7 @@ use gpui::{
     AnyElement, App, ClickEvent, Context, FocusHandle, InteractiveElement, IntoElement,
     KeyDownEvent, ParentElement, StatefulInteractiveElement, Styled, Window, div, px, rgb,
 };
+use matsu_i18n::{Key, key, tr};
 use matsu_platform::file_association::{
     self, Applied, CancelFlag, CancelOnDrop, Change, TypeOutcome, TypeState,
 };
@@ -40,33 +41,18 @@ use super::list::TypeList;
 use super::with_user;
 
 /// `STR_DLGTYPELIST_ACC`: asked before the first change in the dialog.
-const ALERT: &str = "Windowsの関連付け設定を変更しようとしています。\n\
-    この操作は同じ設定を利用する他のソフトにも影響を与える可能性があります。\n\
-    実施しますか？";
+const ALERT: Key = key!("windows-assoc-ask-windows");
 /// The same question on Linux (not in Sakura): the setting is by MIME type, so it also reaches the
 /// extensions that share the type (`.txt` and `.conf` are both `text/plain`).
-const ALERT_LINUX: &str = "ファイルの関連付け設定（mimeapps.list）を変更しようとしています。\n\
-    設定は MIME の種類ごとなので、同じ種類の他の拡張子や、他のソフトにも影響する可能性があります。\n\
-    実施しますか？";
+const ALERT_LINUX: Key = key!("windows-assoc-ask-linux");
 /// The same question on macOS (not in Sakura): the setting is by type, and the system may ask too.
-const ALERT_MAC: &str = "ファイルの関連付け設定（既定のアプリ）を変更しようとしています。\n\
-    設定は種類ごとなので、同じ種類の他の拡張子や、他のソフトにも影響する可能性があります。\n\
-    macOS が、変更の確認を求めることがあります。\n\
-    実施しますか？";
+const ALERT_MAC: Key = key!("windows-assoc-ask-mac");
 /// macOS cannot take a default application away again: said when the box is clicked while it is on.
-const NOT_OFF_MAC: &str = "macOS には、既定のアプリを外す操作がないため、ここでは外せません。\n\
-    別のアプリで開くようにするには、Finder でその拡張子のファイルを選び、\
-    「情報を見る」の「このアプリケーションで開く」でアプリを選んで、「すべてを変更…」を押してください。";
-/// `STR_DLGTYPELIST_ERR1`: the association failed.
-const ERROR_ASSOCIATE: &str = "関連付けに失敗しました\n";
-/// `STR_DLGTYPELIST_ERR2`: removing the association failed.
-const ERROR_UNASSOCIATE: &str = "関連付け解除に失敗しました\n";
-/// The state could not be read (not in Sakura: it has no such failure).
-const ERROR_READ: &str = "関連付けの状態を読めませんでした\n";
+const NOT_OFF_MAC: Key = key!("windows-assoc-not-off-mac");
 
 /// The labels of the check boxes (`IDD_TYPELIST`: `sakura_core/sakura_rc.rc`).
-const MENU_LABEL: &str = "右クリックメニューに追加";
-const DEFAULT_LABEL: &str = "ダブルクリックで開く";
+const MENU_LABEL: Key = key!("windows-assoc-menu");
+const DEFAULT_LABEL: Key = key!("windows-assoc-default");
 
 /// Where the association is read and written: the registry of Windows, or a fake in the tests.
 pub(super) trait Backend: Send + Sync {
@@ -81,7 +67,7 @@ pub(super) trait Backend: Send + Sync {
         true
     }
     /// The question before the first change.
-    fn alert(&self) -> &'static str {
+    fn alert(&self) -> Key {
         ALERT
     }
     /// Can ダブルクリックで開く be turned off again? Not on macOS.
@@ -89,7 +75,7 @@ pub(super) trait Backend: Send + Sync {
         true
     }
     /// What to tell the user who clicks ダブルクリックで開く while it is on and cannot be turned off.
-    fn cannot_turn_off(&self) -> &'static str {
+    fn cannot_turn_off(&self) -> Key {
         NOT_OFF_MAC
     }
 }
@@ -114,7 +100,7 @@ impl Backend for System {
         file_association::menu_editable()
     }
 
-    fn alert(&self) -> &'static str {
+    fn alert(&self) -> Key {
         if cfg!(windows) {
             ALERT
         } else if cfg!(target_os = "macos") {
@@ -203,10 +189,15 @@ impl Shown {
                 menu: false,
                 default: false,
                 available: false,
-                note: Some(format!("{ERROR_READ}{e}").into()),
+                note: Some(cannot_read(&e).into()),
             },
         }
     }
+}
+
+/// The state could not be read (not in Sakura: it has no such failure).
+fn cannot_read(error: &io::Error) -> String {
+    tr!("windows-assoc-cannot-read", reason = error.to_string())
 }
 
 /// What to tell the user about the extensions where the double click is off but Windows still
@@ -221,11 +212,7 @@ pub(super) fn chosen_note(extensions: &[String]) -> Option<String> {
         .map(|e| format!(".{e}"))
         .collect::<Vec<_>>()
         .join(" ");
-    Some(format!(
-        "{list} は、Windows の「既定のアプリ」で MATSU Editor が選ばれているため、\
-         このチェックによらず、ダブルクリックでは MATSU Editor が開きます。変えるには、Windows の\
-         設定の「アプリ」の「既定のアプリ」で、拡張子ごとに別のアプリを選んでください。"
-    ))
+    Some(tr!("windows-assoc-chosen", list = list))
 }
 
 /// What to tell the user about the extensions where Windows opens another program for the double
@@ -240,11 +227,7 @@ pub(super) fn overridden_note(extensions: &[String]) -> Option<String> {
         .map(|e| format!(".{e}"))
         .collect::<Vec<_>>()
         .join(" ");
-    Some(format!(
-        "{list} は、Windows の「既定のアプリ」で別のアプリが選ばれているため、\
-         ダブルクリックではそのアプリが開きます。MATSU Editor で開くには、Windows の設定の\
-         「アプリ」の「既定のアプリ」で、拡張子ごとに MATSU Editor を選んでください。"
-    ))
+    Some(tr!("windows-assoc-overridden", list = list))
 }
 
 /// Linux: the extensions whose own MIME type is written but not active, because
@@ -258,10 +241,7 @@ pub(super) fn inactive_note(extensions: &[String]) -> Option<String> {
         .map(|e| format!(".{e}"))
         .collect::<Vec<_>>()
         .join(" ");
-    Some(format!(
-        "{list} の種類は書きましたが、update-mime-database が見つからないため、まだ有効ではありません。\
-         shared-mime-info を入れてから、もう一度押してください。"
-    ))
+    Some(tr!("windows-assoc-inactive", list = list))
 }
 
 /// macOS: the types whose default application is not MATSU, with the application that the system
@@ -274,16 +254,14 @@ pub(super) fn other_apps_note(types: &[(String, String)]) -> Option<String> {
         .iter()
         .map(|(id, app)| {
             if app.is_empty() {
-                format!("{id}: 既定のアプリなし")
+                tr!("windows-assoc-no-default-app", type = id.as_str())
             } else {
                 format!("{id}: {app}")
             }
         })
         .collect::<Vec<_>>()
         .join("\n");
-    Some(format!(
-        "ダブルクリックで開くアプリが MATSU Editor でない種類:\n{lines}"
-    ))
+    Some(tr!("windows-assoc-other-apps", lines = lines))
 }
 
 /// macOS, after turning an association on: one message for the whole action, with the types that
@@ -303,25 +281,16 @@ pub(super) fn outcome_note(outcomes: &[TypeOutcome]) -> Option<String> {
     let done = names(true);
     let mut parts = Vec::new();
     if !done.is_empty() {
-        parts.push(format!(
-            "MATSU Editor を既定のアプリにした種類:\n{}",
-            done.join("\n")
-        ));
+        parts.push(tr!("windows-assoc-done", lines = done.join("\n")));
     }
     let failed: Vec<String> = outcomes
         .iter()
         .filter_map(|o| o.error.as_ref().map(|e| format!("{}: {e}", o.name)))
         .collect();
     if !failed.is_empty() {
-        parts.push(format!(
-            "既定のアプリにできなかった種類（拒まれたか、失敗した）:\n{}",
-            failed.join("\n")
-        ));
+        parts.push(tr!("windows-assoc-refused", lines = failed.join("\n")));
     }
-    parts.push(
-        "macOS は、変更の確認を求めることがあります。許可しなかった種類は、変わりません。"
-            .to_owned(),
-    );
+    parts.push(tr!("windows-assoc-confirm-mac").to_owned());
     Some(parts.join("\n\n"))
 }
 
@@ -338,18 +307,14 @@ pub(super) fn other_default_note(applied: &Applied) -> Option<String> {
         .iter()
         .map(|(mime, answer)| {
             if answer.is_empty() {
-                format!("{mime}: 既定のアプリなし")
+                tr!("windows-assoc-no-default-app", type = mime.as_str())
             } else {
                 format!("{mime}: {answer}")
             }
         })
         .collect::<Vec<_>>()
         .join("\n");
-    Some(format!(
-        "設定は書きましたが、デスクトップのほかの設定が優先されていて、既定は MATSU Editor に\
-         なっていません（デスクトップの答え）。\n{lines}\n\
-         MATSU Editor は、デスクトップごとの設定やシステムの設定のファイルを書き換えません。"
-    ))
+    Some(tr!("windows-assoc-other-default", lines = lines))
 }
 
 /// Linux: MATSU's `.desktop` file is not installed (a tar.gz that was only unpacked), so no type can
@@ -357,14 +322,11 @@ pub(super) fn other_default_note(applied: &Applied) -> Option<String> {
 pub(super) fn not_installed_note(not_installed: bool) -> Option<String> {
     not_installed.then(|| {
         if cfg!(target_os = "macos") {
-            return "MATSU Editor が「MATSU Editor.app」から起動していないため、macOS は MATSU Editor を\
-                 開けるアプリとして知りません。/Applications などに置いたアプリから起動してください。"
-                .to_owned();
+            return tr!("windows-assoc-not-installed-mac").to_owned();
         }
-        format!(
-            "{} が見つかりません。.deb か .rpm で入れるか、tar.gz の README.txt のとおり、\
-             このファイルを ~/.local/share/applications/ に置いてください。",
-            file_association::LINUX_DESKTOP_ID
+        tr!(
+            "windows-assoc-not-installed-linux",
+            file = file_association::LINUX_DESKTOP_ID
         )
     })
 }
@@ -411,7 +373,7 @@ impl TypeList {
         }
         // The box is on and cannot be turned off here: say what the user can do instead.
         if !menu && shown.default && !self.backend.can_turn_off() {
-            let message = self.backend.cannot_turn_off();
+            let message = self.backend.cannot_turn_off().text();
             self.say(message, window, cx);
             return;
         }
@@ -424,10 +386,15 @@ impl TypeList {
         if self.alerted {
             self.apply_association(exts, change, window, cx);
         } else {
-            self.confirm(self.backend.alert(), window, cx, move |this, window, cx| {
-                this.alerted = true;
-                this.apply_association(exts, change, window, cx);
-            });
+            self.confirm(
+                self.backend.alert().text(),
+                window,
+                cx,
+                move |this, window, cx| {
+                    this.alerted = true;
+                    this.apply_association(exts, change, window, cx);
+                },
+            );
         }
     }
 
@@ -458,7 +425,7 @@ impl TypeList {
         let state = match self.backend.read(&exts) {
             Ok(state) => state,
             Err(e) => {
-                self.say(&format!("{ERROR_READ}{e}"), window, cx);
+                self.say(&cannot_read(&e), window, cx);
                 self.read_association(cx);
                 cx.notify();
                 return;
@@ -517,12 +484,15 @@ impl TypeList {
                         }
                     }
                     Err(e) => {
-                        let head = if change == Change::Menu(false) {
-                            ERROR_UNASSOCIATE
+                        let reason = e.to_string();
+                        let message = if change == Change::Menu(false) {
+                            // `STR_DLGTYPELIST_ERR2`
+                            tr!("windows-assoc-remove-failed", reason = reason)
                         } else {
-                            ERROR_ASSOCIATE
+                            // `STR_DLGTYPELIST_ERR1`
+                            tr!("windows-assoc-failed", reason = reason)
                         };
-                        this.say(&format!("{head}{e}"), window, cx);
+                        this.say(&message, window, cx);
                         this.read_association(cx);
                     }
                 }
@@ -541,7 +511,7 @@ impl TypeList {
         let menu = crate::a11y::disabled(
             check_box(
                 "type-list-ext-menu",
-                MENU_LABEL,
+                MENU_LABEL.text(),
                 shown.menu,
                 available,
                 &self.menu_focus,
@@ -560,7 +530,7 @@ impl TypeList {
         let default = crate::a11y::disabled(
             check_box(
                 "type-list-ext-default",
-                DEFAULT_LABEL,
+                DEFAULT_LABEL.text(),
                 shown.default,
                 can_default,
                 &self.default_focus,
