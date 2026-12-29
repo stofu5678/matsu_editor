@@ -997,6 +997,31 @@ fn the_dialog_lists_the_usable_connections_and_notes_the_others() {
     assert!(note.contains("Command="), "{note}");
 }
 
+#[gpui::test]
+fn the_default_is_in_view_when_the_dialog_opens(cx: &mut TestAppContext) {
+    let mut ini = "[Database]\nDefault=c29\n\n".to_owned();
+    for i in 0..30 {
+        ini.push_str(&format!("[Connection.c{i}]\nCommand=echo {i}\n\n"));
+    }
+    let (_dir, _file, w) = setup(cx, Some(&ini), "a.sql", "x\n");
+    w.choose(cx);
+    assert_eq!(w.chosen(cx).as_deref(), Some("c29"));
+    crate::scroll_row::let_frames_pass(w.cx(cx));
+    let dialog = w
+        .view
+        .read_with(cx, |view, _| view.connection_dialog.clone());
+    let (list, row, offset) = dialog.unwrap().read_with(cx, |dialog, _| {
+        let row = dialog.scroll.bounds_for_item(29).expect("the row");
+        (dialog.scroll.bounds(), row, dialog.scroll.offset())
+    });
+    // GPUI leaves the border out of how far a list can scroll: the last row ends under it
+    let border = gpui::px(1.);
+    assert!(
+        row.top() + offset.y >= list.top() && row.bottom() + offset.y <= list.bottom() + border,
+        "{row:?} moved by {offset:?} in {list:?}"
+    );
+}
+
 #[test]
 fn a_default_that_is_not_there_chooses_the_first_and_is_no_note() {
     use matsu_config::databases::Databases;

@@ -52,7 +52,7 @@ impl TypeList {
         self.labels = labels;
         self.selected = select.min(self.labels.len().saturating_sub(1));
         self.read_association(cx);
-        self.scroll.scroll_to_item(self.selected);
+        self.show_selected();
         cx.notify();
     }
 

@@ -19,6 +19,7 @@
 
 use crate::access_keys::OnAccessKey as _;
 use crate::dialog_focus::KeepTabInside as _;
+use crate::scroll_row::scroll_when_drawn;
 use crate::support::help::OnHelpKey as _;
 use std::collections::HashSet;
 use std::time::Duration;
@@ -162,6 +163,8 @@ impl WindowList {
             })
             .detach();
         }
+        let scroll = ScrollHandle::new();
+        scroll_when_drawn(&scroll, selected, window);
         Self {
             dialog,
             owner,
@@ -169,7 +172,7 @@ impl WindowList {
             selected,
             checked: HashSet::new(),
             focus: cx.focus_handle(),
-            scroll: ScrollHandle::new(),
+            scroll,
         }
     }
 

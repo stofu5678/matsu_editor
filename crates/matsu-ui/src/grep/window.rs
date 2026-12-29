@@ -18,6 +18,7 @@ use std::time::{Duration, Instant};
 
 use crate::a11y::Labelled as _;
 use crate::boxes::BoxButton;
+use crate::check_label::WholeLabel as _;
 use gpui::{
     App, Context, Entity, Global, InteractiveElement, IntoElement, ParentElement, PromptLevel,
     Styled, Window, div, px, rgb,
@@ -1013,7 +1014,7 @@ impl EditorView {
                 .child(tr!("grep-progress", hits = hits, file = file))
                 .child(
                     Checkbox::new("grep-real-time")
-                        .label(tr!("grep-real-time"))
+                        .whole_label(tr!("grep-real-time"))
                         .checked(self.grep.real_time)
                         .on_click(cx.listener(|view, checked: &bool, _, cx| {
                             view.set_grep_real_time(*checked, cx);

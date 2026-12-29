@@ -20,6 +20,7 @@ use crate::combo_rows::{arrow_row, row_of};
 use crate::dialog_focus::KeepTabInside as _;
 use crate::input_select::{focus_selecting, input_field};
 use crate::radio_group::{Group, Ring};
+use crate::scroll_row::scroll_when_drawn;
 use crate::support::help::OnHelpKey as _;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
@@ -67,11 +68,12 @@ const HELP: Key = key!("common-button-help");
 const BEFORE_LABEL: Key = key!("search-before");
 const AFTER_LABEL: Key = key!("search-after");
 const LINE_LABEL: Key = key!("search-line");
-/// `IDC_EDIT_LINENUM` is 50 dialog units wide, spin button included (`IDD_JUMP`, `sakura_rc.rc`
-/// line 91: the edit spans x 40 to 90 and the spin sits at 82 to 91). The dialog font is 9 point
-/// MS PGothic, whose half-width letter is 6 px at 96 dpi, so a dialog unit is 1.5 px (the width of
-/// a letter / 4); the box is 75 px. The arrows (`spin::ARROW_WIDTH`) are inside it.
-const LINE_BOX_WIDTH: f32 = 50. * 1.5;
+/// The width of the box of the line number, without the arrows: eight digits of up to 9 px (the text
+/// is 14 px high), the 10 px that the box keeps free after the caret, and its padding (10 px) and
+/// border (1 px) at both sides. Sakura's box (`IDC_EDIT_LINENUM`, 50 dialog units in `IDD_JUMP`,
+/// `sakura_rc.rc` line 91) is 75 px with the arrows in it, which is enough there: its letters are 6 px
+/// wide. In the same width the box here had room for three or four digits.
+const LINE_BOX_WIDTH: f32 = 8. * 9. + 10. + 2. * (10. + 1.);
 // `IDC_RADIO_LINENUM_LAYOUT` and `IDC_RADIO_LINENUM_CRLF` (`IDD_JUMP`)
 const UNIT_ROWS: Key = key!("search-unit-rows");
 const UNIT_LINES: Key = key!("search-unit-lines");
@@ -344,7 +346,7 @@ impl SearchPanel {
     }
 
     /// Opens the drop-down of a combo box, or closes it. With no history there is nothing to open.
-    fn toggle_dropdown(&mut self, combo: Combo, cx: &mut Context<Self>) {
+    fn toggle_dropdown(&mut self, combo: Combo, window: &Window, cx: &mut Context<Self>) {
         if self.dropdown == Some(combo) {
             self.dropdown = None;
         } else {
@@ -352,7 +354,7 @@ impl SearchPanel {
             self.dropdown = (!keys.is_empty()).then_some(combo);
             let current = self.combo_input(combo).read(cx).value();
             if let Some(row) = row_of(&keys, current.as_str()).filter(|_| self.dropdown.is_some()) {
-                self.list_scroll.scroll_to_item(row);
+                scroll_when_drawn(&self.list_scroll, row, window);
             }
         }
         cx.notify();
@@ -437,7 +439,7 @@ impl SearchPanel {
             || (key == "down" && m.alt)
             || (alt_up_closes && self.dropdown == Some(combo))
         {
-            self.toggle_dropdown(combo, cx);
+            self.toggle_dropdown(combo, window, cx);
             return true;
         }
         if self.dropdown.is_none() {
@@ -498,7 +500,7 @@ impl SearchPanel {
                                 // to the combo box that has it, so give it to this one.
                                 let input = this.combo_input(combo).clone();
                                 input.update(cx, |state, cx| state.focus(window, cx));
-                                this.toggle_dropdown(combo, cx);
+                                this.toggle_dropdown(combo, window, cx);
                             })),
                     ),
                 ),
@@ -1170,7 +1172,7 @@ impl Render for SearchPanel {
                                 true,
                                 div()
                                     .debug_selector(|| "jump-line-box".to_owned())
-                                    .w(px(LINE_BOX_WIDTH - crate::spin::ARROW_WIDTH))
+                                    .w(px(LINE_BOX_WIDTH))
                                     .child(Input::new(&self.line).aria_label(line_name)),
                                 window,
                                 cx,

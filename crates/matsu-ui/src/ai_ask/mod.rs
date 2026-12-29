@@ -47,6 +47,7 @@ use crate::ai_confirm::{
     contents, details, framed, overlay, ring_color,
 };
 use crate::ai_send::Target;
+use crate::scroll_row::show_row;
 use crate::view::EditorView;
 
 /// The line at the top of the details while there is an instruction.
@@ -67,6 +68,20 @@ fn lead_empty(target: Target) -> Key {
 
 /// How many rows of the history are shown at once (the rest is reached with the scroll or the keys).
 const HISTORY_ROWS: usize = 4;
+/// The rows of the field where there is room. In a low area the field gets lower, so that it is never higher than the
+/// middle part ([`MIDDLE_MIN_HEIGHT`]) and its own scrolling keeps the caret in view. Not under two rows: the field
+/// keeps half a row free over the caret, and in one row it would show half of the caret's row.
+const FIELD_ROWS: f32 = 4.;
+const FIELD_MIN_ROWS: f32 = 2.;
+/// How much sooner the lists and the details get lower than the field.
+const BEFORE_FIELD: f32 = 1000.;
+
+/// The height of the field with `rows` rows: `Textarea` has rows of 20 px and a padding of 8 px, and the borders of the
+/// field and of the box around it are 1 px each.
+fn field_height(rows: f32) -> f32 {
+    rows * 20. + 2. * (8. + 1. + 1.)
+}
+
 /// The least height of a list, in pixels: one row and the border.
 const LIST_MIN_HEIGHT: f32 = 24.;
 
@@ -161,11 +176,7 @@ impl AiAskDialog {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let input = cx.new(|cx| {
-            TextareaState::new(window, cx)
-                .rows(4)
-                .placeholder(tr!("ai-ask-hint"))
-        });
+        let input = cx.new(|cx| TextareaState::new(window, cx).placeholder(tr!("ai-ask-hint")));
         let change = cx.subscribe_in(
             &input,
             window,
@@ -212,19 +223,19 @@ impl AiAskDialog {
     /// Brings the field into view.
     fn show_field(&self) {
         self.scroll.scroll_to_item(MIDDLE_ITEM);
-        show_item(&self.middle_scroll, FIELD_ITEM);
+        show_row(&self.middle_scroll, FIELD_ITEM);
     }
 
     /// Brings the chosen destination into view: its row in the list, and the list in the middle part.
     fn show_destination(&self) {
         self.scroll.scroll_to_item(MIDDLE_ITEM);
-        show_item(&self.destinations_scroll, self.selected);
+        show_row(&self.destinations_scroll, self.selected);
         let history = if self.request.history.is_empty() {
             0
         } else {
             HISTORY_ITEMS
         };
-        show_item(&self.middle_scroll, DESTINATIONS_ITEM + history);
+        show_row(&self.middle_scroll, DESTINATIONS_ITEM + history);
     }
 
     /// The field changed by typing or by a row of the history.
@@ -340,7 +351,7 @@ impl AiAskDialog {
         self.browsing = Some(at);
         // The field has the focus and shows the whole instruction, so it is the one to stay in view; the list goes to
         // the row by itself.
-        show_item(&self.history_scroll, at);
+        show_row(&self.history_scroll, at);
         self.show_field();
         self.input.update(cx, |state, cx| {
             state.set_value(text, window, cx);
@@ -435,24 +446,6 @@ fn row_text(instruction: &str) -> String {
     text
 }
 
-/// Scrolls a part (without padding) as little as it takes to show its child `at`. Not `scroll_to_item`: that compares
-/// where the child is in the new frame with where the part was in the last one, which is wrong when what is around the
-/// part scrolls in the same frame. Here only distances inside the part are used, all of the last frame.
-fn show_item(scroll: &ScrollHandle, at: usize) {
-    let (Some(first), Some(row)) = (scroll.bounds_for_item(0), scroll.bounds_for_item(at)) else {
-        return;
-    };
-    let top = row.top() - first.top();
-    let bottom = top + row.size.height;
-    let mut offset = scroll.offset();
-    offset.y = offset
-        .y
-        .max(-top)
-        .min(scroll.bounds().size.height - bottom)
-        .max(-top);
-    scroll.set_offset(offset);
-}
-
 /// The scrolling part of a list. The border is around it and not on it: GPUI leaves a border out of how far a part can
 /// scroll, and the last row would be cut.
 fn rows_of_list(
@@ -532,6 +525,7 @@ impl Render for AiAskDialog {
                 .border_1()
                 .border_color(rgb(ring_color(self.destinations_focus.is_focused(window))))
                 .bg(rgb(0xffffff))
+                .flex_shrink(BEFORE_FIELD)
                 .min_h(px(LIST_MIN_HEIGHT))
                 .max_h(px(110.))
                 .child(rows_of_list(
@@ -585,8 +579,8 @@ impl Render for AiAskDialog {
             .w(px(680.));
 
         // What is between the title and the buttons. In an area of little height the lists and the details get lower
-        // first, down to about a row, and then all of it scrolls. The order of the children is what [`FIELD_ITEM`],
-        // [`HISTORY_ITEMS`] and [`DESTINATIONS_ITEM`] say.
+        // first, down to about a row, then the field, and then all of it scrolls. The order of the children is what
+        // [`FIELD_ITEM`], [`HISTORY_ITEMS`] and [`DESTINATIONS_ITEM`] say.
         let mut middle = div()
             .id("ai-ask-middle")
             .flex()
@@ -600,11 +594,17 @@ impl Render for AiAskDialog {
             .child(
                 div()
                     .debug_selector(|| "ai-ask-field".to_owned())
+                    .h(px(field_height(FIELD_ROWS)))
+                    .min_h(px(field_height(FIELD_MIN_ROWS)))
                     .border_1()
                     .border_color(rgb(ring_color(
                         self.field_focus(cx).contains_focused(window, cx),
                     )))
-                    .child(Textarea::new(&self.input).aria_label(tr!("ai-ask-instructions-name"))),
+                    .child(
+                        Textarea::new(&self.input)
+                            .h(gpui::relative(1.))
+                            .aria_label(tr!("ai-ask-instructions-name")),
+                    ),
             );
 
         if !self.request.history.is_empty() {
@@ -647,6 +647,7 @@ impl Render for AiAskDialog {
                         .border_1()
                         .border_color(rgb(0xaaaaaa))
                         .bg(rgb(0xffffff))
+                        .flex_shrink(BEFORE_FIELD)
                         .min_h(px(LIST_MIN_HEIGHT))
                         .max_h(px(22. * HISTORY_ROWS as f32))
                         .child(rows_of_list(
@@ -662,6 +663,7 @@ impl Render for AiAskDialog {
             .child(destinations)
             .child(
                 details(&self.confirm_request(cx))
+                    .flex_shrink(BEFORE_FIELD)
                     .min_h(px(60.))
                     .max_h(px(250.)),
             );

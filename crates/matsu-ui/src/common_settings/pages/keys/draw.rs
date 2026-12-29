@@ -19,6 +19,7 @@ use super::bindings::{self, modifier_prefix};
 use super::{
     ALT_ID, CTRL_ID, FUNC_SEL, KEY_SEL, KIND, SHIFT_ID, SHOWN_FUNC, bindings_of, mods_of, selected,
 };
+use crate::check_label::WholeLabel as _;
 use crate::func_name::FuncNames;
 
 const SELECTED_BG: u32 = 0x2f6fd0;
@@ -203,7 +204,7 @@ pub(super) fn draw(
             .find(|c| c.id == id)
             .map_or_else(String::new, |c| parse_label(c.label.text()).0);
         Checkbox::new(id)
-            .label(label)
+            .whole_label(label)
             .checked(dialog.values().bool(id))
             .on_click(cx.listener(move |this, on: &bool, _, cx| this.set_bool(id, *on, cx)))
             .into_any_element()

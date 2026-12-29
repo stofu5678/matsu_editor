@@ -21,6 +21,7 @@
 
 use crate::access_keys::{Entry, Found, OnAccessKey as _, pick};
 use crate::dialog_focus::KeepTabInside as _;
+use crate::scroll_row::{show_range, show_row};
 use crate::support::help::OnHelpKey as _;
 use gpui::{
     App, AppContext as _, ClickEvent, Context, FocusHandle, Focusable, InteractiveElement,
@@ -91,6 +92,10 @@ pub(crate) struct TypeList {
     pub(super) selected: usize,
     pub(super) focus: FocusHandle,
     pub(super) scroll: ScrollHandle,
+    /// The scrolling of the whole panel, in a window that is too low for it.
+    pub(super) panel_scroll: ScrollHandle,
+    /// The selected row is to be brought into view once the state of now has been drawn.
+    show_selected: bool,
     /// The question of the import (`CDlgTypeAscertain`), while it is open.
     pub(super) ascertain: Option<Ascertain>,
     /// What the association check boxes show for the selected type (`m_bExtRMenu`,
@@ -121,6 +126,8 @@ impl TypeList {
             labels,
             focus: cx.focus_handle(),
             scroll: ScrollHandle::new(),
+            panel_scroll: ScrollHandle::new(),
+            show_selected: true,
             ascertain: None,
             association: None,
             backend: std::sync::Arc::new(super::list_assoc::System),
@@ -234,9 +241,39 @@ impl TypeList {
             _ => return,
         }
         self.read_association(cx);
-        self.scroll.scroll_to_item(self.selected);
+        self.show_selected();
         cx.stop_propagation();
         cx.notify();
+    }
+
+    /// Asks for the selected row to be in view. That is done after the next frame ([`Self::scroll_to_selected`]), which
+    /// is the first one that has the places of the new state: a new row, or a note of another height under the list.
+    pub(super) fn show_selected(&mut self) {
+        self.show_selected = true;
+    }
+
+    /// Scrolls the list to the selected row, and the panel to the row in the list, by the places of the frame that was
+    /// just drawn. Returns whether anything moved.
+    fn scroll_to_selected(&self) -> bool {
+        let moved = show_row(&self.scroll, self.selected);
+        let (Some(middle), Some(first), Some(row)) = (
+            self.panel_scroll.bounds_for_item(MIDDLE_ITEM),
+            self.scroll.bounds_for_item(0),
+            self.scroll.bounds_for_item(self.selected),
+        ) else {
+            // no types, or a question is shown in place of the list
+            return moved;
+        };
+        // The list starts under the border of its box, at the top of the middle part. The scrolling of the panel is in
+        // none of these places.
+        let border = px(1.);
+        let top = middle.top() - self.panel_scroll.bounds().top()
+            + border
+            + (row.top() - first.top())
+            + self.scroll.offset().y;
+        // with a border on both sides: that of the box or, at the edge, that of the panel
+        let bottom = top + row.size.height + border;
+        show_range(&self.panel_scroll, top - border, bottom) || moved
     }
 }
 
@@ -249,11 +286,27 @@ impl Focusable for TypeList {
 pub(super) const TEXT: u32 = 0x222222;
 pub(super) const SELECTED_BG: u32 = 0x2f6fd0;
 
+/// The column of buttons beside the list: twelve buttons and a space, with a gap between each two.
+const SIDE_BUTTON: f32 = 28.;
+const SIDE_SPACE: f32 = 10.;
+const SIDE_GAP: f32 = 4.;
+const SIDE_HEIGHT: f32 = 12. * (SIDE_BUTTON + SIDE_GAP) + SIDE_SPACE;
+/// The child of the panel that has the list and the buttons.
+const MIDDLE_ITEM: usize = 2;
+
 impl Render for TypeList {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let this = cx.entity();
         if self.ascertain.is_some() {
             return self.render_ascertain(window, cx).into_any_element();
+        }
+        if std::mem::take(&mut self.show_selected) {
+            // called at the start of the next frame, when this one has been drawn
+            cx.on_next_frame(window, |this, _, cx| {
+                if this.scroll_to_selected() {
+                    cx.notify();
+                }
+            });
         }
         let items: Vec<_> = self
             .labels
@@ -290,22 +343,18 @@ impl Render for TypeList {
             self.can_move_down(),
             self.can_delete(),
         );
-        let max_rows = px(super::list_assoc::rows_budget(
-            f32::from(window.viewport_size().height),
-            self.association_height(),
-        ));
         let rows = div()
             .id("type-list-rows")
             .role(gpui::Role::ListBox)
             .aria_label(tr!("windows-type-list-name"))
-            .max_h(max_rows)
+            .min_h_0()
             .overflow_y_scroll()
             .track_scroll(&self.scroll)
             .children(items);
         let button = |id: &'static str, text: &'static str| {
             crate::a11y::button(div().id(id), text)
                 .px_4()
-                .h(px(28.))
+                .h(px(SIDE_BUTTON))
                 .flex()
                 .items_center()
                 .justify_center()
@@ -322,12 +371,13 @@ impl Render for TypeList {
         };
         let side =
             div()
+                .debug_selector(|| "type-list-side".to_owned())
                 .ml_3()
                 .w(px(150.))
                 .flex_none()
                 .flex()
                 .flex_col()
-                .gap_1()
+                .gap(px(SIDE_GAP))
                 .child(
                     button("type-list-settings", labels::SETTINGS.text()).on_click(cx.listener(
                         |this, _: &ClickEvent, window, cx| this.change_settings(window, cx),
@@ -339,7 +389,7 @@ impl Render for TypeList {
                 .child(button("type-list-cancel", labels::CANCEL.text()).on_click(
                     cx.listener(|this, _: &ClickEvent, window, cx| this.close(window, cx)),
                 ))
-                .child(div().h(px(10.)))
+                .child(div().h(px(SIDE_SPACE)))
                 .child(button("type-list-import", labels::IMPORT.text()).on_click(
                     cx.listener(|this, _: &ClickEvent, window, cx| this.import(window, cx)),
                 ))
@@ -396,12 +446,14 @@ impl Render for TypeList {
             .on_key_down(cx.listener(Self::on_key_down))
             .min_w(px(480.))
             .max_w(px(760.))
-            // A short window: the panel is at most as high as the area it is drawn over (the
-            // overlay, which has a margin above and below) and scrolls inside it, so that its
-            // bottom (the association section and its notes) can always be reached, and it does
-            // not go under the status bar. The list keeps its own scrolling.
+            // The panel is at most as high as the area it is drawn over (the overlay, which has a
+            // margin above and below). In a short window the list gives way, down to the height of
+            // the buttons beside it; below that the panel scrolls, so that its bottom (the
+            // association section and its notes) can always be reached, and `show_selected` keeps the
+            // selected row in view. The order of the children is what [`MIDDLE_ITEM`] says.
             .max_h(gpui::relative(1.))
             .overflow_y_scroll()
+            .track_scroll(&self.panel_scroll)
             .p_4()
             .flex()
             .flex_col()
@@ -424,15 +476,18 @@ impl Render for TypeList {
             )
             .child(
                 div()
-                    .flex_none()
+                    .debug_selector(|| "type-list-middle".to_owned())
+                    .flex_initial()
+                    .min_h(px(SIDE_HEIGHT))
                     .flex()
                     .child(
                         div()
                             .flex_1()
+                            .flex()
+                            .flex_col()
                             .bg(rgb(0xffffff))
                             .border_1()
                             .border_color(rgb(0xaaaaaa))
-                            .min_h(px(120.))
                             .child(rows),
                     )
                     .child(side),
@@ -440,6 +495,7 @@ impl Render for TypeList {
             .children(association);
         div()
             .id("type-list-overlay")
+            .debug_selector(|| "type-list-overlay".to_owned())
             .py_4()
             .absolute()
             .top_0()

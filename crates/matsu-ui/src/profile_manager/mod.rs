@@ -32,6 +32,7 @@ use crate::a11y::Labelled as _;
 use crate::access_keys::{Entry, Found, OnAccessKey as _, pick};
 use crate::input_dialog::{DialogBackTab, DialogTab, cycle_focus, limit_edit};
 use crate::input_select::{focus_selecting, input_field};
+use crate::scroll_row::scroll_when_drawn;
 use crate::support::help::OnHelpKey as _;
 use gpui::{
     AnyWindowHandle, App, AppContext as _, Bounds, ClickEvent, Context, Entity, FocusHandle,
@@ -151,7 +152,7 @@ pub(crate) struct ProfileManagerDialog {
 }
 
 impl ProfileManagerDialog {
-    fn new(store: Store, on_done: Done, cx: &mut Context<Self>) -> Self {
+    fn new(store: Store, on_done: Done, window: &Window, cx: &mut Context<Self>) -> Self {
         // `SetData`: a file that is not there is the default list, and the row that starts is chosen
         let settings = store.read().unwrap_or_default();
         let selected = usize::try_from(settings.default_index)
@@ -159,7 +160,7 @@ impl ProfileManagerDialog {
             .filter(|row| *row < settings.rows())
             .unwrap_or(0);
         let scroll = ScrollHandle::new();
-        scroll.scroll_to_item(selected);
+        scroll_when_drawn(&scroll, selected, window);
         Self {
             store,
             settings,
@@ -1039,7 +1040,7 @@ pub(crate) fn open(
     let slot: Rc<std::cell::RefCell<Option<Entity<ProfileManagerDialog>>>> = Rc::default();
     let made = slot.clone();
     let opened = cx.open_window(options, move |window, cx| {
-        let dialog = cx.new(|cx| ProfileManagerDialog::new(store, on_done, cx));
+        let dialog = cx.new(|cx| ProfileManagerDialog::new(store, on_done, window, cx));
         *made.borrow_mut() = Some(dialog.clone());
         // The close button of the window is 閉じる as well (`IDCANCEL`).
         let closing = dialog.downgrade();

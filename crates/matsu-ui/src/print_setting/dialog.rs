@@ -17,9 +17,11 @@
 //! button.
 
 use crate::access_keys::{Entry, Found, OnAccessKey as _, pick};
+use crate::check_label::WholeLabel as _;
 use crate::dialog_focus::KeepTabInside as _;
 use crate::input_select::{focus_selecting, input_field};
 use crate::radio_group::{Group, Ring};
+use crate::scroll_row::scroll_when_drawn;
 use crate::support::help::OnHelpKey as _;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
@@ -543,7 +545,7 @@ impl PrintSettingDialog {
         window.focus(&self.focus, cx);
         self.list = Some(list);
         self.list_cursor = self.list_selected(list).unwrap_or(0);
-        self.list_scroll.scroll_to_item(self.list_cursor);
+        scroll_when_drawn(&self.list_scroll, self.list_cursor, window);
         cx.notify();
     }
 
@@ -1018,7 +1020,7 @@ impl PrintSettingDialog {
                     .items_center()
                     .child(
                         Checkbox::new(use_id)
-                            .label(tr!("windows-print-use-font"))
+                            .whole_label(tr!("windows-print-use-font"))
                             .checked(has_font)
                             .disabled(!has_font)
                             .on_click(cx.listener(move |this, _: &bool, _, cx| {
@@ -1049,7 +1051,7 @@ impl PrintSettingDialog {
         set: impl Fn(&mut PrintSetting, bool) + 'static,
     ) -> impl IntoElement {
         Checkbox::new(id)
-            .label(label)
+            .whole_label(label)
             .checked(checked)
             .on_click(cx.listener(move |this, value: &bool, _, cx| {
                 set(this.shown_mut(), *value);

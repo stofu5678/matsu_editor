@@ -19,6 +19,8 @@ struct Registry {
     default: bool,
     writes: Vec<(String, Change)>,
     fail_read: bool,
+    /// The extensions of the type that has the note of several lines.
+    overridden: Option<String>,
 }
 
 struct Fake(Arc<Mutex<Registry>>);
@@ -37,6 +39,12 @@ impl Backend for Fake {
             available: !exts.is_empty(),
             menu: r.menu,
             default: r.default,
+            overridden: r
+                .overridden
+                .iter()
+                .filter(|o| *o == exts)
+                .cloned()
+                .collect(),
             ..TypeState::default()
         })
     }
@@ -447,4 +455,163 @@ fn where_the_default_cannot_be_taken_away_the_box_says_how_and_writes_nothing(
     cx.run_until_parked();
     assert_eq!(registry.lock().unwrap().writes.len(), 1);
     assert!(registry.lock().unwrap().default);
+}
+
+#[gpui::test]
+fn the_list_gives_way_to_the_rows_below_it(cx: &mut TestAppContext) {
+    // more types than the window has room for
+    let mut types = "[Other]\r\nnTypesCount=60\r\n".to_owned();
+    for i in 17..60 {
+        types.push_str(&format!("[Types({i})]\r\nszTypeName=T{i}\r\n"));
+    }
+    let (_ini, handle) = setup(cx, &types);
+    let cx = &mut VisualTestContext::from_window(handle, cx);
+    let (list, registry) = list_with_fake(cx, 1);
+    let mut heights = Vec::new();
+    // a note under the check boxes takes its room from the list too
+    for fail_read in [false, true] {
+        registry.lock().unwrap().fail_read = fail_read;
+        list.update(cx, |l, lcx| {
+            l.read_association(lcx);
+            lcx.notify();
+        });
+        for height in [1000., 700., 640.] {
+            cx.simulate_resize(gpui::size(gpui::px(1000.), gpui::px(height)));
+            cx.run_until_parked();
+            let mut bounds = |name| cx.debug_bounds(name).expect(name);
+            let area = bounds("type-list-overlay");
+            let (middle, side) = (bounds("type-list-middle"), bounds("type-list-side"));
+            let below = bounds("type-list-association");
+            // the margin of the area, and the border and the padding of the panel
+            let bottom = area.bottom() - gpui::px(16. + 1. + 16.);
+            assert!(below.bottom() <= bottom, "{height}: {below:?} {area:?}");
+            assert!(below.top() >= middle.bottom(), "{height}: {below:?}");
+            assert!(side.bottom() <= middle.bottom(), "{height}: {side:?}");
+            heights.push(middle.size.height);
+        }
+    }
+    assert!(
+        heights[0] > heights[1] && heights[1] > heights[2],
+        "{heights:?}"
+    );
+    assert!(heights[4] < heights[1], "{heights:?}");
+}
+
+/// The type `selected` is selected, and once its frames have come its row is in view: in the list, which hides the rest,
+/// and in the panel, which has a margin of 16 px in the area.
+fn assert_selected_in_view(
+    list: &Entity<TypeList>,
+    cx: &mut VisualTestContext,
+    what: &str,
+    selected: usize,
+) {
+    cx.run_until_parked();
+    crate::scroll_row::let_frames_pass(cx);
+    assert_eq!(list.read_with(cx, |l, _| l.selected), selected, "{what}");
+    let area = cx.debug_bounds("type-list-overlay").expect("the area");
+    let (row, part) = list.read_with(cx, |l, _| {
+        let mut row = l.scroll.bounds_for_item(selected).expect("the row");
+        row.origin.y += l.scroll.offset().y;
+        (row, l.scroll.bounds())
+    });
+    let border = gpui::px(1.);
+    for (top, bottom) in [
+        (part.top(), part.bottom()),
+        (
+            area.top() + gpui::px(16.) + border,
+            area.bottom() - gpui::px(16.) - border,
+        ),
+    ] {
+        let near = gpui::px(0.5);
+        assert!(
+            row.top() >= top - near && row.bottom() <= bottom + near,
+            "{what}: {row:?} in {top:?}..{bottom:?}"
+        );
+    }
+}
+
+#[gpui::test]
+fn the_keys_bring_the_selected_row_into_view_in_a_low_window(cx: &mut TestAppContext) {
+    let mut types = "[Other]\r\nnTypesCount=60\r\n".to_owned();
+    for i in 17..60 {
+        types.push_str(&format!("[Types({i})]\r\nszTypeName=T{i}\r\n"));
+    }
+    let (_ini, handle) = setup(cx, &types);
+    let cx = &mut VisualTestContext::from_window(handle, cx);
+    cx.simulate_resize(gpui::size(gpui::px(1000.), gpui::px(300.)));
+    let (list, _registry) = list_with_fake(cx, 1);
+    let last = list.read_with(cx, |l, _| l.labels.len() - 1);
+    // the row that is selected when the list opens
+    select(&list, cx, last);
+    assert_selected_in_view(&list, cx, "opened", last);
+    for height in [420., 300., 200.] {
+        cx.simulate_resize(gpui::size(gpui::px(1000.), gpui::px(height)));
+        cx.run_until_parked();
+        for (key, selected) in [
+            ("home", 0),
+            ("end", last),
+            ("up", last - 1),
+            ("pageup", last - 11),
+            ("home", 0),
+            ("pagedown", 10),
+            ("down", 11),
+            ("end", last),
+        ] {
+            cx.simulate_keystrokes(key);
+            assert_selected_in_view(&list, cx, &format!("{height}, {key}"), selected);
+        }
+        // the panel was scrolled to its bottom by hand
+        list.update(cx, |l, cx| {
+            l.panel_scroll
+                .set_offset(gpui::point(gpui::px(0.), gpui::px(-10000.)));
+            cx.notify();
+        });
+        cx.run_until_parked();
+        cx.simulate_keystrokes("home");
+        assert_selected_in_view(&list, cx, &format!("{height}, home from the bottom"), 0);
+    }
+}
+
+#[gpui::test]
+fn a_type_that_was_just_made_is_in_view_in_a_low_window(cx: &mut TestAppContext) {
+    let (_ini, handle) = setup(cx, "[Other]\r\nnTypesCount=40\r\n");
+    let cx = &mut VisualTestContext::from_window(handle, cx);
+    cx.simulate_resize(gpui::size(gpui::px(1000.), gpui::px(300.)));
+    let (list, _registry) = list_with_fake(cx, 1);
+    // both are put at the end of the list, far from the row that is in view
+    for (what, count) in [("add", 41), ("copy", 42)] {
+        cx.simulate_keystrokes("home down");
+        assert_selected_in_view(&list, cx, "the second type", 1);
+        list.update_in(cx, |l, window, lcx| match what {
+            "add" => l.add(window, lcx),
+            _ => l.copy(window, lcx),
+        });
+        cx.run_until_parked();
+        assert_eq!(list.read_with(cx, |l, _| l.labels.len()), count);
+        let made = list.read_with(cx, |l, _| l.selected);
+        assert!(made != 1, "{what}");
+        assert_selected_in_view(&list, cx, what, made);
+    }
+}
+
+#[gpui::test]
+fn the_selected_row_stays_in_view_when_its_note_makes_the_list_shorter(cx: &mut TestAppContext) {
+    let types = "[Other]\r\nnTypesCount=60\r\n[Types(45)]\r\nszTypeName=T45\r\nszTypeExts=x45\r\n";
+    let (_ini, handle) = setup(cx, types);
+    let cx = &mut VisualTestContext::from_window(handle, cx);
+    cx.simulate_resize(gpui::size(gpui::px(1000.), gpui::px(700.)));
+    let (list, registry) = list_with_fake(cx, 1);
+    registry.lock().unwrap().overridden = Some("x45".to_owned());
+    // from above: the row before is the lowest in view
+    cx.simulate_keystrokes("home");
+    assert_selected_in_view(&list, cx, "home", 0);
+    for selected in 1..45 {
+        cx.simulate_keystrokes("down");
+        assert_selected_in_view(&list, cx, "down", selected);
+    }
+    let before = cx.debug_bounds("type-list-middle").unwrap().size.height;
+    cx.simulate_keystrokes("down");
+    assert_selected_in_view(&list, cx, "the type with the note", 45);
+    let after = cx.debug_bounds("type-list-middle").unwrap().size.height;
+    assert!(after < before - gpui::px(22.), "{after:?} {before:?}");
 }

@@ -497,6 +497,50 @@ fn the_keys_bring_what_they_choose_into_view(cx: &mut TestAppContext) {
     }
 }
 
+#[gpui::test]
+fn the_caret_stays_in_view_in_an_area_of_little_height(cx: &mut TestAppContext) {
+    use crate::ai_confirm::tests::resize;
+    let (view, cx) = setup(cx);
+    let history = ["one", "two", "three", "four", "five", "six"];
+    // the whole height of the field where there is room, and a lower field where there is not
+    for (height, whole) in [(150., false), (200., false), (460., true), (1200., true)] {
+        resize(cx, height);
+        let _slot = open(&view, cx, request_for("x\ny\nz\n", &history));
+        cx.run_until_parked();
+        for line in 1..=6 {
+            // a letter in each line: it is the letter that puts the field into view
+            cx.simulate_input("a");
+            cx.run_until_parked();
+            let field = cx.debug_bounds("ai-ask-field").unwrap();
+            let shown = cx.debug_bounds("ai-ask-middle").unwrap();
+            let (caret, row) = view.read_with(cx, |v, cx| {
+                let input = v.ai_ask.as_ref().unwrap().read(cx).input.read(cx);
+                let (mut caret, row) = input.cursor_layout().expect("the caret");
+                // where it is painted
+                caret.origin.y += input.scroll_offset().y;
+                (caret, row)
+            });
+            assert!(row > gpui::px(0.));
+            for part in [field, shown] {
+                assert!(
+                    caret.top() >= part.top() && caret.bottom() <= part.bottom(),
+                    "{height}, line {line}: {caret:?} in {part:?}"
+                );
+            }
+            cx.simulate_keystrokes("shift-enter");
+            cx.run_until_parked();
+        }
+        let field = cx.debug_bounds("ai-ask-field").unwrap();
+        assert_eq!(
+            field.size.height == gpui::px(100.),
+            whole,
+            "{height}: {field:?}"
+        );
+        cx.simulate_keystrokes("escape");
+        cx.run_until_parked();
+    }
+}
+
 #[test]
 fn the_title_and_the_buttons_stay_in_an_area_of_little_height_in_english() {
     crate::ai_confirm::tests::in_english(

@@ -35,6 +35,7 @@ use std::time::Duration;
 use crate::a11y::Labelled as _;
 use crate::access_keys::{Entry, Found, OnAccessKey as _, pick};
 use crate::input_select::{focus_selecting, input_field};
+use crate::scroll_row::scroll_when_drawn;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AppContext as _, ClickEvent, Context, Entity, FocusHandle, Focusable, InteractiveElement,
@@ -449,7 +450,7 @@ impl TagList {
 
     /// Opens the history list of the keyword (`CDlgTagJumpList` fills the combo box from
     /// `CRecentTagjumpKeyword`), or closes it. With no history there is nothing to open.
-    fn toggle_history(&mut self, cx: &mut Context<Self>) {
+    fn toggle_history(&mut self, window: &Window, cx: &mut Context<Self>) {
         if self.history_open {
             self.history_open = false;
         } else {
@@ -458,7 +459,7 @@ impl TagList {
             if !keywords.is_empty() {
                 self.history_open = true;
                 if let Some(at) = row_of(&keywords, current.as_str()) {
-                    self.history_scroll.scroll_to_item(at);
+                    scroll_when_drawn(&self.history_scroll, at, window);
                 }
             }
         }
@@ -495,7 +496,7 @@ impl TagList {
         let plain = !m.alt && !m.control && !m.platform && !m.shift;
         let alt_up_closes = key == "up" && m.alt && !m.control && !m.platform && !m.shift;
         if key == "f4" || (key == "down" && m.alt) || (alt_up_closes && self.history_open) {
-            self.toggle_history(cx);
+            self.toggle_history(window, cx);
             return true;
         }
         if !self.history_open {
@@ -821,7 +822,7 @@ impl Render for TagList {
                                                 .on_click(cx.listener(|this, _, window, cx| {
                                                     this.keyword
                                                         .update(cx, |s, cx| s.focus(window, cx));
-                                                    this.toggle_history(cx);
+                                                    this.toggle_history(window, cx);
                                                 })),
                                         ),
                                 )

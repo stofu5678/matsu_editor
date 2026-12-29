@@ -18,6 +18,7 @@ use super::super::super::func_lookup::{kind_name, menu_kinds};
 use super::super::super::model::{Kind, parse_label};
 use super::super::{LIST_MIN_WIDTH, list_text};
 use super::{KIND, current_menu, edit_of, function_name, functions_of_kind, menus_of, row_text};
+use crate::check_label::WholeLabel as _;
 
 const SELECTED_BG: u32 = 0x2f6fd0;
 const LIST_BORDER: u32 = 0xaaaaaa;
@@ -249,7 +250,7 @@ pub(super) fn submenu(
         .get(current_menu(values))
         .is_some_and(|m| m.popup);
     Checkbox::new("custmenu-submenu")
-        .label(parse_label(tr!("settings-custom-menu-submenu")).0)
+        .whole_label(parse_label(tr!("settings-custom-menu-submenu")).0)
         .checked(popup)
         .on_click(cx.listener(|this, on: &bool, _, cx| this.set_submenu(*on, cx)))
         .into_any_element()
