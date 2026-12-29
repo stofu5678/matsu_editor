@@ -44,6 +44,24 @@ pub(crate) fn until_release<T: 'static>(cx: &Context<T>, subscription: Subscript
     cx.on_release(move |_, _| drop(subscription)).detach();
 }
 
+/// Calls `renew` when the language changes, with a window that is open. For the hint of a field: `set_placeholder` asks
+/// for a window and does not use it. The window the field was made in may be closed, because a panel goes with its tab
+/// to another window; an observer that is bound to the first one (`observe_global_in`) ends there.
+pub(crate) fn in_any_window<T: 'static>(
+    cx: &mut Context<T>,
+    renew: impl Fn(&mut T, &mut Window, &mut Context<T>) + 'static,
+) -> Subscription {
+    let this = cx.weak_entity();
+    App::observe_global::<LanguageChange>(cx, move |cx| {
+        cx.windows().into_iter().find_map(|window| {
+            let renewed = window.update(cx, |_, window, cx| {
+                this.update(cx, |this, cx| renew(this, window, cx))
+            });
+            renewed.ok()
+        });
+    })
+}
+
 /// The root of a window of its own (a dialog) that shows `view`. It gives the window the title in the new language when
 /// the language changes, as long as the window is there. A window with a document sets its title each time it is drawn.
 pub(crate) fn titled_root(
