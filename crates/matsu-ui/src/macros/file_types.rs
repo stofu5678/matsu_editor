@@ -31,7 +31,7 @@ fn entry(name: &str, extensions: &[&str]) -> FileFilter {
 
 fn all_files() -> FileFilter {
     FileFilter {
-        name: tr!("macro-type-all").to_owned(),
+        name: tr!("files-dialog-type-all").to_owned(),
         patterns: vec!["*.*".to_owned()],
     }
 }

@@ -30,6 +30,12 @@
 common-button-cancel = Cancel(X)
 common-button-help = Help(H)
 
+## A document
+
+# STR_NO_TITLE1: the name of a document without a file, in the titles, the lists, the questions and the header of a page.
+# A number may follow directly
+common-no-title = (No Title)
+
 ## Texts of MATSU Editor
 
 common-button-ok = OK

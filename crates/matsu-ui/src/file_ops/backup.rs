@@ -27,8 +27,10 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use chrono::{Datelike, Local, NaiveDateTime, Timelike};
 use gpui::{App, AsyncWindowContext, Global, PromptLevel, WeakEntity};
 use matsu_core::file::FileError;
+use matsu_i18n::tr;
 
 use super::ask::tell;
+use super::save_job::Work;
 use super::save_job::{self, JobEnd};
 use crate::boxes::BoxButton;
 use crate::view::EditorView;
@@ -560,10 +562,6 @@ pub(crate) fn prepare(
     Prepared::Make { dest, to_trash }
 }
 
-/// The buttons of the questions.
-const YES: &str = "はい(Y)";
-const NO: &str = "いいえ(N)";
-
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Reply {
     Yes,
@@ -577,11 +575,7 @@ async fn question(
     detail: &str,
     with_cancel: bool,
 ) -> Reply {
-    let buttons = [
-        BoxButton::Other(YES),
-        BoxButton::Other(NO),
-        BoxButton::cancel(),
-    ];
+    let buttons = BoxButton::yes_no_cancel();
     let shown = if with_cancel { 3 } else { 2 };
     match crate::boxes::prompt_async(
         cx,
@@ -636,13 +630,7 @@ pub(crate) async fn before_save(
         Prepared::Skip => return true,
         Prepared::BadPath => {
             // `STR_BACKUP_ERR_PATH_CRETE`: Yes saves without the backup, No stops.
-            let reply = question(
-                cx,
-                "バックアップ先のパス作成中にエラーになりました。\nパスが長すぎるか不正な書式です。\nバックアップを作成せずに上書き保存してよろしいですか？",
-                "",
-                false,
-            )
-            .await;
+            let reply = question(cx, tr!("files-backup-bad-path"), "", false).await;
             return reply == Reply::Yes;
         }
         Prepared::Make { dest, to_trash } => (dest, to_trash),
@@ -650,10 +638,10 @@ pub(crate) async fn before_save(
 
     if settings.confirm {
         // `STR_BACKUP_CONFORM_MSG1` (with the recycle bin, Yes and No) and `_MSG2` (with Cancel).
-        let message = "変更される前に、バックアップファイルを作成します。\nよろしいですか？  [いいえ(N)] を選ぶと作成せずに上書き（または名前を付けて）保存になります。";
+        let message = tr!("files-backup-question");
         let mut detail = format!("{}\n    ↓\n{}\n", target.display(), dest.display());
         if to_trash {
-            detail.push_str("\n作成したバックアップファイルをごみ箱に放り込みます。\n");
+            detail.push_str(&format!("\n{}\n", tr!("files-backup-to-trash")));
         }
         match question(cx, message, &detail, !to_trash).await {
             Reply::Yes => {}
@@ -675,7 +663,7 @@ pub(crate) async fn before_save(
             }
         }
     };
-    let made = match save_job::run(view, cx, "バックアップ", target, &mut hold, work).await {
+    let made = match save_job::run(view, cx, Work::Backup, target, &mut hold, work).await {
         Ok(made) => made,
         Err(FileError::Cancelled) => {
             super::save::said_cancelled(view, cx, &hold);
@@ -690,7 +678,7 @@ pub(crate) async fn before_save(
             tell(
                 cx,
                 PromptLevel::Warning,
-                "削除失敗",
+                tr!("files-backup-delete-failed"),
                 Some(&path.display().to_string()),
             )
             .await;
@@ -700,7 +688,7 @@ pub(crate) async fn before_save(
             tell(
                 cx,
                 PromptLevel::Warning,
-                "移動失敗",
+                tr!("files-backup-move-failed"),
                 Some(&path.display().to_string()),
             )
             .await;
@@ -710,7 +698,7 @@ pub(crate) async fn before_save(
             // `STR_BACKUP_ERR_MSG`: Yes overwrites without the backup, No stops.
             let reply = question(
                 cx,
-                "バックアップの作成に失敗しました．元ファイルへの上書きを継続して行いますか．",
+                tr!("files-backup-failed"),
                 &format!("{}\n{error}", dest.display()),
                 false,
             )

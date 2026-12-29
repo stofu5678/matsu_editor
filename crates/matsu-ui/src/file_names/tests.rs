@@ -4,10 +4,12 @@
 use std::collections::HashMap;
 
 use matsu_config::dialog_dir::MetaSource;
+use matsu_core::tag_jump::find_target;
+use matsu_i18n::Language;
 
 use super::short_path::short_path;
 use super::title::{CAPTION_ACTIVE, CAPTION_INACTIVE, Subject, expand};
-use super::{FileNames, NO_TITLE};
+use super::{FileNames, NO_TITLE, untitled_name_in};
 
 /// The meta folders of a test machine (a Windows user `u`).
 struct Machine {
@@ -212,11 +214,36 @@ fn off_windows_the_list_uses_slashes() {
 #[test]
 fn a_document_without_a_file_has_no_title() {
     let names = FileNames::plain();
-    assert_eq!(names.name_of(None, None, true), NO_TITLE);
+    assert_eq!(names.name_of(None, None, true), NO_TITLE.text());
     assert_eq!(
         names.name_of(Some(std::path::Path::new("/a/b.txt")), None, true),
         "/a/b.txt"
     );
+}
+
+/// A Grep writes the name of a document without a file into its result (`:HWND:[id](無題)2(123,45): ...`), and the
+/// tag jump reads the line back: the parentheses and the blank of the name are not the position.
+#[test]
+fn the_name_of_a_document_without_a_file_is_read_back_by_the_tag_jump() {
+    let names = [
+        (Language::Japanese, None, "(無題)"),
+        (Language::Japanese, Some(2), "(無題)2"),
+        (Language::English, None, "(No Title)"),
+        (Language::English, Some(2), "(No Title)2"),
+    ];
+    for (language, number, expected) in names {
+        let name = untitled_name_in(language, number);
+        assert_eq!(name, expected);
+        let line = format!(":HWND:[000000000000002a]{name}(123,45): text (6,7)");
+        let target = find_target(&|at| (at == 0).then(|| line.clone()), 0, None, &|_| false);
+        let target = target.unwrap_or_else(|| panic!("no target in {line}"));
+        assert_eq!(target.window, Some(0x2a), "{line}");
+        assert_eq!(
+            (target.line, target.column),
+            (Some(123), Some(45)),
+            "{line}"
+        );
+    }
 }
 
 // ---- the short form ----

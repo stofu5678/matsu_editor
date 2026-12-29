@@ -23,6 +23,7 @@ use gpui::{
     rgb, rgba,
 };
 use gpui_component::input::{Input, InputEvent, InputState};
+use matsu_i18n::tr;
 use matsu_plugin::functions::window::truncate_utf16;
 
 use crate::view::EditorView;
@@ -302,9 +303,9 @@ impl Render for InputDialog {
                 .bg(rgb(0xf4f4f4))
                 .child(label)
         };
-        let ok = button("input-ok", "OK", &self.ok_focus)
+        let ok = button("input-ok", tr!("common-button-ok"), &self.ok_focus)
             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| this.ok(window, cx)));
-        let cancel = button("input-cancel", "キャンセル", &self.cancel_focus)
+        let cancel = button("input-cancel", tr!("common-box-cancel"), &self.cancel_focus)
             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| this.cancel(window, cx)));
         let panel = crate::a11y::dialog(div().id("input-dialog"), &self.title)
             .aria_description(self.message.clone())

@@ -9,6 +9,8 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
+# The words of the header and the errors, in the language of the program (ADR-0036).
+matsu-i18n = { path = "../matsu-i18n" }
 matsu-layout = { path = "../matsu-layout" }
 
 [lints]

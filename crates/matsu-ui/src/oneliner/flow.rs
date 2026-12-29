@@ -882,7 +882,7 @@ fn release(view: &WeakEntity<EditorView>, cx: &mut AsyncWindowContext) {
 }
 
 async fn tell_busy(cx: &mut AsyncWindowContext) {
-    tell(cx, PromptLevel::Info, tr!("oneliner-busy"), None).await;
+    tell(cx, PromptLevel::Info, tr!("exec-busy"), None).await;
 }
 
 /// A notice in the status bar.

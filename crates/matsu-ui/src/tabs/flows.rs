@@ -9,6 +9,7 @@
 //! each holds one document.
 
 use gpui::{AnyWindowHandle, App, AppContext as _, Context, Entity, Window};
+use matsu_i18n::tr;
 
 use super::bar::TabDragOrigin;
 use super::order;
@@ -263,8 +264,7 @@ pub(crate) fn change_settings(
         if let Some(workspace) = workspace_of(cx, window.window_handle()) {
             let editor = workspace.read(cx).editor().clone();
             editor.update(cx, |view, cx| {
-                view.notice =
-                    Some("ファイルの読み込み中は、タブの表示を切り替えられない".to_owned());
+                view.notice = Some(tr!("settings-tab-blocked").to_owned());
                 cx.notify();
             });
         }

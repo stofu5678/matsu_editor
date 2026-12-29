@@ -24,6 +24,7 @@
 use std::path::{Path, PathBuf};
 
 use gpui::{App, AsyncWindowContext, Context, PromptLevel, WeakEntity, Window};
+use matsu_i18n::tr;
 use matsu_platform::file_lock::{FileLock, ShareMode};
 
 use super::ask::tell;
@@ -51,14 +52,11 @@ pub(crate) struct LockFailure {
 impl LockFailure {
     /// `STR_FILE_LOCK_ERR` with `STR_EXCLU_DENY_READWRITE` or `STR_EXCLU_DENY_WRITE`.
     pub fn message(&self) -> String {
-        let mode = match self.mode {
-            ShareMode::DenyReadWrite => "読み書きを禁止する",
-            ShareMode::DenyWrite => "上書きを禁止する",
-        };
-        format!(
-            "{}\nを{mode}でロックできませんでした。\n現在このファイルに対する排他制御は無効となります。",
-            self.path.display()
-        )
+        let path = self.path.display().to_string();
+        match self.mode {
+            ShareMode::DenyReadWrite => tr!("files-lock-failed-read-write", path = path),
+            ShareMode::DenyWrite => tr!("files-lock-failed-write", path = path),
+        }
     }
 }
 
@@ -66,13 +64,9 @@ impl LockFailure {
 /// property dialog (`CDlgProperty::SetData`).
 pub(crate) fn property_line(lock: Option<ShareMode>) -> &'static str {
     match lock {
-        Some(ShareMode::DenyWrite) => {
-            "あなたはこのファイルを、他プロセスからの上書き禁止モードでロックしています。\n"
-        }
-        Some(ShareMode::DenyReadWrite) => {
-            "あなたはこのファイルを、他プロセスからの読み書き禁止モードでロックしています。\n"
-        }
-        None => "あなたはこのファイルをロックしていません。\n",
+        Some(ShareMode::DenyWrite) => tr!("files-lock-line-write"),
+        Some(ShareMode::DenyReadWrite) => tr!("files-lock-line-read-write"),
+        None => tr!("files-lock-line-none"),
     }
 }
 

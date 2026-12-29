@@ -30,6 +30,7 @@ use std::time::Duration;
 
 use gpui::{App, AsyncApp, AsyncWindowContext, ForegroundExecutor, WeakEntity};
 use matsu_core::file::{FileError, SaveSnapshot};
+use matsu_i18n::tr;
 
 use crate::document::SharedDocument;
 use crate::view::EditorView;
@@ -113,25 +114,57 @@ impl Drop for SaveJob {
     }
 }
 
+/// The work of a save that the status bar names while it runs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Work {
+    Save,
+    /// The search for mixed line endings, or for characters that the encoding cannot write.
+    Check,
+    Backup,
+}
+
 /// The status bar text while the work runs, such as `a.txt を保存中 25% (3 / 12 MB) Esc で中止`.
 /// Without a total (not known yet) there is no percentage and no size: 100% is never said before
 /// anything is done, and a part is never more than the whole.
-pub(crate) fn progress_text(verb: &str, path: &Path, done: u64, total: u64) -> String {
+pub(crate) fn progress_text(work: Work, path: &Path, done: u64, total: u64) -> String {
     const MB: u64 = 1024 * 1024;
     let name = path.file_name().map_or_else(
         || path.display().to_string(),
         |n| n.to_string_lossy().into_owned(),
     );
     if total == 0 {
-        return format!("{name} を{verb}中 Esc で中止");
+        return match work {
+            Work::Save => tr!("files-save-save-running", name = name),
+            Work::Check => tr!("files-save-check-running", name = name),
+            Work::Backup => tr!("files-save-backup-running", name = name),
+        };
     }
     let done = done.min(total);
     let percent = (done * 100) / total;
-    format!(
-        "{name} を{verb}中 {percent}% ({} / {} MB) Esc で中止",
-        done / MB,
-        total / MB
-    )
+    let (done, total) = (done / MB, total / MB);
+    match work {
+        Work::Save => tr!(
+            "files-save-save-progress",
+            name = name,
+            percent = percent,
+            done = done,
+            total = total
+        ),
+        Work::Check => tr!(
+            "files-save-check-progress",
+            name = name,
+            percent = percent,
+            done = done,
+            total = total
+        ),
+        Work::Backup => tr!(
+            "files-save-backup-progress",
+            name = name,
+            percent = percent,
+            done = done,
+            total = total
+        ),
+    }
 }
 
 /// What a piece of work gets: the copy of the text and how to report progress.
@@ -307,14 +340,14 @@ fn undo(
 }
 
 /// Runs `work` on a copy of the text of the document of `view`. A big document (see
-/// [`BACKGROUND_FROM`]) is worked on by the background executor while the window shows `verb`
+/// [`BACKGROUND_FROM`]) is worked on by the background executor while the window shows `kind`
 /// ("検査", "保存") and its progress, with the edits refused; a small one is worked on here at once.
 ///
 /// `Err(FileError::Cancelled)` also when the document is saving already (the job of another save).
 pub(crate) async fn run<T: Send + 'static>(
     view: &WeakEntity<EditorView>,
     cx: &mut AsyncWindowContext,
-    verb: &'static str,
+    kind: Work,
     path: &Path,
     hold: &mut JobEnd,
     work: impl FnOnce(&SaveSnapshot, Progress<'_>) -> Result<T, FileError> + Send + 'static,
@@ -391,7 +424,7 @@ pub(crate) async fn run<T: Send + 'static>(
         &document,
         &state,
         task,
-        verb,
+        kind,
         path,
         (version, generation),
     )
@@ -413,7 +446,7 @@ async fn wait_for<T: Send + 'static>(
     document: &WeakEntity<SharedDocument>,
     state: &Arc<JobState>,
     task: gpui::Task<Result<T, FileError>>,
-    verb: &'static str,
+    kind: Work,
     path: &Path,
     (version, generation): (u64, u64),
 ) -> Result<T, FileError> {
@@ -424,7 +457,7 @@ async fn wait_for<T: Send + 'static>(
     while !state.finished.load(Ordering::Acquire) {
         timer.timer(Duration::from_millis(100)).await;
         let text = progress_text(
-            verb,
+            kind,
             path,
             state.done.load(Ordering::Relaxed),
             // What the work says is the total only when it is more than what is done (a check says

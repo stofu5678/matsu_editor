@@ -9,6 +9,7 @@ use gpui::{
 };
 use gpui_component::TitleBar;
 use gpui_platform::application;
+use matsu_i18n::tr;
 
 use crate::custom_menu::{ChainedLists, model::CustomMenuList};
 use crate::document::SharedDocument;
@@ -22,7 +23,6 @@ use crate::panes::PaneSet;
 use crate::tabs::content::MenuKind;
 use crate::view::{EditorView, OpenRecentFile, OpenRecentFolder, RunFunction, SelectWindow};
 use matsu_commands::keymap::{DisplayStyle, KeyMap};
-use matsu_i18n::tr;
 
 actions!(
     matsu,
@@ -752,7 +752,7 @@ impl Render for Workspace {
         let tab_list = editor.tab_list.clone();
         let title = editor.title_for(window.is_window_active(), cx);
         window.set_window_title(&if preview.is_some() {
-            format!("プレビュー: {title}")
+            tr!("preview-caption", title = title)
         } else if let Some(shell) = &terminal {
             crate::terminal::title_with_name(shell.read(cx).title_text())
         } else if ai_log.is_some() {

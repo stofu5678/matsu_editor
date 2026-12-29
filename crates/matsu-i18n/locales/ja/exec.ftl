@@ -51,3 +51,17 @@ exec-dialog-command-history = コマンドの履歴
 exec-dialog-cur-dir-history = カレントディレクトリの履歴
 exec-dialog-browse-command = コマンドを参照
 exec-dialog-browse-cur-dir = カレントディレクトリを参照
+
+## The box while a command runs (the first text is its name for a screen reader), and what stops a command from running
+
+exec-running-name = コマンド実行中
+exec-running-title = コマンド実行中・・・
+exec-running-stopping = 中断しています…
+exec-busy = 別のコマンドを実行中です。終了してから実行してください。
+# STR_EDITVIEW_EXECCMD_ERR, with the command line and an error
+exec-failed =
+    コマンド実行は失敗しました。
+
+    { $command }
+
+    { $reason }

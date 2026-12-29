@@ -18,6 +18,7 @@ use matsu_commands::clipboard::{
     ClipData, ClipKind, Clipboard as _, copy_limit, mib, too_big_message,
 };
 use matsu_core::buffer::DEFAULT_LONG_LINE;
+use matsu_i18n::tr;
 
 use crate::clipboard::GpuiClipboard;
 use crate::view::EditorView;
@@ -31,10 +32,10 @@ pub(crate) const LINE_LIMIT: usize = DEFAULT_LONG_LINE;
 /// What the editor says when a line of the selection is too long for the colored HTML copy (Sakura
 /// has no such limit, ADR-0018 type F).
 pub(crate) fn long_line_message(bytes: usize) -> String {
-    format!(
-        "選択範囲に長すぎる行（{} MB。上限は {} MB）があるので、色付きHTMLをコピーできません。範囲を小さくしてやり直してください。",
-        mib(bytes),
-        mib(LINE_LIMIT)
+    tr!(
+        "edit-copy-html-long-line",
+        size = mib(bytes),
+        max = mib(LINE_LIMIT),
     )
 }
 

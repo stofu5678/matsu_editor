@@ -2,6 +2,7 @@
 //! it to the source, and closes it.
 
 use gpui::{AppContext as _, Context, Window};
+use matsu_i18n::tr;
 
 use super::content::TabContent;
 use crate::app::Workspace;
@@ -38,9 +39,9 @@ impl Workspace {
         // the document out) is made.
         if !crate::preview::text::within_source_limit(document.read(cx).doc()) {
             editor.update(cx, |view, cx| {
-                view.notice = Some(format!(
-                    "大きいので、プレビューしません（{} MiB までのファイルを表示します）。",
-                    crate::preview::text::MAX_SOURCE_BYTES >> 20
+                view.notice = Some(tr!(
+                    "preview-too-large",
+                    max = crate::preview::text::MAX_SOURCE_BYTES >> 20,
                 ));
                 cx.notify();
             });

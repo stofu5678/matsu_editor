@@ -18,6 +18,7 @@ use std::path::{Path, PathBuf};
 use gpui::{App, AsyncApp, PathPromptOptions, Window};
 use matsu_config::dialog_dir::{DialogDirSetting, MetaSource, Surroundings};
 use matsu_config::history::History;
+use matsu_i18n::tr;
 use matsu_platform::dialog::{
     Chosen, Extra, Kind, Owner, RecentKind, Request, extension_for_filter, with_default_extension,
 };
@@ -48,17 +49,17 @@ pub(crate) struct Ask {
 impl Ask {
     /// The open dialog: one file, or several.
     pub(crate) fn open(multiple: bool) -> Self {
-        Self::new(Kind::OpenFile { multiple }, "ファイルを開く")
+        Self::new(Kind::OpenFile { multiple }, tr!("files-dialog-open"))
     }
 
     /// The dialog that chooses a folder.
     pub(crate) fn folder() -> Self {
-        Self::new(Kind::Folder, "フォルダーの選択")
+        Self::new(Kind::Folder, tr!("files-dialog-folder"))
     }
 
     /// The dialog that chooses a name to save under.
     pub(crate) fn save() -> Self {
-        Self::new(Kind::SaveFile, "名前を付けて保存")
+        Self::new(Kind::SaveFile, tr!("files-dialog-save"))
     }
 
     fn new(kind: Kind, title: &str) -> Self {
@@ -155,12 +156,12 @@ pub(crate) fn recent_extras(history: Option<&History>) -> Vec<Extra> {
     let paths = |list: Vec<&str>| list.into_iter().map(str::to_owned).collect();
     vec![
         Extra::Recent {
-            label: "最近のファイル(&F):".to_owned(),
+            label: tr!("files-dialog-recent-files").to_owned(),
             items: history.map_or_else(Vec::new, |h| paths(h.file_paths())),
             kind: RecentKind::Files,
         },
         Extra::Recent {
-            label: "最近のフォルダー(&D):".to_owned(),
+            label: tr!("files-dialog-recent-folders").to_owned(),
             items: history.map_or_else(Vec::new, |h| paths(h.folder_paths())),
             kind: RecentKind::Folders,
         },

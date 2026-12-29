@@ -5,6 +5,7 @@
 //! (`sakura_core/doc/CDocFileOperation.cpp`) do the closing.
 
 use gpui::{App, AsyncWindowContext, Entity, PromptLevel, WeakEntity, Window};
+use matsu_i18n::tr;
 
 use super::ask::{Answer, ask, charset_change_message, document_title, save_before_close_message};
 use super::load::{choose_files, load_here, open_paths};
@@ -23,7 +24,7 @@ fn grep_blocks_close(view: &WeakEntity<EditorView>, cx: &mut AsyncWindowContext)
         .unwrap_or(false);
     if running {
         view.update(cx, |view, cx| {
-            view.notice = Some("Grepの処理中です。".to_owned());
+            view.notice = Some(tr!("files-close-grep-running").to_owned());
             cx.notify();
         })
         .ok();
@@ -100,8 +101,8 @@ async fn ask_about_changes(view: &WeakEntity<EditorView>, cx: &mut AsyncWindowCo
         },
         None,
         [
-            BoxButton::Other("保存する(Y)"),
-            BoxButton::Other("保存しない(N)"),
+            BoxButton::Other(tr!("files-close-save")),
+            BoxButton::Other(tr!("files-close-dont-save")),
             BoxButton::cancel(),
         ],
     )
@@ -204,7 +205,7 @@ pub(super) fn user_changed_text(
 /// Tells that the close was given up because the text changed while the plugins ran.
 fn close_given_up(view: &WeakEntity<EditorView>, cx: &mut AsyncWindowContext) {
     view.update(cx, |view, cx| {
-        view.notice = Some("プラグインを待つ間に文書が変わったので、閉じるのをやめた".to_owned());
+        view.notice = Some(tr!("files-close-changed-meanwhile").to_owned());
         cx.notify();
     })
     .ok();
@@ -562,7 +563,7 @@ async fn exit_all_flow(cx: &mut AsyncWindowContext, kind: ExitKind) {
                 && count > 0
                 && !super::ask::confirm(
                     cx,
-                    "現在開いている編集用のウィンドウをすべて閉じて終了しますか?",
+                    tr!("files-close-exit-question"),
                     None,
                     BoxButton::yes_no(),
                 )

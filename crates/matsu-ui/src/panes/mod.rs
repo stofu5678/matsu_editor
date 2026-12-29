@@ -26,6 +26,7 @@ use gpui::{
     InteractiveElement, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent,
     ParentElement, Pixels, Styled, Subscription, Window, canvas, div, px, relative, rgb,
 };
+use matsu_i18n::tr;
 
 use crate::app::Workspace;
 use crate::scroll_pos::VScroll;
@@ -214,7 +215,7 @@ impl Workspace {
         if busy.is_some() {
             let active = self.panes().active().clone();
             active.update(cx, |view, cx| {
-                view.notice = Some("マクロの実行中は、その画面の分割を解除できない".into());
+                view.notice = Some(tr!("files-pane-macro-running").into());
                 cx.notify();
             });
             return;

@@ -9,7 +9,8 @@
 use std::path::Path;
 use std::time::SystemTime;
 
-use chrono::{DateTime, Datelike, Local, Timelike};
+use chrono::{DateTime, Datelike, Local};
+use matsu_i18n::tr;
 
 /// What the file has on disk.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -42,14 +43,12 @@ pub(crate) struct PropertyInfo {
 
 /// `STR_DLGFLPROP_YMDHMS`: `2026年10月16日 09:05:03`.
 pub(crate) fn format_time(t: &DateTime<Local>) -> String {
-    format!(
-        "{}年{}月{}日 {:02}:{:02}:{:02}",
-        t.year(),
-        t.month(),
-        t.day(),
-        t.hour(),
-        t.minute(),
-        t.second()
+    tr!(
+        "files-property-time",
+        year = t.year(),
+        month = t.month(),
+        day = t.day(),
+        time = t.format("%H:%M:%S").to_string(),
     )
 }
 
@@ -72,55 +71,57 @@ pub(crate) fn disk_info(path: &Path) -> Option<DiskInfo> {
 
 /// The text of the dialog. The line breaks are `\n`.
 pub(crate) fn property_text(info: &PropertyInfo) -> String {
-    let mut text = String::new();
     // STR_DLGFLPROP_FILENAME
-    text.push_str(&format!(
-        "ファイル名  {}\n",
-        info.path.as_deref().unwrap_or("")
-    ));
+    let path = info.path.as_deref().unwrap_or("");
+    let mut lines = vec![tr!("files-property-name", path = path)];
     // STR_DLGFLPROP_ENCODING and STR_DLGFLPROP_WITH_BOM
-    text.push_str(&format!(
-        "文字コード  {}{}\n",
-        info.encoding,
-        if info.bom { " BOM 付" } else { "" }
-    ));
+    let encoding = info.encoding.as_str();
+    lines.push(if info.bom {
+        tr!("files-property-encoding-bom", encoding = encoding)
+    } else {
+        tr!("files-property-encoding", encoding = encoding)
+    });
     // Not in Sakura's dialog (it shows the encoding only); the line ending is on the status bar.
-    text.push_str(&format!("改行コード  {}\n", info.line_ending));
+    lines.push(tr!("files-property-eol", name = info.line_ending.as_str()));
     // STR_DLGFLPROP_LINE_COUNT and STR_DLGFLPROP_LAYOUT_LINE
-    text.push_str(&format!("行数  {}行\n", info.lines));
+    lines.push(tr!("files-property-lines", count = info.lines));
     if let Some(rows) = info.rows {
-        text.push_str(&format!("レイアウト行数  {rows}行\n"));
+        lines.push(tr!("files-property-rows", count = rows));
     }
     if info.view_mode {
-        text.push_str("ビューモードで開いています。\n");
+        lines.push(tr!("files-property-view-mode").to_owned());
     }
-    text.push_str(if info.modified {
-        "変更されています。\n"
+    let modified = if info.modified {
+        tr!("files-property-modified")
     } else {
-        "変更されていません。\n"
-    });
+        tr!("files-property-not-modified")
+    };
+    lines.push(modified.to_owned());
     if let Some(disk) = &info.disk {
+        lines.push(String::new());
         // STR_DLGFLPROP_FILE_INFO
-        text.push_str("\n--ファイル情報-----------------\n");
+        lines.push(tr!("files-property-file-info").to_owned());
         // STR_DLGFLPROP_W_LOCK, _RW_LOCK and _NOT_LOCK
-        text.push_str(super::lock::property_line(info.lock));
-        text.push_str("ファイル属性  ");
-        if disk.read_only {
-            text.push_str("/読み取り専用");
+        lines.push(super::lock::property_line(info.lock).to_owned());
+        let attributes = if disk.read_only {
+            tr!("files-property-attributes-read-only")
+        } else {
+            tr!("files-property-attributes")
+        };
+        lines.push(attributes.to_owned());
+        if let Some(time) = disk.created.as_deref() {
+            lines.push(tr!("files-property-created", time = time));
         }
-        text.push('\n');
-        for (label, time) in [
-            ("作成日時", &disk.created),
-            ("更新日時", &disk.modified),
-            ("アクセス日時", &disk.accessed),
-        ] {
-            if let Some(time) = time {
-                text.push_str(&format!("{label}  {time}\n"));
-            }
+        if let Some(time) = disk.modified.as_deref() {
+            lines.push(tr!("files-property-updated", time = time));
         }
-        text.push_str(&format!("ファイルサイズ  {} バイト\n", disk.size));
+        if let Some(time) = disk.accessed.as_deref() {
+            lines.push(tr!("files-property-accessed", time = time));
+        }
+        lines.push(tr!("files-property-size", size = disk.size));
     }
-    text
+    lines.push(String::new());
+    lines.join("\n")
 }
 
 #[cfg(test)]

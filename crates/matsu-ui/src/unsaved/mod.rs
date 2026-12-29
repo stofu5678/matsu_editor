@@ -32,6 +32,7 @@ pub(crate) use restore::restore_all;
 
 use crate::boxes::BoxButton;
 use gpui::App;
+use matsu_i18n::tr;
 
 /// The user turned the feature off: asks whether to delete what is kept (ADR-0022, section 8). 「消す」 deletes
 /// the copies; 「残す」 leaves them where they are (they are not used until the feature is turned on again).
@@ -53,9 +54,13 @@ pub(crate) fn ask_to_clear(cx: &mut App) {
                 crate::boxes::prompt(
                     window,
                     gpui::PromptLevel::Warning,
-                    "保存していない文書を残す機能をオフにしました。",
-                    Some("今まで残した内容（次の起動で戻すためのコピー）を消しますか。"),
-                    &["消す", "残す"].map(BoxButton::Other),
+                    tr!("files-unsaved-off"),
+                    Some(tr!("files-unsaved-clear-question")),
+                    &[
+                        tr!("files-unsaved-clear-delete"),
+                        tr!("files-unsaved-clear-keep"),
+                    ]
+                    .map(BoxButton::Other),
                     cx,
                 )
             })

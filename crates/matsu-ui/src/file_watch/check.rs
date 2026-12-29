@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use gpui::{AsyncWindowContext, PromptLevel, WeakEntity};
+use matsu_i18n::{Key, key, tr};
 
 use super::state::{WatchMode, modified_time};
 use crate::boxes::BoxButton;
@@ -52,33 +53,26 @@ enum Reply {
     NoSupervision,
 }
 
-const LABELS: [&str; 5] = [
-    "再読込(R)",
-    "閉じる(C)",
-    "以後未編集で再読込(L)",
-    "以後通知メッセージのみ(M)",
-    "以後更新を監視しない(N)",
-];
-
-const REPLIES: [Reply; 5] = [
-    Reply::Reload,
-    Reply::Close,
-    Reply::AutoLoad,
-    Reply::NotifyOnly,
-    Reply::NoSupervision,
+/// The buttons: the label and the answer.
+const BUTTONS: [(Key, Reply); 5] = [
+    (key!("files-watch-button-reload"), Reply::Reload),
+    (key!("files-watch-button-close"), Reply::Close),
+    (key!("files-watch-button-auto-load"), Reply::AutoLoad),
+    (key!("files-watch-button-notify"), Reply::NotifyOnly),
+    (key!("files-watch-button-stop"), Reply::NoSupervision),
 ];
 
 /// The text of the question: the file, then `IDC_FILEUPDATEMSG` and `STR_ERR_DLGUPQRY1` (the
 /// document is modified) or `STR_ERR_DLGUPQRY2` (`CDlgFileUpdateQuery::OnInitDialog`).
 pub(crate) fn question(path: &Path, modified: bool) -> (String, String) {
-    let message = format!(
-        "{}\nこのファイルは外部のエディタ等で変更されています。",
-        document_title(Some(path), None)
+    let message = tr!(
+        "files-changed-outside",
+        title = document_title(Some(path), None),
     );
     let detail = if modified {
-        "再ロードを行うと変更が失われますがよろしいですか?"
+        tr!("files-watch-reload-modified")
     } else {
-        "再ロードしますか?"
+        tr!("files-watch-reload")
     };
     (message, detail.to_owned())
 }
@@ -86,7 +80,10 @@ pub(crate) fn question(path: &Path, modified: bool) -> (String, String) {
 /// The status bar text (the `STR_AUTORELOAD_` string of `sakura_rc.rc`) of 「以後通知メッセージのみ」.
 pub(crate) fn notify_text(time: SystemTime) -> String {
     let local = chrono::DateTime::<chrono::Local>::from(time);
-    format!("★ファイル更新 {}", local.format("%H:%M:%S"))
+    tr!(
+        "files-watch-updated",
+        time = local.format("%H:%M:%S").to_string()
+    )
 }
 
 /// `_ToDoChecking` and the delay of `CheckFileTimeStamp`, for the document of the window: whether
@@ -202,11 +199,11 @@ pub(crate) async fn run(
                 PromptLevel::Warning,
                 &message,
                 Some(&detail),
-                &LABELS.map(BoxButton::Other),
+                &BUTTONS.map(|(label, _)| BoxButton::Other(label.text())),
             )
             .await
             {
-                Ok(index) => REPLIES.get(index).copied().unwrap_or(Reply::Close),
+                Ok(index) => BUTTONS.get(index).map_or(Reply::Close, |(_, reply)| *reply),
                 Err(_) => Reply::Close,
             };
             // The window may have loaded another file while the question was open.

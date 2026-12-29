@@ -20,6 +20,7 @@ pub(crate) mod text;
 mod view;
 
 use gpui::{App, Entity, FocusHandle, actions};
+use matsu_i18n::tr;
 
 use crate::panes::PaneSet;
 use crate::status::StatusInfo;
@@ -78,12 +79,15 @@ impl PreviewTab {
 
 impl TabPanel for PreviewTab {
     fn caption(&self, cx: &App) -> String {
-        format!("プレビュー: {}", self.view.read(cx).document_name(cx))
+        tr!(
+            "preview-caption",
+            title = self.view.read(cx).document_name(cx)
+        )
     }
 
     fn tooltip(&self, cx: &App) -> String {
         match self.view.read(cx).document().read(cx).path() {
-            Some(path) => format!("プレビュー: {}", path.display()),
+            Some(path) => tr!("preview-caption", title = path.display().to_string()),
             None => self.caption(cx),
         }
     }

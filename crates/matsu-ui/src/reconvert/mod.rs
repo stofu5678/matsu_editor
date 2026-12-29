@@ -15,6 +15,7 @@ use std::rc::Rc;
 
 use gpui::{AsyncWindowContext, Context, WeakEntity, Window};
 use matsu_core::buffer::{Document, Pos};
+use matsu_i18n::tr;
 use matsu_platform::reconvert::{self, Error, Reconvert, Request};
 
 use crate::view::EditorView;
@@ -298,7 +299,7 @@ fn run(view: &WeakEntity<EditorView>, cx: &mut AsyncWindowContext, ime: &dyn Ime
     let mut reconvert = Reconvert::new(&plan.request);
     let say = |cx: &mut AsyncWindowContext, error: Error| {
         view.update(cx, |view, cx| {
-            view.notice = Some(format!("再変換できない: {error}"));
+            view.notice = Some(tr!("files-reconvert-failed", reason = error.to_string()));
             cx.notify();
         })
         .ok();

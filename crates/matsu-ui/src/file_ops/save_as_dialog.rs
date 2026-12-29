@@ -34,6 +34,7 @@ use gpui::{
 };
 use matsu_core::buffer::Eol;
 use matsu_core::encoding::Encoding;
+use matsu_i18n::tr;
 
 use crate::view::EditorView;
 
@@ -44,13 +45,19 @@ pub(crate) fn encoding_choices() -> Vec<Encoding> {
     Encoding::choices()
 }
 
-/// The line ending choices (`pEolNameArr`). `None` is "変換なし": keep the endings as they are.
-pub(crate) const EOL_CHOICES: [(&str, Option<Eol>); 4] = [
-    ("変換なし", None),
-    ("CR+LF", Some(Eol::CrLf)),
-    ("LF (UNIX)", Some(Eol::Lf)),
-    ("CR (Mac)", Some(Eol::Cr)),
-];
+/// The line ending choices (`pEolNameArr`). `None` is 変換なし: keep the endings as they are.
+pub(crate) const EOL_CHOICES: [Option<Eol>; 4] =
+    [None, Some(Eol::CrLf), Some(Eol::Lf), Some(Eol::Cr)];
+
+/// The name of one of the [`EOL_CHOICES`] in the list.
+pub(crate) fn eol_name(choice: Option<Eol>) -> &'static str {
+    match choice {
+        Some(Eol::CrLf) => "CR+LF",
+        Some(Eol::Lf) => "LF (UNIX)",
+        Some(Eol::Cr) => "CR (Mac)",
+        _ => tr!("files-dialog-eol-none"),
+    }
+}
 
 /// The state of the BOM check box after the encoding `chosen` was picked in the list, as
 /// `(enabled, checked)` (`OnItemSelected` for `COMBO_CODE`): off and disabled for an encoding that
@@ -97,7 +104,7 @@ impl State {
             choices,
             bom: current.1 && current.0.can_have_bom(),
             current,
-            eol: EOL_CHOICES.iter().position(|c| c.1 == eol).unwrap_or(0),
+            eol: EOL_CHOICES.iter().position(|c| *c == eol).unwrap_or(0),
         }
     }
 
@@ -140,7 +147,7 @@ impl State {
         SaveChoice {
             encoding: self.encoding(),
             bom: self.bom && self.bom_enabled(),
-            eol: EOL_CHOICES[self.eol].1,
+            eol: EOL_CHOICES[self.eol],
         }
     }
 }
@@ -396,7 +403,7 @@ impl Render for SaveAsDialog {
         let list = div()
             .id("encoding-list")
             .role(gpui::Role::ListBox)
-            .aria_label("文字コードセット")
+            .aria_label(tr!("files-dialog-encoding"))
             .track_focus(&self.encoding_focus)
             .h(px(200.))
             .w_full()
@@ -411,7 +418,7 @@ impl Render for SaveAsDialog {
         let bom = div()
             .id("bom")
             .role(gpui::Role::CheckBox)
-            .aria_label("BOM を付ける")
+            .aria_label(tr!("files-dialog-bom"))
             .aria_toggled(if self.state.bom && bom_enabled {
                 gpui::Toggled::True
             } else {
@@ -444,7 +451,7 @@ impl Render for SaveAsDialog {
                         ""
                     }),
             )
-            .child("BOM を付ける")
+            .child(tr!("files-dialog-bom"))
             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                 this.state.toggle_bom();
                 if this.state.bom_enabled() {
@@ -456,13 +463,14 @@ impl Render for SaveAsDialog {
         let eol_items: Vec<_> = EOL_CHOICES
             .iter()
             .enumerate()
-            .map(|(i, (name, _))| {
+            .map(|(i, choice)| {
+                let name = eol_name(*choice);
                 crate::a11y::list_row(
                     row(i == self.state.eol).id(("eol", i)),
                     name,
                     i == self.state.eol,
                 )
-                .child(*name)
+                .child(name)
                 .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                     this.state.eol = i;
                     window.focus(&this.eol_focus, cx);
@@ -473,7 +481,7 @@ impl Render for SaveAsDialog {
         let eol = div()
             .id("eol-group")
             .role(gpui::Role::ListBox)
-            .aria_label("改行コード")
+            .aria_label(tr!("files-dialog-eol"))
             .track_focus(&self.eol_focus)
             .flex()
             .border_1()
@@ -493,52 +501,46 @@ impl Render for SaveAsDialog {
                 .bg(rgb(0xf4f4f4))
                 .child(label)
         };
-        let ok = button("ok", "OK", Field::Ok)
+        let ok = button("ok", tr!("common-button-ok"), Field::Ok)
             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| this.ok(window, cx)));
-        let cancel = button("cancel", "キャンセル", Field::Cancel)
+        let cancel = button("cancel", tr!("common-box-cancel"), Field::Cancel)
             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| this.cancel(window, cx)));
 
         let label = |text: &'static str| div().mt_2().mb_1().child(text);
-        let panel = crate::a11y::dialog(
-            div().id("save-as-options"),
-            if self.with_eol {
-                "名前を付けて保存"
-            } else {
-                "文字コードの指定"
-            },
-        )
-        .key_context("SaveAsDialog")
-        .on_key_down(cx.listener(Self::on_key_down))
-        .w(px(360.))
-        .p_4()
-        .flex()
-        .flex_col()
-        .bg(rgb(0xf0f0f0))
-        .border_1()
-        .border_color(rgb(0x888888))
-        .text_color(rgb(PANEL_TEXT))
-        .text_size(px(14.))
-        .child(if self.with_eol {
-            "名前を付けて保存"
+        let title = if self.with_eol {
+            tr!("files-dialog-save")
         } else {
             // `IDD_SETCHARSET`
-            "文字コードの指定"
-        })
-        .child(label("文字コードセット"))
-        .child(list)
-        .child(div().mt_2().child(bom))
-        .when(self.with_eol, |this| {
-            this.child(label("改行コード")).child(eol)
-        })
-        .child(
-            div()
-                .mt_4()
-                .flex()
-                .justify_end()
-                .gap_2()
-                .child(ok)
-                .child(cancel),
-        );
+            tr!("files-dialog-charset-title")
+        };
+        let panel = crate::a11y::dialog(div().id("save-as-options"), title)
+            .key_context("SaveAsDialog")
+            .on_key_down(cx.listener(Self::on_key_down))
+            .w(px(360.))
+            .p_4()
+            .flex()
+            .flex_col()
+            .bg(rgb(0xf0f0f0))
+            .border_1()
+            .border_color(rgb(0x888888))
+            .text_color(rgb(PANEL_TEXT))
+            .text_size(px(14.))
+            .child(title)
+            .child(label(tr!("files-dialog-encoding")))
+            .child(list)
+            .child(div().mt_2().child(bom))
+            .when(self.with_eol, |this| {
+                this.child(label(tr!("files-dialog-eol"))).child(eol)
+            })
+            .child(
+                div()
+                    .mt_4()
+                    .flex()
+                    .justify_end()
+                    .gap_2()
+                    .child(ok)
+                    .child(cancel),
+            );
         div()
             .id("save-as-overlay")
             .absolute()

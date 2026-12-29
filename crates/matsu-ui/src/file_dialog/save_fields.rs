@@ -19,10 +19,11 @@
 
 use matsu_core::buffer::Eol;
 use matsu_core::encoding::Encoding;
+use matsu_i18n::tr;
 use matsu_platform::dialog::{Extra, ExtraValue, Follow};
 
 use crate::file_ops::save_as_dialog::{
-    EOL_CHOICES, SaveChoice, bom_after_select, encoding_choices,
+    EOL_CHOICES, SaveChoice, bom_after_select, encoding_choices, eol_name,
 };
 
 /// The fields, and what is needed to read the answer.
@@ -60,7 +61,10 @@ impl SaveFields {
             |with_key: &str, plain: &str| if cfg!(windows) { with_key } else { plain }.to_owned();
         let extras = vec![
             Extra::Combo {
-                label: label("文字コードセット(&C):", "文字コードセット"),
+                label: label(
+                    tr!("files-dialog-encoding-key"),
+                    tr!("files-dialog-encoding"),
+                ),
                 items: choices.iter().map(|e| e.combo_name().to_owned()).collect(),
                 selected,
             },
@@ -70,9 +74,12 @@ impl SaveFields {
                 enabled,
             },
             Extra::Combo {
-                label: label("改行コード(&E):", "改行コード"),
-                items: EOL_CHOICES.iter().map(|c| c.0.to_owned()).collect(),
-                selected: EOL_CHOICES.iter().position(|c| c.1 == eol).unwrap_or(0),
+                label: label(tr!("files-dialog-eol-key"), tr!("files-dialog-eol")),
+                items: EOL_CHOICES
+                    .iter()
+                    .map(|c| eol_name(*c).to_owned())
+                    .collect(),
+                selected: EOL_CHOICES.iter().position(|c| *c == eol).unwrap_or(0),
             },
         ];
         let rule_choices = choices.clone();
@@ -100,7 +107,7 @@ impl SaveFields {
             encoding,
             // an encoding that cannot have a BOM ignores the check box
             bom: bom && encoding.can_have_bom(),
-            eol: EOL_CHOICES.get(eol)?.1,
+            eol: *EOL_CHOICES.get(eol)?,
         })
     }
 }

@@ -33,6 +33,7 @@
 use std::fmt;
 use std::ops::Range;
 
+use matsu_i18n::tr;
 use matsu_layout::{
     CharSet, DEFAULT_HEAD, DEFAULT_KUTO, DEFAULT_TAIL, Kinsoku, LayoutConfig, Row, TsvMode,
     TsvStops, WidthRule, Widths, Wrap, WrapIndent, X, layout_line,
@@ -131,10 +132,8 @@ impl fmt::Display for PrintError {
         match self {
             PrintError::InvalidSetting(what) => write!(f, "invalid print setting: {what}"),
             // Sakura's STR_ERR_DLGPRNPRVW3_1.
-            PrintError::NoPrintableArea => {
-                f.write_str("印刷ページ設定エラー:印字可能領域がありません")
-            }
-            PrintError::Cancelled => f.write_str("割り付けを中止しました"),
+            PrintError::NoPrintableArea => f.write_str(tr!("print-no-printable-area")),
+            PrintError::Cancelled => f.write_str(tr!("print-layout-stopped")),
         }
     }
 }

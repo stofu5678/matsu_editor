@@ -11,6 +11,7 @@ use crate::ui_command::{UiCommand, register_ui_command};
 use crate::view::EditorView;
 use gpui::{Context, PromptLevel, Window};
 use matsu_commands::command::{Arg, Result};
+use matsu_i18n::tr;
 
 #[derive(Default)]
 pub struct PropertyFile;
@@ -28,7 +29,13 @@ impl UiCommand for PropertyFile {
     ) -> Result {
         let text = property_text(&view.property_info(cx));
         start(window, cx, async move |_view, cx| {
-            tell(cx, PromptLevel::Info, "ファイルのプロパティ", Some(&text)).await;
+            tell(
+                cx,
+                PromptLevel::Info,
+                tr!("command-f-property-file"),
+                Some(&text),
+            )
+            .await;
         });
         Ok(())
     }

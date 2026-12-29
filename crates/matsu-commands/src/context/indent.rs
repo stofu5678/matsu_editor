@@ -13,6 +13,7 @@
 //! that many spaces; Sakura uses `m_nTabSpace` there too.
 
 use matsu_core::buffer::Pos;
+use matsu_i18n::tr;
 
 use super::CommandContext;
 use crate::command::Result;
@@ -179,7 +180,7 @@ impl CommandContext<'_> {
         let Some((from, to)) = self.selection() else {
             let typed = self.type_indent_unit(unit);
             // `STR_ERR_UNINDENT1`, sent to the status bar whatever `Command_INDENT` did.
-            self.changes.status_message = Some("★逆インデントは選択時のみ".to_owned());
+            self.changes.status_message = Some(tr!("edit-unindent-selection-only").to_owned());
             return typed;
         };
         let tab_width = self.layout().tab_width().max(1);

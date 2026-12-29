@@ -5,6 +5,7 @@
 //! `sakura_core/cmd/CViewCommander_Convert.cpp`) only calls it with its function code.
 
 use super::CommandContext;
+use crate::clipboard::RangeWork;
 use crate::command::Result;
 
 impl CommandContext<'_> {
@@ -60,7 +61,7 @@ impl CommandContext<'_> {
             return self.convert_box(convert);
         }
         // Before any text is read: a selection of a huge file is a range, the string is not.
-        self.refuse_big_work(self.doc().raw_len_between(from, to)?, "変換")?;
+        self.refuse_big_work(self.doc().raw_len_between(from, to)?, RangeWork::Convert)?;
         let old = self.doc().text_between(from, to)?;
         let tab_width = self.tab_width();
         let start_col = self.whole_columns(self.layout.display_x(self.doc(), from)?);

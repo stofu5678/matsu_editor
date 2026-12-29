@@ -167,7 +167,7 @@ impl EditorView {
                 let ask = Ask::open(false)
                     .start(folder)
                     .name(name)
-                    .titled(tr!("macro-open-title"), tr!("macro-open-button"));
+                    .titled(tr!("files-dialog-open"), tr!("macro-open-button"));
                 let answer = file_dialog::ask(window, cx, ask);
                 self.wait_for(serial, pending, window, cx, path_answer(answer));
             }

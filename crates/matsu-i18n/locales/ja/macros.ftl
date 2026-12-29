@@ -52,7 +52,6 @@ macro-box-no = いいえ
 macro-box-try-again = 再実行
 macro-box-continue = 続行
 # The dialogs that choose a file: the title and the button
-macro-open-title = ファイルを開く
 macro-open-button = 開く
 macro-save-title = キーマクロの保存
 macro-save-button = 保存
@@ -61,7 +60,6 @@ macro-load-button = 読み込み
 macro-run-title = マクロの実行
 macro-run-button = 実行
 # The types of files in these dialogs
-macro-type-all = すべてのファイル
 macro-type-every-macro = すべての対応マクロ
 macro-type-key-macro = キーマクロ
 # The panel with what a macro prints

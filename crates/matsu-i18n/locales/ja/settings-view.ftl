@@ -309,7 +309,7 @@ settings-main-menu-unknown-row = （不明）{ $text }
 settings-main-menu-import-title = メインメニュー設定のインポート
 settings-main-menu-import-choose = インポート
 
-# Of the page タブバー: why OK does nothing
+# Of the page タブバー: why OK does nothing. Also in the status bar, when the function that shows the tab bar is refused
 settings-tab-blocked = ファイルの読み込み中は、タブの表示を切り替えられない
 
 # Of the page カスタムメニュー: as those of the main menu

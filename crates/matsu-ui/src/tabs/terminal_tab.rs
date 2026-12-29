@@ -3,6 +3,7 @@
 //! the editor.
 
 use gpui::{AppContext as _, Context, Entity, Window};
+use matsu_i18n::tr;
 
 use super::content::TabContent;
 use crate::app::Workspace;
@@ -119,7 +120,7 @@ impl Workspace {
         let view = match started {
             Ok(view) => view,
             Err(error) => {
-                let message = format!("シェルを起動できません: {error}");
+                let message = tr!("files-shell-tab-failed", reason = error.to_string());
                 if self.content.is_editor() {
                     // The status bar of the editor that is shown.
                     editor.update(cx, |view, cx| {

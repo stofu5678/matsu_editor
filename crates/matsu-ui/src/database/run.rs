@@ -389,7 +389,7 @@ async fn prepare_file(
     let (path, modified) = state(view, cx)?;
     if modified {
         let title = path.as_ref().map_or_else(
-            || crate::file_names::NO_TITLE.to_owned(),
+            || crate::file_names::NO_TITLE.text().to_owned(),
             |p| p.display().to_string(),
         );
         let message = tr!("database-save-question", title = title);

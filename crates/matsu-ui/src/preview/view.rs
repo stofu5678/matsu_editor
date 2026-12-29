@@ -11,6 +11,7 @@ use gpui::{
 use gpui_component::text::TextViewState;
 use matsu_commands::keymap::Lookup;
 use matsu_commands::sakura::FUNCTIONS;
+use matsu_i18n::tr;
 
 use super::text::{self, Format, MAX_BYTES};
 use super::{AsHtml, AsMarkdown, Close, Refresh, ToSource};
@@ -186,21 +187,18 @@ impl PreviewView {
 
     /// The line above the text: what is shown and what was left out.
     fn header(&self, cx: &App) -> String {
-        let mut header = format!(
-            "{} のプレビュー: {}",
-            self.format.name(),
-            self.document_name(cx)
+        let mut header = tr!(
+            "preview-header",
+            format = self.format.name(),
+            name = self.document_name(cx),
         );
         if self.too_large {
-            header.push_str(&format!(
-                "（大きいので、プレビューしません。{} MiB までのファイルを表示します）",
-                text::MAX_SOURCE_BYTES >> 20
+            header.push_str(&tr!(
+                "preview-header-too-large",
+                max = text::MAX_SOURCE_BYTES >> 20,
             ));
         } else if self.truncated {
-            header.push_str(&format!(
-                "（大きいので、先頭の {} KiB だけを表示しています）",
-                MAX_BYTES / 1024
-            ));
+            header.push_str(&tr!("preview-header-cut", size = MAX_BYTES / 1024));
         }
         header
     }

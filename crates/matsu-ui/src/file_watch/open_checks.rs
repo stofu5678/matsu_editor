@@ -6,6 +6,7 @@
 use std::path::Path;
 
 use gpui::{AsyncWindowContext, PromptLevel};
+use matsu_i18n::tr;
 
 use crate::boxes::BoxButton;
 use crate::file_ops::ask::{confirm, tell};
@@ -15,17 +16,15 @@ const MB: u64 = 1 << 20;
 
 /// The message of Sakura for a file that is not there (the string above `STR_LOADAGENT_BIG_WARNING` in `sakura_rc.rc`).
 pub(crate) fn not_exist_message(path: &Path) -> String {
-    format!(
-        "{}\nというファイルは存在しません。\n\nファイルを保存したときに、ディスク上にこのファイルが作成されます。",
-        path.display()
-    )
+    tr!("files-open-not-exist", path = path.display().to_string())
 }
 
 /// `STR_LOADAGENT_BIG_WARNING`.
 pub(crate) fn big_file_message(path: &Path, limit_mb: i32) -> String {
-    format!(
-        "'{}'\nファイルサイズが{limit_mb}MB以上あります。開きますか？",
-        path.display()
+    tr!(
+        "files-open-big-question",
+        path = path.display().to_string(),
+        size = limit_mb,
     )
 }
 
@@ -45,10 +44,7 @@ pub(crate) fn needs_warning(cx: &gpui::App, path: &Path) -> bool {
 
 /// `STR_LOADAGENT_ERR_OPEN`: the file is there but this program may not read it.
 pub(crate) fn unreadable_message(path: &Path) -> String {
-    format!(
-        "'{}'\nというファイルを開けません。\n読み込みアクセス権がありません。",
-        path.display()
-    )
+    tr!("files-open-unreadable", path = path.display().to_string())
 }
 
 /// The first warning, in the order of `CLoadAgent::OnCheckLoad`: 開こうとしたファイルが存在しないとき
@@ -69,7 +65,7 @@ pub(crate) async fn allow_size(cx: &mut AsyncWindowContext, path: &Path) -> bool
             cx,
             &big_file_message(path, prefs.alert_file_size),
             None,
-            ["開く(Y)", "開かない(N)"].map(BoxButton::Other),
+            [tr!("files-open-big-yes"), tr!("files-open-big-no")].map(BoxButton::Other),
         )
         .await
     {

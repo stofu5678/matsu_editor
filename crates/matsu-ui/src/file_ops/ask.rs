@@ -8,6 +8,7 @@ use crate::boxes::BoxButton;
 use gpui::{AsyncWindowContext, PromptLevel};
 use matsu_core::encoding::Encoding;
 use matsu_core::file::{FileError, Restore, UnmappableChar};
+use matsu_i18n::tr;
 
 /// The answer to a question with three buttons (Sakura's Yes / No / Cancel).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -66,27 +67,23 @@ pub(crate) fn document_title(path: Option<&Path>, untitled_number: Option<u32>) 
 
 /// `STR_ERR_DLGEDITDOC31`: asked before a modified document is closed.
 pub(crate) fn save_before_close_message(title: &str) -> String {
-    format!("{title}\nは変更されています。 閉じる前に保存しますか？")
+    tr!("files-close-question", title = title)
 }
 
 /// `STR_CHANGE_CHARSET`: asked before a document is closed whose text is unmodified but whose
 /// encoding or BOM was changed.
 pub(crate) fn charset_change_message(title: &str) -> String {
-    format!(
-        "{title}\nはテキストの変更は有りませんが、\n文字コードセットが変更されています。\n閉じる前に保存しますか？"
-    )
+    tr!("files-close-charset-question", title = title)
 }
 
 /// `STR_ERR_CEDITVIEW_CMD29`: asked before reloading a modified file.
 pub(crate) fn reload_message(title: &str) -> String {
-    format!(
-        "{title}\n\nこのファイルは変更されています。\n再ロードを行うと変更が失われますが、よろしいですか?"
-    )
+    tr!("files-reload-question", title = title)
 }
 
 /// `STR_CODECHECKER_EOL_UNIFY`: asked when the line endings are mixed.
 pub(crate) fn unify_line_endings_message(name: &str) -> String {
-    format!("改行コードが混在しています。\n現在の入力改行コード {name} に統一しますか？")
+    tr!("files-save-eol-question", name = name)
 }
 
 /// `STR_CODECHECKER_CONFORM_LOSESOME`: asked when the encoding cannot write some characters.
@@ -96,29 +93,30 @@ pub(crate) fn unmappable_message(
     first: Option<&UnmappableChar>,
     total: usize,
 ) -> (String, String) {
-    let message = format!(
-        "文字エンコード {} で保存しようとしていますが、\n文字コード変換により一部の文字情報が失われます。\n保存処理を続行しますか？",
-        encoding.combo_name()
+    let message = tr!(
+        "files-save-unmappable-question",
+        encoding = encoding.combo_name()
     );
     let detail = match first {
-        Some(c) => format!(
-            "最初の場所 {}行 {}桁 文字[{}] U+{:04X}\n全部で {total} 文字\n「該当位置に移動」を選ぶと、保存せずにその場所へ移る",
-            c.pos.line + 1,
-            c.col_utf16 + 1,
-            c.ch,
-            u32::from(c.ch)
+        Some(c) => tr!(
+            "files-save-unmappable-first",
+            line = c.pos.line + 1,
+            column = c.col_utf16 + 1,
+            char = c.ch.to_string(),
+            code = format!("U+{:04X}", u32::from(c.ch)),
+            total = total,
         ),
-        None => format!("全部で {total} 文字"),
+        None => tr!("files-save-unmappable-total", total = total),
     };
     (message, detail)
 }
 
 /// `STR_LOADAGENT_ERR_OPEN`, `STR_LOADAGENT_BIG_ERROR` and the like, for a file that cannot be read.
 pub(crate) fn open_error_message(path: &Path, error: &FileError) -> (String, String) {
-    let message = format!("'{}'\nを開けませんでした。", path.display());
+    let message = tr!("files-open-failed", path = path.display().to_string());
     let detail = match error {
         FileError::TooLarge { len, max } => {
-            format!("ファイルが大きすぎる（{len} バイト。開けるのは {max} バイトまで）")
+            tr!("files-open-too-large", size = *len, max = *max)
         }
         other => other.to_string(),
     };
@@ -127,29 +125,27 @@ pub(crate) fn open_error_message(path: &Path, error: &FileError) -> (String, Str
 
 /// A file that could not be written. Nothing was changed on disk (ADR-0005).
 pub(crate) fn save_error_message(path: &Path, error: &FileError) -> (String, String) {
-    let message = format!("'{}'\nを保存できませんでした。", path.display());
+    let message = tr!("files-save-failed", path = path.display().to_string());
     let detail = match error {
-        FileError::ReadOnly => "書き込みが禁止されている".to_owned(),
-        FileError::NoSpace { needed, available } => format!(
-            "ディスクの空き容量が足りない（最大 {} MiB 必要。空きは {} MiB）\n元のファイルは変わっていない",
-            needed.div_ceil(1024 * 1024),
-            available / (1024 * 1024)
+        FileError::ReadOnly => tr!("files-save-error-read-only").to_owned(),
+        FileError::NoSpace { needed, available } => tr!(
+            "files-save-error-no-space",
+            needed = needed.div_ceil(1024 * 1024),
+            available = available / (1024 * 1024),
         ),
         // ADR-0005 (2026-11-30): a huge file is never written into.
-        FileError::NeedsTempFile => {
-            "このファイルのフォルダーには一時ファイルを作れないので、保存できない（この保存は、巨大なファイルや、バイト列の書き出しのように、元のファイルの中へは書き込まない）\n元のファイルは変わっていない。別の名前で保存してください".to_owned()
-        }
+        FileError::NeedsTempFile => tr!("files-save-error-no-temp").to_owned(),
         // ADR-0005 (2026-11-29 addendum): the file was written into itself, after a copy.
         FileError::InPlace { cause, restore } => match restore {
-            Restore::Done => format!(
-                "書き込みに失敗した（{cause}）\n控えから元の内容に戻した。元のファイルは変わっていない"
-            ),
-            Restore::Failed { copy, error } => format!(
-                "書き込みに失敗し（{cause}）、元に戻すことにも失敗した（{error}）\nファイルは壊れている可能性がある。元の内容の控えが次の場所に残っている\n{}",
-                copy.display()
+            Restore::Done => tr!("files-save-error-put-back", cause = cause.to_string()),
+            Restore::Failed { copy, error } => tr!(
+                "files-save-error-damaged",
+                cause = cause.to_string(),
+                error = error.to_string(),
+                copy = copy.display().to_string(),
             ),
         },
-        other => format!("{other}\n元のファイルは変わっていない"),
+        other => tr!("files-save-error-other", reason = other.to_string()),
     };
     (message, detail)
 }

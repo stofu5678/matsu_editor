@@ -25,6 +25,7 @@ use gpui::{Context, Window};
 use matsu_commands::command::{Arg, CommandError, Result};
 use matsu_core::encoding::{AUTODETECT_CODE, Encoding};
 use matsu_core::file::{FileError, Preserve, SaveOptions, no_progress, write_bytes};
+use matsu_i18n::tr;
 
 use super::{int_arg, text_arg};
 use crate::ui_command::{UiCommand, register_ui_command};
@@ -100,9 +101,10 @@ impl UiCommand for PutFile {
 
 /// The error of a write of the whole document, for the notice (Sakura shows none).
 fn write_error(path: &std::path::Path, error: &dyn std::fmt::Display) -> String {
-    format!(
-        "ファイルの書き込みに失敗しました。\n{}\n{error}",
-        path.display()
+    tr!(
+        "files-write-failed-why",
+        path = path.display().to_string(),
+        reason = error.to_string(),
     )
 }
 
@@ -117,10 +119,7 @@ pub(super) fn document_error(path: &std::path::Path, error: &FileError) -> Strin
 
 /// The words for [`FileError::NeedsTempFile`] (the same as the save's).
 fn no_temp_text(path: &std::path::Path) -> String {
-    format!(
-        "'{}'\nファイルを保存できません。\nこのファイルのフォルダーには一時ファイルを作れないので、書き込めません。別の名前で保存してください。",
-        path.display()
-    )
+    tr!("files-write-no-temp", path = path.display().to_string())
 }
 
 /// The warning for a write that went through but could not do all of the replace (Windows): the
@@ -222,12 +221,9 @@ pub(super) fn selection_error(path: &std::path::Path, error: &FileError) -> Stri
         _ => false,
     };
     if not_opened {
-        format!(
-            "'{}'\nファイルを保存できません。\nパスが存在しないか、他のアプリケーションで使用されている可能性があります。",
-            path.display()
-        )
+        tr!("files-save-other-app", path = path.display().to_string())
     } else {
-        "ファイルの書き込み中にエラーが発生しました。".to_owned()
+        tr!("files-write-error").to_owned()
     }
 }
 

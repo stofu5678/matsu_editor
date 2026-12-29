@@ -323,7 +323,7 @@ settings-main-menu-unknown-row = (unknown) { $text }
 settings-main-menu-import-title = Import the main menu
 settings-main-menu-import-choose = Import
 
-# Of the page タブバー: why OK does nothing
+# Of the page タブバー: why OK does nothing. Also in the status bar, when the function that shows the tab bar is refused
 settings-tab-blocked = The tab bar cannot be changed while a file is being read
 
 # Of the page カスタムメニュー: as those of the main menu

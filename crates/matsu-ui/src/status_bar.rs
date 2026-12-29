@@ -24,7 +24,7 @@ use gpui::{
 };
 use matsu_commands::sakura::FUNCTIONS;
 use matsu_core::encoding::{CharCodeOptions, Encoding, try_char_code};
-use matsu_i18n::{Key, key};
+use matsu_i18n::{Key, key, tr};
 
 use crate::app::Workspace;
 use crate::boxes::BoxButton;
@@ -124,7 +124,8 @@ pub(crate) fn code_box_message(rest: &str) -> Option<String> {
     )
     .unwrap_or("-".to_owned());
     Some(format!(
-        "文字:\t\t{first} ({code_point})\n\nSJIS:\t\t{}\nJIS:\t\t{}\nEUC:\t\t{}\nLatin1:\t\t{}\nUTF-16:\t\t{}\nUTF-8:\t\t{}\nCESU-8:\t\t{}",
+        "{}\t\t{first} ({code_point})\n\nSJIS:\t\t{}\nJIS:\t\t{}\nEUC:\t\t{}\nLatin1:\t\t{}\nUTF-16:\t\t{}\nUTF-8:\t\t{}\nCESU-8:\t\t{}",
+        tr!("files-codes-character"),
         code(Encoding::ShiftJis),
         code(Encoding::Jis),
         code(Encoding::EucJp),

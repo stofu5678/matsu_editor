@@ -59,6 +59,7 @@ use matsu_commands::registry::Registry;
 use matsu_commands::sakura::FUNCTIONS;
 use matsu_core::buffer::{Document, Pos};
 use matsu_core::cursor::Cursor;
+use matsu_i18n::tr;
 use matsu_layout::{DocumentLayout, LayoutConfig, RowPos};
 
 use crate::document::{DocumentEvent, SharedDocument};
@@ -683,7 +684,7 @@ impl EditorView {
             if self.isearch_intercept(&name, args, cx) {
                 return true;
             }
-            self.notice = Some(format!("{name} はまだ使えない"));
+            self.notice = Some(tr!("files-function-not-ready", name = name));
             cx.notify();
             false
         }
@@ -740,7 +741,7 @@ impl EditorView {
         if !self.document.read(cx).is_saving() || !changes_the_document_or_its_file(source) {
             return false;
         }
-        self.notice = Some("保存中は使えない（Esc で中止）".to_owned());
+        self.notice = Some(tr!("files-save-running").to_owned());
         cx.notify();
         true
     }
@@ -1256,7 +1257,7 @@ impl EditorView {
                     return;
                 }
                 let name = function.map_or_else(|| code.to_string(), |f| f.name.to_owned());
-                self.notice = Some(format!("{name} はまだ使えない"));
+                self.notice = Some(tr!("files-function-not-ready", name = name));
                 cx.notify();
                 cx.stop_propagation();
             }
@@ -1343,7 +1344,7 @@ impl Render for EditorView {
         crate::app::defer_refresh_menu_states(cx, false);
         // The print preview takes the place of the text, and the keys of the text stay out of it.
         if let Some(preview) = &self.print.preview {
-            return crate::a11y::group(div().id("editor-print"), "印刷プレビュー")
+            return crate::a11y::group(div().id("editor-print"), tr!("a11y-print-preview"))
                 .relative()
                 .size_full()
                 .overflow_hidden()

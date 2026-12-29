@@ -24,6 +24,7 @@ use std::path::Path;
 use chrono::NaiveDateTime;
 use gpui::App;
 use matsu_config::save_filter::{SaveWildcard, types_ext_to_dialog_ext};
+use matsu_i18n::{Key, Language, key, tr};
 use matsu_platform::dialog::FileFilter;
 
 /// The default extension of a document without a file (`SetDefaultExtension(L"txt")`).
@@ -36,9 +37,17 @@ pub(crate) struct SaveTypes {
     pub default_extension: Option<String>,
 }
 
+/// `STR_NO_TITLE2`, in the name that is offered for a new document.
+const UNTITLED: Key = key!("files-dialog-untitled");
+
 /// The name offered to a document without a file (`STR_NO_TITLE2`, `_%Y%m%d_%H%M%S`).
 pub(crate) fn untitled_name(now: NaiveDateTime) -> String {
-    format!("無題{}", now.format("_%Y%m%d_%H%M%S"))
+    untitled_name_in(matsu_i18n::language(), now)
+}
+
+fn untitled_name_in(language: Language, now: NaiveDateTime) -> String {
+    let name = UNTITLED.text_for(language);
+    format!("{name}{}", now.format("_%Y%m%d_%H%M%S"))
 }
 
 /// The list of file types for the wildcard of ユーザー指定 (`a;b` is `a` and `b`).
@@ -60,12 +69,12 @@ pub(crate) fn filters_with_types(wildcard: &str, types: &[(&str, &str)]) -> Vec<
     let mut list = Vec::new();
     if !own.is_empty() {
         list.push(FileFilter {
-            name: "ユーザー指定".to_owned(),
+            name: tr!("files-dialog-type-user").to_owned(),
             patterns: own,
         });
     }
     list.push(FileFilter {
-        name: "テキストファイル".to_owned(),
+        name: tr!("files-dialog-type-text").to_owned(),
         patterns: vec!["*.txt".to_owned()],
     });
     for (name, exts) in types {
@@ -83,7 +92,7 @@ pub(crate) fn filters_with_types(wildcard: &str, types: &[(&str, &str)]) -> Vec<
         });
     }
     list.push(FileFilter {
-        name: "すべてのファイル".to_owned(),
+        name: tr!("files-dialog-type-all").to_owned(),
         patterns: vec!["*.*".to_owned()],
     });
     list
@@ -156,6 +165,16 @@ mod tests {
             .and_hms_opt(3, 4, 5)
             .unwrap();
         assert_eq!(untitled_name(now), "無題_20261009_030405");
+        let english = untitled_name_in(Language::English, now);
+        assert_eq!(english, "Untitled_20261009_030405");
+        // It is the name of a file, on every system.
+        for language in [Language::Japanese, Language::English] {
+            let name = untitled_name_in(language, now);
+            assert!(
+                !name.contains(|c: char| c.is_control() || "\\/:*?\"<>|".contains(c)),
+                "{name}"
+            );
+        }
     }
 
     #[test]

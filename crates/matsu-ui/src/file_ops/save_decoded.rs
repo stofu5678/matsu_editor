@@ -10,6 +10,7 @@ use std::path::PathBuf;
 use gpui::{AsyncWindowContext, Context, PromptLevel, Window};
 use matsu_core::cursor::SelectionMode;
 use matsu_core::file::{Preserve, write_bytes};
+use matsu_i18n::tr;
 
 use super::ask::tell;
 use super::save::choose_path;
@@ -29,7 +30,7 @@ pub(crate) fn selected_text(view: &EditorView, cx: &gpui::App) -> Option<String>
 
 /// `STR_ERR_CEDITVIEW_CMD14` and `STR_ERR_CEDITVIEW_CMD16`.
 fn write_error_message(path: &std::path::Path) -> String {
-    format!("ファイルの書き込みに失敗しました。\n\n{}", path.display())
+    tr!("files-write-failed", path = path.display().to_string())
 }
 
 /// The message and the detail of a write that failed. A folder that takes no temporary file is
@@ -94,7 +95,12 @@ fn replace_warning_text(
     report: &matsu_core::file::ReplaceReport,
 ) -> Option<(String, String)> {
     let notes = super::save::replace_notes(report);
-    (!notes.is_empty()).then(|| (format!("{} に保存した", path.display()), notes.join("\n")))
+    (!notes.is_empty()).then(|| {
+        (
+            tr!("files-save-done", path = path.display().to_string()),
+            notes.join("\n"),
+        )
+    })
 }
 
 #[cfg(test)]
