@@ -19,13 +19,14 @@ fn applies(key: &str) -> bool {
 }
 
 pub(crate) fn text(key: &'static str, text: &'static str) -> &'static str {
-    static MADE: Mutex<Option<HashMap<&str, &str>>> = Mutex::new(None);
+    static MADE: Mutex<Option<HashMap<(&str, &str), &str>>> = Mutex::new(None);
     if !applies(key) {
         return text;
     }
     let mut made = MADE.lock().unwrap_or_else(PoisonError::into_inner);
+    // by the text too: a key is asked for in more than one language
     made.get_or_insert_default()
-        .entry(key)
+        .entry((key, text))
         .or_insert_with(|| lengthened(text).leak())
 }
 

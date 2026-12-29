@@ -17,9 +17,9 @@ use gpui::{
 use matsu_commands::keymap::KeyMap;
 use matsu_core::ai_send::{PreviewLimits, preview_range};
 use matsu_core::buffer::{Document, Pos};
-use matsu_i18n::Language;
+use matsu_i18n::{Key, Language, key};
 
-use crate::common_settings::{Page, tests as common};
+use crate::common_settings::{CommonSettingsDialog, Page, tests as common};
 use crate::view::EditorView;
 
 /// How wide a letter is, in em: about what the fonts of the systems have on average.
@@ -268,8 +268,8 @@ impl Picture {
         lines
     }
 
-    /// What is wrong with the places of the texts.
-    fn faults(&self) -> Vec<String> {
+    /// What is wrong with the places of the texts, in a window whose part at the top was scrolled or was not.
+    fn faults(&self, scrolled: bool) -> Vec<String> {
         let mut faults = Vec::new();
         let lines = self.lines();
         // whether a letter is in the box `f`, and not on something that lies on it
@@ -288,7 +288,10 @@ impl Picture {
             let window = Bounds::new(Point::default(), self.size);
             if line.iter().any(|l| {
                 let seen = overlap(&l.place, &window);
-                seen.width < l.place.size.width - SLACK || seen.height < l.place.size.height - SLACK
+                // what was scrolled up is seen in the picture before this one
+                let is_above = scrolled && l.place.top() < 0.;
+                seen.width < l.place.size.width - SLACK
+                    || !is_above && seen.height < l.place.size.height - SLACK
             }) {
                 fault("outside of the window");
             }
@@ -395,6 +398,10 @@ struct Look<'a> {
 
 impl Look<'_> {
     fn at(&mut self, name: &str, window: AnyWindowHandle) {
+        self.look(name, window, false);
+    }
+
+    fn look(&mut self, name: &str, window: AnyWindowHandle, scrolled: bool) {
         let picture = picture_of(self.cx, &self.letters, window);
         if std::env::var_os("MATSU_TEST_ROOM_TEXTS").is_some() {
             println!("== {name} {:?}", picture.size.map(|v| v / 2.));
@@ -403,7 +410,7 @@ impl Look<'_> {
                 println!("  | {:?} {text}", line[0].place.origin.map(|v| v / 2.));
             }
         }
-        let faults = picture.faults();
+        let faults = picture.faults(scrolled);
         assert!(!picture.letters.is_empty(), "{name} shows nothing");
         self.faults
             .extend(faults.iter().map(|fault| format!("{name}: {fault}")));
@@ -549,6 +556,29 @@ impl Look<'_> {
         self.close(window);
     }
 
+    /// Looks at a page of the settings from its top to its end.
+    fn down_the_page(
+        &mut self,
+        name: &str,
+        window: Option<AnyWindowHandle>,
+        dialog: Option<gpui::Entity<CommonSettingsDialog>>,
+    ) {
+        let window = window.unwrap();
+        self.at(name, window);
+        let body = dialog
+            .unwrap()
+            .read_with(self.cx, |dialog, _| dialog.body_scroll.clone());
+        let end = body.max_offset().y;
+        // each view shows a part of the one before
+        let step = body.bounds().size.height * 0.8;
+        let mut at = px(0.);
+        while at < end {
+            at = (at + step).min(end);
+            body.set_offset(point(px(0.), -at));
+            self.look(&format!("{name}, scrolled by {at}"), window, true);
+        }
+    }
+
     fn settings(&mut self) {
         for page in Page::ALL {
             self.cx
@@ -556,7 +586,10 @@ impl Look<'_> {
             let window = self
                 .cx
                 .update(|app| crate::common_settings::dialog_window(app));
-            self.at(&format!("common settings, {page:?}"), window.unwrap());
+            let dialog = self
+                .cx
+                .update(|app| crate::common_settings::current_dialog(app));
+            self.down_the_page(&format!("common settings, {page:?}"), window, dialog);
         }
         for page in 0..crate::type_settings::PAGE_TITLES.len() {
             self.cx
@@ -564,7 +597,10 @@ impl Look<'_> {
             let window = self
                 .cx
                 .update(|app| crate::type_settings::dialog_window(app));
-            self.at(&format!("type settings, {page}"), window.unwrap());
+            let dialog = self
+                .cx
+                .update(|app| crate::type_settings::current_dialog(app));
+            self.down_the_page(&format!("type settings, {page}"), window, dialog);
         }
         for (n, open) in crate::type_settings::tests::dialogs::OPEN_EACH
             .iter()
@@ -621,27 +657,57 @@ const DIALOGS: [&str; 20] = [
 /// The panes, which every window has after one opened it: a dialog has less room then.
 const PANES: [&str; 3] = ["F_OUTLINE", "F_BOOKMARK_VIEW", "F_FILETREE"];
 
-/// What does not count: a value in a box that scrolls, and a cell of a list that has no room beside a pane. (Our own
-/// texts have three dots and not `…`.)
+/// The cells of lists that may be shortened, by the names of the pictures. For the heads of the list of tags, the
+/// columns have a part of the width each; the place of the result is in full below the table of the page.
+const CELLS: [(&str, &[Key]); 2] = [
+    (
+        "F_TAGJUMP_LIST",
+        &[
+            key!("tags-list-column-depth"),
+            key!("tags-list-column-line"),
+            key!("tags-list-column-kind"),
+        ],
+    ),
+    (
+        "common settings, Ai",
+        &[
+            key!("settings-ai-output-replace"),
+            key!("settings-ai-output-next-line"),
+            key!("settings-ai-output-log-only"),
+        ],
+    ),
+];
+
+/// What does not count: a value in a box that scrolls, and a cell of a list. (Our own texts have three dots and not
+/// `…`.)
 fn is_fine(fault: &str) -> bool {
+    let without_blanks = |text: &str| text.split(' ').collect::<String>();
     let folder = std::env::current_dir().unwrap().display().to_string();
-    let folder: String = folder.split(' ').collect();
-    let folder: String = folder.chars().take(8).collect();
+    let folder: String = without_blanks(&folder).chars().take(8).collect();
+    let cell = fault
+        .split_once(": shortened: \"")
+        .and_then(|(name, rest)| Some((name, rest.split_once('…')?.0)));
     [
         // the title of a window and of a tab, and the marks of a list
         "cut: \"${w?",
         "cut: \"１２３",
-        // the place of the result, which the list below the table shows in full
-        "common settings, Ai: shortened",
-        "F_TAGJUMP_LIST: shortened",
-        "F_TAGJUMP_LIST beside a pane: shortened",
+        // the rows of a list, which is all that this one has
         "F_MENU_ALLFUNC beside a pane: shortened",
+        // a row of the tree
         "file tree: shortened: \"<",
     ]
     .iter()
     .any(|fine| fault.contains(fine))
+        // the title of a window again, after a gap
+        || (fault.starts_with("common settings, Window") && fault.contains("cut: \"["))
         // the folder of the tags
         || fault.contains(format!("cut: {folder:?}").trim_end_matches('"'))
+        || cell.is_some_and(|(name, start)| {
+            CELLS.iter().any(|(place, keys)| {
+                name.starts_with(place)
+                    && keys.iter().any(|key| without_blanks(key.text()).starts_with(start))
+            })
+        })
 }
 
 /// Set for the processes of their own, to the tag of the language or to [`LONG`].
