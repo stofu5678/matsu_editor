@@ -64,8 +64,16 @@ pub(crate) fn hinted_field(
     hint: impl Fn() -> SharedString + 'static,
 ) -> InputState {
     let state = input_field(window, cx).placeholder(hint());
-    let renew = cx.observe_global_in::<LanguageChange>(window, move |state, window, cx| {
-        state.set_placeholder(hint(), window, cx);
+    let field = cx.weak_entity();
+    let renew = App::observe_global::<LanguageChange>(cx, move |cx| {
+        // `set_placeholder` asks for a window and does not use it, so any window will do. The one the field was made in
+        // may be closed: the panel of a tab goes with the tab to another window.
+        cx.windows().into_iter().find_map(|window| {
+            let renewed = window.update(cx, |_, window, cx| {
+                field.update(cx, |state, cx| state.set_placeholder(hint(), window, cx))
+            });
+            renewed.ok()
+        });
     });
     until_release(cx, renew);
     state

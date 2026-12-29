@@ -63,6 +63,7 @@ pub(crate) fn titled_root(
 
 #[cfg(test)]
 mod tests {
+    use std::cell::Cell;
     use std::rc::Rc;
 
     use gpui::{Empty, TestAppContext, WindowOptions};
@@ -118,5 +119,40 @@ mod tests {
             cx.run_until_parked();
             assert_eq!(Rc::strong_count(&alive), 1);
         }
+    }
+
+    #[gpui::test]
+    fn a_field_whose_first_window_is_closed_asks_for_its_hint_again(cx: &mut TestAppContext) {
+        use matsu_i18n::Language;
+
+        cx.update(gpui_component::init);
+        let asked = Rc::new(Cell::new(0));
+        let hint = {
+            let asked = asked.clone();
+            move || {
+                asked.set(asked.get() + 1);
+                "text".into()
+            }
+        };
+        let first = cx.add_window(|_, _| Empty);
+        let _second = cx.add_window(|_, _| Empty);
+        let _field = first
+            .update(cx, |_, window, app| {
+                app.new(|cx| crate::input_select::hinted_field(window, cx, hint))
+            })
+            .unwrap();
+        first
+            .update(cx, |_, window, _| window.remove_window())
+            .unwrap();
+        cx.run_until_parked();
+        assert_eq!(asked.get(), 1);
+        cx.update(|app| {
+            app.set_global(LanguageChange {
+                from: Language::Japanese,
+                to: Language::English,
+            })
+        });
+        cx.run_until_parked();
+        assert_eq!(asked.get(), 2);
     }
 }
