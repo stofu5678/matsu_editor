@@ -26,7 +26,7 @@ use matsu_config::settings::{DocumentTypes, TypeSettings};
 use matsu_i18n::{Key, key, tr};
 
 use super::edit::edit_types;
-use super::list::{SELECTED_BG, TEXT, TypeList};
+use super::list::{SELECTED_BG, TEXT, TypeList, label};
 use super::with_user;
 use crate::a11y::Labelled as _;
 use crate::access_keys::OnAccessKey as _;
@@ -60,7 +60,7 @@ pub(crate) struct Ascertain {
     /// 新規追加 (`IDC_RADIO_TYPE_ADD`), or the selected type (`IDC_RADIO_TYPE_TO`).
     pub(super) add: bool,
     /// The name of the selected type, the other choice of 読込先.
-    to_name: String,
+    pub(super) to_name: String,
     /// The id of that type: it is found again when the question is answered.
     to_id: Option<i32>,
     /// The choices of 色選択 with their text.
@@ -215,24 +215,29 @@ impl TypeList {
         cx.notify();
     }
 
-    /// The names in the question, in the new language. The types and the files are the same ones in the same order,
-    /// so the choice stays.
+    /// The names in the question, in the new language. The types are found by their ids, not by their place in the
+    /// list: another process may have moved them, and OK overwrites the type of `to_id`.
     pub(super) fn rename_ascertain(&mut self, cx: &App) {
-        let to_name = self.labels.get(self.selected).cloned().unwrap_or_default();
-        if let Some(question) = self.ascertain.as_mut() {
-            question.to_name = to_name;
-            for choice in &mut question.choices {
-                let name = match choice.0 {
-                    ColorChoice::AsFile => Some(AS_IT_IS.text().to_owned()),
-                    ColorChoice::OfType(id) => with_user(cx, |user| {
-                        let mut types = user.document_types().iter();
-                        types.find(|t| t.id == id).map(type_choice)
-                    }),
-                    ColorChoice::File(_) => None,
-                };
-                if let Some(name) = name {
-                    choice.1 = name;
-                }
+        let Some(question) = self.ascertain.as_mut() else {
+            return;
+        };
+        let name_of = |id: i32, name: fn(&TypeSettings) -> String| {
+            with_user(cx, |user| {
+                let mut types = user.document_types().iter();
+                types.find(|t| t.id == id).map(name)
+            })
+        };
+        if let Some(name) = question.to_id.and_then(|id| name_of(id, label)) {
+            question.to_name = name;
+        }
+        for (choice, text) in &mut question.choices {
+            let name = match choice {
+                ColorChoice::AsFile => Some(AS_IT_IS.text().to_owned()),
+                ColorChoice::OfType(id) => name_of(*id, type_choice),
+                ColorChoice::File(_) => None,
+            };
+            if let Some(name) = name {
+                *text = name;
             }
         }
     }
