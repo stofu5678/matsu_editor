@@ -197,6 +197,14 @@ pub struct Numbered {
     pub text: &'static str,
 }
 
+/// The names of the nodes of the main menu that belong to no function: the text and its key in the scope `defaults` of
+/// `matsu-i18n`, where the texts are that the program writes into `matsu.ini`.
+pub const MENU_NAMES: &[(&str, &str)] = &[
+    ("ワンライナー", "defaults-menu-oneliner"),
+    ("生成 AI", "defaults-menu-ai"),
+    ("そのまま送る", "defaults-menu-ai-plain"),
+];
+
 pub const NUMBERED: &[Numbered] = &[
     Numbered {
         variant: "CustomMenu",

@@ -9,13 +9,12 @@
 //! key in the label; `CKeyBind::GetMenuLabel` adds the shortcut after a tab.
 
 use std::borrow::Cow;
-use std::sync::OnceLock;
 
 use matsu_commands::keymap::{Chord, DisplayStyle, KeyMap};
 use matsu_commands::sakura::{FUNCTIONS, KEY_PARENTHESES, MAIN_MENU, MenuKind};
 use matsu_config::settings::main_menu::{F_NODE, MAX_MAINMENU_TOP};
 use matsu_config::settings::{CustomMenus, MainMenu, MenuRow, RowKind};
-use matsu_i18n::tr;
+use matsu_i18n::{Language, PerLanguage, tr};
 
 use crate::menu_label::BEFORE_SHORTCUT;
 pub use crate::menu_label::MenuLabel;
@@ -103,10 +102,14 @@ impl Available for Registered {
 }
 
 /// Sakura's default main menu (`MainMenu.ini`) as rows: nodes and functions take their names from
-/// the function's label. Only a node of `F_NODE` has a name of its own.
+/// the function's label. Only a node of `F_NODE` has a name of its own, which is in the language of the program.
 pub fn default_main_menu() -> &'static MainMenu {
-    static DEFAULT: OnceLock<MainMenu> = OnceLock::new();
-    DEFAULT.get_or_init(|| MainMenu {
+    default_main_menu_for(matsu_i18n::language())
+}
+
+fn default_main_menu_for(language: Language) -> &'static MainMenu {
+    static DEFAULT: PerLanguage<MainMenu> = PerLanguage::new();
+    DEFAULT.get_or_init(language, || MainMenu {
         rows: MAIN_MENU
             .iter()
             .map(|item| MenuRow {
@@ -119,7 +122,9 @@ pub fn default_main_menu() -> &'static MainMenu {
                 },
                 function: item.code,
                 key: item.access_key,
-                name: item.name.unwrap_or_default().to_owned(),
+                name: item
+                    .name
+                    .map_or_else(String::new, |name| name.text_for(language).to_owned()),
                 text: None,
             })
             .collect(),
@@ -393,7 +398,7 @@ mod tests {
             .filter_map(|item| {
                 let key = item.access_key?;
                 let name = match item.name {
-                    Some(name) => name.into(),
+                    Some(name) => name.text_for(language).into(),
                     None => {
                         let function = FUNCTIONS.iter().find(|f| f.code == item.code);
                         function.unwrap().label.unwrap().text_for(language)
@@ -661,6 +666,23 @@ mod tests {
         assert!(menu.key_parentheses);
         // The 共通設定 stays in it (OK of the page adds it when it is missing).
         assert!(menu.rows.iter().any(|r| r.function == 31112));
+    }
+
+    #[test]
+    fn the_default_rows_have_the_names_of_the_language() {
+        let names = |language| {
+            let rows = &default_main_menu_for(language).rows;
+            let names = rows.iter().map(|row| row.name.as_str());
+            names.filter(|name| !name.is_empty()).collect::<Vec<_>>()
+        };
+        assert_eq!(
+            names(Language::Japanese),
+            ["ワンライナー", "生成 AI", "そのまま送る"]
+        );
+        assert_eq!(
+            names(Language::English),
+            ["One-liner", "Generative AI", "Send as it is"]
+        );
     }
 
     #[test]

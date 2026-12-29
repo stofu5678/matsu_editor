@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::fmt::Write;
 
-use crate::matsu_extras::{GROUPS, NUMBERED, TEXTS};
+use crate::matsu_extras::{GROUPS, MENU_NAMES, NUMBERED, TEXTS};
 use crate::parse::{self, Function, MenuItem, MenuKind, Tables};
 
 /// Directory of the generated files, relative to the repository root.
@@ -11,6 +11,10 @@ pub const OUTPUT_DIR: &str = "crates/matsu-commands/src/sakura";
 
 /// The Japanese texts of the tables, relative to the repository root.
 pub const TEXTS_FILE: &str = "crates/matsu-i18n/locales/ja/commands.ftl";
+
+/// The Japanese texts that the program writes into its settings, relative to the repository root. The names of
+/// [`MENU_NAMES`] are there. Not generated.
+pub const DEFAULTS_FILE: &str = "crates/matsu-i18n/locales/ja/defaults.ftl";
 
 /// The copyright notices in the headers of the source files (`Funccode.cpp`, `CKeyBind.cpp`)
 /// and the license of the Sakura repository (`LICENSE`).
@@ -325,12 +329,19 @@ fn function_name(tables: &Tables, code: u16) -> &str {
         .map_or("?", |f| f.name.as_str())
 }
 
-/// The name of a menu item that belongs to no function: a node with code 0. Any other item has the label of its
+/// The key of the name of a menu item that belongs to no function: a node with code 0. Any other item has the label of its
 /// function, which the table does not repeat.
-fn own_name(tables: &Tables, item: &MenuItem) -> Result<Option<String>, String> {
+fn own_name(tables: &Tables, item: &MenuItem) -> Result<Option<&'static str>, String> {
     let label = item.label.as_deref().map(matsu_label);
     if item.kind == MenuKind::Node && item.code == 0 {
-        return Ok(label);
+        let key = MENU_NAMES
+            .iter()
+            .find(|(text, _)| Some(*text) == label.as_deref())
+            .map(|(_, key)| *key);
+        return match key {
+            Some(key) => Ok(Some(key)),
+            None => Err(format!("the node {label:?} is not in MENU_NAMES")),
+        };
     }
     let function = tables.functions.iter().find(|f| f.code == item.code);
     let of_function = function.and_then(|f| f.label.as_deref()).map(matsu_label);
@@ -345,7 +356,7 @@ fn own_name(tables: &Tables, item: &MenuItem) -> Result<Option<String>, String> 
 
 fn main_menu(tables: &Tables, commit: &str) -> Result<String, String> {
     let mut out = header(commit, &[parse::MAIN_MENU_INI, parse::RC, parse::HSRC]);
-    out.push_str("use super::{MenuItem, MenuKind::*};\n\n");
+    out.push_str("use matsu_i18n::key;\n\nuse super::{MenuItem, MenuKind::*};\n\n");
     out.push_str("/// Whether the access keys are shown in parentheses, as in `File(F)`\n");
     out.push_str("/// (the first line of `MainMenu.ini`).\n");
     let _ = writeln!(
@@ -361,10 +372,11 @@ fn main_menu(tables: &Tables, commit: &str) -> Result<String, String> {
         let key = item
             .access_key
             .map_or("None".to_string(), |c| format!("Some({c:?})"));
-        let name = own_name(tables, item)?;
+        let name = own_name(tables, item)?
+            .map_or("None".to_string(), |key| format!("Some(key!({key:?}))"));
         let _ = writeln!(
             out,
-            "    MenuItem {{ level: {}, kind: {}, code: {}, access_key: {key}, name: {name:?} }},",
+            "    MenuItem {{ level: {}, kind: {}, code: {}, access_key: {key}, name: {name} }},",
             item.level,
             item.kind.rust_name(),
             item.code,
@@ -453,6 +465,10 @@ mod tests {
         let tables = tables(vec![function(5, "F_A", "x")], Vec::new());
         assert_eq!(own_name(&tables, &item(5, "x")), Ok(None));
         assert!(own_name(&tables, &item(5, "y")).is_err());
-        assert_eq!(own_name(&tables, &item(0, "y")), Ok(Some("y".to_string())));
+        assert_eq!(
+            own_name(&tables, &item(0, "生成 AI")),
+            Ok(Some("defaults-menu-ai"))
+        );
+        assert!(own_name(&tables, &item(0, "y")).is_err());
     }
 }
