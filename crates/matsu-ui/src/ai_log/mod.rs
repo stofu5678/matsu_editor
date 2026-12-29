@@ -27,7 +27,7 @@ use crate::app::Workspace;
 use crate::panes::PaneSet;
 use crate::status::StatusInfo;
 use crate::tabs::content::{CloseCheck, MenuKind, TabPanel};
-pub(crate) use records::{Finished, Kept, Started};
+pub(crate) use records::{Finished, Kept, Sending, Started};
 pub(crate) use view::AiLogView;
 
 actions!(

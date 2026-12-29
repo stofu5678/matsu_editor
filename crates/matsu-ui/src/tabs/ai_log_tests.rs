@@ -33,6 +33,7 @@ fn answer(text: &str) -> Finished {
         stderr: "warning".to_owned(),
         exit_code: Some(0),
         elapsed: Duration::from_millis(500),
+        ..Finished::default()
     }
 }
 

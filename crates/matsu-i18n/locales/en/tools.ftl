@@ -100,8 +100,7 @@ oneliner-truncated = (the rest is left out)
 oneliner-powershell-hint = The selection can be read with $input (example: $input | ForEach-Object {"{"} $_.ToUpper() {"}"})
 oneliner-document-changed = The document changed, so the result was not put in.
 # Why a run has no answer, in the AI log
-oneliner-log-busy = Another command was running, so this was not run.
-oneliner-log-closed-before = The document was closed, so this was not run.
+oneliner-log-busy = Another command was running, so the run was stopped.
 oneliner-log-closed = The document was closed, so the run was stopped.
 oneliner-log-canceled = Stopped with Cancel.
 
@@ -234,6 +233,9 @@ ai-log-mode-a = Mode: a (sent the selected text as it is)
 # Nothing was selected
 ai-log-mode-a-document = Mode: a (sent the whole document as it is)
 ai-log-mode-b = Mode: b (sent with instructions)
+# Nothing was sent: the user declined, or the command did not start
+ai-log-mode-a-not-sent = Mode: a (not sent)
+ai-log-mode-b-not-sent = Mode: b (not sent)
 # The headings of the texts of a record
 ai-log-command-line = Command line
 ai-log-instructions = Instructions

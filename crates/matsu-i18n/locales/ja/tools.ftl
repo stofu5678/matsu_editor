@@ -99,8 +99,7 @@ oneliner-truncated = (以降は省略しました)
 oneliner-powershell-hint = 選択範囲は $input で読めます（例: $input | ForEach-Object {"{"} $_.ToUpper() {"}"}）
 oneliner-document-changed = 文書が変わったので、結果を入れませんでした。
 # Why a run has no answer, in the AI log
-oneliner-log-busy = 別のコマンドを実行中だったので、実行しませんでした。
-oneliner-log-closed-before = 文書が閉じられたので、実行しませんでした。
+oneliner-log-busy = 別のコマンドを実行中だったので、中断しました。
 oneliner-log-closed = 文書が閉じられたので、中断しました。
 oneliner-log-canceled = キャンセルで中断しました。
 
@@ -225,6 +224,9 @@ ai-log-mode-a = モード: a（選んだ文字列をそのまま送った）
 # Nothing was selected
 ai-log-mode-a-document = モード: a（文書全体をそのまま送った）
 ai-log-mode-b = モード: b（指示をつけて送った）
+# Nothing was sent: the user declined, or the command did not start
+ai-log-mode-a-not-sent = モード: a（送っていない）
+ai-log-mode-b-not-sent = モード: b（送っていない）
 # The headings of the texts of a record
 ai-log-command-line = コマンド行
 ai-log-instructions = 指示

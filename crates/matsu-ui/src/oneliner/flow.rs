@@ -78,7 +78,7 @@ use matsu_platform::exec::Stopper;
 
 use crate::ai_ask::Asked;
 use crate::ai_confirm::{Answer, Request as ConfirmRequest};
-use crate::ai_log::{self, Kept, RecordHandle};
+use crate::ai_log::{self, Kept, RecordHandle, Sending};
 use crate::ai_send::Target;
 use crate::exec::flow::exit_code_text;
 use crate::file_ops::ask::tell;
@@ -506,7 +506,7 @@ async fn execute(
             Ok(dir) => workdir = Some(dir),
             Err(error) => {
                 let why = tr!("ai-send-no-folder", reason = error.to_string());
-                end_log(cx, Some(&handle), failed_log(&why, began));
+                end_log(cx, Some(&handle), failed_log(&why, Sending::NotSent, began));
                 release(view, cx);
                 tell(
                     cx,
@@ -548,7 +548,7 @@ async fn execute(
         Ok(run) => run,
         Err(error) => {
             let why = start_error_text(&error);
-            end_log(cx, log.as_ref(), failed_log(&why, began));
+            end_log(cx, log.as_ref(), failed_log(&why, Sending::NotSent, began));
             release(view, cx);
             tell(
                 cx,
@@ -584,7 +584,7 @@ async fn execute(
             end_log(
                 cx,
                 log.as_ref(),
-                failed_log(tr!("oneliner-log-busy"), began),
+                failed_log(tr!("oneliner-log-busy"), Sending::Sent, began),
             );
             release(view, cx);
             stop_in_background(cx, stopper);
@@ -597,7 +597,7 @@ async fn execute(
             end_log(
                 cx,
                 log.as_ref(),
-                failed_log(tr!("oneliner-log-closed-before"), began),
+                failed_log(tr!("oneliner-log-closed"), Sending::Sent, began),
             );
             return;
         }
@@ -615,7 +615,7 @@ async fn execute(
             end_log(
                 cx,
                 log.as_ref(),
-                failed_log(tr!("oneliner-log-closed"), began),
+                failed_log(tr!("oneliner-log-closed"), Sending::Sent, began),
             );
             return;
         }
@@ -726,7 +726,7 @@ async fn begin_ai(
         if let Some((why, notice)) = refused {
             // nothing runs; the log says that nothing was sent
             if let Some(handle) = begin_log(view, cx, started_with(String::new(), None)).await {
-                end_log(cx, Some(&handle), failed_log(&why, began));
+                end_log(cx, Some(&handle), failed_log(&why, Sending::NotSent, began));
             }
             release(view, cx);
             say(view, cx, notice);
@@ -879,11 +879,14 @@ fn recorded_text(recorded: Option<Kept>) -> String {
     }
 }
 
-/// A record of a run that did not happen or did not get a result: only what is known.
-fn failed_log(why: &str, began: Instant) -> ai_log::Finished {
+/// A record of a run that did not happen or did not get a result: only what is known. `sending` is whether the command
+/// was started, since it may have read the text then.
+fn failed_log(why: &str, sending: Sending, began: Instant) -> ai_log::Finished {
     ai_log::Finished {
+        sending,
         output: String::new(),
         stderr: why.to_owned(),
+        stderr_kept: Kept::Whole,
         exit_code: None,
         elapsed: began.elapsed(),
     }
@@ -893,7 +896,7 @@ fn failed_log(why: &str, began: Instant) -> ai_log::Finished {
 /// says so in the standard error's place, above what the process wrote.
 fn log_end(event: &Event, began: Instant) -> ai_log::Finished {
     match event {
-        Event::Failed(error) => failed_log(&run_error_text(error), began),
+        Event::Failed(error) => failed_log(&run_error_text(error), Sending::Sent, began),
         Event::Finished(finished) => {
             let mut stderr = String::new();
             if finished.exit.stopped {
@@ -905,8 +908,14 @@ fn log_end(event: &Event, began: Instant) -> ai_log::Finished {
                 stderr.push_str(&format!("\n{}\n", tr!("oneliner-truncated")));
             }
             ai_log::Finished {
+                sending: Sending::Sent,
                 output: finished.output.concat(),
                 stderr,
+                stderr_kept: if finished.error_truncated {
+                    Kept::Part
+                } else {
+                    Kept::Whole
+                },
                 exit_code: finished.exit.code,
                 elapsed: began.elapsed(),
             }

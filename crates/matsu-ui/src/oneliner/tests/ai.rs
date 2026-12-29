@@ -58,6 +58,8 @@ fn ai_ini(command: &str, output: AiOutput, ask: bool) -> String {
 pub(super) struct Rec {
     pub(super) name: String,
     pub(super) command_line: String,
+    /// `None` while it runs.
+    pub(super) sending: Option<crate::ai_log::Sending>,
     /// `None` is mode a.
     pub(super) instruction: Option<String>,
     pub(super) input: String,
@@ -86,6 +88,7 @@ pub(super) fn records(w: &Win, cx: &mut TestAppContext) -> Vec<Rec> {
                 command_line: record.command_line.as_str().to_owned(),
                 instruction: record.instruction.as_ref().map(|i| i.as_str().to_owned()),
                 input: record.input.as_str().to_owned(),
+                sending: record.result.as_ref().map(|r| r.sending),
                 end: record.result.as_ref().map(|r| {
                     (
                         r.output.as_str().to_owned(),
@@ -216,6 +219,11 @@ fn not_sending_runs_nothing_and_changes_nothing(cx: &mut TestAppContext) {
         let (output, stderr, code) = records[0].end.clone().expect("the record has ended");
         assert_eq!((output.as_str(), code), ("", None));
         assert!(stderr.contains("送りませんでした"), "{stderr}");
+        assert_eq!(
+            records[0].sending,
+            Some(crate::ai_log::Sending::NotSent),
+            "{keys}"
+        );
         // asking stays on
         assert!(ask_before_send(cx));
     }
@@ -628,6 +636,21 @@ fn the_status_bar_says_where_the_run_is_recorded_after_the_result_is_placed(
 fn the_status_bar_says_when_the_log_left_a_part_out(cx: &mut TestAppContext) {
     let long = "0123456789abcde\n".repeat(crate::ai_log::records::MAX_TEXT_BYTES / 16 + 1);
     let (_dir, w) = open(cx, &ai_ini(COPY, AiOutput::LogOnly, false), &long);
+    run_ai(cx, &w, 0);
+    let notice = w.notice(cx).unwrap_or_default();
+    assert!(notice.contains("先頭だけ"), "{notice}");
+}
+
+#[gpui::test]
+fn the_status_bar_says_when_the_standard_error_was_cut(cx: &mut TestAppContext) {
+    // over the limit of the runner and under the one of the log
+    let size = matsu_core::oneliner::ERROR_CAP_BYTES + 1000;
+    let command = if cfg!(windows) {
+        format!("'answer'; [Console]::Error.WriteLine('x' * {size})")
+    } else {
+        format!("echo answer; head -c {size} /dev/zero | tr '\\0' x 1>&2")
+    };
+    let (_dir, w) = open(cx, &ai_ini(&command, AiOutput::LogOnly, false), "abc\n");
     run_ai(cx, &w, 0);
     let notice = w.notice(cx).unwrap_or_default();
     assert!(notice.contains("先頭だけ"), "{notice}");
