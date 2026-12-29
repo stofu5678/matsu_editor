@@ -426,6 +426,56 @@ fn the_title_and_the_buttons_stay_in_an_area_of_little_height(cx: &mut TestAppCo
     }
 }
 
+#[gpui::test]
+fn the_keys_bring_what_they_choose_into_view(cx: &mut TestAppContext) {
+    use crate::ai_confirm::tests::{assert_inside, resize};
+    let (view, cx) = setup(cx);
+    let middle = "ai-ask-middle";
+    for history in [&[][..], &["one", "two", "three", "four", "five", "six"]] {
+        for height in [460., 300., 220.] {
+            let mut request = request_for("x\ny\nz\n", history);
+            request.destinations = (0..8).map(|i| destination(i, "name")).collect();
+            // not in view at first: the field has the focus
+            request.initial = 5;
+            resize(cx, height);
+            let _slot = open(&view, cx, request);
+            // the field has its height from the second frame on, which a person never comes before
+            cx.update(|window, _| window.refresh());
+            cx.run_until_parked();
+            cx.simulate_keystrokes("tab");
+            cx.run_until_parked();
+            assert_inside(cx, "ai-ask-destination-rows", &["ai-ask-chosen"]);
+            assert_inside(cx, middle, &["ai-ask-chosen"]);
+            for (key, expected) in [("down", 7), ("up", 0)] {
+                for _ in 0..8 {
+                    cx.simulate_keystrokes(key);
+                    cx.run_until_parked();
+                    assert_inside(cx, "ai-ask-destination-rows", &["ai-ask-chosen"]);
+                    assert_inside(cx, middle, &["ai-ask-chosen"]);
+                }
+                assert_eq!(selected(&view, cx), expected);
+            }
+
+            // back to the field: its first line is in view, and the list of the history goes to the row
+            cx.simulate_keystrokes("shift-tab");
+            for _ in history {
+                cx.simulate_keystrokes("up");
+                cx.run_until_parked();
+                assert_inside(cx, "ai-ask-history-rows", &["ai-ask-history-row"]);
+            }
+            cx.run_until_parked();
+            let field = cx.debug_bounds("ai-ask-field").unwrap();
+            let shown = cx.debug_bounds(middle).unwrap();
+            assert!(
+                field.top() >= shown.top() && field.top() < shown.bottom(),
+                "{height}: {field:?} in {shown:?}"
+            );
+            cx.simulate_keystrokes("escape");
+            cx.run_until_parked();
+        }
+    }
+}
+
 #[test]
 fn the_title_and_the_buttons_stay_in_an_area_of_little_height_in_english() {
     crate::ai_confirm::tests::in_english(

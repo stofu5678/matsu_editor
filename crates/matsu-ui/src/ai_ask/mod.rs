@@ -30,7 +30,7 @@ use std::future::Future;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AppContext as _, ClickEvent, Context, Entity, FocusHandle, Focusable, InteractiveElement as _,
-    IntoElement, KeyDownEvent, ParentElement, Render, SharedString,
+    IntoElement, KeyDownEvent, ParentElement, Render, ScrollHandle, SharedString,
     StatefulInteractiveElement as _, Styled, Subscription, WeakEntity, Window, div, px, rgb,
 };
 use gpui_component::input::{
@@ -69,6 +69,13 @@ fn lead_empty(target: Target) -> Key {
 const HISTORY_ROWS: usize = 4;
 /// The least height of a list, in pixels: one row and the border.
 const LIST_MIN_HEIGHT: f32 = 24.;
+
+/// The place of the field among the children of the middle part.
+const FIELD_ITEM: usize = 1;
+/// The place of the list of the destinations there when there is no history.
+const DESTINATIONS_ITEM: usize = 3;
+/// How many children the history adds before it: its name and its list.
+const HISTORY_ITEMS: usize = 2;
 
 /// A destination of `[AI]` that the window offers.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -134,6 +141,10 @@ pub(crate) struct AiAskDialog {
     destinations_focus: FocusHandle,
     send_focus: FocusHandle,
     dont_send_focus: FocusHandle,
+    /// The part between the title and the buttons, which scrolls in an area of little height.
+    middle_scroll: ScrollHandle,
+    history_scroll: ScrollHandle,
+    destinations_scroll: ScrollHandle,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -172,6 +183,9 @@ impl AiAskDialog {
             destinations_focus: cx.focus_handle(),
             send_focus: cx.focus_handle(),
             dont_send_focus: cx.focus_handle(),
+            middle_scroll: ScrollHandle::new(),
+            history_scroll: ScrollHandle::new(),
+            destinations_scroll: ScrollHandle::new(),
             _subscriptions: vec![change],
         }
     }
@@ -189,6 +203,23 @@ impl AiAskDialog {
         }
     }
 
+    /// Brings the field into view.
+    fn show_field(&self) {
+        self.middle_scroll.scroll_to_item(FIELD_ITEM);
+    }
+
+    /// Brings the chosen destination into view: its row in the list, and the list in the middle part.
+    fn show_destination(&self) {
+        show_row(&self.destinations_scroll, self.selected);
+        let history = if self.request.history.is_empty() {
+            0
+        } else {
+            HISTORY_ITEMS
+        };
+        self.middle_scroll
+            .scroll_to_item(DESTINATIONS_ITEM + history);
+    }
+
     /// The field changed by typing or by a row of the history.
     fn on_change(&mut self, cx: &mut Context<Self>) {
         if let Some(at) = self.browsing
@@ -197,6 +228,7 @@ impl AiAskDialog {
         {
             self.browsing = None;
         }
+        self.show_field();
         cx.notify();
     }
 
@@ -285,10 +317,12 @@ impl AiAskDialog {
     }
 
     fn select_destination(&mut self, at: usize, cx: &mut Context<Self>) {
-        if at < self.request.destinations.len() && at != self.selected {
+        if at < self.request.destinations.len() {
             self.selected = at;
-            cx.notify();
         }
+        // also at an end of the list: the wheel can have moved the row away
+        self.show_destination();
+        cx.notify();
     }
 
     /// Puts the instruction of row `at` of the history into the field.
@@ -297,6 +331,10 @@ impl AiAskDialog {
             return;
         };
         self.browsing = Some(at);
+        // The field has the focus and shows the whole instruction, so it is the one to stay in view; the list goes to
+        // the row by itself.
+        show_row(&self.history_scroll, at);
+        self.show_field();
         self.input.update(cx, |state, cx| {
             state.set_value(text, window, cx);
         });
@@ -343,6 +381,13 @@ impl AiAskDialog {
             (None, _) => 0,
         };
         window.focus(&order[next], cx);
+        // the buttons are always in view
+        match next {
+            0 => self.show_field(),
+            1 => self.show_destination(),
+            _ => {}
+        }
+        cx.notify();
     }
 
     fn on_key_down(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
@@ -384,6 +429,42 @@ fn row_text(instruction: &str) -> String {
     text
 }
 
+/// Scrolls a list as little as it takes to show row `at`. Not `scroll_to_item`: that compares where the row is in the new
+/// frame with where the list was in the last one, which is wrong when the middle part around the list scrolls in the
+/// same frame. Here only distances inside the list are used, all of the last frame.
+fn show_row(scroll: &ScrollHandle, at: usize) {
+    let (Some(first), Some(row)) = (scroll.bounds_for_item(0), scroll.bounds_for_item(at)) else {
+        return;
+    };
+    let top = row.top() - first.top();
+    let bottom = top + row.size.height;
+    let mut offset = scroll.offset();
+    offset.y = offset
+        .y
+        .max(-top)
+        .min(scroll.bounds().size.height - bottom)
+        .max(-top);
+    scroll.set_offset(offset);
+}
+
+/// The scrolling part of a list. The border is around it and not on it: GPUI leaves a border out of how far a part can
+/// scroll, and the last row would be cut.
+fn rows_of_list(
+    id: &'static str,
+    scroll: &ScrollHandle,
+    rows: Vec<impl IntoElement>,
+) -> impl IntoElement {
+    div()
+        .id(id)
+        .debug_selector(|| id.to_owned())
+        .min_h_0()
+        .flex()
+        .flex_col()
+        .overflow_y_scroll()
+        .track_scroll(scroll)
+        .children(rows)
+}
+
 impl Render for AiAskDialog {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let can_send = self.can_send(cx);
@@ -420,7 +501,11 @@ impl Render for AiAskDialog {
                 .flex()
                 .items_center()
                 .cursor_pointer()
-                .when(chosen, |row| row.border_1().border_color(rgb(FOCUS_RING)))
+                .when(chosen, |row| {
+                    row.border_1()
+                        .border_color(rgb(FOCUS_RING))
+                        .debug_selector(|| "ai-ask-chosen".to_owned())
+                })
                 .child(format!(
                     "{} {}",
                     if chosen { "(●)" } else { "(　)" },
@@ -443,8 +528,11 @@ impl Render for AiAskDialog {
                 .bg(rgb(0xffffff))
                 .min_h(px(LIST_MIN_HEIGHT))
                 .max_h(px(110.))
-                .overflow_y_scroll()
-                .children(destinations);
+                .child(rows_of_list(
+                    "ai-ask-destination-rows",
+                    &self.destinations_scroll,
+                    destinations,
+                ));
 
         let panel = crate::a11y::dialog(div().id("ai-ask-dialog"), tr!("ai-ask-title"))
             .key_context("AiAskDialog")
@@ -511,16 +599,20 @@ impl Render for AiAskDialog {
             );
 
         // What is between the title and the buttons. In an area of little height the lists and the details get lower
-        // first, down to about a row, and then all of it scrolls.
+        // first, down to about a row, and then all of it scrolls. The order of the children is what [`FIELD_ITEM`],
+        // [`HISTORY_ITEMS`] and [`DESTINATIONS_ITEM`] say.
         let mut middle = div()
             .id("ai-ask-middle")
             .flex()
             .flex_col()
             .gap_2()
+            .debug_selector(|| "ai-ask-middle".to_owned())
             .overflow_y_scroll()
+            .track_scroll(&self.middle_scroll)
             .child(tr!("ai-ask-instructions"))
             .child(
                 div()
+                    .debug_selector(|| "ai-ask-field".to_owned())
                     .border_1()
                     .border_color(rgb(ring_color(
                         self.field_focus(cx).contains_focused(window, cx),
@@ -542,7 +634,11 @@ impl Render for AiAskDialog {
                         .flex()
                         .items_center()
                         .cursor_pointer()
-                        .when(current, |row| row.border_1().border_color(rgb(FOCUS_RING)))
+                        .when(current, |row| {
+                            row.border_1()
+                                .border_color(rgb(FOCUS_RING))
+                                .debug_selector(|| "ai-ask-history-row".to_owned())
+                        })
                         .child(row_text(instruction))
                         .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                             this.use_history(at, window, cx);
@@ -566,8 +662,11 @@ impl Render for AiAskDialog {
                         .bg(rgb(0xffffff))
                         .min_h(px(LIST_MIN_HEIGHT))
                         .max_h(px(22. * HISTORY_ROWS as f32))
-                        .overflow_y_scroll()
-                        .children(rows),
+                        .child(rows_of_list(
+                            "ai-ask-history-rows",
+                            &self.history_scroll,
+                            rows,
+                        )),
                 );
         }
 
