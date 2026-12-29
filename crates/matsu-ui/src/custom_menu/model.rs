@@ -196,13 +196,17 @@ fn fill(index: usize, open: &mut Vec<u16>, cx: &Context<'_>) -> Vec<Entry> {
             });
         } else if code == F_ONELINER_LIST {
             out.push(Entry::Submenu {
-                label: MenuLabel::with_key(crate::oneliner::SUBMENU_NAME, row.key, cx.parentheses),
+                label: MenuLabel::with_key(
+                    crate::oneliner::SUBMENU_NAME.text(),
+                    row.key,
+                    cx.parentheses,
+                ),
                 entries: oneliner_submenu(cx),
             });
         } else if code == F_AI_PROMPT_LIST {
             out.push(Entry::Submenu {
                 label: MenuLabel::with_key(
-                    crate::ai_send::list::SUBMENU_NAME,
+                    crate::ai_send::list::SUBMENU_NAME.text(),
                     row.key,
                     cx.parentheses,
                 ),
@@ -263,7 +267,7 @@ fn ai_submenu(cx: &Context<'_>) -> Vec<Entry> {
     vec![
         Entry::Submenu {
             label: MenuLabel::with_key(
-                crate::ai_send::list::PLAIN_SUBMENU_NAME,
+                crate::ai_send::list::PLAIN_SUBMENU_NAME.text(),
                 Some('P'),
                 cx.parentheses,
             ),

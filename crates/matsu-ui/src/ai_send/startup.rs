@@ -22,6 +22,7 @@ use std::io;
 use matsu_config::ini_store::IniStore;
 use matsu_config::settings::ai::{AiMigration, migrate};
 use matsu_config::settings::oneliner::OneLiners;
+use matsu_i18n::tr;
 
 /// Moves the AI one-liners of the settings file of this process, and keeps the message for the status bar.
 pub(crate) fn move_at_start(store: Option<&IniStore>) {
@@ -53,10 +54,7 @@ fn move_in(store: &IniStore) -> Option<String> {
         Ok(outcome.changed())
     });
     match result {
-        Err(error) => Some(format!(
-            "ワンライナーの生成 AI の枠を、生成 AI の送り先（[AI]）に移せませんでした: {error}。\
-             その枠は、移せるまで動きません。"
-        )),
+        Err(error) => Some(tr!("ai-send-move-failed", reason = error.to_string())),
         Ok(()) => notice(outcome),
     }
 }
@@ -65,15 +63,8 @@ fn move_in(store: &IniStore) -> Option<String> {
 fn notice(outcome: AiMigration) -> Option<String> {
     match outcome {
         AiMigration::NothingToMove => None,
-        AiMigration::Moved { count } => Some(format!(
-            "ワンライナーの生成 AI の枠 {count} 個を、生成 AI の送り先（[AI]）に移しました。\
-             移した枠を呼んでいたキー割り当て・カスタムメニュー・ツールバー・マクロ\
-             （F_ONELINER_n、OneLinern）は、もう届きません。"
-        )),
-        AiMigration::Blocked { count } => Some(format!(
-            "生成 AI の送り先（[AI]）が満杯で、ワンライナーの生成 AI の枠 {count} 個を移せませんでした。\
-             空きができるまで、その枠は動きません。"
-        )),
+        AiMigration::Moved { count } => Some(tr!("ai-send-moved", count = count)),
+        AiMigration::Blocked { count } => Some(tr!("ai-send-move-full", count = count)),
     }
 }
 

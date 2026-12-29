@@ -14,6 +14,7 @@ use gpui::{
     ClipboardItem, Context, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels,
     Point, Window,
 };
+use matsu_i18n::tr;
 use matsu_terminal::{CellSide, SelectionMode};
 
 use super::TerminalView;
@@ -31,9 +32,7 @@ pub(super) fn with_line_ends(text: &str, crlf: bool) -> String {
 /// The question before several lines are pasted where a shell reads them (ADR-0028 point 4). The lines may
 /// run as commands, one after the other, before the user sees what they do.
 fn multi_line_message(lines: usize) -> String {
-    format!(
-        "{lines} 行のテキストを貼り付けます。シェルでは、貼り付けた行が改行ごとにコマンドとして実行されることがあります。貼り付けますか?"
-    )
+    tr!("terminal-paste-question", lines = lines)
 }
 
 /// How many lines the bytes of a paste hold (they carry the line breaks as CR).
@@ -96,7 +95,13 @@ impl TerminalView {
         }
         let message = multi_line_message(lines_of(&encoding.bytes));
         cx.spawn_in(window, async move |this, cx| {
-            let yes = confirm(cx, &message, None, ["はい(Y)", "いいえ(N)"]).await;
+            let yes = confirm(
+                cx,
+                &message,
+                None,
+                [tr!("common-box-yes"), tr!("common-box-no")],
+            )
+            .await;
             this.update(cx, |this, _| {
                 this.paste_asking = false;
                 // The state is looked at again: the terminal may have ended while the question was open,

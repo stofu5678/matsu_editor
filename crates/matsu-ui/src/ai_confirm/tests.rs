@@ -232,3 +232,18 @@ fn a_secret_in_the_text_is_warned_about_and_masked() {
     assert!(!p.secrets[0].text.contains("abc123"));
     assert!(p.head.iter().all(|l| !l.text.contains("abc123")));
 }
+
+#[test]
+fn the_two_buttons_cannot_be_mixed_up_in_any_language() {
+    use matsu_i18n::Language;
+
+    for language in Language::ALL {
+        let send = super::SEND.text_for(language).to_lowercase();
+        let dont_send = super::DONT_SEND.text_for(language).to_lowercase();
+        // a glance at the start of a button tells which one it is, and the longer one is the refusal
+        assert_ne!(send, dont_send, "{language:?}");
+        assert!(dont_send.len() > send.len(), "{language:?}");
+        let first_word = |text: &str| text.split(' ').next().map(str::to_owned);
+        assert_ne!(first_word(&send), first_word(&dont_send), "{language:?}");
+    }
+}

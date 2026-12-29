@@ -13,6 +13,7 @@ use gpui::{
     IntoElement, KeyDownEvent, ParentElement, Render, ScrollHandle, SharedString,
     StatefulInteractiveElement as _, Styled, WeakEntity, Window, div, px, rgb, rgba,
 };
+use matsu_i18n::{Key, key, tr};
 
 use crate::dialog_focus::KeepTabInside as _;
 use crate::view::EditorView;
@@ -143,8 +144,8 @@ impl Focusable for ConnectionDialog {
 const PANEL_TEXT: u32 = 0x222222;
 const FOCUS_RING: u32 = 0x2f6fd0;
 const CHOSEN_BG: u32 = 0xcfe0f8;
-const TITLE: &str = "接続を選んでデータベースで実行";
-const MESSAGE: &str = "実行する接続を選んでください。";
+const TITLE: Key = key!("database-choose-title");
+const MESSAGE: Key = key!("database-choose-message");
 
 impl Render for ConnectionDialog {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -161,15 +162,24 @@ impl Render for ConnectionDialog {
                 .bg(rgb(0xf4f4f4))
                 .child(label)
         };
-        let ok = button("connection-ok", "OK", &self.ok_focus)
+        let ok = button("connection-ok", tr!("common-button-ok"), &self.ok_focus)
             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| this.ok(window, cx)));
-        let cancel = button("connection-cancel", "キャンセル", &self.cancel_focus)
-            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| this.cancel(window, cx)));
+        let cancel = button(
+            "connection-cancel",
+            tr!("common-box-cancel"),
+            &self.cancel_focus,
+        )
+        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| this.cancel(window, cx)));
 
         let mut rows = Vec::new();
         for (index, choice) in self.request.choices.iter().enumerate() {
             let chosen = index == self.chosen;
-            let shown = format!("{}、{}、{}", choice.name, choice.kind, choice.command);
+            let shown = tr!(
+                "database-choose-row-name",
+                name = choice.name.as_str(),
+                kind = choice.kind.as_str(),
+                command = choice.command.as_str(),
+            );
             rows.push(
                 crate::a11y::list_row(div().id(("connection-row", index)), &shown, chosen)
                     .px_2()
@@ -195,7 +205,7 @@ impl Render for ConnectionDialog {
                     ),
             );
         }
-        let list = crate::a11y::group(div().id("connection-list"), MESSAGE)
+        let list = crate::a11y::group(div().id("connection-list"), MESSAGE.text())
             .role(gpui::Role::ListBox)
             .track_focus(&self.list_focus)
             .h(px(220.))
@@ -207,8 +217,8 @@ impl Render for ConnectionDialog {
             .children(rows);
 
         let note: Option<SharedString> = self.request.note.clone().map(Into::into);
-        let panel = crate::a11y::dialog(div().id("connection-dialog"), TITLE)
-            .aria_description(SharedString::from(MESSAGE))
+        let panel = crate::a11y::dialog(div().id("connection-dialog"), TITLE.text())
+            .aria_description(SharedString::from(MESSAGE.text()))
             .track_focus(&self.focus)
             .keep_tab_inside(&self.focus)
             .key_context("ConnectionDialog")
@@ -223,8 +233,8 @@ impl Render for ConnectionDialog {
             .border_color(rgb(0x888888))
             .text_color(rgb(PANEL_TEXT))
             .text_size(px(14.))
-            .child(TITLE)
-            .child(div().mt_2().child(MESSAGE))
+            .child(TITLE.text())
+            .child(div().mt_2().child(MESSAGE.text()))
             .child(list)
             .children(note.map(|note| {
                 div()

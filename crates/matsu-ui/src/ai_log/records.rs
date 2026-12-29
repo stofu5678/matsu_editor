@@ -9,6 +9,7 @@ use std::collections::VecDeque;
 use std::time::Duration;
 
 use chrono::{DateTime, Local};
+use matsu_i18n::{Key, Language, key, tr};
 
 /// How many records the log keeps. The oldest ones are dropped (ADR-0030 案 6 says "about 50").
 pub(crate) const MAX_RECORDS: usize = 50;
@@ -186,72 +187,85 @@ impl Log {
 
     /// The text of the whole log, as Markdown for the text view.
     pub(crate) fn markdown(&self) -> String {
+        self.markdown_in(matsu_i18n::language())
+    }
+
+    /// [`markdown`](Self::markdown) with the words of `language` (an argument for the tests). The words are the
+    /// language's, the marks of Markdown are written here, and the texts of the records are left as they are.
+    fn markdown_in(&self, language: Language) -> String {
         if self.records.is_empty() {
-            return "まだ記録がありません。".to_owned();
+            return key!("ai-log-empty").text_for(language).to_owned();
         }
         let mut out = String::new();
         for (number, record) in self.records.iter().enumerate() {
             if number > 0 {
                 out.push_str("\n---\n\n");
             }
-            write_record(&mut out, record);
+            write_record(&mut out, record, language);
         }
         out
     }
 }
 
-fn write_record(out: &mut String, record: &Record) {
+fn write_record(out: &mut String, record: &Record, language: Language) {
     out.push_str(&format!(
         "## {} (#{})\n\n",
         escape_inline(&record.name),
         record.id.0 + 1
     ));
-    out.push_str(&format!(
-        "開始: {}\n\n",
-        record.started_at.format("%Y-%m-%d %H:%M:%S")
-    ));
-    match &record.result {
-        None => out.push_str("状態: **実行中**\n\n"),
-        Some(result) => {
-            let code = match result.exit_code {
-                Some(code) => format!("終了コード {code}"),
-                None => "終了コードなし".to_owned(),
-            };
-            out.push_str(&format!(
-                "状態: {code}、{}\n\n",
-                format_elapsed(result.elapsed)
-            ));
+    let started = record.started_at.format("%Y-%m-%d %H:%M:%S").to_string();
+    write_line(out, &tr!("ai-log-started", time = started; language));
+    let state = match &record.result {
+        None => {
+            let running = key!("ai-log-running-word").text_for(language);
+            tr!("ai-log-running", running = format!("**{running}**"); language)
         }
-    }
-    match &record.instruction {
-        None => out.push_str("モード: a（選んだ文字列をそのまま送った）\n\n"),
-        Some(_) => out.push_str("モード: b（指示をつけて送った）\n\n"),
-    }
-    write_text(out, "コマンド行", &record.command_line);
+        Some(result) => {
+            let time = format_elapsed(result.elapsed, language);
+            match result.exit_code {
+                Some(code) => tr!("ai-log-ended", code = code, time = time; language),
+                None => tr!("ai-log-ended-without-code", time = time; language),
+            }
+        }
+    };
+    write_line(out, &state);
+    let mode = match &record.instruction {
+        None => key!("ai-log-mode-a"),
+        Some(_) => key!("ai-log-mode-b"),
+    };
+    write_line(out, mode.text_for(language));
+    let mut text = |label: Key, text: &LogText| write_text(out, label, text, language);
+    text(key!("ai-log-command-line"), &record.command_line);
     if let Some(instruction) = &record.instruction {
-        write_text(out, "指示", instruction);
+        text(key!("ai-log-instructions"), instruction);
     }
-    write_text(out, "入力", &record.input);
+    text(key!("ai-log-input"), &record.input);
     if let Some(result) = &record.result {
-        write_text(out, "答え（標準出力）", &result.output);
-        write_text(out, "標準エラー", &result.stderr);
+        text(key!("ai-log-answer"), &result.output);
+        text(key!("ai-log-stderr"), &result.stderr);
     }
 }
 
-fn write_text(out: &mut String, label: &str, text: &LogText) {
-    out.push_str(&format!("**{label}**"));
+/// A paragraph of one line.
+fn write_line(out: &mut String, line: &str) {
+    out.push_str(line);
+    out.push_str("\n\n");
+}
+
+fn write_text(out: &mut String, label: Key, text: &LogText, language: Language) {
+    out.push_str(&format!("**{}**", label.text_for(language)));
     if text.cut_from().is_none() {
-        out.push_str(&format!("（{} 文字）", text.as_str().chars().count()));
+        let count = text.as_str().chars().count();
+        out.push_str(&tr!("ai-log-characters", count = count; language));
     }
     out.push_str("\n\n");
     if let Some(original) = text.cut_from() {
-        out.push_str(&format!(
-            "*長いので、先頭の {} KiB だけを残しました（元は {original} バイト）。*\n\n",
-            MAX_TEXT_BYTES / 1024
-        ));
+        let kept = MAX_TEXT_BYTES / 1024;
+        let note = tr!("ai-log-cut", size = kept, original = original; language);
+        write_line(out, &format!("*{note}*"));
     }
     if text.as_str().is_empty() {
-        out.push_str("（なし）\n\n");
+        write_line(out, key!("ai-log-none").text_for(language));
         return;
     }
     // Only the line endings are changed, for the text view; the record keeps the text as it was.
@@ -297,13 +311,13 @@ fn escape_inline(text: &str) -> String {
     out
 }
 
-fn format_elapsed(elapsed: Duration) -> String {
+fn format_elapsed(elapsed: Duration, language: Language) -> String {
     let seconds = elapsed.as_secs_f64();
     if seconds < 60.0 {
-        format!("{seconds:.2} 秒")
+        tr!("ai-log-seconds", seconds = format!("{seconds:.2}"); language)
     } else {
         let whole = elapsed.as_secs();
-        format!("{} 分 {} 秒", whole / 60, whole % 60)
+        tr!("ai-log-minutes", minutes = whole / 60, seconds = whole % 60; language)
     }
 }
 
@@ -499,5 +513,75 @@ mod tests {
         assert!(md.contains("（なし）"));
         assert!(md.contains("spawn failed"));
         assert!(md.contains("開始: 2026-11-13 09:05:07"));
+    }
+
+    /// A log with every kind of line: a run that goes on, one of mode b that ended, one without an exit code, and a
+    /// text that was cut.
+    fn log_of_every_kind() -> Log {
+        let mut log = Log::default();
+        log.begin(started("running"));
+        let mut with = started("b");
+        with.instruction = Some("Translate.".to_owned());
+        let asked = log.begin(with);
+        log.finish(asked, finished("one\ntwo"));
+        let failed = log.begin(started("failed"));
+        log.finish(
+            failed,
+            Finished {
+                output: "a".repeat(MAX_TEXT_BYTES + 1),
+                stderr: "x".to_owned(),
+                exit_code: None,
+                elapsed: Duration::from_secs(75),
+            },
+        );
+        log
+    }
+
+    /// The marks of Markdown of each line: what is at its start, and how many `*` it has.
+    fn marks(markdown: &str) -> Vec<(String, usize)> {
+        markdown
+            .lines()
+            .map(|line| {
+                let start = line.chars().take_while(|c| "#-`*".contains(*c)).collect();
+                (start, line.matches('*').count())
+            })
+            .collect()
+    }
+
+    #[test]
+    fn the_log_has_the_same_marks_in_every_language() {
+        let log = log_of_every_kind();
+        let japanese = log.markdown_in(Language::Japanese);
+        for language in Language::ALL {
+            let text = log.markdown_in(language);
+            assert_eq!(marks(&text), marks(&japanese), "{language:?}");
+        }
+        assert!(
+            log.markdown_in(Language::English)
+                .contains("State: exit code 0, 1.25 s\n")
+        );
+    }
+
+    #[test]
+    fn no_word_of_the_log_is_read_as_markdown() {
+        for language in Language::ALL {
+            let empty = Log::default().markdown_in(language);
+            // without the texts of the records and the marks that `write_record` writes
+            let text = log_of_every_kind().markdown_in(language);
+            let mut in_text = false;
+            let lines = text.lines().filter(|line| {
+                let fence = line.starts_with("```");
+                in_text ^= fence;
+                !fence && !in_text && !line.starts_with("## ") && *line != "---"
+            });
+            for line in lines.chain(empty.lines()) {
+                let word = line.trim_matches('*').replace("**", "");
+                assert_eq!(escape_inline(&word), word, "{language:?}");
+                assert!(
+                    !word.starts_with(|c: char| "-+=".contains(c) || c.is_ascii_digit()),
+                    "{language:?}: {word}"
+                );
+            }
+        }
     }
 }

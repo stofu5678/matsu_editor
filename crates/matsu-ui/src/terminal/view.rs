@@ -12,12 +12,13 @@ use gpui::{
 };
 use matsu_commands::keymap::Lookup;
 use matsu_commands::sakura::{FUNCTIONS, FunctionKind};
+use matsu_i18n::tr;
 use matsu_terminal::{EventReceiver, Snapshot, Terminal, TerminalEvent, TerminalSize};
 
 use super::element::{CellSize, TerminalElement};
 use super::input::{ScrollKey, Translated, translate_with};
 use super::palette::Palette;
-use super::{Close, Copy, OpenSettings, Paste};
+use super::{Close, Copy, OpenSettings, Paste, title_with_name};
 use crate::app::Workspace;
 use crate::status::StatusInfo;
 use crate::view::RunFunction;
@@ -97,8 +98,8 @@ pub(crate) struct TerminalView {
     look: Look,
     /// The name of the shell's program: the caption of the tab until the program sets a title.
     program: String,
-    /// What the tooltip says: the shell and its working directory.
-    tooltip: String,
+    /// The folder the shell started in, for the tooltip.
+    directory: Option<PathBuf>,
     size: TerminalSize,
     /// The size changed and the window has not been told (its status bar shows the size).
     size_told: bool,
@@ -162,7 +163,7 @@ impl TerminalView {
         terminal: Terminal,
         size: TerminalSize,
         look: Look,
-        (program, tooltip): (String, String),
+        (program, directory): (String, Option<PathBuf>),
         workspace: WeakEntity<Workspace>,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -172,7 +173,7 @@ impl TerminalView {
             workspace,
             look,
             program,
-            tooltip,
+            directory,
             size,
             size_told: true,
             ended: None,
@@ -355,10 +356,10 @@ impl TerminalView {
     /// The tooltip of the tab: the shell and its working directory, led by the title the program set, if it
     /// has (the caption shows the title instead of the shell's name, so the tooltip is where the shell is named).
     pub(crate) fn tooltip(&self) -> String {
-        match &self.title {
-            Some(title) => format!("{title}\n{}", self.tooltip),
-            None => self.tooltip.clone(),
-        }
+        let mut lines: Vec<String> = self.title.iter().cloned().collect();
+        lines.push(title_with_name(&self.program));
+        lines.extend(self.directory.iter().map(|d| d.display().to_string()));
+        lines.join("\n")
     }
 
     /// The size in cells, `80×24`.
@@ -383,11 +384,12 @@ impl TerminalView {
         let notice = match self.ended {
             None => self.size_text(),
             Some(Ended { code: Some(code) }) => format!(
-                "シェルが終了しました（終了コード {code}）  {}",
+                "{}  {}",
+                tr!("terminal-ended-with-code", code = code),
                 self.size_text()
             ),
             Some(Ended { code: None }) => {
-                format!("シェルが終了しました  {}", self.size_text())
+                format!("{}  {}", tr!("terminal-ended"), self.size_text())
             }
         };
         StatusInfo {
@@ -563,7 +565,7 @@ impl Focusable for TerminalView {
 
 impl Render for TerminalView {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let name = format!("シェル: {}", self.title_text());
+        let name = title_with_name(self.title_text());
         // The copy item of the menu is gray while nothing is selected: the native menu of macOS grays an
         // item whose action nobody handles.
         let selected = self.has_selection();
@@ -617,14 +619,6 @@ impl Render for TerminalView {
             .overflow_hidden()
             .bg(rgb(self.look.palette.default_background()))
             .child(TerminalElement::new(cx.entity()))
-    }
-}
-
-/// The folder the shell starts in, for the tooltip.
-pub(super) fn tooltip_text(program: &str, directory: Option<&PathBuf>) -> String {
-    match directory {
-        Some(directory) => format!("シェル: {program}\n{}", directory.display()),
-        None => format!("シェル: {program}"),
     }
 }
 

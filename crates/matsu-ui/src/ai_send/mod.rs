@@ -27,6 +27,7 @@ use gpui::{Context, Window};
 use matsu_commands::command::Result as CommandResult;
 use matsu_config::settings::ai::{AiDestinations, AiOutput};
 use matsu_config::settings::oneliner::OutputTo;
+use matsu_i18n::{Key, key, tr};
 
 use crate::oneliner::flow::{AiSlot, Job, run_job};
 use crate::settings::UserSettings;
@@ -39,7 +40,7 @@ pub(crate) mod store;
 pub(crate) use list::AiPromptList;
 
 /// The line at the top of the confirmation window in mode a (ADR-0035, 3).
-pub(crate) const PLAIN_NOTICE: &str = "選んだ文字列が、そのままプロンプトとして送られます";
+pub(crate) const PLAIN_NOTICE: Key = key!("ai-send-plain-notice");
 
 /// The destinations of `[AI]` now, as a shared handle (nothing is copied; a caller that changes them clones the
 /// table it works on).
@@ -59,7 +60,7 @@ pub(crate) fn run_prompt(
 ) -> CommandResult {
     let table = table(cx);
     let Some(destination) = table.get(index).filter(|d| d.is_registered()) else {
-        view.notice = Some(format!("生成 AI の送り先 {index} は登録されていません。"));
+        view.notice = Some(tr!("ai-send-not-registered", number = index));
         cx.notify();
         return Ok(());
     };

@@ -138,7 +138,7 @@ fn the_window_is_asked_with_the_name_the_command_line_and_the_range(cx: &mut Tes
         assert_eq!(request.name, "test");
         assert_eq!(request.command_line, UPPER);
         assert_eq!(
-            request.lead,
+            request.lead.map(|lead| lead.text()),
             Some("選んだ文字列が、そのままプロンプトとして送られます")
         );
         assert_eq!(request.preview.lines, 2);

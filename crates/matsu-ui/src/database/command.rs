@@ -36,6 +36,7 @@ use std::fmt;
 
 use matsu_config::databases::{Connection, Part, template_parts};
 use matsu_core::exec::{MAX_COMMAND_UNITS, limit_command};
+use matsu_i18n::tr;
 
 /// The shell that reads the command line.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -73,19 +74,15 @@ pub(crate) enum BuildError {
 impl fmt::Display for BuildError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            BuildError::NoFile => f.write_str("実行するファイルがありません。"),
-            BuildError::Unquotable(c) => write!(
-                f,
-                "ファイルの名前に、コマンドに安全に渡せない文字（{}）があります。名前を変えてから実行してください。接続のコマンドが psql や mysql などのクライアントで始まる 1 つのコマンドなら、空白などの入った名前も使えます。",
-                c.escape_default()
-            ),
-            BuildError::EscapeBeforeFile => f.write_str(
-                "接続のコマンドで、$F の直前に \\ か ^ があります。ファイルの名前を安全に渡せないので、書き直してください。",
-            ),
-            BuildError::TooLong => write!(
-                f,
-                "コマンドが長すぎます（{MAX_COMMAND_UNITS} 文字まで）。ファイルの場所を短くするか、接続のコマンドを短くしてください。"
-            ),
+            BuildError::NoFile => f.write_str(tr!("database-error-no-file")),
+            BuildError::Unquotable(c) => f.write_str(&tr!(
+                "database-error-file-name",
+                character = c.escape_default().to_string(),
+            )),
+            BuildError::EscapeBeforeFile => f.write_str(tr!("database-error-escape")),
+            BuildError::TooLong => {
+                f.write_str(&tr!("database-error-too-long", max = MAX_COMMAND_UNITS))
+            }
         }
     }
 }

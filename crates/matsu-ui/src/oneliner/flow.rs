@@ -68,6 +68,7 @@ use matsu_core::buffer::{Document, Pos};
 use matsu_core::encoding::Eol;
 use matsu_core::exec::{exit_code_text, header_text};
 use matsu_core::oneliner::{OUTPUT_CAP_BYTES, feed_lf, for_next_line, for_replace};
+use matsu_i18n::tr;
 use matsu_oneliner::{Event, Finished, Input, OutputKind, Request, RunError, StartError, start};
 use matsu_platform::exec::Stopper;
 
@@ -165,14 +166,14 @@ pub(crate) fn run_slot(
 ) -> CommandResult {
     let table = super::table(cx);
     let Some(one) = table.get(index).filter(|one| one.is_registered()) else {
-        view.notice = Some(format!("ワンライナー {index} は登録されていません。"));
+        view.notice = Some(tr!("oneliner-not-registered", number = index));
         cx.notify();
         return Ok(());
     };
     // A slot that the move to `[AI]` could not take (ADR-0035, 6, step 4) must not run as a one-liner: it would send
     // without the confirmation.
     if one.is_ai_marked() {
-        view.notice = Some("この枠は生成 AI の枠です。生成 AI の設定に移してください。".to_owned());
+        view.notice = Some(tr!("oneliner-ai-slot").to_owned());
         cx.notify();
         return Ok(());
     }
@@ -191,9 +192,9 @@ pub(crate) fn run_slot(
 /// What the status bar says when `job` would change a document that cannot be changed.
 fn not_editable_text(ai: bool) -> &'static str {
     if ai {
-        "このウィンドウは編集できないので、生成 AI に送りません。"
+        tr!("ai-send-cannot-edit")
     } else {
-        "このウィンドウは編集できないので、ワンライナーを実行しません。"
+        tr!("oneliner-cannot-edit")
     }
 }
 
@@ -304,11 +305,7 @@ pub(crate) async fn run(view: &WeakEntity<EditorView>, cx: &mut AsyncWindowConte
         return;
     }
     if job.ai.is_some() && prepared.target_is_empty() {
-        say(
-            view,
-            cx,
-            "送る文字がありません。生成 AI に送りませんでした。",
-        );
+        say(view, cx, tr!("ai-send-no-text"));
         return;
     }
     if !reserve(view, cx) {
@@ -382,17 +379,13 @@ async fn ask_and_run(view: &WeakEntity<EditorView>, cx: &mut AsyncWindowContext)
         let text = if table.slots.iter().any(|d| d.is_registered()) {
             not_editable_text(true)
         } else {
-            "生成 AI の送り先が登録されていません。"
+            tr!("ai-send-no-destination")
         };
         say(view, cx, text);
         return;
     }
     if prepared.target_is_empty() {
-        say(
-            view,
-            cx,
-            "送る文字がありません。生成 AI に送りませんでした。",
-        );
+        say(view, cx, tr!("ai-send-no-text"));
         return;
     }
     if !reserve(view, cx) {
@@ -406,7 +399,7 @@ async fn ask_and_run(view: &WeakEntity<EditorView>, cx: &mut AsyncWindowContext)
             tell(
                 cx,
                 PromptLevel::Warning,
-                &format!("送る文字を読めませんでした。\n{why}"),
+                &tr!("ai-send-cannot-read", reason = why),
                 None,
             )
             .await;
@@ -432,12 +425,12 @@ async fn ask_and_run(view: &WeakEntity<EditorView>, cx: &mut AsyncWindowContext)
     };
     let Some(chosen) = chosen else {
         release(view, cx);
-        say(view, cx, "生成 AI に送らないので、送信しませんでした。");
+        say(view, cx, tr!("ai-send-declined"));
         return;
     };
     let Some(destination) = table.get(chosen.index).filter(|d| d.is_registered()) else {
         release(view, cx);
-        say(view, cx, "文書か設定が変わったので、送信しませんでした。");
+        say(view, cx, tr!("ai-send-changed"));
         return;
     };
     let job = Job {
@@ -459,7 +452,7 @@ async fn ask_and_run(view: &WeakEntity<EditorView>, cx: &mut AsyncWindowContext)
         .unwrap_or(false);
     if !unchanged {
         release(view, cx);
-        say(view, cx, "文書か設定が変わったので、送信しませんでした。");
+        say(view, cx, tr!("ai-send-changed"));
         return;
     }
     execute(view, cx, job, prepared, login_path).await;
@@ -487,7 +480,7 @@ async fn execute(
         match WorkDir::create() {
             Ok(dir) => workdir = Some(dir),
             Err(error) => {
-                let why = format!("作業用のフォルダを作れませんでした。\n{error}");
+                let why = tr!("ai-send-no-folder", reason = error.to_string());
                 end_log(cx, Some(&handle), failed_log(&why, began));
                 release(view, cx);
                 tell(
@@ -559,10 +552,7 @@ async fn execute(
             end_log(
                 cx,
                 log.as_ref(),
-                failed_log(
-                    "別のコマンドを実行中だったので、実行しませんでした。",
-                    began,
-                ),
+                failed_log(tr!("oneliner-log-busy"), began),
             );
             release(view, cx);
             stop_in_background(cx, stopper);
@@ -574,7 +564,7 @@ async fn execute(
             end_log(
                 cx,
                 log.as_ref(),
-                failed_log("文書が閉じられたので、実行しませんでした。", began),
+                failed_log(tr!("oneliner-log-closed-before"), began),
             );
             return;
         }
@@ -590,7 +580,7 @@ async fn execute(
             end_log(
                 cx,
                 log.as_ref(),
-                failed_log("文書が閉じられたので、中断しました。", began),
+                failed_log(tr!("oneliner-log-closed"), began),
             );
             return;
         }
@@ -625,7 +615,7 @@ async fn execute(
         say(
             view,
             cx,
-            "AI に送った内容と答えを、AI ログのタブに記録しました（「AI ログを表示」で見られます）。",
+            &tr!("ai-send-recorded", command = tr!("command-f-ai-log-show")),
         );
     }
     if let Some(message) = message {
@@ -692,18 +682,18 @@ async fn begin_ai(
                     cx,
                     Some(&handle),
                     failed_log(
-                        "送りませんでした。確認の窓で「送らない」が選ばれたか、窓が閉じられました。",
+                        &tr!("ai-send-log-declined", button = tr!("ai-confirm-dont-send")),
                         began,
                     ),
                 );
             }
             release(view, cx);
-            say(view, cx, "生成 AI に送らないので、送信しませんでした。");
+            say(view, cx, tr!("ai-send-declined"));
             return None;
         }
         if !unchanged {
             release(view, cx);
-            say(view, cx, "文書か設定が変わったので、送信しませんでした。");
+            say(view, cx, tr!("ai-send-changed"));
             return None;
         }
     }
@@ -723,13 +713,13 @@ async fn begin_ai(
         .ok()?;
     if !unchanged {
         release(view, cx);
-        say(view, cx, "文書が変わったので、送信しませんでした。");
+        say(view, cx, tr!("ai-send-document-changed"));
         return None;
     }
     let handle = begin_log(view, cx, started_with(text, size)).await;
     if handle.is_none() {
         release(view, cx);
-        say(view, cx, "AI ログを開けないので、送信しませんでした。");
+        say(view, cx, tr!("ai-send-no-log"));
     }
     handle
 }
@@ -850,11 +840,12 @@ fn log_end(event: &Event, began: Instant) -> ai_log::Finished {
         Event::Finished(finished) => {
             let mut stderr = String::new();
             if finished.exit.stopped {
-                stderr.push_str("キャンセルで中断しました。\n");
+                stderr.push_str(tr!("oneliner-log-canceled"));
+                stderr.push('\n');
             }
             stderr.push_str(&finished.error);
             if finished.error_truncated {
-                stderr.push_str("\n(以降は省略しました)\n");
+                stderr.push_str(&format!("\n{}\n", tr!("oneliner-truncated")));
             }
             ai_log::Finished {
                 output: finished.output.concat(),
@@ -890,13 +881,7 @@ fn release(view: &WeakEntity<EditorView>, cx: &mut AsyncWindowContext) {
 }
 
 async fn tell_busy(cx: &mut AsyncWindowContext) {
-    tell(
-        cx,
-        PromptLevel::Info,
-        "別のコマンドを実行中です。終了してから実行してください。",
-        None,
-    )
-    .await;
+    tell(cx, PromptLevel::Info, tr!("oneliner-busy"), None).await;
 }
 
 /// A notice in the status bar.
@@ -918,32 +903,35 @@ fn stop_in_background(cx: &mut AsyncWindowContext, stopper: Stopper) {
 
 /// 外部コマンド実行's `STR_EDITVIEW_EXECCMD_ERR` in this program's words: the one-liner and why it did not run.
 fn failure_message(line: &str, why: &str) -> String {
-    format!("ワンライナーの実行に失敗しました。\n\n{line}\n\n{why}")
+    tr!("oneliner-failed", line = line, reason = why)
 }
 
 fn start_error_text(error: &StartError) -> String {
     match error {
-        StartError::EmptyLine => "ワンライナーが空です。".to_owned(),
-        StartError::Shell(e) => format!("シェルの設定を使えません。\n{e}"),
-        StartError::CannotEncode => {
-            "入力に、シェル (cmd) の文字コードで表せない文字 (絵文字など) があります。実行しませんでした。"
-                .to_owned()
+        StartError::EmptyLine => tr!("oneliner-error-empty").to_owned(),
+        StartError::Shell(e) => tr!("oneliner-error-shell", reason = e.to_string()),
+        StartError::CannotEncode => tr!("oneliner-error-encoding").to_owned(),
+        StartError::Input(message) => {
+            tr!("oneliner-error-input", reason = message.as_str())
         }
-        StartError::Input(message) => format!("入力を読めませんでした。\n{message}"),
         StartError::Process { program, message } => {
-            format!("シェル {program} を起動できませんでした。\n{message}")
+            tr!(
+                "oneliner-error-shell-start",
+                program = program.as_str(),
+                reason = message.as_str(),
+            )
         }
     }
 }
 
 fn run_error_text(error: &RunError) -> String {
     match error {
-        RunError::OutputTooLarge => format!(
-            "出力が {} MiB を超えたので、止めました。文書は変えていません。",
-            OUTPUT_CAP_BYTES / (1024 * 1024)
+        RunError::OutputTooLarge => tr!(
+            "oneliner-error-output-too-large",
+            size = OUTPUT_CAP_BYTES / (1024 * 1024),
         ),
         RunError::Input(message) => {
-            format!("入力を読めませんでした。文書は変えていません。\n{message}")
+            tr!("oneliner-error-input-unchanged", reason = message.as_str())
         }
     }
 }
@@ -967,7 +955,7 @@ fn finish(
     };
     // キャンセル: nothing changes
     if finished.exit.stopped {
-        view.notice = Some("ワンライナーを中断しました。".to_owned());
+        view.notice = Some(tr!("oneliner-canceled").to_owned());
         return None;
     }
     let code = finished.exit.code.unwrap_or(-1);
@@ -990,7 +978,8 @@ fn finish(
             cx,
             &job.line,
             &format!(
-                "\n文書が変わったので、結果を入れませんでした。\n{}",
+                "\n{}\n{}",
+                tr!("oneliner-document-changed"),
                 error_section(&finished)
             ),
         );
@@ -1024,7 +1013,7 @@ fn finish(
             if let Err(why) = result {
                 return Some(failure_message(
                     &job.line,
-                    &format!("結果を文書に入れられませんでした。文書は変えていません。\n{why}"),
+                    &tr!("oneliner-error-cannot-insert", reason = why),
                 ));
             }
             if !finished.error.is_empty() {
@@ -1046,13 +1035,14 @@ fn error_section(finished: &Finished) -> String {
     if finished.error.is_empty() {
         return String::new();
     }
-    let mut text = String::from("#標準エラー出力\n");
+    let mut text = format!("#{}\n", tr!("oneliner-stderr"));
     text.push_str(&finished.error);
     if !text.ends_with('\n') {
         text.push('\n');
     }
     if finished.error_truncated {
-        text.push_str("(以降は省略しました)\n");
+        text.push_str(tr!("oneliner-truncated"));
+        text.push('\n');
     }
     text
 }

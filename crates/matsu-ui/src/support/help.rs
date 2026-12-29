@@ -289,10 +289,6 @@ pub(crate) fn open_function_page(cx: &mut App, function: &str) {
     }
 }
 
-/// The label of the help button of a dialog: `IDC_BUTTON_HELP` is "ヘルプ(&H)" in every dialog of
-/// `sakura_core/sakura_rc.rc` (the access key is Alt+H).
-pub(crate) const BUTTON_LABEL: &str = "ヘルプ(H)";
-
 /// F1 in a dialog. Sakura answers `WM_HELP` with the popup help of the control under the pointer
 /// (`CDialog::OnPopupHelp`: `MyWinHelp( ..., HELP_WM_HELP, GetHelpIdTable() )`), which needs a
 /// help text per control that MATSU Editor does not have (type B). The nearest is the page of the

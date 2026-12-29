@@ -39,19 +39,19 @@ use gpui_component::input::{
 use matsu_core::ai_send::{
     PreviewLimits, TextPreview, instruction_head, normalized_instruction, preview_with_head,
 };
+use matsu_i18n::{Key, key, tr};
 
 use crate::a11y::AriaDisabled as _;
 use crate::ai_confirm::{
-    FOCUS_RING, MUTED_TEXT, PANEL_TEXT, Request as ConfirmRequest, button, details, overlay,
-    ring_color,
+    DONT_SEND, FOCUS_RING, MUTED_TEXT, PANEL_TEXT, Request as ConfirmRequest, SEND, button,
+    details, overlay, ring_color,
 };
 use crate::view::EditorView;
 
 /// The line at the top of the details while there is an instruction.
-const LEAD: &str = "指示と選んだ文字列をつないだ内容が、そのまま標準入力で送られます";
+const LEAD: Key = key!("ai-ask-lead");
 /// The line at the top of the details while the instruction is empty.
-const LEAD_EMPTY: &str =
-    "指示が空です。指示を入れると、送る内容がここに出ます（いまは選んだ文字列だけを出しています）";
+const LEAD_EMPTY: Key = key!("ai-ask-lead-empty");
 /// How many rows of the history are shown at once (the rest is reached with the scroll or the keys).
 const HISTORY_ROWS: usize = 4;
 
@@ -120,7 +120,7 @@ impl AiAskDialog {
         let input = cx.new(|cx| {
             TextareaState::new(window, cx)
                 .rows(4)
-                .placeholder("どうするかを書く（例: 英語に翻訳して）")
+                .placeholder(tr!("ai-ask-hint"))
         });
         let change = cx.subscribe_in(
             &input,
@@ -356,7 +356,7 @@ fn row_text(instruction: &str) -> String {
 impl Render for AiAskDialog {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let can_send = self.can_send(cx);
-        let send = button("ai-ask-send", "送る", &self.send_focus, window)
+        let send = button("ai-ask-send", SEND.text(), &self.send_focus, window)
             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                 if this.can_send(cx) {
                     this.finish(true, window, cx);
@@ -366,7 +366,7 @@ impl Render for AiAskDialog {
         let send = if can_send { send } else { send.opacity(0.45) };
         let dont_send = button(
             "ai-ask-dont-send",
-            "送らない",
+            DONT_SEND.text(),
             &self.dont_send_focus,
             window,
         )
@@ -401,19 +401,20 @@ impl Render for AiAskDialog {
                 }))
             })
             .collect::<Vec<_>>();
-        let destinations = crate::a11y::group(div().id("ai-ask-destinations"), "送り先")
-            .role(gpui::Role::ListBox)
-            .track_focus(&self.destinations_focus)
-            .flex()
-            .flex_col()
-            .border_1()
-            .border_color(rgb(ring_color(self.destinations_focus.is_focused(window))))
-            .bg(rgb(0xffffff))
-            .max_h(px(110.))
-            .overflow_y_scroll()
-            .children(destinations);
+        let destinations =
+            crate::a11y::group(div().id("ai-ask-destinations"), tr!("ai-ask-destinations"))
+                .role(gpui::Role::ListBox)
+                .track_focus(&self.destinations_focus)
+                .flex()
+                .flex_col()
+                .border_1()
+                .border_color(rgb(ring_color(self.destinations_focus.is_focused(window))))
+                .bg(rgb(0xffffff))
+                .max_h(px(110.))
+                .overflow_y_scroll()
+                .children(destinations);
 
-        let mut panel = crate::a11y::dialog(div().id("ai-ask-dialog"), "AI に指示をつけて送る")
+        let mut panel = crate::a11y::dialog(div().id("ai-ask-dialog"), tr!("ai-ask-title"))
             .key_context("AiAskDialog")
             .on_key_down(cx.listener(Self::on_key_down))
             // Tab and Shift+Tab, while the focus is on something other than the field (the field's own are the
@@ -467,15 +468,15 @@ impl Render for AiAskDialog {
             .border_color(rgb(0x888888))
             .text_color(rgb(PANEL_TEXT))
             .text_size(px(14.))
-            .child(SharedString::from("AI に指示をつけて送る"))
-            .child("指示（どうするか）")
+            .child(SharedString::from(tr!("ai-ask-title")))
+            .child(tr!("ai-ask-instructions"))
             .child(
                 div()
                     .border_1()
                     .border_color(rgb(ring_color(
                         self.field_focus(cx).contains_focused(window, cx),
                     )))
-                    .child(Textarea::new(&self.input).aria_label("指示")),
+                    .child(Textarea::new(&self.input).aria_label(tr!("ai-ask-instructions-name"))),
             );
 
         if !self.request.history.is_empty() {
@@ -504,10 +505,10 @@ impl Render for AiAskDialog {
                 .child(
                     div()
                         .text_color(rgb(MUTED_TEXT))
-                        .child("これまでの指示（クリックで入れる。空の欄で ↑ ↓ でも選べます）"),
+                        .child(tr!("ai-ask-history")),
                 )
                 .child(
-                    crate::a11y::group(div().id("ai-ask-history"), "これまでの指示")
+                    crate::a11y::group(div().id("ai-ask-history"), tr!("ai-ask-history-name"))
                         .role(gpui::Role::ListBox)
                         .flex()
                         .flex_col()
@@ -521,7 +522,7 @@ impl Render for AiAskDialog {
         }
 
         let panel = panel
-            .child("送り先")
+            .child(tr!("ai-ask-destinations"))
             .child(destinations)
             .child(details(&self.confirm_request(cx)).max_h(px(250.)))
             .child(
