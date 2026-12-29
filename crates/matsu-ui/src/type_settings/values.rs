@@ -36,7 +36,7 @@ use super::ids::{
 };
 use super::pages::color::STRING_TYPES;
 use super::pages::keyhelp::{RMENU_TYPES, dict_of, row_of};
-use super::pages::regex::{color_label, color_name};
+use super::pages::regex::color_entry;
 use super::pages::screen::{OUTLINE_FILE, OUTLINE_STANDARD, OUTLINES, WRAP_METHODS};
 use super::pages::window::{
     CODES, EOLS, IMAGE_POSITIONS, IME_STATES, IME_SWITCHES, LINE_NUM_WIDTH_RANGE, NUMBER_LINES,
@@ -141,7 +141,7 @@ pub(super) fn tab_view_string(text: &str) -> String {
 
 /// `value` if the list has it, else the first of the list (the selection `SetData` makes when
 /// the file has a value the list does not, `nSelPos = 0`).
-fn in_list(value: i32, options: &[(&str, i32)]) -> i32 {
+fn in_list<T>(value: i32, options: &[(T, i32)]) -> i32 {
     if options.iter().any(|(_, v)| *v == value) {
         value
     } else {
@@ -426,7 +426,7 @@ pub(super) fn load(
         Value::Rows(
             t.regex_keywords
                 .iter()
-                .map(|k| vec![k.pattern.clone(), color_label(&k.color).to_owned()])
+                .map(|k| vec![k.pattern.clone(), color_entry(&k.color).to_owned()])
                 .collect(),
         ),
     );
@@ -611,7 +611,7 @@ pub(super) fn store(v: &Values, original: &TypeSettings) -> TypeSettings {
         .iter()
         .filter(|row| !row[0].is_empty())
         .map(|row| RegexKeyword {
-            color: color_name(&row[1]).to_owned(),
+            color: color_entry(&row[1]).to_owned(),
             pattern: row[0].clone(),
         })
         .collect();

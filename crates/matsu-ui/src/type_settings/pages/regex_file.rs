@@ -3,17 +3,17 @@
 //!
 //! The file is text: the line `// 正規表現キーワード Ver1`, then a line `RxKey[NNN]=color,keyword` for each
 //! keyword, the color by its name (`TXT` ...; `GetColorNameByIndex`). Importing replaces the list of the
-//! page; nothing is written to the settings file until OK.
+//! page; nothing is written to the settings file until OK. The header and the names are the format of the file: they
+//! are the same in every language of the program.
 
 use std::path::Path;
 
 use gpui::{Context, Window};
-use matsu_config::settings::ColorSet;
 use matsu_config::settings::type_rules::MAX_REGEX_KEYWORDS;
+use matsu_i18n::{Key, key, tr};
 
 use super::super::ids::REGEX_LIST;
-use super::color::COLOR_ITEMS;
-use super::regex::{color_label, color_name, color_options};
+use super::regex::{color_entry, read_color};
 use crate::common_settings::CommonSettingsDialog;
 use crate::common_settings::table::Row;
 use crate::common_settings::transfer::{cannot_export, cannot_open, exported, say};
@@ -26,37 +26,22 @@ const HEAD: &str = "// 正規表現キーワード Ver1";
 /// `MAX_REGEX_KEYWORDLEN`
 const MAX_KEYWORD_LEN: usize = 1000;
 /// `STR_IMPEXP_REGEX1`
-const TOO_MANY: &str = "キーワード数が上限に達したため切り捨てました。";
+const TOO_MANY: Key = key!("types-regex-import-too-many");
 /// `MAX_REGEX_KEYWORDLISTLEN`: the size of the whole list in UTF-16 units, each keyword and its NUL.
 const MAX_LIST_LEN: usize = MAX_REGEX_KEYWORDS * 100 + 1;
 /// `STR_IMPEXP_REGEX2`
-const LIST_FULL: &str = "キーワード領域がいっぱいなため切り捨てました。";
+const LIST_FULL: Key = key!("types-regex-import-list-full");
 /// `STR_IMPEXP_REGEX3`
-const INVALID: &str = "不正なキーワードを無視しました。";
+const INVALID: Key = key!("types-regex-import-invalid");
 /// `STR_IMPEXP_REGEX4`
-const TOO_LONG: &str = "キーワードが長過ぎるため切り捨てました。";
+const TOO_LONG: Key = key!("types-regex-import-too-long");
 
 /// What `CImpExpRegex::Import` reads: the keywords, and the message it leaves (the last one; Sakura
 /// shows it after a successful import).
 #[derive(Debug, PartialEq, Eq)]
 pub(in crate::type_settings) struct Imported {
     pub rows: Vec<Row>,
-    pub message: Option<&'static str>,
-}
-
-/// The label of the list for a color written in the file: by the name of the entry (`GetColorIndexByName`),
-/// else by the name on the list (`m_szName`). A color that is not one a keyword may have is
-/// 正規表現キーワード1, as `GetData` does.
-fn label_of(color: &str) -> Option<&'static str> {
-    let item = ColorSet::all_names()
-        .zip(COLOR_ITEMS)
-        .find(|(name, item)| *name == color || item.0 == color)
-        .map(|(_, item)| item.0)?;
-    Some(if color_options().iter().any(|(label, _)| *label == item) {
-        item
-    } else {
-        color_label("RK1")
-    })
+    pub message: Option<Key>,
 }
 
 /// Decodes the file as `CTextInputStream` does for the files of Sakura (like the `.kwd` files): UTF-8 when
@@ -96,7 +81,7 @@ pub(in crate::type_settings) fn parse(bytes: &[u8]) -> Imported {
             message = Some(INVALID);
             continue;
         }
-        let Some(label) = label_of(&color) else {
+        let Some(color) = read_color(&color) else {
             continue;
         };
         if rows.len() >= MAX_REGEX_KEYWORDS {
@@ -113,7 +98,7 @@ pub(in crate::type_settings) fn parse(bytes: &[u8]) -> Imported {
             continue;
         }
         list_len += len + 1;
-        rows.push(vec![keyword, label.to_owned()]);
+        rows.push(vec![keyword, color.to_owned()]);
     }
     Imported { rows, message }
 }
@@ -129,7 +114,7 @@ pub(in crate::type_settings) fn render(rows: &[Row]) -> Vec<u8> {
     {
         text.push_str(&format!(
             "RxKey[{i:03}]={},{}\n",
-            color_name(&row[1]),
+            color_entry(&row[1]),
             row[0]
         ));
     }
@@ -146,7 +131,10 @@ impl CommonSettingsDialog {
         cx: &mut Context<Self>,
     ) {
         self.pick_settings_file(
-            Ask::open(false).titled("正規表現キーワードのインポート", "インポート"),
+            Ask::open(false).titled(
+                tr!("types-regex-import-title"),
+                tr!("types-regex-import-button"),
+            ),
             WILDCARD,
             window,
             cx,
@@ -170,7 +158,7 @@ impl CommonSettingsDialog {
         let imported = parse(&bytes);
         self.replace_table_rows(REGEX_LIST, imported.rows, window, cx);
         if let Some(message) = imported.message {
-            say(message, window, cx);
+            say(message.text(), window, cx);
         }
         true
     }
@@ -182,7 +170,10 @@ impl CommonSettingsDialog {
         cx: &mut Context<Self>,
     ) {
         self.pick_settings_file(
-            Ask::save().titled("正規表現キーワードのエクスポート", "保存"),
+            Ask::save().titled(
+                tr!("types-regex-export-title"),
+                tr!("types-regex-export-button"),
+            ),
             WILDCARD,
             window,
             cx,
@@ -215,6 +206,8 @@ impl CommonSettingsDialog {
 
 #[cfg(test)]
 mod tests {
+    use matsu_i18n::Language;
+
     use super::*;
 
     /// A file as Sakura writes it: UTF-8 with a BOM.
@@ -239,15 +232,15 @@ mod tests {
         assert_eq!(imported.rows.len(), 2);
         assert_eq!(imported.rows[0][0], "/a+/k");
         assert_eq!(imported.rows[1][0], "/日本語/k");
-        assert_eq!(imported.rows[0][1], color_label("RK1"));
-        assert_eq!(imported.rows[1][1], color_label("RK2"));
+        assert_eq!(imported.rows[0][1], "RK1");
+        assert_eq!(imported.rows[1][1], "RK2");
     }
 
     #[test]
     fn a_keyword_that_is_not_framed_is_left_out_with_a_message() {
         let text = "RxKey[000]=RK1,abc\nRxKey[001]=RK1,/ok/k\nRxKey[002]=RK1,\n";
         let imported = parse(&utf8(text));
-        assert_eq!(imported.rows, rows(&[("/ok/k", color_label("RK1"))]));
+        assert_eq!(imported.rows, rows(&[("/ok/k", "RK1")]));
         assert_eq!(imported.message, Some(INVALID));
     }
 
@@ -263,10 +256,28 @@ mod tests {
     #[test]
     fn the_color_may_be_the_name_on_the_list() {
         let imported = parse(&utf8("RxKey[000]=正規表現キーワード3,/a/k\n"));
-        assert_eq!(imported.rows[0][1], color_label("RK3"));
+        assert_eq!(imported.rows[0][1], "RK3");
         // A color a keyword may not have becomes 正規表現キーワード1.
         let imported = parse(&utf8("RxKey[000]=CAR,/a/k\n"));
-        assert_eq!(imported.rows[0][1], color_label("RK1"));
+        assert_eq!(imported.rows[0][1], "RK1");
+    }
+
+    #[test]
+    fn the_name_on_the_list_is_read_in_every_language_and_the_file_has_the_entry() {
+        let label = key!("types-color-item-rk3");
+        let files = Language::ALL.map(|language| {
+            let name = label.text_for(language);
+            let imported = parse(&utf8(&format!("RxKey[000]={name},/a/k\n")));
+            assert_eq!(imported.rows, rows(&[("/a/k", "RK3")]), "{name}");
+            render(&imported.rows)
+        });
+        // Byte for byte the same file, with nothing in it that is shown in a language.
+        for file in files {
+            assert_eq!(
+                file,
+                utf8("// 正規表現キーワード Ver1\r\nRxKey[000]=RK3,/a/k\r\n")
+            );
+        }
     }
 
     #[test]
@@ -283,7 +294,7 @@ mod tests {
             "a".repeat(1000)
         );
         let imported = parse(&utf8(&long));
-        assert_eq!(imported.rows, rows(&[("/b/k", color_label("RK1"))]));
+        assert_eq!(imported.rows, rows(&[("/b/k", "RK1")]));
         assert_eq!(imported.message, Some(TOO_LONG));
     }
 
@@ -308,10 +319,7 @@ mod tests {
 
     #[test]
     fn export_then_import_gives_the_same_list() {
-        let list = rows(&[
-            ("/a+/k", color_label("RK1")),
-            ("m#b/c#k", color_label("RK2")),
-        ]);
+        let list = rows(&[("/a+/k", "RK1"), ("m#b/c#k", "RK2")]);
         let bytes = render(&list);
         assert!(bytes.starts_with(&[0xEF, 0xBB, 0xBF]));
         let text = String::from_utf8(bytes.clone()).unwrap();
@@ -320,7 +328,7 @@ mod tests {
         assert!(text.contains("RxKey[001]=RK2,m#b/c#k\r\n"));
         assert_eq!(parse(&bytes).rows, list);
         // The list ends at the first empty keyword.
-        let with_gap = rows(&[("/a/k", color_label("RK1")), ("", ""), ("/b/k", "")]);
+        let with_gap = rows(&[("/a/k", "RK1"), ("", ""), ("/b/k", "")]);
         assert_eq!(parse(&render(&with_gap)).rows.len(), 1);
     }
 }

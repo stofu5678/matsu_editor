@@ -10,8 +10,14 @@ fn strings(texts: &[&str]) -> Vec<String> {
     texts.iter().map(|t| (*t).to_owned()).collect()
 }
 
+/// The rows of the list, with the names of the colors that it shows for their entries.
 fn rows(cx: &mut TestAppContext) -> Vec<Vec<String>> {
-    with_dialog(cx, |d, _, _| d.values().rows(REGEX_LIST).to_vec())
+    let mut rows = with_dialog(cx, |d, _, _| d.values().rows(REGEX_LIST).to_vec());
+    for row in &mut rows {
+        let label = super::super::pages::regex::shown(1, &row[1]).expect("a color");
+        row[1] = label.text().to_owned();
+    }
+    rows
 }
 
 /// The sheet of the basic type, opened at the page 正規表現キーワード.
@@ -78,7 +84,7 @@ fn the_regex_keywords_go_to_a_file_and_come_back(cx: &mut TestAppContext) {
     assert!(text.contains("RxKey[001]=RK2,m#b/c#ki\r\n"), "{text}");
     // Another list, then the file replaces it.
     with_dialog(cx, |d, _, dcx| {
-        d.set_rows(REGEX_LIST, vec![strings(&["/z/k", "テキスト"])], dcx)
+        d.set_rows(REGEX_LIST, vec![strings(&["/z/k", "TXT"])], dcx)
     });
     assert_eq!(rows(cx).len(), 1);
     with_dialog(cx, |d, window, dcx| {

@@ -26,6 +26,7 @@ use gpui_component::button::Button;
 use gpui_component::checkbox::Checkbox;
 use gpui_component::{h_flex, v_flex};
 use matsu_config::settings::ColorSet;
+use matsu_i18n::{Key, key, tr};
 
 use super::super::ids::{COLOR_SEL, Field, item_key};
 use super::super::values::{color_of, color_value};
@@ -43,10 +44,10 @@ pub(in crate::type_settings) enum Which {
 
 impl Which {
     /// The caption (`STR_DLGSMCLR_BTN1`, `STR_DLGSMCLR_BTN2`).
-    pub(in crate::type_settings) fn caption(self) -> &'static str {
+    pub(in crate::type_settings) fn caption(self) -> Key {
         match self {
-            Which::Text => "文字色統一",
-            Which::Back => "背景色統一",
+            Which::Text => key!("types-color-same-title-text"),
+            Which::Back => key!("types-color-same-title-back"),
         }
     }
 
@@ -73,7 +74,7 @@ impl Which {
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Entry {
     /// The name on the list of the color page.
-    name: &'static str,
+    name: Key,
     color: u32,
     /// The item has this color (`g_ColorAttributeArr`).
     has: bool,
@@ -97,9 +98,10 @@ impl SameColor {
     /// the items have them, all unchecked; the first is on the caret.
     pub(in crate::type_settings) fn new(values: &Values, which: Which, color: u32) -> Self {
         let entries: Vec<Entry> = ColorSet::all_names()
+            .zip(COLOR_ITEMS)
             .enumerate()
-            .map(|(item, name)| Entry {
-                name: COLOR_ITEMS.get(item).map_or("", |(label, _)| label),
+            .map(|(item, (name, (label, _)))| Entry {
+                name: *label,
                 color: color_of(values.int(item_key(item, which.field()))),
                 has: which.item_has(name),
             })
@@ -150,7 +152,7 @@ impl SameColor {
     }
 
     /// `OnSelChangeListColors`: the names of the items that use the color on the caret.
-    pub(in crate::type_settings) fn names_on_caret(&self) -> Vec<&'static str> {
+    pub(in crate::type_settings) fn names_on_caret(&self) -> Vec<Key> {
         let Some((color, _)) = self.caret.and_then(|at| self.colors.get(at)) else {
             return Vec::new();
         };
@@ -287,7 +289,7 @@ impl SameColorDialog {
         v_flex()
             .id("same-color-list")
             .role(Role::ListBox)
-            .aria_label("変更対象の色")
+            .aria_label(tr!("types-color-same-list-name"))
             .h(px(180.))
             .flex_1()
             .overflow_y_scroll()
@@ -312,12 +314,12 @@ impl Render for SameColorDialog {
             .state
             .names_on_caret()
             .into_iter()
-            .map(SharedString::from)
+            .map(|name| name.text().into())
             .collect();
         div()
             .id("same-color")
             .role(Role::Dialog)
-            .aria_label(self.state.which.caption())
+            .aria_label(self.state.which.caption().text())
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::on_key_down))
             .size_full()
@@ -329,42 +331,48 @@ impl Render for SameColorDialog {
             .text_color(rgb(0x222222))
             .text_size(px(13.))
             .child(
-                h_flex().gap_2().items_center().child("統一色").child(
-                    div()
-                        .w(px(86.))
-                        .h(px(20.))
-                        .rounded_md()
-                        .border_1()
-                        .border_color(rgb(BORDER))
-                        .bg(rgb_of(self.state.color)),
-                ),
+                h_flex()
+                    .gap_2()
+                    .items_center()
+                    .child(tr!("types-color-same-color"))
+                    .child(
+                        div()
+                            .w(px(86.))
+                            .h(px(20.))
+                            .rounded_md()
+                            .border_1()
+                            .border_color(rgb(BORDER))
+                            .bg(rgb_of(self.state.color)),
+                    ),
             )
-            .child("変更対象の色(C)を選んでチェック状態にしてください")
+            .child(tr!("types-color-same-targets"))
             .child(
                 h_flex().gap_2().items_start().child(self.list(cx)).child(
                     v_flex()
                         .gap_2()
                         .child(
                             Button::new("same-color-all")
-                                .label("全チェック(A)")
+                                .label(tr!("types-color-same-all"))
                                 .on_click(cx.listener(|this, _, _, cx| {
                                     this.state.check_all(true);
                                     cx.notify();
                                 })),
                         )
-                        .child(Button::new("same-color-none").label("全解除(N)").on_click(
-                            cx.listener(|this, _, _, cx| {
-                                this.state.check_all(false);
-                                cx.notify();
-                            }),
-                        )),
+                        .child(
+                            Button::new("same-color-none")
+                                .label(tr!("types-color-same-none"))
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    this.state.check_all(false);
+                                    cx.notify();
+                                })),
+                        ),
                 ),
             )
             .child(
                 v_flex()
                     .id("same-color-items")
                     .role(Role::ListBox)
-                    .aria_label("選択中の色を使っている項目")
+                    .aria_label(tr!("types-color-same-items-name"))
                     .h(px(110.))
                     .overflow_y_scroll()
                     .bg(rgb(0xe6e6e6))
@@ -379,18 +387,18 @@ impl Render for SameColorDialog {
                     .justify_end()
                     .child(
                         Button::new("same-color-ok")
-                            .label("OK")
+                            .label(tr!("common-button-ok"))
                             .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx))),
                     )
                     .child(
                         Button::new("same-color-cancel")
-                            .label("キャンセル(X)")
+                            .label(tr!("common-button-cancel"))
                             .on_click(|_, window, _| window.remove_window()),
                     )
                     .child(
                         // `HLP000316`
                         Button::new("same-color-help")
-                            .label("ヘルプ(H)")
+                            .label(tr!("common-button-help"))
                             .on_click(|_, _, cx| {
                                 crate::support::help::open_page(
                                     cx,
@@ -415,7 +423,7 @@ impl CommonSettingsDialog {
         let state = SameColor::new(self.values(), which, color);
         let sheet = cx.entity().downgrade();
         let watched = sheet.clone();
-        child::open(cx, which.caption(), 340., 470., move |window, cx| {
+        child::open(cx, which.caption().text(), 340., 470., move |window, cx| {
             child::close_with_sheet(watched, window, cx);
             SameColorDialog {
                 state,

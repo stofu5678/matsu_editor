@@ -134,10 +134,10 @@ pub(super) fn header_row(element: Stateful<Div>) -> Stateful<Div> {
 
 /// The name of a row: the texts of its cells in order, joined with `、` (what a sighted user reads
 /// across the row); `行 N` (from 1) for a row with no text at all.
-pub(super) fn row_name(cells: &[String], index: usize) -> String {
+pub(super) fn row_name(cells: &[impl AsRef<str>], index: usize) -> String {
     let texts: Vec<&str> = cells
         .iter()
-        .map(String::as_str)
+        .map(AsRef::as_ref)
         .filter(|t| !t.is_empty())
         .collect();
     if texts.is_empty() {
@@ -156,7 +156,7 @@ pub(super) fn column_header(element: Stateful<Div>, title: &str, column: usize) 
 
 pub(super) fn table_row(
     element: Stateful<Div>,
-    cells: &[String],
+    cells: &[impl AsRef<str>],
     index: usize,
     selected: bool,
 ) -> Stateful<Div> {
