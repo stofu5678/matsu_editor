@@ -50,9 +50,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@1.99.0
+      # Saved on main only, see the comment at the cache of the test jobs in ci.yml.
       - uses: Swatinem/rust-cache@v2
         with:
           shared-key: release
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo build --release --locked -p matsu -p matsu-script
       - name: Build the oracle test
         run: |
