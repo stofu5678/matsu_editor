@@ -21,7 +21,7 @@
 
 use crate::access_keys::{Entry, Found, OnAccessKey as _, pick};
 use crate::dialog_focus::KeepTabInside as _;
-use crate::scroll_row::scroll_when_drawn;
+use crate::scroll_row::{show_range, show_row, when_drawn};
 use crate::support::help::OnHelpKey as _;
 use gpui::{
     App, AppContext as _, ClickEvent, Context, FocusHandle, Focusable, InteractiveElement,
@@ -92,6 +92,8 @@ pub(crate) struct TypeList {
     pub(super) selected: usize,
     pub(super) focus: FocusHandle,
     pub(super) scroll: ScrollHandle,
+    /// The scrolling of the whole panel, in a window that is too low for it.
+    pub(super) panel_scroll: ScrollHandle,
     /// The question of the import (`CDlgTypeAscertain`), while it is open.
     pub(super) ascertain: Option<Ascertain>,
     /// What the association check boxes show for the selected type (`m_bExtRMenu`,
@@ -122,6 +124,7 @@ impl TypeList {
             labels,
             focus: cx.focus_handle(),
             scroll: ScrollHandle::new(),
+            panel_scroll: ScrollHandle::new(),
             ascertain: None,
             association: None,
             backend: std::sync::Arc::new(super::list_assoc::System),
@@ -235,9 +238,31 @@ impl TypeList {
             _ => return,
         }
         self.read_association(cx);
-        self.scroll.scroll_to_item(self.selected);
+        self.show_selected();
         cx.stop_propagation();
         cx.notify();
+    }
+
+    /// Brings the selected row into view: in the list, and the row in the panel. Returns whether anything moved. Only
+    /// distances of the last frame are used, none of which has the scrolling of the panel in it.
+    pub(super) fn show_selected(&self) -> bool {
+        let moved = show_row(&self.scroll, self.selected);
+        let (Some(middle), Some(first), Some(row)) = (
+            self.panel_scroll.bounds_for_item(MIDDLE_ITEM),
+            self.scroll.bounds_for_item(0),
+            self.scroll.bounds_for_item(self.selected),
+        ) else {
+            return moved;
+        };
+        // the list starts under the border of its box, at the top of the middle part
+        let border = px(1.);
+        let top = middle.top() - self.panel_scroll.bounds().top()
+            + border
+            + (row.top() - first.top())
+            + self.scroll.offset().y;
+        // with a border on both sides: that of the box or, at the edge, that of the panel
+        let bottom = top + row.size.height + border;
+        show_range(&self.panel_scroll, top - border, bottom) || moved
     }
 }
 
@@ -255,6 +280,8 @@ const SIDE_BUTTON: f32 = 28.;
 const SIDE_SPACE: f32 = 10.;
 const SIDE_GAP: f32 = 4.;
 const SIDE_HEIGHT: f32 = 12. * (SIDE_BUTTON + SIDE_GAP) + SIDE_SPACE;
+/// The child of the panel that has the list and the buttons.
+const MIDDLE_ITEM: usize = 2;
 
 impl Render for TypeList {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -403,9 +430,11 @@ impl Render for TypeList {
             // The panel is at most as high as the area it is drawn over (the overlay, which has a
             // margin above and below). In a short window the list gives way, down to the height of
             // the buttons beside it; below that the panel scrolls, so that its bottom (the
-            // association section and its notes) can always be reached.
+            // association section and its notes) can always be reached, and `show_selected` keeps the
+            // selected row in view. The order of the children is what [`MIDDLE_ITEM`] says.
             .max_h(gpui::relative(1.))
             .overflow_y_scroll()
+            .track_scroll(&self.panel_scroll)
             .p_4()
             .flex()
             .flex_col()
@@ -473,8 +502,14 @@ pub(crate) fn open(view: &mut EditorView, window: &mut Window, cx: &mut Context<
     let (labels, current) = view.type_labels(cx);
     let weak = cx.weak_entity();
     let list = cx.new(|cx| TypeList::new(weak, labels, current, cx));
-    list.update(cx, |list, _| {
-        scroll_when_drawn(&list.scroll, list.selected, window)
+    let drawn = list.downgrade();
+    when_drawn(window, move |window, cx| {
+        if drawn
+            .read_with(cx, |list, _| list.show_selected())
+            .unwrap_or(false)
+        {
+            window.refresh();
+        }
     });
     let focus = list.read(cx).focus.clone();
     window.focus(&focus, cx);

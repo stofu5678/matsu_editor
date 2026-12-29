@@ -488,3 +488,71 @@ fn the_list_gives_way_to_the_rows_below_it(cx: &mut TestAppContext) {
     );
     assert!(heights[4] < heights[1], "{heights:?}");
 }
+
+#[gpui::test]
+fn the_keys_bring_the_selected_row_into_view_in_a_low_window(cx: &mut TestAppContext) {
+    let mut types = "[Other]\r\nnTypesCount=60\r\n".to_owned();
+    for i in 17..60 {
+        types.push_str(&format!("[Types({i})]\r\nszTypeName=T{i}\r\n"));
+    }
+    let (_ini, handle) = setup(cx, &types);
+    let cx = &mut VisualTestContext::from_window(handle, cx);
+    cx.simulate_resize(gpui::size(gpui::px(1000.), gpui::px(300.)));
+    let (list, _registry) = list_with_fake(cx, 1);
+    let last = list.read_with(cx, |l, _| l.labels.len() - 1);
+    // the row that is selected when the list opens
+    select(&list, cx, last);
+    crate::scroll_row::let_frames_pass(cx);
+    let check = |cx: &mut VisualTestContext, what: &str, selected: usize| {
+        cx.run_until_parked();
+        assert_eq!(list.read_with(cx, |l, _| l.selected), selected, "{what}");
+        let area = cx.debug_bounds("type-list-overlay").expect("the area");
+        let (row, part) = list.read_with(cx, |l, _| {
+            let mut row = l.scroll.bounds_for_item(selected).expect("the row");
+            row.origin.y += l.scroll.offset().y;
+            (row, l.scroll.bounds())
+        });
+        let border = gpui::px(1.);
+        // in the list, which hides the rest, and in the panel, which has a margin of 16 px in the area
+        for (top, bottom) in [
+            (part.top(), part.bottom()),
+            (
+                area.top() + gpui::px(16.) + border,
+                area.bottom() - gpui::px(16.) - border,
+            ),
+        ] {
+            let near = gpui::px(0.5);
+            assert!(
+                row.top() >= top - near && row.bottom() <= bottom + near,
+                "{what}: {row:?} in {top:?}..{bottom:?}"
+            );
+        }
+    };
+    check(cx, "opened", last);
+    for height in [420., 300., 200.] {
+        cx.simulate_resize(gpui::size(gpui::px(1000.), gpui::px(height)));
+        cx.run_until_parked();
+        for (key, selected) in [
+            ("home", 0),
+            ("end", last),
+            ("up", last - 1),
+            ("pageup", last - 11),
+            ("home", 0),
+            ("pagedown", 10),
+            ("down", 11),
+            ("end", last),
+        ] {
+            cx.simulate_keystrokes(key);
+            check(cx, &format!("{height}, {key}"), selected);
+        }
+        // the panel was scrolled to its bottom by hand
+        list.update(cx, |l, cx| {
+            l.panel_scroll
+                .set_offset(gpui::point(gpui::px(0.), gpui::px(-10000.)));
+            cx.notify();
+        });
+        cx.run_until_parked();
+        cx.simulate_keystrokes("home");
+        check(cx, &format!("{height}, home from the bottom"), 0);
+    }
+}

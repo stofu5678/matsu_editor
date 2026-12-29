@@ -6,21 +6,25 @@
 //! the request, and one whose handle was last used in another place scrolls by the distance of the two places.
 //! [`scroll_when_drawn`] asks again once the list has been drawn.
 
-use gpui::{ScrollHandle, Window};
+use gpui::{App, Pixels, ScrollHandle, Window};
 
 /// Scrolls the list of `scroll`, which is opened now, to its child `row`: the first frame shows the list, and the one
-/// after it the row (the same frame when the row is in view already).
+/// after it the row (the same frame when the row is in view already). A key that chooses another row in the one frame
+/// between the two is overruled: `row` is the one of the opening, and the next key brings the chosen row back into view.
 pub(crate) fn scroll_when_drawn(scroll: &ScrollHandle, row: usize, window: &Window) {
     scroll.scroll_to_item(row);
     let scroll = scroll.clone();
-    // The callbacks of a frame run before it is drawn: the first frame draws the list after the outer one.
-    window.on_next_frame(move |window, _| {
-        window.on_next_frame(move |window, _| {
-            if show_row(&scroll, row) {
-                window.refresh();
-            }
-        });
+    when_drawn(window, move |window, _| {
+        if show_row(&scroll, row) {
+            window.refresh();
+        }
     });
+}
+
+/// Calls `then` once what is opened now has been drawn.
+pub(crate) fn when_drawn(window: &Window, then: impl FnOnce(&mut Window, &mut App) + 'static) {
+    // The callbacks of a frame run before it is drawn: the first frame draws after the outer one.
+    window.on_next_frame(move |window, _| window.on_next_frame(then));
 }
 
 /// Scrolls a part (without padding) as little as it takes to show its child `at`, and returns whether it moved. Unlike
@@ -31,7 +35,12 @@ pub(crate) fn show_row(scroll: &ScrollHandle, at: usize) -> bool {
         return false;
     };
     let top = row.top() - first.top();
-    let bottom = top + row.size.height;
+    show_range(scroll, top, top + row.size.height)
+}
+
+/// Scrolls a part as little as it takes to show what is between `top` and `bottom`, two distances from the top of the
+/// part when it is not scrolled, and returns whether it moved.
+pub(crate) fn show_range(scroll: &ScrollHandle, top: Pixels, bottom: Pixels) -> bool {
     let before = scroll.offset();
     let mut offset = before;
     offset.y = offset
