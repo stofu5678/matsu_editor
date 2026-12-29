@@ -6,6 +6,8 @@
 ### 48db6c7c25e2d98bdf47baab201826b4da8c7303), sakura_lang/sakura_rc_zh-CN.rc, and were
 ### changed: the access keys are the letters of the Japanese texts, and the punctuation, the blanks and the values have
 ### the form of MATSU Editor (docs/translation.md).
+### The texts that Sakura does not have, and those that say something else there than the Japanese ones here, were
+### written for MATSU Editor.
 ###
 ### zlib License
 ###

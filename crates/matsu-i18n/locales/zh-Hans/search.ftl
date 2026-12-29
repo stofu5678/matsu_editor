@@ -4,6 +4,8 @@
 ### 48db6c7c25e2d98bdf47baab201826b4da8c7303), sakura_lang/sakura_rc_zh-CN.rc, and were
 ### changed: the access keys are the letters of the Japanese texts, and the punctuation, the blanks and the values have
 ### the form of MATSU Editor (docs/translation.md).
+### The texts that Sakura does not have, and those that say something else there than the Japanese ones here, were
+### written for MATSU Editor.
 ###
 ### zlib License
 ###
@@ -185,7 +187,7 @@ grep-result-charset-auto = (自动检测编码)
 grep-result-charset = (编码：{ $name })
 grep-result-lines = (输出匹配行)
 grep-result-no-hit-lines = (输出不匹配行)
-grep-result-first-part = (仅输出匹配行的第一处)
+grep-result-first-part = (仅输出每个匹配行的第一处)
 grep-result-parts = (仅输出匹配部分)
 grep-result-file-only = (每个文件仅查找第一处)
 # The last lines
@@ -247,9 +249,9 @@ search-line-hint = 行号
 search-find-name = 要查找的字符串
 search-find-history = 查找字符串的历史记录
 search-before-name = 查找内容
-search-before-history = 查找内容的历史记录
+search-before-history = “查找内容”的历史记录
 search-after-name = 替换为
-search-after-history = 替换内容的历史记录
+search-after-history = “替换为”的历史记录
 search-line-name = 行号
 # The status bar. $reason says why, in the words of another part of the program
 search-failed = 无法查找: { $reason }
@@ -264,7 +266,7 @@ grep-exclude-folder-hint = 要排除的文件夹
 grep-replacement-hint = 替换后的字符串
 # Read aloud by a screen reader, not drawn
 grep-key-name = 查找内容
-grep-key-history = 查找内容的历史记录
+grep-key-history = “查找内容”的历史记录
 grep-file-name = 文件
 grep-file-history = 文件的历史记录
 grep-folder-name = 文件夹
@@ -274,7 +276,7 @@ grep-exclude-file-history = 排除文件的历史记录
 grep-exclude-folder-name = 排除文件夹
 grep-exclude-folder-history = 排除文件夹的历史记录
 grep-after-name = 替换为
-grep-after-history = 替换内容的历史记录
+grep-after-history = “替换为”的历史记录
 # The bar over the window while a Grep runs: the hits so far, and the file that is searched now
 grep-progress = 正在 Grep  { $hits } 个  { $file }
 grep-stop = 停止

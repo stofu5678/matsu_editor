@@ -6,6 +6,8 @@
 ### 48db6c7c25e2d98bdf47baab201826b4da8c7303), sakura_lang/sakura_rc_zh-CN.rc, and were
 ### changed: the access keys are the letters of the Japanese texts, and the punctuation, the blanks and the values have
 ### the form of MATSU Editor (docs/translation.md).
+### The texts that Sakura does not have, and those that say something else there than the Japanese ones here, were
+### written for MATSU Editor.
 ###
 ### zlib License
 ###
@@ -49,9 +51,9 @@ types-screen-wrap-method-window = 在窗口右端自动换行
 types-screen-max-line-ketas = 换行宽度(&R)
 # The box for a number stands between a label and its -after
 types-screen-column-space = 字符间距(&C)
-types-screen-column-space-after = 点
+types-screen-column-space-after = 像素
 types-screen-line-space = 行间距(&L)
-types-screen-line-space-after = 点
+types-screen-line-space-after = 像素
 types-screen-tab-space = 制表符宽度(&T)
 types-screen-tab-arrow = 制表符显示(&A)
 types-screen-tab-arrow-character = 指定字符
@@ -233,7 +235,7 @@ types-plugin-not-usable = （无法使用的插件 { $number }）
 types-plugin-not-resident = { $plugin }（需要常驻: UseCache=1）
 
 types-window-code-page-number = 代码页
-types-window-code-page-note = CP 中只能选择 MATSU Editor 具有转换表的代码页。无法选择 437、850 等 OEM 代码页，以及 ISO-2022-KR 等没有转换表的代码页。这是为了不使用 Windows 的转换功能，在任何操作系统上都得到相同的结果。
+types-window-code-page-note = “代码页”中只能选择 MATSU Editor 具有转换表的代码页。无法选择 437、850 等 OEM 代码页，以及 ISO-2022-KR 等没有转换表的代码页。这是为了不使用 Windows 的转换功能，在任何操作系统上都得到相同的结果。
 types-window-ime-note = 在此操作系统中，应用程序无法设置 IME 的开关和输入模式，因此不可用。(只有 Windows 的 IMM32 允许应用程序控制 IME。)
 # The names are those of settings-page-tab and settings-tab-icon
 types-window-doc-icon-note = 在此操作系统中，无法为每个文档更改窗口图标，因此不可用。(标签页的图标由“标签栏”的“显示图标”决定。)

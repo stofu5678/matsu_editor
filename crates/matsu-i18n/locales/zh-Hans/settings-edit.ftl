@@ -5,6 +5,8 @@
 ### 48db6c7c25e2d98bdf47baab201826b4da8c7303), sakura_lang/sakura_rc_zh-CN.rc, and were
 ### changed: the access keys are the letters of the Japanese texts, and the punctuation, the blanks and the values have
 ### the form of MATSU Editor (docs/translation.md).
+### The texts that Sakura does not have, and those that say something else there than the Japanese ones here, were
+### written for MATSU Editor.
 ###
 ### zlib License
 ###
@@ -41,7 +43,7 @@ settings-edit-use-ole-drop-source = 允许作为拖放源(&S)
 
 settings-edit-group-overwrite = 覆盖模式
 settings-edit-not-overwrite-crlf = 不覆盖换行符(&N)
-settings-edit-overwrite-fix-mode = 按字符宽度压缩空格(&F)
+settings-edit-overwrite-fix-mode = 按字符宽度补齐空格(&F)
 settings-edit-overwrite-box-delete = 矩形输入时删除选中区域(&G)
 
 settings-edit-group-clickable-url = 可点击的 URL
@@ -85,7 +87,7 @@ settings-file-no-filter-save-file = 保存非新建文件时显示所有文件(&
 
 settings-file-group-open = 文件打开
 settings-file-drop-file-and-close = 拖放文件时“关闭并打开”(&L)
-settings-file-drop-file-and-close-note = ←注意：仅在拖放 1 个文件时有效
+settings-file-drop-file-and-close-note = ←注意：只有拖放的第 1 个文件有效
 settings-file-drop-file-num-max-before = 一次最多拖放(&M)
 settings-file-drop-file-num-max-after = 个文件
 settings-file-restore-cur-position = 打开文件时恢复光标位置(&C)
