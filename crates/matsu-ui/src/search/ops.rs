@@ -23,6 +23,7 @@ use matsu_core::search::{
     AppliedEdit, Control, Direction, Found, ReplaceTarget, find, replace_all,
     replace_and_find_next, replacement_for, start_after,
 };
+use matsu_i18n::tr;
 use matsu_regex::{RegexReplacer, ReplaceAllMode};
 
 use crate::saved_state::other::JumpUnit;
@@ -79,7 +80,7 @@ impl EditorView {
         let answer = crate::boxes::prompt(
             window,
             PromptLevel::Warning,
-            REGEX_ERROR_TITLE,
+            REGEX_ERROR_TITLE.text(),
             Some(&message),
             &["OK"],
             cx,
@@ -106,7 +107,7 @@ impl EditorView {
                 let answer = crate::boxes::prompt(
                     window,
                     PromptLevel::Warning,
-                    REGEX_ERROR_TITLE,
+                    REGEX_ERROR_TITLE.text(),
                     Some(&message),
                     &["OK"],
                     cx,
@@ -224,7 +225,7 @@ impl EditorView {
             }
             Err(e) => {
                 self.drop_selection_after_miss(direction, selection.as_ref(), locked.is_some(), cx);
-                self.notice = Some(format!("検索できなかった: {e}"));
+                self.notice = Some(tr!("search-failed", reason = e.to_string()));
                 cx.notify();
                 SearchOutcome::NotFound
             }
@@ -347,7 +348,7 @@ impl EditorView {
                 return SearchOutcome::NotFound;
             }
             Err(e) => {
-                self.notice = Some(format!("検索できなかった: {e}"));
+                self.notice = Some(tr!("search-failed", reason = e.to_string()));
                 cx.notify();
                 return SearchOutcome::NotFound;
             }
@@ -355,7 +356,7 @@ impl EditorView {
         let (step, text, target) = match step {
             Ok(done) => done,
             Err(e) => {
-                self.notice = Some(format!("置換できなかった: {e}"));
+                self.notice = Some(tr!("search-replace-failed", reason = e.to_string()));
                 cx.notify();
                 return SearchOutcome::NotFound;
             }
@@ -378,7 +379,7 @@ impl EditorView {
             result
         });
         if let Err(e) = made {
-            self.notice = Some(format!("置換できなかった: {e}"));
+            self.notice = Some(tr!("search-replace-failed", reason = e.to_string()));
             cx.notify();
             return SearchOutcome::NotFound;
         }
@@ -391,7 +392,12 @@ impl EditorView {
                     .then(|| wrapped_message(Direction::Forward).to_owned());
                 cx.notify();
             }
-            None => self.not_found(Direction::Forward, REPLACED_TO_END_MESSAGE, window, cx),
+            None => self.not_found(
+                Direction::Forward,
+                REPLACED_TO_END_MESSAGE.text(),
+                window,
+                cx,
+            ),
         }
         SearchOutcome::Found
     }
@@ -435,7 +441,7 @@ impl EditorView {
         let result = match done {
             Ok(result) => result,
             Err(e) => {
-                self.notice = Some(format!("置換できなかった: {e}"));
+                self.notice = Some(tr!("search-replace-failed", reason = e.to_string()));
                 cx.notify();
                 return None;
             }
@@ -460,7 +466,7 @@ impl EditorView {
             result_of
         });
         if let Err(e) = made {
-            self.notice = Some(format!("置換できなかった: {e}"));
+            self.notice = Some(tr!("search-replace-failed", reason = e.to_string()));
             cx.notify();
             return None;
         }
@@ -523,7 +529,7 @@ impl EditorView {
                 self.run_with(cx, |c| c.move_caret(pos, extend)).ok();
             }
             None => {
-                self.notice = Some("検索開始位置がまだない".to_owned());
+                self.notice = Some(tr!("search-no-start-position").to_owned());
                 cx.notify();
             }
         }

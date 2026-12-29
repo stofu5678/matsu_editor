@@ -81,6 +81,7 @@ use matsu_core::file::{
 use matsu_core::model::eol_text;
 use matsu_core::search::ReplaceTarget;
 use matsu_core::search::{AppliedEdit, Literal, Match, Matcher};
+use matsu_i18n::tr;
 use matsu_regex::{
     PatternError, RegexMatcher, RegexReplacer, RegexSearchOptions, ReplacementError,
 };
@@ -257,15 +258,16 @@ impl GrepError {
             GrepError::Pattern(e) => crate::search::state::regex_error_message(e),
             GrepError::Keys(e) => e.message().to_owned(),
             GrepError::ExceptRegex { pattern, reason } => {
-                format!("除外ファイルの正規表現が正しくありません。\n{pattern}\n{reason}")
+                tr!(
+                    "grep-error-exclude-regex",
+                    pattern = pattern.as_str(),
+                    reason = reason.as_str()
+                )
             }
-            GrepError::FolderMissing => "検索対象フォルダーが正しくありません。".to_owned(),
-            GrepError::NoPattern => "置換条件を指定してください。".to_owned(),
+            GrepError::FolderMissing => tr!("grep-error-folder").to_owned(),
+            GrepError::NoPattern => tr!("grep-error-no-pattern").to_owned(),
             GrepError::Replacement(e) => crate::search::state::regex_error_message(e),
-            GrepError::WindowScanning => {
-                "巨大なファイルを読み込み中の編集中のテキストは、まだGrep置換できません。"
-                    .to_owned()
-            }
+            GrepError::WindowScanning => tr!("grep-error-scanning").to_owned(),
         }
     }
 }
@@ -734,7 +736,7 @@ pub fn run(
     }
     runner.flush();
     if stopped {
-        runner.sink.write(format::SUSPENDED);
+        runner.sink.write(&format::suspended_line());
     }
     runner.sink.count(runner.hits, info.replace.is_some());
     Ok(Outcome {
@@ -1149,7 +1151,7 @@ impl Runner<'_> {
         };
         match open_line_stream(path, &options, stream_chunk()) {
             Ok(Some(stream)) => Ok(stream),
-            Ok(None) => Err("このファイルは範囲ごとに読めません".to_owned()),
+            Ok(None) => Err(tr!("grep-result-no-ranges").to_owned()),
             Err(e) => Err(e.to_string()),
         }
     }

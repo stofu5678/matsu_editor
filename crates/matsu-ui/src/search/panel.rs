@@ -33,6 +33,7 @@ use gpui_component::input::{Input, InputEvent, InputState};
 use gpui_component::{Disableable as _, h_flex, v_flex};
 use matsu_core::buffer::Pos;
 use matsu_core::search::{Direction, ReplaceTarget};
+use matsu_i18n::{Key, key, tr};
 
 use super::history;
 use super::ops::SearchOutcome;
@@ -42,50 +43,50 @@ use crate::view::EditorView;
 
 /// The labels with their access keys (Alt+letter, [`SearchPanel::use_access_key`]). They are Sakura's
 /// (`IDD_FIND`, `IDD_REPLACE`, `IDD_JUMP` in `sakura_core/sakura_rc.rc`).
-const WHOLE_WORD: &str = "単語単位で探す(W)";
-const MATCH_CASE: &str = "英大文字と小文字を区別する(C)";
-const REGEX: &str = "正規表現(E)";
-const NOTIFY_NOT_FOUND: &str = "見つからないときにメッセージを表示(M)";
-const WRAP: &str = "先頭（末尾）から再検索する(Z)";
-const AUTO_CLOSE: &str = "検索ダイアログを自動的に閉じる(L)";
-const AUTO_CLOSE_REPLACE: &str = "置換ダイアログを自動的に閉じる(L)";
-const CONSECUTIVE: &str = "「すべて置換」は置換の繰返し(I)";
-const TARGET_MATCH: &str = "選択文字(0)";
-const TARGET_BEFORE: &str = "選択始点(1)挿入";
-const TARGET_AFTER: &str = "選択終点(2)追加";
-const TARGET_LINE: &str = "行削除(3)";
-const AREA_SELECTION: &str = "選択範囲(S)";
-const AREA_ALL: &str = "ファイル全体(O)";
-const PREV: &str = "上検索(U)";
-const NEXT: &str = "下検索(D)";
-const MARK: &str = "該当行マーク(B)";
-const REPLACE_ONE: &str = "置換(R)";
-const REPLACE_ALL: &str = "すべて置換(A)";
-const CLOSE: &str = "閉じる(X)";
-const HELP: &str = crate::support::help::BUTTON_LABEL;
-const BEFORE_LABEL: &str = "置換前(N)";
-const AFTER_LABEL: &str = "置換後(P)";
-const LINE_LABEL: &str = "行番号(N)";
+const WHOLE_WORD: Key = key!("search-whole-word");
+const MATCH_CASE: Key = key!("search-match-case");
+const REGEX: Key = key!("search-regex");
+const NOTIFY_NOT_FOUND: Key = key!("search-notify-not-found");
+const WRAP: Key = key!("search-wrap");
+const AUTO_CLOSE: Key = key!("search-auto-close-find");
+const AUTO_CLOSE_REPLACE: Key = key!("search-auto-close-replace");
+const CONSECUTIVE: Key = key!("search-consecutive");
+const TARGET_MATCH: Key = key!("search-target-match");
+const TARGET_BEFORE: Key = key!("search-target-before");
+const TARGET_AFTER: Key = key!("search-target-after");
+const TARGET_LINE: Key = key!("search-target-line");
+const AREA_SELECTION: Key = key!("search-area-selection");
+const AREA_ALL: Key = key!("search-area-all");
+const PREV: Key = key!("search-prev");
+const NEXT: Key = key!("search-next");
+const MARK: Key = key!("search-mark");
+const REPLACE_ONE: Key = key!("search-replace-one");
+const REPLACE_ALL: Key = key!("search-replace-all");
+const CLOSE: Key = key!("search-close");
+const HELP: Key = key!("common-button-help");
+const BEFORE_LABEL: Key = key!("search-before");
+const AFTER_LABEL: Key = key!("search-after");
+const LINE_LABEL: Key = key!("search-line");
 /// `IDC_EDIT_LINENUM` is 50 dialog units wide, spin button included (`IDD_JUMP`, `sakura_rc.rc`
 /// line 91: the edit spans x 40 to 90 and the spin sits at 82 to 91). The dialog font is 9 point
 /// MS PGothic, whose half-width letter is 6 px at 96 dpi, so a dialog unit is 1.5 px (the width of
 /// a letter / 4); the box is 75 px. The arrows (`spin::ARROW_WIDTH`) are inside it.
 const LINE_BOX_WIDTH: f32 = 50. * 1.5;
 // `IDC_RADIO_LINENUM_LAYOUT` and `IDC_RADIO_LINENUM_CRLF` (`IDD_JUMP`)
-const UNIT_ROWS: &str = "折り返し単位の行番号(R)";
-const UNIT_LINES: &str = "改行単位の行番号(W)";
+const UNIT_ROWS: Key = key!("search-unit-rows");
+const UNIT_LINES: Key = key!("search-unit-lines");
 /// The units in the order the radio buttons are drawn in (the group of `IDD_JUMP`).
 const UNITS: [JumpUnit; 2] = [JumpUnit::Rows, JumpUnit::Lines];
 
 /// The buttons of 置換対象 in the order they are drawn in: the id, the label and the target.
-const TARGETS: [(&str, &str, ReplaceTarget); 4] = [
+const TARGETS: [(&str, Key, ReplaceTarget); 4] = [
     ("target-match", TARGET_MATCH, ReplaceTarget::Match),
     ("target-before", TARGET_BEFORE, ReplaceTarget::InsertBefore),
     ("target-after", TARGET_AFTER, ReplaceTarget::InsertAfter),
     ("target-line", TARGET_LINE, ReplaceTarget::DeleteLine),
 ];
 /// The buttons of 範囲: the id, the label and whether it is the selection.
-const AREAS: [(&str, &str, bool); 2] = [
+const AREAS: [(&str, Key, bool); 2] = [
     ("area-selection", AREA_SELECTION, true),
     ("area-all", AREA_ALL, false),
 ];
@@ -152,9 +153,11 @@ pub enum PanelMode {
 /// dialogs: 検索する文字列 (`IDD_FIND`), 置換前 and 置換後 (`IDD_REPLACE`).
 fn combo_names(combo: Combo, mode: PanelMode) -> (&'static str, &'static str) {
     match (combo, mode) {
-        (Combo::Search, PanelMode::Replace) => ("置換前", "置換前の履歴"),
-        (Combo::Search, _) => ("検索する文字列", "検索する文字列の履歴"),
-        (Combo::Replace, _) => ("置換後", "置換後の履歴"),
+        (Combo::Search, PanelMode::Replace) => {
+            (tr!("search-before-name"), tr!("search-before-history"))
+        }
+        (Combo::Search, _) => (tr!("search-find-name"), tr!("search-find-history")),
+        (Combo::Replace, _) => (tr!("search-after-name"), tr!("search-after-history")),
     }
 }
 
@@ -215,9 +218,9 @@ impl SearchPanel {
         let input = |placeholder: &'static str, window: &mut Window, cx: &mut Context<Self>| {
             cx.new(|cx| input_field(window, cx).placeholder(placeholder))
         };
-        let text = input("検索する文字列", window, cx);
-        let replacement = input("置換後の文字列", window, cx);
-        let line = input("行番号", window, cx);
+        let text = input(tr!("search-text-hint"), window, cx);
+        let replacement = input(tr!("search-replacement-hint"), window, cx);
+        let line = input(tr!("search-line-hint"), window, cx);
         let mut subscriptions = Vec::new();
         subscriptions.push(cx.subscribe_in(
             &text,
@@ -608,53 +611,61 @@ impl SearchPanel {
         let searching = mode != PanelMode::Jump;
         let entries = [
             Entry::labelled(
-                WHOLE_WORD,
+                WHOLE_WORD.text(),
                 searching && !options.regex,
                 Use::Option(Opt::WholeWord),
             ),
-            Entry::labelled(MATCH_CASE, searching, Use::Option(Opt::MatchCase)),
-            Entry::labelled(REGEX, searching, Use::Option(Opt::Regex)),
+            Entry::labelled(MATCH_CASE.text(), searching, Use::Option(Opt::MatchCase)),
+            Entry::labelled(REGEX.text(), searching, Use::Option(Opt::Regex)),
             Entry::labelled(
-                NOTIFY_NOT_FOUND,
+                NOTIFY_NOT_FOUND.text(),
                 searching,
                 Use::Option(Opt::NotifyNotFound),
             ),
-            Entry::labelled(WRAP, searching, Use::Option(Opt::Wrap)),
-            Entry::labelled(AUTO_CLOSE, find, Use::Option(Opt::AutoClose)),
+            Entry::labelled(WRAP.text(), searching, Use::Option(Opt::Wrap)),
+            Entry::labelled(AUTO_CLOSE.text(), find, Use::Option(Opt::AutoClose)),
             Entry::labelled(
-                AUTO_CLOSE_REPLACE,
+                AUTO_CLOSE_REPLACE.text(),
                 replacing,
                 Use::Option(Opt::AutoCloseReplace),
             ),
-            Entry::labelled(CONSECUTIVE, replacing && options.regex, Use::Consecutive),
-            Entry::labelled(TARGET_MATCH, replacing, Use::Target(ReplaceTarget::Match)),
+            Entry::labelled(
+                CONSECUTIVE.text(),
+                replacing && options.regex,
+                Use::Consecutive,
+            ),
+            Entry::labelled(
+                TARGET_MATCH.text(),
+                replacing,
+                Use::Target(ReplaceTarget::Match),
+            ),
             // the keys of these two labels are in the middle of them
             Entry::keyed('1', replacing, Use::Target(ReplaceTarget::InsertBefore)),
             Entry::keyed('2', replacing, Use::Target(ReplaceTarget::InsertAfter)),
             Entry::labelled(
-                TARGET_LINE,
+                TARGET_LINE.text(),
                 replacing,
                 Use::Target(ReplaceTarget::DeleteLine),
             ),
-            Entry::labelled(AREA_SELECTION, replacing, Use::Area(true)),
-            Entry::labelled(AREA_ALL, replacing, Use::Area(false)),
-            Entry::labelled(PREV, searching, Use::Find(Direction::Backward)),
-            Entry::labelled(NEXT, searching, Use::Find(Direction::Forward)),
-            Entry::labelled(MARK, searching, Use::Mark),
-            Entry::labelled(REPLACE_ONE, replacing, Use::ReplaceOne),
-            Entry::labelled(REPLACE_ALL, replacing, Use::ReplaceAll),
-            Entry::labelled(CLOSE, true, Use::Close),
-            Entry::labelled(HELP, true, Use::Help),
-            Entry::labelled(BEFORE_LABEL, replacing, Use::FocusSearch),
-            Entry::labelled(AFTER_LABEL, replacing, Use::FocusReplacement),
-            Entry::labelled(LINE_LABEL, mode == PanelMode::Jump, Use::FocusLine),
+            Entry::labelled(AREA_SELECTION.text(), replacing, Use::Area(true)),
+            Entry::labelled(AREA_ALL.text(), replacing, Use::Area(false)),
+            Entry::labelled(PREV.text(), searching, Use::Find(Direction::Backward)),
+            Entry::labelled(NEXT.text(), searching, Use::Find(Direction::Forward)),
+            Entry::labelled(MARK.text(), searching, Use::Mark),
+            Entry::labelled(REPLACE_ONE.text(), replacing, Use::ReplaceOne),
+            Entry::labelled(REPLACE_ALL.text(), replacing, Use::ReplaceAll),
+            Entry::labelled(CLOSE.text(), true, Use::Close),
+            Entry::labelled(HELP.text(), true, Use::Help),
+            Entry::labelled(BEFORE_LABEL.text(), replacing, Use::FocusSearch),
+            Entry::labelled(AFTER_LABEL.text(), replacing, Use::FocusReplacement),
+            Entry::labelled(LINE_LABEL.text(), mode == PanelMode::Jump, Use::FocusLine),
             Entry::labelled(
-                UNIT_ROWS,
+                UNIT_ROWS.text(),
                 mode == PanelMode::Jump,
                 Use::Unit(JumpUnit::Rows),
             ),
             Entry::labelled(
-                UNIT_LINES,
+                UNIT_LINES.text(),
                 mode == PanelMode::Jump,
                 Use::Unit(JumpUnit::Lines),
             ),
@@ -727,7 +738,7 @@ impl SearchPanel {
         };
         if self.text.read(cx).value().is_empty() {
             editor.update(cx, |editor, cx| {
-                editor.info_box(NO_PATTERN_MESSAGE, window, cx);
+                editor.info_box(NO_PATTERN_MESSAGE.text(), window, cx);
             });
             return;
         }
@@ -777,7 +788,7 @@ impl SearchPanel {
         let mode = self.mode;
         editor.update(cx, |editor, cx| {
             if editor.search.pattern().is_empty() {
-                editor.info_box("置換条件を指定してください。", window, cx);
+                editor.info_box(tr!("search-no-replace-pattern"), window, cx);
             } else {
                 remember_keys(editor, mode, cx);
                 editor.replace_next(window, cx);
@@ -794,7 +805,7 @@ impl SearchPanel {
         let mode = self.mode;
         let finished = editor.update(cx, |editor, cx| {
             if editor.search.pattern().is_empty() {
-                editor.info_box("置換条件を指定してください。", window, cx);
+                editor.info_box(tr!("search-no-replace-pattern"), window, cx);
                 return false;
             }
             remember_keys(editor, mode, cx);
@@ -853,13 +864,13 @@ impl SearchPanel {
     fn option_box(
         &self,
         id: &'static str,
-        label: &'static str,
+        label: Key,
         checked: bool,
         change: fn(&mut SearchOptions, bool),
         cx: &mut Context<Self>,
     ) -> Checkbox {
         Checkbox::new(id)
-            .labelled(label)
+            .labelled(label.text())
             .checked(checked)
             .on_click(cx.listener(move |this, value: &bool, _, cx| {
                 let value = *value;
@@ -909,7 +920,7 @@ impl SearchPanel {
         group: &Group,
         index: usize,
         id: &'static str,
-        label: &'static str,
+        label: Key,
         cx: &App,
     ) -> impl IntoElement {
         let unit = UNITS[index];
@@ -918,7 +929,7 @@ impl SearchPanel {
         div()
             .debug_selector(|| id.to_owned())
             .child(group.radio(index, id, true, |radio| {
-                radio.labelled(label).checked(self.unit(cx) == unit)
+                radio.labelled(label.text()).checked(self.unit(cx) == unit)
             }))
     }
 
@@ -950,20 +961,28 @@ impl SearchPanel {
         );
         h_flex()
             .gap_4()
-            .child(v_flex().gap_1().items_start().child("置換対象").children(
-                TARGETS.iter().enumerate().map(|(index, (id, label, t))| {
-                    targets.radio(index, *id, true, |radio| {
-                        radio.labelled(*label).checked(target == *t)
-                    })
-                }),
-            ))
-            .child(v_flex().gap_1().items_start().child("範囲").children(
-                AREAS.iter().enumerate().map(|(index, (id, label, s))| {
-                    areas.radio(index, *id, true, |radio| {
-                        radio.labelled(*label).checked(in_selection == *s)
-                    })
-                }),
-            ))
+            .child(
+                v_flex()
+                    .gap_1()
+                    .items_start()
+                    .child(tr!("search-target"))
+                    .children(TARGETS.iter().enumerate().map(|(index, (id, label, t))| {
+                        targets.radio(index, *id, true, |radio| {
+                            radio.labelled(label.text()).checked(target == *t)
+                        })
+                    })),
+            )
+            .child(
+                v_flex()
+                    .gap_1()
+                    .items_start()
+                    .child(tr!("search-area"))
+                    .children(AREAS.iter().enumerate().map(|(index, (id, label, s))| {
+                        areas.radio(index, *id, true, |radio| {
+                            radio.labelled(label.text()).checked(in_selection == *s)
+                        })
+                    })),
+            )
     }
 }
 
@@ -1003,18 +1022,18 @@ impl Render for SearchPanel {
             })
             .unwrap_or_else(|_| (SearchOptions::default(), ReplaceSettings::default()));
         let title: SharedString = match self.mode {
-            PanelMode::Find => "検索".into(),
-            PanelMode::Replace => "置換".into(),
-            PanelMode::Jump => "指定行へジャンプ".into(),
+            PanelMode::Find => tr!("search-find-title").into(),
+            PanelMode::Replace => tr!("search-replace-title").into(),
+            PanelMode::Jump => tr!("search-jump-title").into(),
         };
         let close = div().debug_selector(|| "search-close".to_owned()).child(
             Button::new("search-close")
-                .labelled(CLOSE)
+                .labelled(CLOSE.text())
                 .on_click(cx.listener(|this, _, window, cx| this.close(window, cx))),
         );
         let help = div().debug_selector(|| "search-help".to_owned()).child(
             Button::new("search-help")
-                .labelled(HELP)
+                .labelled(HELP.text())
                 .on_click(cx.listener(|this, _, _, cx| this.open_help(cx))),
         );
         let help_function = self.help_function();
@@ -1045,21 +1064,17 @@ impl Render for SearchPanel {
                         h_flex()
                             .gap_2()
                             .flex_wrap()
-                            .child(
-                                Button::new("search-prev")
-                                    .labelled(PREV)
-                                    .on_click(cx.listener(|this, _, window, cx| {
-                                        this.find(Direction::Backward, window, cx);
-                                    })),
-                            )
-                            .child(
-                                Button::new("search-next")
-                                    .labelled(NEXT)
-                                    .on_click(cx.listener(|this, _, window, cx| {
-                                        this.find(Direction::Forward, window, cx);
-                                    })),
-                            )
-                            .child(Button::new("search-mark").labelled(MARK).on_click(
+                            .child(Button::new("search-prev").labelled(PREV.text()).on_click(
+                                cx.listener(|this, _, window, cx| {
+                                    this.find(Direction::Backward, window, cx);
+                                }),
+                            ))
+                            .child(Button::new("search-next").labelled(NEXT.text()).on_click(
+                                cx.listener(|this, _, window, cx| {
+                                    this.find(Direction::Forward, window, cx);
+                                }),
+                            ))
+                            .child(Button::new("search-mark").labelled(MARK.text()).on_click(
                                 cx.listener(|this, _, window, cx| this.mark_lines(window, cx)),
                             ))
                             .child(close)
@@ -1072,13 +1087,13 @@ impl Render for SearchPanel {
                 .child(
                     h_flex()
                         .gap_2()
-                        .child(BEFORE_LABEL)
+                        .child(BEFORE_LABEL.text())
                         .child(self.combo_box(Combo::Search, cx)),
                 )
                 .child(
                     h_flex()
                         .gap_2()
-                        .child(AFTER_LABEL)
+                        .child(AFTER_LABEL.text())
                         .child(self.combo_box(Combo::Replace, cx)),
                 )
                 .child(self.render_find_options(options, cx))
@@ -1094,7 +1109,7 @@ impl Render for SearchPanel {
                 // `IDC_CHECK_CONSECUTIVEALL`, enabled only with 正規表現 (`CDlgReplace`).
                 .child(
                     Checkbox::new("replace-consecutive")
-                        .labelled(CONSECUTIVE)
+                        .labelled(CONSECUTIVE.text())
                         .checked(replace.consecutive_all)
                         .disabled(!options.regex)
                         .on_click(cx.listener(|this, value: &bool, _, cx| {
@@ -1107,27 +1122,31 @@ impl Render for SearchPanel {
                     h_flex()
                         .gap_2()
                         .flex_wrap()
+                        .child(Button::new("search-prev").labelled(PREV.text()).on_click(
+                            cx.listener(|this, _, window, cx| {
+                                this.find(Direction::Backward, window, cx);
+                            }),
+                        ))
+                        .child(Button::new("search-next").labelled(NEXT.text()).on_click(
+                            cx.listener(|this, _, window, cx| {
+                                this.find(Direction::Forward, window, cx);
+                            }),
+                        ))
                         .child(
-                            Button::new("search-prev")
-                                .labelled(PREV)
-                                .on_click(cx.listener(|this, _, window, cx| {
-                                    this.find(Direction::Backward, window, cx);
-                                })),
+                            Button::new("replace-one")
+                                .labelled(REPLACE_ONE.text())
+                                .on_click(
+                                    cx.listener(|this, _, window, cx| this.replace_one(window, cx)),
+                                ),
                         )
                         .child(
-                            Button::new("search-next")
-                                .labelled(NEXT)
-                                .on_click(cx.listener(|this, _, window, cx| {
-                                    this.find(Direction::Forward, window, cx);
-                                })),
+                            Button::new("replace-all")
+                                .labelled(REPLACE_ALL.text())
+                                .on_click(
+                                    cx.listener(|this, _, window, cx| this.replace_all(window, cx)),
+                                ),
                         )
-                        .child(Button::new("replace-one").labelled(REPLACE_ONE).on_click(
-                            cx.listener(|this, _, window, cx| this.replace_one(window, cx)),
-                        ))
-                        .child(Button::new("replace-all").labelled(REPLACE_ALL).on_click(
-                            cx.listener(|this, _, window, cx| this.replace_all(window, cx)),
-                        ))
-                        .child(Button::new("search-mark").labelled(MARK).on_click(
+                        .child(Button::new("search-mark").labelled(MARK.text()).on_click(
                             cx.listener(|this, _, window, cx| this.mark_lines(window, cx)),
                         ))
                         .child(close)
@@ -1135,23 +1154,24 @@ impl Render for SearchPanel {
                 )
                 .into_any_element(),
             PanelMode::Jump => {
+                let line_name = tr!("search-line-name");
                 v_flex()
                     .gap_2()
                     .child(
                         h_flex()
                             .gap_2()
-                            .child(LINE_LABEL)
+                            .child(LINE_LABEL.text())
                             // `IDC_SPIN_LINENUM`: 1 to INT_MAX (`CDlgJump::SetData`)
                             .child(crate::spin::spin_box(
                                 "jump-line-spin",
                                 &self.line,
-                                "行番号",
+                                line_name,
                                 (1, i32::MAX),
                                 true,
                                 div()
                                     .debug_selector(|| "jump-line-box".to_owned())
                                     .w(px(LINE_BOX_WIDTH - crate::spin::ARROW_WIDTH))
-                                    .child(Input::new(&self.line).aria_label("行番号")),
+                                    .child(Input::new(&self.line).aria_label(line_name)),
                                 window,
                                 cx,
                             )),
@@ -1167,9 +1187,11 @@ impl Render for SearchPanel {
                         h_flex()
                             .gap_2()
                             .child(
-                                Button::new("jump-ok").labelled("OK").on_click(
-                                    cx.listener(|this, _, window, cx| this.jump(window, cx)),
-                                ),
+                                Button::new("jump-ok")
+                                    .labelled(tr!("common-button-ok"))
+                                    .on_click(
+                                        cx.listener(|this, _, window, cx| this.jump(window, cx)),
+                                    ),
                             )
                             .child(close)
                             .child(help),
@@ -1354,6 +1376,40 @@ impl EditorView {
 #[cfg(test)]
 mod a11y_tests {
     use super::*;
+
+    #[test]
+    fn every_mode_has_its_letters_in_every_language() {
+        use crate::access_keys::assert_letters_in_every_language as check;
+
+        let searching = [
+            WHOLE_WORD,
+            MATCH_CASE,
+            REGEX,
+            NOTIFY_NOT_FOUND,
+            WRAP,
+            PREV,
+            NEXT,
+            MARK,
+            CLOSE,
+            HELP,
+        ];
+        check(&[searching.as_slice(), &[AUTO_CLOSE]].concat());
+        // Without the two labels that have the letter in the middle in Japanese (`Entry::keyed`).
+        let replacing = [
+            AUTO_CLOSE_REPLACE,
+            CONSECUTIVE,
+            TARGET_MATCH,
+            TARGET_LINE,
+            AREA_SELECTION,
+            AREA_ALL,
+            REPLACE_ONE,
+            REPLACE_ALL,
+            BEFORE_LABEL,
+            AFTER_LABEL,
+        ];
+        check(&[searching.as_slice(), &replacing].concat());
+        check(&[LINE_LABEL, UNIT_ROWS, UNIT_LINES, CLOSE, HELP]);
+    }
 
     #[test]
     fn the_combo_boxes_are_named_for_the_labels_of_the_dialogs() {

@@ -41,6 +41,7 @@ use gpui_component::input::{Input, InputEvent, InputState};
 use gpui_component::scroll::{Scrollbar, ScrollbarMode};
 use gpui_component::{Disableable as _, h_flex, v_flex};
 use matsu_core::encoding::Encoding;
+use matsu_i18n::{Key, key, tr};
 
 use super::format::{LineType, OutputStyle};
 use super::keys::split_folders;
@@ -56,48 +57,48 @@ use crate::view::EditorView;
 /// The labels with their access keys (Alt+letter, [`GrepPanel::use_access_key`]). The letters are
 /// Sakura's (`IDD_GREP` and `IDD_GREP_REPLACE` in `sakura_core/sakura_rc.rc`), so that no two controls
 /// of one dialog share one.
-const KEY_LABEL: &str = "条件(N)";
-const REPLACE_KEY_LABEL: &str = "置換前(N)";
-const REPLACEMENT_LABEL: &str = "置換後(Z)";
-const FILE_LABEL: &str = "ファイル(I)";
-const FOLDER_LABEL: &str = "フォルダー(L)";
-const EXCLUDE_FILE_LABEL: &str = "除外ファイル(J)";
-const EXCLUDE_FOLDER_LABEL: &str = "除外フォルダー(K)";
-const BROWSE: &str = "参照(O)";
-const UP: &str = "上(U)";
-const CURRENT_FOLDER: &str = "現フォルダー(G)";
-const THIS_TEXT: &str = "編集中のテキストから検索(M)";
-const SUB_FOLDER: &str = "サブフォルダーからも検索する(S)";
-const MATCH_CASE: &str = "英大文字と小文字を区別する(C)";
-const WHOLE_WORD: &str = "単語単位で探す(W)";
-const REGEX: &str = "正規表現(E)";
-const EXCEPT_REGEX: &str = "除外ファイルを正規表現で指定(Q)";
-const DEFAULT_FOLDER: &str = "フォルダーの初期値をカレントフォルダーにする(D)";
-const PASTE: &str = "クリップボードの内容で置換(V)";
-const BACKUP: &str = "バックアップ作成(B)";
-const LINE: &str = "該当行(1)";
-const PART: &str = "該当部分(2)";
-const NO_HIT: &str = "否該当行(3)";
-const NORMAL: &str = "ノーマル(4)";
-const PER_FILE: &str = "ファイル毎(5)";
-const RESULT_ONLY: &str = "結果のみ(6)";
-const FILE_ONLY: &str = "ファイル毎最初のみ検索(7)";
-const SEPARATE_FOLDER: &str = "フォルダー毎に表示(8)";
-const BASE_FOLDER: &str = "ベースフォルダー表示(9)";
-const CHARSET_LABEL: &str = "文字コードセット(A)";
-const FIND: &str = "検索(F)";
-const REPLACE: &str = "置換(R)";
-const CANCEL: &str = "キャンセル(X)";
-const HELP: &str = crate::support::help::BUTTON_LABEL;
+const KEY_LABEL: Key = key!("grep-key");
+const REPLACE_KEY_LABEL: Key = key!("grep-before");
+const REPLACEMENT_LABEL: Key = key!("grep-after");
+const FILE_LABEL: Key = key!("grep-file");
+const FOLDER_LABEL: Key = key!("grep-folder");
+const EXCLUDE_FILE_LABEL: Key = key!("grep-exclude-file");
+const EXCLUDE_FOLDER_LABEL: Key = key!("grep-exclude-folder");
+const BROWSE: Key = key!("grep-browse");
+const UP: Key = key!("grep-up");
+const CURRENT_FOLDER: Key = key!("grep-current-folder");
+const THIS_TEXT: Key = key!("grep-this-text");
+const SUB_FOLDER: Key = key!("grep-sub-folder");
+const MATCH_CASE: Key = key!("grep-match-case");
+const WHOLE_WORD: Key = key!("grep-whole-word");
+const REGEX: Key = key!("grep-regex");
+const EXCEPT_REGEX: Key = key!("grep-except-regex");
+const DEFAULT_FOLDER: Key = key!("grep-default-folder");
+const PASTE: Key = key!("grep-paste");
+const BACKUP: Key = key!("grep-backup");
+const LINE: Key = key!("grep-output-line");
+const PART: Key = key!("grep-output-part");
+const NO_HIT: Key = key!("grep-output-no-hit");
+const NORMAL: Key = key!("grep-format-normal");
+const PER_FILE: Key = key!("grep-format-per-file");
+const RESULT_ONLY: Key = key!("grep-format-result-only");
+const FILE_ONLY: Key = key!("grep-file-only");
+const SEPARATE_FOLDER: Key = key!("grep-separate-folder");
+const BASE_FOLDER: Key = key!("grep-base-folder");
+const CHARSET_LABEL: Key = key!("grep-charset");
+const FIND: Key = key!("grep-find");
+const REPLACE: Key = key!("grep-replace");
+const CANCEL: Key = key!("common-button-cancel");
+const HELP: Key = key!("common-button-help");
 
 /// The radio buttons of 結果出力 in the order they are drawn in: the id, the label and the value.
-const LINE_TYPES: [(&str, &str, LineType); 3] = [
+const LINE_TYPES: [(&str, Key, LineType); 3] = [
     ("grep-line", LINE, LineType::Line),
     ("grep-part", PART, LineType::MatchPart),
     ("grep-nohit", NO_HIT, LineType::NoHitLine),
 ];
 /// The radio buttons of 結果出力形式: the id, the label and the value.
-const STYLES: [(&str, &str, OutputStyle); 3] = [
+const STYLES: [(&str, Key, OutputStyle); 3] = [
     ("grep-normal", NORMAL, OutputStyle::Normal),
     ("grep-per-file", PER_FILE, OutputStyle::PerFile),
     ("grep-result-only", RESULT_ONLY, OutputStyle::ResultOnly),
@@ -136,7 +137,7 @@ fn charset_choices() -> Vec<Option<Encoding>> {
 
 /// The name in the combo box (`SCodeSet::m_sLong`; 自動選択 for none).
 pub fn charset_label(charset: Option<Encoding>) -> &'static str {
-    charset.map_or("自動選択", Encoding::combo_name)
+    charset.map_or_else(|| tr!("grep-charset-auto"), Encoding::combo_name)
 }
 
 /// The next choice of the encoding after `current`.
@@ -147,7 +148,7 @@ pub fn next_charset(current: Option<Encoding>) -> Option<Encoding> {
 }
 
 /// `STR_DLGREPLC_CLIPBOARD`.
-pub(crate) const NO_CLIPBOARD: &str = "クリップボードに有効なデータがありません！";
+pub(crate) const NO_CLIPBOARD: Key = key!("grep-error-no-clipboard");
 
 /// A box of the dialog that has a history list.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -179,34 +180,39 @@ impl Field {
     /// The name of the box and of its history button for a screen reader, and the element ids.
     fn names(self) -> (&'static str, &'static str, &'static str, &'static str) {
         match self {
-            Field::Key => ("条件", "条件の履歴", "grep-key-history", "grep-key-toggle"),
+            Field::Key => (
+                tr!("grep-key-name"),
+                tr!("grep-key-history"),
+                "grep-key-history",
+                "grep-key-toggle",
+            ),
             Field::File => (
-                "ファイル",
-                "ファイルの履歴",
+                tr!("grep-file-name"),
+                tr!("grep-file-history"),
                 "grep-file-history",
                 "grep-file-toggle",
             ),
             Field::Folder => (
-                "フォルダー",
-                "フォルダーの履歴",
+                tr!("grep-folder-name"),
+                tr!("grep-folder-history"),
                 "grep-folder-history",
                 "grep-folder-toggle",
             ),
             Field::ExcludeFile => (
-                "除外ファイル",
-                "除外ファイルの履歴",
+                tr!("grep-exclude-file-name"),
+                tr!("grep-exclude-file-history"),
                 "grep-exclude-file-history",
                 "grep-exclude-file-toggle",
             ),
             Field::ExcludeFolder => (
-                "除外フォルダー",
-                "除外フォルダーの履歴",
+                tr!("grep-exclude-folder-name"),
+                tr!("grep-exclude-folder-history"),
                 "grep-exclude-folder-history",
                 "grep-exclude-folder-toggle",
             ),
             Field::Replacement => (
-                "置換後",
-                "置換後の履歴",
+                tr!("grep-after-name"),
+                tr!("grep-after-history"),
                 "grep-replacement-history",
                 "grep-replacement-toggle",
             ),
@@ -328,12 +334,12 @@ impl GrepPanel {
         let input = |placeholder: &'static str, window: &mut Window, cx: &mut Context<Self>| {
             cx.new(|cx| input_field(window, cx).placeholder(placeholder))
         };
-        let key = input("検索する文字列（空ならファイル名だけ探す）", window, cx);
+        let key = input(tr!("grep-key-hint"), window, cx);
         let file = input("*.*", window, cx);
-        let folder = input("検索するフォルダー", window, cx);
-        let exclude_file = input("除外するファイル", window, cx);
-        let exclude_folder = input("除外するフォルダー", window, cx);
-        let replacement = input("置換後の文字列", window, cx);
+        let folder = input(tr!("grep-folder-hint"), window, cx);
+        let exclude_file = input(tr!("grep-exclude-file-hint"), window, cx);
+        let exclude_folder = input(tr!("grep-exclude-folder-hint"), window, cx);
+        let replacement = input(tr!("grep-replacement-hint"), window, cx);
         let mut subscriptions = Vec::new();
         for (field, state) in [
             (Field::Key, &key),
@@ -436,7 +442,7 @@ impl GrepPanel {
             ]);
             self.settings.from_this_text = true;
             self.set_file_boxes(
-                [THIS_DOCUMENT, THIS_DOCUMENT, "", ""].map(str::to_owned),
+                [THIS_DOCUMENT.text(), THIS_DOCUMENT.text(), "", ""].map(str::to_owned),
                 window,
                 cx,
             );
@@ -530,7 +536,7 @@ impl GrepPanel {
                     cx.notify();
                     self.show_error(
                         &DialogError {
-                            message: NO_CLIPBOARD.to_owned(),
+                            message: NO_CLIPBOARD.text().to_owned(),
                             regex: false,
                         },
                         window,
@@ -866,7 +872,7 @@ impl GrepPanel {
         let start = browse_start(self.folder.read(cx).value().as_ref());
         let ask = Ask::folder()
             .start(start)
-            .titled("検索するフォルダーを選んでください", "選択");
+            .titled(tr!("grep-browse-title"), tr!("common-button-select"));
         let receiver = file_dialog::ask(window, cx, ask);
         cx.spawn_in(window, async move |this, cx| {
             let chosen = receiver.await.ok().flatten();
@@ -955,79 +961,99 @@ impl GrepPanel {
         let entries = [
             Entry::labelled(
                 if replace {
-                    REPLACE_KEY_LABEL
+                    REPLACE_KEY_LABEL.text()
                 } else {
-                    KEY_LABEL
+                    KEY_LABEL.text()
                 },
                 true,
                 Use::Focus(Field::Key),
             ),
             Entry::labelled(
-                REPLACEMENT_LABEL,
+                REPLACEMENT_LABEL.text(),
                 replace && self.field_enabled(Field::Replacement),
                 Use::Focus(Field::Replacement),
             ),
-            Entry::labelled(FILE_LABEL, files, Use::Focus(Field::File)),
-            Entry::labelled(FOLDER_LABEL, files, Use::Focus(Field::Folder)),
-            Entry::labelled(EXCLUDE_FILE_LABEL, files, Use::Focus(Field::ExcludeFile)),
+            Entry::labelled(FILE_LABEL.text(), files, Use::Focus(Field::File)),
+            Entry::labelled(FOLDER_LABEL.text(), files, Use::Focus(Field::Folder)),
             Entry::labelled(
-                EXCLUDE_FOLDER_LABEL,
+                EXCLUDE_FILE_LABEL.text(),
+                files,
+                Use::Focus(Field::ExcludeFile),
+            ),
+            Entry::labelled(
+                EXCLUDE_FOLDER_LABEL.text(),
                 files,
                 Use::Focus(Field::ExcludeFolder),
             ),
-            Entry::labelled(BROWSE, files, Use::Browse),
-            Entry::labelled(UP, files, Use::Up),
-            Entry::labelled(CURRENT_FOLDER, files, Use::CurrentFolder),
-            Entry::labelled(THIS_TEXT, !replace, Use::ThisText),
+            Entry::labelled(BROWSE.text(), files, Use::Browse),
+            Entry::labelled(UP.text(), files, Use::Up),
+            Entry::labelled(CURRENT_FOLDER.text(), files, Use::CurrentFolder),
+            Entry::labelled(THIS_TEXT.text(), !replace, Use::ThisText),
             Entry::labelled(
-                SUB_FOLDER,
+                SUB_FOLDER.text(),
                 files,
                 Use::Toggle(|s| s.sub_folder = !s.sub_folder),
             ),
             Entry::labelled(
-                MATCH_CASE,
+                MATCH_CASE.text(),
                 true,
                 Use::Toggle(|s| s.options.match_case = !s.options.match_case),
             ),
             Entry::labelled(
-                WHOLE_WORD,
+                WHOLE_WORD.text(),
                 !s.options.regex,
                 Use::Toggle(|s| s.options.whole_word = !s.options.whole_word),
             ),
             Entry::labelled(
-                REGEX,
+                REGEX.text(),
                 true,
                 Use::Toggle(|s| s.options.regex = !s.options.regex),
             ),
             Entry::labelled(
-                EXCEPT_REGEX,
+                EXCEPT_REGEX.text(),
                 files,
                 Use::Toggle(|s| s.except_file_regex = !s.except_file_regex),
             ),
-            Entry::labelled(DEFAULT_FOLDER, true, Use::DefaultFolder),
-            Entry::labelled(PASTE, replace, Use::Toggle(|s| s.paste = !s.paste)),
-            Entry::labelled(BACKUP, replace, Use::Toggle(|s| s.backup = !s.backup)),
-            Entry::labelled(LINE, true, Use::LineType(LineType::Line)),
-            Entry::labelled(PART, true, Use::LineType(LineType::MatchPart)),
-            Entry::labelled(NO_HIT, true, Use::LineType(LineType::NoHitLine)),
-            Entry::labelled(NORMAL, true, Use::Style(OutputStyle::Normal)),
-            Entry::labelled(PER_FILE, true, Use::Style(OutputStyle::PerFile)),
-            Entry::labelled(RESULT_ONLY, true, Use::Style(OutputStyle::ResultOnly)),
-            Entry::labelled(FILE_ONLY, true, Use::Toggle(|s| s.file_only = !s.file_only)),
+            Entry::labelled(DEFAULT_FOLDER.text(), true, Use::DefaultFolder),
+            Entry::labelled(PASTE.text(), replace, Use::Toggle(|s| s.paste = !s.paste)),
             Entry::labelled(
-                SEPARATE_FOLDER,
+                BACKUP.text(),
+                replace,
+                Use::Toggle(|s| s.backup = !s.backup),
+            ),
+            Entry::labelled(LINE.text(), true, Use::LineType(LineType::Line)),
+            Entry::labelled(PART.text(), true, Use::LineType(LineType::MatchPart)),
+            Entry::labelled(NO_HIT.text(), true, Use::LineType(LineType::NoHitLine)),
+            Entry::labelled(NORMAL.text(), true, Use::Style(OutputStyle::Normal)),
+            Entry::labelled(PER_FILE.text(), true, Use::Style(OutputStyle::PerFile)),
+            Entry::labelled(
+                RESULT_ONLY.text(),
+                true,
+                Use::Style(OutputStyle::ResultOnly),
+            ),
+            Entry::labelled(
+                FILE_ONLY.text(),
+                true,
+                Use::Toggle(|s| s.file_only = !s.file_only),
+            ),
+            Entry::labelled(
+                SEPARATE_FOLDER.text(),
                 !result_only,
                 Use::Toggle(|s| s.separate_folder = !s.separate_folder),
             ),
             Entry::labelled(
-                BASE_FOLDER,
+                BASE_FOLDER.text(),
                 !result_only,
                 Use::Toggle(|s| s.base_folder = !s.base_folder),
             ),
-            Entry::labelled(CHARSET_LABEL, true, Use::Charset),
-            Entry::labelled(if replace { REPLACE } else { FIND }, true, Use::Ok),
-            Entry::labelled(CANCEL, true, Use::Cancel),
-            Entry::labelled(HELP, true, Use::Help),
+            Entry::labelled(CHARSET_LABEL.text(), true, Use::Charset),
+            Entry::labelled(
+                if replace { REPLACE.text() } else { FIND.text() },
+                true,
+                Use::Ok,
+            ),
+            Entry::labelled(CANCEL.text(), true, Use::Cancel),
+            Entry::labelled(HELP.text(), true, Use::Help),
         ];
         let used = match pick(letter, &entries) {
             Found::Nothing => return false,
@@ -1076,13 +1102,13 @@ impl GrepPanel {
     fn check_box(
         &self,
         id: &'static str,
-        label: &'static str,
+        label: Key,
         checked: bool,
         change: impl Fn(&mut GrepSettings, bool) + 'static,
         cx: &mut Context<Self>,
     ) -> Checkbox {
         Checkbox::new(id)
-            .labelled(label)
+            .labelled(label.text())
             .checked(checked)
             .on_click(cx.listener(move |this, value: &bool, _, cx| {
                 let value = *value;
@@ -1100,11 +1126,11 @@ impl GrepPanel {
         self.change(|s| s.style = style, cx);
     }
 
-    fn row(label: &'static str, content: impl IntoElement) -> impl IntoElement {
+    fn row(label: Key, content: impl IntoElement) -> impl IntoElement {
         h_flex()
             .gap_2()
             .items_center()
-            .child(div().w(px(110.)).child(label))
+            .child(div().w(px(110.)).child(label.text()))
             .child(div().flex_1().child(content))
     }
 }
@@ -1129,19 +1155,19 @@ impl Render for GrepPanel {
             .child(self.combo_box(Field::Folder, cx))
             .child(
                 Button::new("grep-browse")
-                    .labelled(BROWSE)
+                    .labelled(BROWSE.text())
                     .disabled(this_text)
                     .on_click(cx.listener(|this, _, window, cx| this.browse(window, cx))),
             )
             .child(
                 Button::new("grep-up")
-                    .labelled(UP)
+                    .labelled(UP.text())
                     .disabled(this_text)
                     .on_click(cx.listener(|this, _, window, cx| this.folder_up(window, cx))),
             )
             .child(
                 Button::new("grep-current-folder")
-                    .labelled(CURRENT_FOLDER)
+                    .labelled(CURRENT_FOLDER.text())
                     .disabled(this_text)
                     .on_click(cx.listener(|this, _, window, cx| this.current_folder(window, cx))),
             );
@@ -1151,7 +1177,7 @@ impl Render for GrepPanel {
             // Sakura greys it out for a replacement (`CDlgGrepReplace::SetData`).
             .child(
                 Checkbox::new("grep-this-text")
-                    .labelled(THIS_TEXT)
+                    .labelled(THIS_TEXT.text())
                     .checked(this_text)
                     .disabled(self.replace_mode)
                     .on_click(cx.listener(|this, value: &bool, window, cx| {
@@ -1206,7 +1232,7 @@ impl Render for GrepPanel {
             .child(
                 // Written to the settings as soon as it is clicked (`CDlgGrep::OnBnClicked`).
                 Checkbox::new("grep-default-folder")
-                    .labelled(DEFAULT_FOLDER)
+                    .labelled(DEFAULT_FOLDER.text())
                     .checked(s.default_folder)
                     .on_click(cx.listener(|this, value: &bool, _, cx| {
                         this.set_default_folder(*value, cx);
@@ -1238,24 +1264,32 @@ impl Render for GrepPanel {
         let output = h_flex()
             .gap_4()
             .child(
-                v_flex().gap_1().items_start().child("結果出力").children(
-                    LINE_TYPES
-                        .iter()
-                        .enumerate()
-                        .map(|(index, (id, label, t))| {
-                            line_types.radio(index, *id, true, |radio| {
-                                radio.labelled(*label).checked(s.line_type == *t)
-                            })
-                        }),
-                ),
+                v_flex()
+                    .gap_1()
+                    .items_start()
+                    .child(tr!("grep-output"))
+                    .children(
+                        LINE_TYPES
+                            .iter()
+                            .enumerate()
+                            .map(|(index, (id, label, t))| {
+                                line_types.radio(index, *id, true, |radio| {
+                                    radio.labelled(label.text()).checked(s.line_type == *t)
+                                })
+                            }),
+                    ),
             )
-            .child(v_flex().gap_1().items_start().child("出力形式").children(
-                STYLES.iter().enumerate().map(|(index, (id, label, t))| {
-                    styles.radio(index, *id, true, |radio| {
-                        radio.labelled(*label).checked(s.style == *t)
-                    })
-                }),
-            ))
+            .child(
+                v_flex()
+                    .gap_1()
+                    .items_start()
+                    .child(tr!("grep-format"))
+                    .children(STYLES.iter().enumerate().map(|(index, (id, label, t))| {
+                        styles.radio(index, *id, true, |radio| {
+                            radio.labelled(label.text()).checked(s.style == *t)
+                        })
+                    })),
+            )
             .child(
                 v_flex()
                     .gap_1()
@@ -1288,33 +1322,41 @@ impl Render for GrepPanel {
                         .disabled(result_only),
                     ),
             );
-        let charset = h_flex().gap_2().items_center().child(CHARSET_LABEL).child(
-            Button::new("grep-charset")
-                .labelled(charset_label(s.charset))
-                .on_click(cx.listener(|this, _, _, cx| {
-                    this.change(|s| s.charset = next_charset(s.charset), cx);
-                })),
-        );
+        let charset = h_flex()
+            .gap_2()
+            .items_center()
+            .child(CHARSET_LABEL.text())
+            .child(
+                Button::new("grep-charset")
+                    .labelled(charset_label(s.charset))
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.change(|s| s.charset = next_charset(s.charset), cx);
+                    })),
+            );
         let buttons = h_flex()
             .gap_2()
             .child(
                 Button::new("grep-ok")
-                    .labelled(if self.replace_mode { REPLACE } else { FIND })
+                    .labelled(if self.replace_mode {
+                        REPLACE.text()
+                    } else {
+                        FIND.text()
+                    })
                     .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx))),
             )
             .child(
                 Button::new("grep-cancel")
-                    .labelled(CANCEL)
+                    .labelled(CANCEL.text())
                     .on_click(cx.listener(|this, _, window, cx| this.cancel(window, cx))),
             )
             .child(
                 Button::new("grep-help")
-                    .labelled(HELP)
+                    .labelled(HELP.text())
                     .on_click(cx.listener(|this, _, _, cx| this.open_help(cx))),
             );
         let help_function = self.help_function();
         let title = if self.replace_mode {
-            "Grep置換"
+            tr!("grep-replace-title")
         } else {
             "Grep"
         };
@@ -1379,13 +1421,7 @@ impl Render for GrepPanel {
                             .flex_col()
                             .overflow_y_scroll()
                             .track_scroll(&self.body_scroll)
-                            .child(div().font_weight(gpui::FontWeight::BOLD).child(
-                                if self.replace_mode {
-                                    "Grep置換"
-                                } else {
-                                    "Grep"
-                                },
-                            ))
+                            .child(div().font_weight(gpui::FontWeight::BOLD).child(title))
                             .child(Self::row(
                                 if self.replace_mode {
                                     REPLACE_KEY_LABEL
@@ -1523,5 +1559,45 @@ impl EditorView {
     /// Whether the dialog is open.
     pub fn grep_panel_open(&self) -> bool {
         self.grep.panel.is_some()
+    }
+}
+
+#[cfg(test)]
+mod label_tests {
+    use super::*;
+    use crate::access_keys::assert_letters_in_every_language as check;
+
+    #[test]
+    fn both_dialogs_have_their_letters_in_every_language() {
+        let both = [
+            FILE_LABEL,
+            FOLDER_LABEL,
+            EXCLUDE_FILE_LABEL,
+            EXCLUDE_FOLDER_LABEL,
+            BROWSE,
+            UP,
+            CURRENT_FOLDER,
+            SUB_FOLDER,
+            MATCH_CASE,
+            WHOLE_WORD,
+            REGEX,
+            EXCEPT_REGEX,
+            DEFAULT_FOLDER,
+            LINE,
+            PART,
+            NO_HIT,
+            NORMAL,
+            PER_FILE,
+            RESULT_ONLY,
+            FILE_ONLY,
+            SEPARATE_FOLDER,
+            BASE_FOLDER,
+            CHARSET_LABEL,
+            CANCEL,
+            HELP,
+        ];
+        check(&[both.as_slice(), &[KEY_LABEL, THIS_TEXT, FIND]].concat());
+        let replacing = [REPLACE_KEY_LABEL, REPLACEMENT_LABEL, PASTE, BACKUP, REPLACE];
+        check(&[both.as_slice(), &replacing].concat());
     }
 }

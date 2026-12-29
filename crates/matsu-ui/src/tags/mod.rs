@@ -26,6 +26,7 @@ use matsu_core::tag_jump::TagTarget;
 use matsu_core::tags_make::{
     CTAGS_COMMAND, Outcome, TagsMakeOptions, ctags_dirs, find_ctags, run_ctags_on_path,
 };
+use matsu_i18n::tr;
 
 use crate::file_ops::ask::tell;
 use crate::file_ops::tag_jump::{jump_to_target, say_cannot_jump};
@@ -202,11 +203,7 @@ pub(crate) async fn keyword_tag_jump(
 
 /// `STR_ERR_CEDITVIEW_CMD03`, said for a ctags that is not installed.
 fn not_found_message() -> String {
-    format!(
-        "タグ作成コマンド実行は失敗しました。\n\n{CTAGS_COMMAND} が見つかりません。\n\n\
-         ctags (Universal Ctags など) をインストールして、PATH の通ったフォルダーか \
-         MATSU Editor と同じフォルダーに置いてください。MATSU Editor は ctags を同梱していません。"
-    )
+    tr!("tags-make-no-ctags", command = CTAGS_COMMAND)
 }
 
 /// `F_TAGS_MAKE`: `Command_TagsMake`.
@@ -291,22 +288,16 @@ pub(crate) async fn make_tags(view: &WeakEntity<EditorView>, cx: &mut AsyncWindo
     match outcome {
         // STR_ERR_CEDITVIEW_CMD07
         Outcome::Finished => {
-            tell(
-                cx,
-                PromptLevel::Info,
-                "タグファイルの作成が終了しました。",
-                None,
-            )
-            .await;
+            tell(cx, PromptLevel::Info, tr!("tags-make-finished"), None).await;
         }
         // STR_ERR_CEDITVIEW_CMD06: whatever ctags says is taken as an error
         Outcome::Output(text) => {
-            let message = format!("タグ作成コマンド実行は失敗しました。\n\n{text}");
+            let message = tr!("tags-make-failed", detail = text);
             tell(cx, PromptLevel::Warning, &message, None).await;
         }
         // STR_ERR_CEDITVIEW_CMD04
         Outcome::CannotStart(error) => {
-            let message = format!("タグ作成コマンド実行は失敗しました。\n\n{error}");
+            let message = tr!("tags-make-failed", detail = error);
             tell(cx, PromptLevel::Warning, &message, None).await;
         }
         // Sakura says the job is finished here too; a stopped job is not.

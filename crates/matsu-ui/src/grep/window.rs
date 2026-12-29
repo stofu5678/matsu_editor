@@ -27,6 +27,7 @@ use matsu_commands::clipboard::{ClipKind, Clipboard};
 use matsu_commands::command::CommandError;
 use matsu_core::buffer::{Eol, Pos};
 use matsu_core::search::AppliedEdit;
+use matsu_i18n::{Key, key, tr};
 
 use super::engine::{self, GrepError, GrepInfo, Outcome, Sink, TextShift, WindowSource};
 use super::panel::GrepPanel;
@@ -45,7 +46,7 @@ pub const WINDOW_PREFIX: &str = ":HWND:";
 
 /// `STR_DLGGREP_THISDOC`: what the boxes of the file and the folder show while the check box
 /// 「この編集中のテキストから検索する」 is on.
-pub const THIS_DOCUMENT: &str = "(現在のドキュメント)";
+pub const THIS_DOCUMENT: Key = key!("grep-this-document");
 
 /// The text of the file box that names the document `id` (`auto_sprintf(L":HWND:%016I64x")`). A
 /// document is named by the id of its entity, which stays the same when its tab moves to another
@@ -515,7 +516,7 @@ impl EditorView {
                 }
             }
             Err(error) => {
-                self.notice = Some(format!("Grep の結果の窓を開けなかった: {error}"));
+                self.notice = Some(tr!("grep-no-result-window", reason = error.to_string()));
                 cx.notify();
                 false
             }
@@ -704,7 +705,7 @@ impl EditorView {
         cx: &mut Context<Self>,
     ) {
         let title = if error.regex {
-            crate::search::state::REGEX_ERROR_TITLE
+            crate::search::state::REGEX_ERROR_TITLE.text()
         } else {
             BOX_TITLE
         };
@@ -732,7 +733,7 @@ impl EditorView {
         let clipboard = if settings.paste {
             let Some(text) = clipboard_replacement(cx) else {
                 // `ErrorMessage( STR_DLGREPLC_CLIPBOARD )`
-                let message = super::panel::NO_CLIPBOARD;
+                let message = super::panel::NO_CLIPBOARD.text();
                 let answer = crate::boxes::prompt(
                     window,
                     PromptLevel::Critical,
@@ -765,7 +766,7 @@ impl EditorView {
         cx: &mut Context<Self>,
     ) {
         let title = match error {
-            GrepError::Pattern(_) => crate::search::state::REGEX_ERROR_TITLE,
+            GrepError::Pattern(_) => crate::search::state::REGEX_ERROR_TITLE.text(),
             _ => BOX_TITLE,
         };
         let answer = crate::boxes::prompt(
@@ -909,7 +910,7 @@ impl EditorView {
                     Ok(_) => {
                         self.finish_grep(cx);
                         if std::mem::take(&mut self.grep.replace_refused) {
-                            self.notice = Some(super::replace_window::CHANGED.to_owned());
+                            self.notice = Some(super::replace_window::CHANGED.text().to_owned());
                         }
                     }
                     Err(error) => {
@@ -966,7 +967,7 @@ impl EditorView {
             }
         }
         // View mode, turned on while the search runs.
-        self.notice = Some("Grep の結果を書き込めなかった".to_owned());
+        self.notice = Some(tr!("grep-result-not-written").to_owned());
         cx.notify();
     }
 
@@ -1007,10 +1008,10 @@ impl EditorView {
                 .border_color(rgb(0xb0b0b0))
                 .rounded_md()
                 .shadow_md()
-                .child(format!("Grep 中  {hits} 個  {file}"))
+                .child(tr!("grep-progress", hits = hits, file = file))
                 .child(
                     Checkbox::new("grep-real-time")
-                        .label("リアルタイム表示")
+                        .label(tr!("grep-real-time"))
                         .checked(self.grep.real_time)
                         .on_click(cx.listener(|view, checked: &bool, _, cx| {
                             view.set_grep_real_time(*checked, cx);
@@ -1018,7 +1019,7 @@ impl EditorView {
                 )
                 .child(
                     Button::new("grep-stop")
-                        .labelled("中断")
+                        .labelled(tr!("grep-stop"))
                         .on_click(cx.listener(|view, _, _, cx| view.stop_grep(cx))),
                 ),
         )

@@ -35,6 +35,8 @@
 //! elements are separated by a space, a semicolon or a comma (not inside quotation marks), a
 //! leading `!` makes the element an excluded file and a leading `#` an excluded folder.
 
+use matsu_i18n::tr;
+
 /// The pattern that stands for everything (`WILDCARD_ANY`). It is the file pattern when none is
 /// given, and the only folder pattern.
 pub const WILDCARD_ANY: &str = "*.*";
@@ -58,9 +60,9 @@ impl KeysError {
     pub fn message(self) -> &'static str {
         match self {
             KeysError::WildcardInFolder => {
-                "ファイル指定のフォルダー部分にはワイルドカードは使えません"
+                tr!("grep-error-wildcard")
             }
-            KeysError::AbsolutePath => "ファイル指定にはフルパスは使えません",
+            KeysError::AbsolutePath => tr!("grep-error-full-path"),
         }
     }
 }

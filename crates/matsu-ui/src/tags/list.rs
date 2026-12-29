@@ -49,6 +49,7 @@ use gpui_component::{Disableable as _, h_flex, v_flex};
 use matsu_core::tag_file::{
     PAGE_SIZE, TagItem, TagPage, TagQuery, best_item, find_tags, kind_name,
 };
+use matsu_i18n::{Key, key, tr};
 
 use super::{TagJumpPrefs, prefs, remember_prefs};
 use crate::view::EditorView;
@@ -59,19 +60,21 @@ pub(crate) const TYPING_DELAY: Duration = Duration::from_millis(700);
 pub(crate) const SHORT_DELAY: Duration = Duration::from_millis(50);
 
 /// `STR_DLGTAGJMP1`, `STR_DLGTAGJMP2`: the row that says nothing was found.
-const NOTICE: &str = "(通知)";
-const NOT_FOUND: &str = "(候補は見つかりませんでした)";
+const NOTICE: Key = key!("tags-list-notice");
+const NOT_FOUND: Key = key!("tags-list-not-found");
 
 /// The labels that show an access key (`IDD_TAGJUMPLIST`: `sakura_core/sakura_rc.rc`).
 mod labels {
-    pub(super) const KEYWORD: &str = "キーワード(K)";
-    pub(super) const IGNORE_CASE: &str = "大文字小文字の同一視(F)";
-    pub(super) const PARTIAL: &str = "文字列の途中にマッチ(A)";
-    pub(super) const PREVIOUS: &str = "前へ(P)";
-    pub(super) const NEXT: &str = "次へ(N)";
-    pub(super) const JUMP: &str = "ジャンプ(J)";
-    pub(super) const CANCEL: &str = "キャンセル(X)";
-    pub(super) const HELP: &str = crate::support::help::BUTTON_LABEL;
+    use matsu_i18n::{Key, key};
+
+    pub(super) const KEYWORD: Key = key!("tags-list-keyword-label");
+    pub(super) const IGNORE_CASE: Key = key!("tags-list-ignore-case");
+    pub(super) const PARTIAL: Key = key!("tags-list-partial");
+    pub(super) const PREVIOUS: Key = key!("tags-list-previous");
+    pub(super) const NEXT: Key = key!("tags-list-next");
+    pub(super) const JUMP: Key = key!("tags-list-jump");
+    pub(super) const CANCEL: Key = key!("common-button-cancel");
+    pub(super) const HELP: Key = key!("common-button-help");
 }
 
 /// What an access key does in the dialog.
@@ -147,7 +150,7 @@ impl TagList {
         cx: &mut Context<Self>,
     ) -> Self {
         let settings = prefs(cx);
-        let input = cx.new(|cx| input_field(window, cx).placeholder("キーワード"));
+        let input = cx.new(|cx| input_field(window, cx).placeholder(tr!("tags-list-keyword-hint")));
         input.update(cx, |state, cx| {
             state.set_value(keyword.to_owned(), window, cx)
         });
@@ -383,22 +386,22 @@ impl TagList {
         let keyword_form = self.form == Form::Keyword;
         let pages = self.shows_pages();
         let entries = [
-            Entry::labelled(labels::KEYWORD, keyword_form, Use::Keyword),
-            Entry::labelled(labels::IGNORE_CASE, keyword_form, Use::IgnoreCase),
-            Entry::labelled(labels::PARTIAL, keyword_form, Use::Partial),
+            Entry::labelled(labels::KEYWORD.text(), keyword_form, Use::Keyword),
+            Entry::labelled(labels::IGNORE_CASE.text(), keyword_form, Use::IgnoreCase),
+            Entry::labelled(labels::PARTIAL.text(), keyword_form, Use::Partial),
             Entry::labelled(
-                labels::PREVIOUS,
+                labels::PREVIOUS.text(),
                 pages && !self.busy && self.top > 0,
                 Use::Previous,
             ),
             Entry::labelled(
-                labels::NEXT,
+                labels::NEXT.text(),
                 pages && !self.busy && self.page.has_next,
                 Use::Next,
             ),
-            Entry::labelled(labels::JUMP, true, Use::Jump),
-            Entry::labelled(labels::CANCEL, true, Use::Cancel),
-            Entry::labelled(labels::HELP, true, Use::Help),
+            Entry::labelled(labels::JUMP.text(), true, Use::Jump),
+            Entry::labelled(labels::CANCEL.text(), true, Use::Cancel),
+            Entry::labelled(labels::HELP.text(), true, Use::Help),
         ];
         match pick(letter, &entries) {
             Found::Nothing => return false,
@@ -594,30 +597,38 @@ const BACKGROUND: u32 = 0xf7f7f7;
 const CHOSEN: u32 = 0x2f6fd0;
 
 /// The share of the width of each column (`col.cx = nWidth * N / 100`).
-const COLUMNS: [(&str, f32); 6] = [
-    ("キーワード", 0.20),
-    ("階層", 0.07),
-    ("行番号", 0.08),
-    ("種類", 0.09),
-    ("ファイル名", 0.35),
-    ("備考", 0.21),
+const COLUMNS: [(Key, f32); 6] = [
+    (key!("tags-list-column-keyword"), 0.20),
+    (key!("tags-list-column-depth"), 0.07),
+    (key!("tags-list-column-line"), 0.08),
+    (key!("tags-list-column-kind"), 0.09),
+    (key!("tags-list-column-file"), 0.35),
+    (key!("tags-list-column-note"), 0.21),
 ];
 
 /// What a screen reader says for a row of the tag list: the keyword, the line, the kind, the file and the
 /// note.
 fn tag_row_name(item: &TagItem) -> String {
-    let mut name = format!(
-        "{}、{}行、{}、{}",
-        item.keyword,
-        item.line,
-        kind_name(item.kind, &item.file),
-        item.file
-    );
-    if !item.note.is_empty() {
-        name.push('、');
-        name.push_str(&item.note);
+    let keyword = item.keyword.as_str();
+    let kind = kind_name(item.kind, &item.file);
+    let file = item.file.as_str();
+    if item.note.is_empty() {
+        return tr!(
+            "tags-list-row",
+            keyword = keyword,
+            line = item.line,
+            kind = kind,
+            file = file
+        );
     }
-    name
+    tr!(
+        "tags-list-row-with-note",
+        keyword = keyword,
+        line = item.line,
+        kind = kind,
+        file = file,
+        note = item.note.as_str()
+    )
 }
 
 impl Render for TagList {
@@ -638,7 +649,7 @@ impl Render for TagList {
             COLUMNS
                 .iter()
                 .enumerate()
-                .map(|(i, (name, _))| cell(i, (*name).to_owned())),
+                .map(|(i, (name, _))| cell(i, name.text().to_owned())),
         );
         let mut rows: Vec<gpui::AnyElement> = Vec::new();
         for (i, item) in self.page.items.iter().enumerate() {
@@ -677,16 +688,19 @@ impl Render for TagList {
         }
         if self.searched && !self.busy && self.page.items.is_empty() {
             rows.push(
-                crate::a11y::text(h_flex().id("tag-none"), &format!("{NOTICE} {NOT_FOUND}"))
-                    .children([
-                        cell(0, NOTICE.to_owned()),
-                        cell(1, String::new()),
-                        cell(2, String::new()),
-                        cell(3, String::new()),
-                        cell(4, NOT_FOUND.to_owned()),
-                        cell(5, String::new()),
-                    ])
-                    .into_any_element(),
+                crate::a11y::text(
+                    h_flex().id("tag-none"),
+                    &format!("{} {}", NOTICE.text(), NOT_FOUND.text()),
+                )
+                .children([
+                    cell(0, NOTICE.text().to_owned()),
+                    cell(1, String::new()),
+                    cell(2, String::new()),
+                    cell(3, String::new()),
+                    cell(4, NOT_FOUND.text().to_owned()),
+                    cell(5, String::new()),
+                ])
+                .into_any_element(),
             );
         }
         let base = self
@@ -697,9 +711,9 @@ impl Render for TagList {
         let direct = self.form == Form::Direct;
         let hide_pages = !self.shows_pages();
         let keyword_label = if self.busy {
-            "キーワード 検索中..."
+            tr!("tags-list-searching")
         } else {
-            labels::KEYWORD
+            labels::KEYWORD.text()
         };
         let ignore_case = self.ignore_case;
         let partial = self.partial;
@@ -730,9 +744,9 @@ impl Render for TagList {
                 .children(entries)
         });
         let title = if direct {
-            "ダイレクトタグジャンプ一覧"
+            tr!("tags-list-title-direct")
         } else {
-            "キーワードを指定してタグジャンプ"
+            tr!("tags-list-title-keyword")
         };
 
         let panel = crate::a11y::dialog(v_flex().id("tag-list"), title)
@@ -768,7 +782,7 @@ impl Render for TagList {
                         v_flex()
                             .id("tag-rows")
                             .role(gpui::Role::ListBox)
-                            .aria_label("タグ")
+                            .aria_label(tr!("tags-list-name"))
                             .h(px(260.))
                             .overflow_y_scroll()
                             .track_scroll(&self.scroll)
@@ -789,13 +803,18 @@ impl Render for TagList {
                                 .child(
                                     h_flex()
                                         .gap_1()
-                                        .child(div().flex_1().child(
-                                            Input::new(&self.keyword).aria_label("キーワード"),
-                                        ))
+                                        .child(
+                                            div().flex_1().child(
+                                                Input::new(&self.keyword)
+                                                    .aria_label(tr!("tags-list-keyword-name")),
+                                            ),
+                                        )
                                         .child(
                                             Button::new("tag-keyword-history-toggle")
                                                 .label("▼")
-                                                .accessibility_label("キーワードの履歴")
+                                                .accessibility_label(tr!(
+                                                    "tags-list-keyword-history"
+                                                ))
                                                 // `IDC_KEYWORD` is a combo box (`CBS_DROPDOWN`):
                                                 // Tab skips the arrow.
                                                 .tab_stop(false)
@@ -812,7 +831,7 @@ impl Render for TagList {
                                         .gap_3()
                                         .child(
                                             Checkbox::new("tag-icase")
-                                                .labelled(labels::IGNORE_CASE)
+                                                .labelled(labels::IGNORE_CASE.text())
                                                 .checked(ignore_case)
                                                 .on_click(cx.listener(
                                                     move |this, value: &bool, _, cx| {
@@ -822,7 +841,7 @@ impl Render for TagList {
                                         )
                                         .child(
                                             Checkbox::new("tag-anywhere")
-                                                .labelled(labels::PARTIAL)
+                                                .labelled(labels::PARTIAL.text())
                                                 .checked(partial)
                                                 .on_click(cx.listener(
                                                     move |this, value: &bool, _, cx| {
@@ -843,7 +862,7 @@ impl Render for TagList {
                                         .gap_2()
                                         .child(
                                             Button::new("tag-prev")
-                                                .labelled(labels::PREVIOUS)
+                                                .labelled(labels::PREVIOUS.text())
                                                 .disabled(self.busy || self.top == 0)
                                                 .on_click(cx.listener(|this, _, _, cx| {
                                                     this.previous_page(cx)
@@ -851,7 +870,7 @@ impl Render for TagList {
                                         )
                                         .child(
                                             Button::new("tag-next")
-                                                .labelled(labels::NEXT)
+                                                .labelled(labels::NEXT.text())
                                                 .disabled(self.busy || !self.page.has_next)
                                                 .on_click(
                                                     cx.listener(|this, _, _, cx| {
@@ -864,20 +883,26 @@ impl Render for TagList {
                             .child(
                                 h_flex()
                                     .gap_2()
-                                    .child(Button::new("tag-jump").labelled(labels::JUMP).on_click(
-                                        cx.listener(|this, _, window, cx| this.choose(window, cx)),
-                                    ))
+                                    .child(
+                                        Button::new("tag-jump")
+                                            .labelled(labels::JUMP.text())
+                                            .on_click(cx.listener(|this, _, window, cx| {
+                                                this.choose(window, cx)
+                                            })),
+                                    )
                                     .child(
                                         Button::new("tag-cancel")
-                                            .labelled(labels::CANCEL)
+                                            .labelled(labels::CANCEL.text())
                                             .on_click(cx.listener(|this, _, window, cx| {
                                                 this.cancel(window, cx)
                                             })),
                                     )
                                     .child(
-                                        Button::new("tag-help").labelled(labels::HELP).on_click(
-                                            cx.listener(|this, _, _, cx| this.open_help(cx)),
-                                        ),
+                                        Button::new("tag-help")
+                                            .labelled(labels::HELP.text())
+                                            .on_click(
+                                                cx.listener(|this, _, _, cx| this.open_help(cx)),
+                                            ),
                                     ),
                             ),
                     ),
@@ -923,5 +948,25 @@ impl EditorView {
         list.update(cx, |list, cx| list.focus_first(window, cx));
         self.support.tag_list = Some(list);
         cx.notify();
+    }
+}
+
+#[cfg(test)]
+mod label_tests {
+    use super::labels::*;
+    use crate::access_keys::assert_letters_in_every_language;
+
+    #[test]
+    fn the_buttons_have_their_letters_in_every_language() {
+        assert_letters_in_every_language(&[
+            KEYWORD,
+            IGNORE_CASE,
+            PARTIAL,
+            PREVIOUS,
+            NEXT,
+            JUMP,
+            CANCEL,
+            HELP,
+        ]);
     }
 }
