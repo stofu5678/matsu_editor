@@ -134,8 +134,8 @@ fn prepare(
 fn now_texts() -> (String, String) {
     let now = SystemClock.now();
     (
-        format_date(&now, DEFAULT_DATE_PICTURE),
-        format_time(&now, DEFAULT_TIME_PICTURE),
+        format_date(&now, DEFAULT_DATE_PICTURE.text()),
+        format_time(&now, DEFAULT_TIME_PICTURE.text()),
     )
 }
 

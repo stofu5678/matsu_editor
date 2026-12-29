@@ -29,6 +29,7 @@ macro_rules! locale {
             "bars",
             "commands",
             "common",
+            "defaults",
             "exec",
             "files",
             "keys",
@@ -79,8 +80,26 @@ impl Language {
     /// The texts of the language. They are read when they are first asked for and stay until the program ends, so
     /// that a text is a `&'static str`.
     pub fn texts(self) -> &'static Texts {
-        static TEXTS: [OnceLock<Texts>; Language::ALL.len()] =
-            [const { OnceLock::new() }; Language::ALL.len()];
-        TEXTS[self as usize].get_or_init(|| Texts::new(&self.locale()))
+        static TEXTS: PerLanguage<Texts> = PerLanguage::new();
+        TEXTS.get_or_init(self, || Texts::new(&self.locale()))
+    }
+}
+
+/// For a `static` that has texts in it: one value for each language, made when it is first asked for. The value of a
+/// language never gets out of date, also when the language of the program changes.
+pub struct PerLanguage<T>([OnceLock<T>; Language::ALL.len()]);
+
+impl<T> PerLanguage<T> {
+    #[expect(
+        clippy::new_without_default,
+        reason = "it is for a `static`, which needs a `const fn`"
+    )]
+    pub const fn new() -> Self {
+        Self([const { OnceLock::new() }; Language::ALL.len()])
+    }
+
+    /// The value of `language`, which `make` makes at the first call for it.
+    pub fn get_or_init(&self, language: Language, make: impl FnOnce() -> T) -> &T {
+        self.0[language as usize].get_or_init(make)
     }
 }

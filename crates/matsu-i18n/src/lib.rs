@@ -29,7 +29,7 @@ mod texts;
 
 use std::sync::OnceLock;
 
-pub use language::Language;
+pub use language::{Language, PerLanguage};
 pub use texts::{Texts, Value};
 
 /// The language of the program, chosen once when it starts.
