@@ -14,7 +14,7 @@
 //!
 //! [Connection.work]
 //! Kind=postgresql
-//! Command=psql -h db.example.com -d app -f $F
+//! Command=psql -w -h db.example.com -d app -f $F
 //! Encoding=utf-8
 //! Folder=
 //! ```
@@ -775,9 +775,13 @@ fn tighten_equals(command: &str) -> String {
     out
 }
 
-/// The connections the example file has, one for each database. None of them is tried against the real
-/// client (ADR-0023: an example is not a claim that it works); the names after `-h`, `-d` and so on are
-/// placeholders.
+/// The connections the example file has, one for each database; the names after `-h`, `-d` and so on are
+/// placeholders. The ones of PostgreSQL, MySQL and SQLite were run with the real clients (2026-12-29:
+/// psql 16, mysql 8.0, sqlite3 3.45 and 3.55); the ones of Oracle, SQL Server and BigQuery were
+/// not (ADR-0023: an example is not a claim that it works).
+///
+/// `psql -w`: without it psql asks for a password that `~/.pgpass` does not have, where nobody sees the
+/// question, and waits; or it takes the first line of its standard input for the password.
 pub fn examples() -> Vec<Connection> {
     let make = |name: &str, kind, command: &str| Connection {
         name: name.to_owned(),
@@ -797,7 +801,7 @@ pub fn examples() -> Vec<Connection> {
         make(
             "postgresql",
             Kind::PostgreSql,
-            "psql -h localhost -d mydb -v ON_ERROR_STOP=1 -f $F",
+            "psql -w -h localhost -d mydb -v ON_ERROR_STOP=1 -f $F",
         ),
         make(
             "sqlserver",
@@ -817,8 +821,10 @@ pub fn examples() -> Vec<Connection> {
 pub fn example_file_bytes() -> Vec<u8> {
     let mut profile = Profile::from_bytes(
         "\u{feff}; MATSU Editor: connections of the database functions (ADR-0023)\n\
-         ; Set Default= to the name of a connection below. These are examples that were not\n\
-         ; tried against the real clients: change the names, hosts and databases.\n\
+         ; Set Default= to the name of a connection below. These are examples: change the\n\
+         ; names, hosts and databases. The commands for psql, mysql and sqlite3 were tried with\n\
+         ; the real clients; the ones for sqlplus, sqlcmd and bq were not.\n\
+         ; The client of MariaDB has no --login-path: mariadb --database=mydb (and ~/.my.cnf).\n\
          ; $F is the file of the document; without $F the text goes to the standard input.\n\
          ; Never write a password here: use the client's own way (~/.pgpass, mysql_config_editor,\n\
          ; Oracle Wallet, gcloud auth, integrated Windows authentication).\n\

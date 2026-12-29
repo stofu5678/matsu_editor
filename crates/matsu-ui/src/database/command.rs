@@ -77,13 +77,27 @@ impl fmt::Display for BuildError {
             BuildError::NoFile => f.write_str(tr!("database-error-no-file")),
             BuildError::Unquotable(c) => f.write_str(&tr!(
                 "database-error-file-name",
-                character = c.escape_default().to_string(),
+                character = shown_character(*c),
             )),
             BuildError::EscapeBeforeFile => f.write_str(tr!("database-error-escape")),
             BuildError::TooLong => {
                 f.write_str(&tr!("database-error-too-long", max = MAX_COMMAND_UNITS))
             }
         }
+    }
+}
+
+/// How the message names the character `c` of a file name: itself, a blank by its name, and what
+/// cannot be seen (a control character, a combining mark such as the one of a decomposed 「が」) by
+/// its code.
+fn shown_character(c: char) -> String {
+    match c {
+        ' ' => tr!("database-error-character-space").to_owned(),
+        '\u{3000}' => tr!("database-error-character-wide-space").to_owned(),
+        // `escape_debug` puts a backslash before these, though they can be seen
+        '"' | '\'' | '\\' => c.to_string(),
+        _ if c.escape_debug().eq([c]) => c.to_string(),
+        _ => format!("U+{:04X}", u32::from(c)),
     }
 }
 

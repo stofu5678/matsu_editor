@@ -337,8 +337,11 @@ database-cannot-run =
 
     { $reason }
 database-error-no-file = 実行するファイルがありません。
-# $character: the character, or its escape
+# $character: the character, the name of a blank (database-error-character-…), or a code (U+000A)
 database-error-file-name = ファイルの名前に、コマンドに安全に渡せない文字（{ $character }）があります。名前を変えてから実行してください。接続のコマンドが psql や mysql などのクライアントで始まる 1 つのコマンドなら、空白などの入った名前も使えます。
+# $character of database-error-file-name when it is a blank, which cannot be seen
+database-error-character-space = 空白
+database-error-character-wide-space = 全角の空白
 database-error-escape = 接続のコマンドで、$F の直前に \ か ^ があります。ファイルの名前を安全に渡せないので、書き直してください。
 database-error-too-long = コマンドが長すぎます（{ $max } 文字まで）。ファイルの場所を短くするか、接続のコマンドを短くしてください。
 

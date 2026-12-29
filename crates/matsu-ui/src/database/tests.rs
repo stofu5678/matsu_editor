@@ -73,6 +73,37 @@ fn a_path_is_one_word_for_cmd() {
 
 // ---- what goes into the command line (the security review of ADR-0023, step 6) ----
 
+#[test]
+fn a_refused_character_can_be_read_in_the_message() {
+    use matsu_i18n::{Language, key};
+
+    let shown = |c| BuildError::Unquotable(c).to_string();
+    for (c, name) in [
+        (' ', "（空白）"),
+        ('\u{3000}', "（全角の空白）"),
+        ('松', "（松）"),
+        ('😀', "（😀）"),
+        ('・', "（・）"),
+        ('\'', "（'）"),
+        ('"', "（\"）"),
+        ('%', "（%）"),
+        ('\n', "（U+000A）"),
+        // the voiced sound mark of a decomposed 「が」 and a space without a width cannot be seen
+        ('\u{3099}', "（U+3099）"),
+        ('\u{200b}', "（U+200B）"),
+    ] {
+        assert!(shown(c).contains(name), "{c:?}: {}", shown(c));
+    }
+    for language in Language::ALL {
+        for blank in [
+            key!("database-error-character-space"),
+            key!("database-error-character-wide-space"),
+        ] {
+            assert!(!blank.text_for(language).trim().is_empty(), "{language:?}");
+        }
+    }
+}
+
 fn built(shell: Shell, template: &str, file: &str) -> Result<String, BuildError> {
     build(shell, &connection(template), Some(file))
 }

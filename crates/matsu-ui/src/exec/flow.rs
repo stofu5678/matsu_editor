@@ -428,7 +428,7 @@ fn close(
                 }
             });
         }
-        view.support.exec_running = None;
+        view.close_exec_running(cx);
         if modal {
             window.focus(&view.focus_handle, cx);
         }

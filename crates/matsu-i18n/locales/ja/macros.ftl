@@ -69,6 +69,8 @@ macro-output-stop = 中断
 macro-output-close = 閉じる
 # Read aloud by a screen reader, not drawn: the lines of the panel
 macro-output-lines = 出力
+# At the end of a line of the output panel of which only the first part is drawn. $count: a number
+macro-output-line-rest = …（あと { $count } 文字）
 
 ## Texts of MATSU Editor: why a macro does not run
 

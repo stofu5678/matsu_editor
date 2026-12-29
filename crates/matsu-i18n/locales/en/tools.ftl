@@ -350,8 +350,11 @@ database-cannot-run =
 
     { $reason }
 database-error-no-file = There is no file to run.
-# $character: the character, or its escape
+# $character: the character, the name of a blank (database-error-character-…), or a code (U+000A)
 database-error-file-name = The name of the file has a character ({ $character }) that cannot be passed to the command safely. Change the name, and then run it. If the command of the connection is a single command that starts with a client such as psql or mysql, names with blanks and the like can be used too.
+# $character of database-error-file-name when it is a blank, which cannot be seen
+database-error-character-space = a space
+database-error-character-wide-space = a full-width space
 database-error-escape = The command of the connection has a \ or ^ directly before $F. The name of the file cannot be passed safely, so rewrite the command.
 database-error-too-long = The command is too long (up to { $max } characters). Give the file a shorter path, or make the command of the connection shorter.
 
