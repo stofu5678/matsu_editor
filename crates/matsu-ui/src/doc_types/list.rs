@@ -21,7 +21,7 @@
 
 use crate::access_keys::{Entry, Found, OnAccessKey as _, pick};
 use crate::dialog_focus::KeepTabInside as _;
-use crate::scroll_row::{show_range, show_row, when_drawn};
+use crate::scroll_row::{show_range, show_row};
 use crate::support::help::OnHelpKey as _;
 use gpui::{
     App, AppContext as _, ClickEvent, Context, FocusHandle, Focusable, InteractiveElement,
@@ -94,6 +94,8 @@ pub(crate) struct TypeList {
     pub(super) scroll: ScrollHandle,
     /// The scrolling of the whole panel, in a window that is too low for it.
     pub(super) panel_scroll: ScrollHandle,
+    /// The selected row is to be brought into view once the state of now has been drawn.
+    show_selected: bool,
     /// The question of the import (`CDlgTypeAscertain`), while it is open.
     pub(super) ascertain: Option<Ascertain>,
     /// What the association check boxes show for the selected type (`m_bExtRMenu`,
@@ -125,6 +127,7 @@ impl TypeList {
             focus: cx.focus_handle(),
             scroll: ScrollHandle::new(),
             panel_scroll: ScrollHandle::new(),
+            show_selected: true,
             ascertain: None,
             association: None,
             backend: std::sync::Arc::new(super::list_assoc::System),
@@ -243,18 +246,26 @@ impl TypeList {
         cx.notify();
     }
 
-    /// Brings the selected row into view: in the list, and the row in the panel. Returns whether anything moved. Only
-    /// distances of the last frame are used, none of which has the scrolling of the panel in it.
-    pub(super) fn show_selected(&self) -> bool {
+    /// Asks for the selected row to be in view. That is done after the next frame ([`Self::scroll_to_selected`]), which
+    /// is the first one that has the places of the new state: a new row, or a note of another height under the list.
+    pub(super) fn show_selected(&mut self) {
+        self.show_selected = true;
+    }
+
+    /// Scrolls the list to the selected row, and the panel to the row in the list, by the places of the frame that was
+    /// just drawn. Returns whether anything moved.
+    fn scroll_to_selected(&self) -> bool {
         let moved = show_row(&self.scroll, self.selected);
         let (Some(middle), Some(first), Some(row)) = (
             self.panel_scroll.bounds_for_item(MIDDLE_ITEM),
             self.scroll.bounds_for_item(0),
             self.scroll.bounds_for_item(self.selected),
         ) else {
+            // no types, or a question is shown in place of the list
             return moved;
         };
-        // the list starts under the border of its box, at the top of the middle part
+        // The list starts under the border of its box, at the top of the middle part. The scrolling of the panel is in
+        // none of these places.
         let border = px(1.);
         let top = middle.top() - self.panel_scroll.bounds().top()
             + border
@@ -288,6 +299,14 @@ impl Render for TypeList {
         let this = cx.entity();
         if self.ascertain.is_some() {
             return self.render_ascertain(window, cx).into_any_element();
+        }
+        if std::mem::take(&mut self.show_selected) {
+            // called at the start of the next frame, when this one has been drawn
+            cx.on_next_frame(window, |this, _, cx| {
+                if this.scroll_to_selected() {
+                    cx.notify();
+                }
+            });
         }
         let items: Vec<_> = self
             .labels
@@ -502,15 +521,6 @@ pub(crate) fn open(view: &mut EditorView, window: &mut Window, cx: &mut Context<
     let (labels, current) = view.type_labels(cx);
     let weak = cx.weak_entity();
     let list = cx.new(|cx| TypeList::new(weak, labels, current, cx));
-    let drawn = list.downgrade();
-    when_drawn(window, move |window, cx| {
-        if drawn
-            .read_with(cx, |list, _| list.show_selected())
-            .unwrap_or(false)
-        {
-            window.refresh();
-        }
-    });
     let focus = list.read(cx).focus.clone();
     window.focus(&focus, cx);
     view.doc_type.list = Some(list);
