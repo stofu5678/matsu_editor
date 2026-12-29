@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.32.0](https://github.com/stofu5678/matsu_editor/compare/v0.31.0...v0.32.0) (2026-12-28)
+
+
+### Features
+
+* **i18n:** add the text mechanism and translate the run dialog (ADR-0036 stage 1) ([#676](https://github.com/stofu5678/matsu_editor/issues/676)) ([d54d5ff](https://github.com/stofu5678/matsu_editor/commit/d54d5ff62d81d61b8f827c3251eba27f3479d00d))
+* **i18n:** let the settings dialog hold text keys (ADR-0036 stage 2b) ([#682](https://github.com/stofu5678/matsu_editor/issues/682)) ([6251eec](https://github.com/stofu5678/matsu_editor/commit/6251eeca7bf472182b86445faf25f53c6f039650))
+* **i18n:** take popup menus, bars and key names from the language files (ADR-0036 stage 2a) ([#680](https://github.com/stofu5678/matsu_editor/issues/680)) ([0a40829](https://github.com/stofu5678/matsu_editor/commit/0a40829f423aabba89f8caae569731a0a75bb461))
+* **i18n:** take the names of functions and menus from the language files (ADR-0036 stage 2a) ([#681](https://github.com/stofu5678/matsu_editor/issues/681)) ([eb8e47a](https://github.com/stofu5678/matsu_editor/commit/eb8e47a66e215c7ddc69082ceea4dea00daff6eb))
+
+
+### Bug Fixes
+
+* **menu:** make every access key of the menus work ([#683](https://github.com/stofu5678/matsu_editor/issues/683)) ([877ced2](https://github.com/stofu5678/matsu_editor/commit/877ced20882a5b6239318fd37890ed94f40d0736))
+
+
+### Performance Improvements
+
+* **config:** build the built-in types and keyword sets once ([#670](https://github.com/stofu5678/matsu_editor/issues/670)) ([b09dee1](https://github.com/stofu5678/matsu_editor/commit/b09dee12461738a7c1cdd2034bee826480cecb57))
+
 ## [0.31.0](https://github.com/stofu5678/matsu_editor/compare/v0.30.0...v0.31.0) (2026-12-28)
 
 
