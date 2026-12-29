@@ -233,34 +233,39 @@ fn parse_row(line: &str, by_name: &dyn Fn(&str) -> Option<u16>) -> MenuRow {
         row.text = unreadable_text(function, by_name);
     }
     let Some(rest) = rest else { return row };
-    let (key, name) = split_key(rest);
-    row.key = key;
-    row.name = cut_name(name);
-    row
-}
-
-/// The access key and the name, from the end `key,name` of a line `MM[nnn]`.
-fn split_key(rest: &str) -> (Option<char>, &str) {
-    // A `,` is "no key" unless another `,` follows (then it is the key `,`).
-    let (key, after_key) = match rest.chars().next() {
-        None => return (None, ""),
-        Some(',') if rest[1..].starts_with(',') => (Some(','), &rest[1..]),
-        Some(',') => (None, rest),
-        Some(key) => (Some(key), &rest[key.len_utf8()..]),
+    // The access key: a `,` is "no key" unless another `,` follows (then it is the key `,`).
+    let after_key = match rest.chars().next() {
+        None => return row,
+        Some(',') if rest[1..].starts_with(',') => {
+            row.key = Some(',');
+            &rest[1..]
+        }
+        Some(',') => rest,
+        Some(key) => {
+            row.key = Some(key);
+            &rest[key.len_utf8()..]
+        }
     };
     // The character after the key (the comma) is skipped, and the rest is the name.
     let mut after = after_key.chars();
-    after.next();
-    (key, after.as_str())
+    if after.next().is_some() {
+        row.name = cut_name(after.as_str());
+    }
+    row
 }
 
-/// The name in a line `MM[nnn]`, if the row is a node with a name of its own ([`F_NODE`]). It is the end of the line.
-pub(super) fn own_name_of_line(line: &str) -> Option<&str> {
-    let mut parts = line.splitn(4, ',').skip(1);
-    let (kind, function, rest) = (parts.next()?, parts.next()?, parts.next()?);
-    let is_node = RowKind::from_number(parse_long(kind)?) == RowKind::Node
-        && parse_long(function)? == i32::from(F_NODE);
-    is_node.then(|| split_key(rest).1)
+/// The line `MM[nnn]` with the name that `rename` gives for its name. `None` when the row is not a node with a name of
+/// its own ([`F_NODE`]), when the line is not as [`MainMenu::write_to_profile`] writes it, or when `rename` gives none.
+pub(super) fn rename_node(
+    line: &str,
+    rename: impl FnOnce(&str) -> Option<&'static str>,
+) -> Option<String> {
+    let mut row = parse_row(line, &|_| None);
+    if row.kind != RowKind::Node || row.function != F_NODE || row_text(&row, None) != line {
+        return None;
+    }
+    row.name = rename(&row.name)?.to_owned();
+    Some(row_text(&row, None))
 }
 
 /// The line of a row: `level,type,function,key,name` (the name only for a node that has its own).
@@ -288,7 +293,8 @@ fn row_text(row: &MenuRow, name_of: Option<&dyn Fn(u16) -> Option<String>>) -> S
     )
 }
 
-fn row_key(index: usize) -> String {
+/// The key of the row `index`.
+pub(super) fn row_key(index: usize) -> String {
     format!("MM[{index:03}]")
 }
 

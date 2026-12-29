@@ -151,7 +151,7 @@ szSomething=基本\r\n\
 #[test]
 fn a_row_of_the_folders_is_a_default_only_as_a_pair() {
     let mut p = profile(
-        "[Nickname]\r\nArrNum=4\r\n\
+        "[Nickname]\r\nArrNum=6\r\n\
          From00=%Personal%\\\r\nTo00=マイドキュメント\\\r\n\
          From01=C:\\Work\\\r\nTo01=デスクトップ\\\r\n\
          From02=%DeskTop%\\\r\nTo02=机\\\r\n\
@@ -172,6 +172,48 @@ fn a_row_of_the_folders_is_a_default_only_as_a_pair() {
     // not the keys of a row
     assert_eq!(to("To5"), "デスクトップ\\");
     assert_eq!(to("To+5"), "デスクトップ\\");
+}
+
+#[test]
+fn the_folders_without_their_number_are_as_many_as_the_defaults() {
+    let mut p = profile(
+        "[Nickname]\r\nFrom06=%TEMP%\\\r\nTo06=TEMP\\\r\nFrom05=%DeskTop%\\\r\nTo05=デスクトップ\\\r\n\
+         From07=%DeskTop%\\\r\nTo07=デスクトップ\\\r\n",
+    );
+    assert!(convert_defaults(&mut p, Japanese, English).unwrap());
+    assert_eq!(p.get("Nickname", "To05"), Some("Desktop\\"));
+    assert_eq!(p.get("Nickname", "To07"), Some("デスクトップ\\"));
+}
+
+#[test]
+fn only_what_a_reader_reads_and_the_program_writes_is_converted() {
+    for text in [
+        // the label is not followed by a backslash
+        "[Common]\r\nszBackUpPathAdvanced=(ゴミ箱)Archive\\custom.bak\r\n",
+        // other spellings of the keys
+        "[Print]\r\nPS[0].szSName=印刷設定 1\r\nPS[000].szSName=印刷設定 1\r\nPS[+0].szSName=印刷設定 1\r\n",
+        "[Types(0)]\r\nKDct[0]=0,【辞書ファイルが見つかりません】,a.txt\r\n",
+        "[Types(00)]\r\nszTypeName=基本\r\n[Types(-1)]\r\nszTypeName=基本\r\n",
+        "[MainMenu]\r\nnMainMenuNum=5\r\nMM[1]=1,0,0,G,生成 AI\r\nMM[0002]=1,0,0,G,生成 AI\r\n",
+        // more than are read
+        "[Print]\r\nPS[08].szSName=印刷設定 9\r\n",
+        "[Other]\r\nnTypesCount=2\r\n[Types(2)]\r\nszTypeName=基本\r\n",
+        "[MainMenu]\r\nnMainMenuNum=1\r\nMM[001]=1,0,0,G,生成 AI\r\n",
+        "[MainMenu]\r\nMM[000]=1,0,0,G,生成 AI\r\n",
+        "[Nickname]\r\nArrNum=0\r\nFrom00=%DeskTop%\\\r\nTo00=デスクトップ\\\r\n",
+        // values that the program does not write
+        "[Types(0)]\r\nKDct[00]= 1,【辞書ファイルが見つかりません】,a.txt\r\n",
+        "[Types(0)]\r\nKDct[00]=0,【辞書ファイルが見つかりません】,\r\n",
+        "[MainMenu]\r\nnMainMenuNum=1\r\nMM[000]= 1,0,0,G,生成 AI\r\n",
+    ] {
+        let mut p = profile(text);
+        let before = p.to_bytes();
+        assert!(
+            !convert_defaults(&mut p, Japanese, English).unwrap(),
+            "{text}"
+        );
+        assert_eq!(p.to_bytes(), before, "{text}");
+    }
 }
 
 #[test]

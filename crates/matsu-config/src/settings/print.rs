@@ -164,7 +164,7 @@ impl PrintSettings {
 }
 
 /// The key of an entry of the setting `index` (`PS[%02d]` and the entry's own name).
-fn key(index: usize, name: &str) -> String {
+pub(super) fn key(index: usize, name: &str) -> String {
     format!("PS[{index:02}].{name}")
 }
 
