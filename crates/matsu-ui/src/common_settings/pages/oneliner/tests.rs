@@ -8,6 +8,7 @@ use super::rows::{
     table_of,
 };
 use crate::common_settings::model::{Kind, controls};
+use crate::common_settings::table::Row;
 use crate::common_settings::tests::{cancel, choose, ok, run, setup, type_in, visual, with_dialog};
 use crate::common_settings::{Page, all_controls};
 
@@ -31,6 +32,13 @@ fn fields(name: &str, command: &str, output: OutputTo) -> Fields {
     }
 }
 
+/// The row with the words that the list shows for the place of the result, which the row holds as a number.
+fn with_words(row: &Row) -> Row {
+    let mut row = row.clone();
+    row[3] = shown(3, &row[3]);
+    row
+}
+
 // ---- the rows ----
 
 #[test]
@@ -38,9 +46,15 @@ fn the_rows_show_the_slots_and_read_back_as_they_were() {
     let table = OneLiners::from_profile(&profile(INI));
     let rows = rows_of(&table);
     assert_eq!(rows.len(), 50);
-    assert_eq!(rows[0], ["0", "整列", "sort -u", "置き換える", ""]);
-    assert_eq!(rows[1], ["1", "", "", "置き換える", ""]);
-    assert_eq!(rows[2], ["2", "", "jq .", "アウトプットに出す", ""]);
+    assert_eq!(
+        with_words(&rows[0]),
+        ["0", "整列", "sort -u", "置き換える", ""]
+    );
+    assert_eq!(with_words(&rows[1]), ["1", "", "", "置き換える", ""]);
+    assert_eq!(
+        with_words(&rows[2]),
+        ["2", "", "jq .", "アウトプットに出す", ""]
+    );
     assert_eq!(rows[49][0], "49");
     assert_eq!(table_of(&rows, table.recent.clone(), &table), table);
 }
@@ -49,7 +63,8 @@ fn the_rows_show_the_slots_and_read_back_as_they_were() {
 fn the_places_of_the_result_have_their_words() {
     let mut rows = rows_of(&OneLiners::default());
     register(&mut rows, 5, &fields("a", "x", OutputTo::NextLine)).unwrap();
-    assert_eq!(rows[5], ["5", "a", "x", "次の行に入れる", ""]);
+    assert_eq!(rows[5][3], "1", "the number in the file, not a word");
+    assert_eq!(with_words(&rows[5]), ["5", "a", "x", "次の行に入れる", ""]);
     assert_eq!(fields_of(&rows[5]).output, OutputTo::NextLine);
     // A text that is none of them reads as the first place, as the file does.
     rows[5][3] = "?".into();
@@ -65,9 +80,15 @@ fn set_puts_the_fields_into_the_row_and_the_name_is_taken_without_the_spaces_aro
         &fields("  並べ替え ", "sort", OutputTo::Replace),
     )
     .unwrap();
-    assert_eq!(rows[4], ["4", "並べ替え", "sort", "置き換える", ""]);
+    assert_eq!(
+        with_words(&rows[4]),
+        ["4", "並べ替え", "sort", "置き換える", ""]
+    );
     // The other rows are as they were.
-    assert_eq!(rows[0], ["0", "整列", "sort -u", "置き換える", ""]);
+    assert_eq!(
+        with_words(&rows[0]),
+        ["0", "整列", "sort -u", "置き換える", ""]
+    );
     // A row past the list changes nothing.
     let before = rows.clone();
     register(&mut rows, 50, &fields("x", "y", OutputTo::Replace)).unwrap();
@@ -78,7 +99,7 @@ fn set_puts_the_fields_into_the_row_and_the_name_is_taken_without_the_spaces_aro
 fn an_empty_command_with_no_name_empties_the_slot() {
     let mut rows = rows_of(&OneLiners::from_profile(&profile(INI)));
     register(&mut rows, 0, &fields("", "  ", OutputTo::OutputWindow)).unwrap();
-    assert_eq!(rows[0], ["0", "", "", "置き換える", ""]);
+    assert_eq!(with_words(&rows[0]), ["0", "", "", "置き換える", ""]);
 }
 
 #[test]
@@ -132,6 +153,22 @@ fn the_id_box_is_a_number_of_the_list() {
     assert_eq!(index_of("50"), 49);
     assert_eq!(index_of("-1"), 0);
     assert_eq!(index_of("abc"), 0);
+}
+
+#[test]
+fn a_word_of_the_list_in_a_cell_does_not_decide_the_place_of_the_result() {
+    let mut rows = rows_of(&OneLiners::default());
+    for (output, word) in [
+        (OutputTo::Replace, "置き換える"),
+        (OutputTo::NextLine, "次の行に入れる"),
+        (OutputTo::OutputWindow, "アウトプットに出す"),
+    ] {
+        register(&mut rows, 0, &fields("a", "x", output)).unwrap();
+        assert_eq!(shown(3, &rows[0][3]), word);
+        assert_eq!(fields_of(&rows[0]).output, output);
+        rows[0][3] = word.into();
+        assert_eq!(fields_of(&rows[0]).output, OutputTo::Replace);
+    }
 }
 
 // ---- the controls ----
@@ -215,8 +252,14 @@ fn the_function_opens_the_dialog_at_this_page_and_the_page_shows_the_stored_slot
     assert_eq!(with_dialog(cx, |d, _, _| d.page()), Page::OneLiner);
     let rows = list(cx);
     assert_eq!(rows.len(), 50);
-    assert_eq!(rows[0], ["0", "整列", "sort -u", "置き換える", ""]);
-    assert_eq!(rows[2], ["2", "", "jq .", "アウトプットに出す", ""]);
+    assert_eq!(
+        with_words(&rows[0]),
+        ["0", "整列", "sort -u", "置き換える", ""]
+    );
+    assert_eq!(
+        with_words(&rows[2]),
+        ["2", "", "jq .", "アウトプットに出す", ""]
+    );
     // Nothing is selected, and the Id box starts at 0.
     assert_eq!(with_dialog(cx, |d, _, _| d.values().int(SELECTED)), -1);
     assert_eq!(text(cx, ID), "0");
@@ -254,7 +297,7 @@ fn editing_a_slot_and_ok_write_the_section_and_keep_the_rest(cx: &mut TestAppCon
     choose(cx, OUTPUT, 1);
     press_set(cx);
     assert_eq!(
-        list(cx)[9],
+        with_words(&list(cx)[9]),
         ["9", "九番", "sed 's/a/b/'", "次の行に入れる", ""]
     );
     // Nothing is told for a value that is accepted.
@@ -388,7 +431,10 @@ fn the_page_has_no_ai_fields_and_no_templates() {
     }
     // The places of the result stay the three of the one-liners.
     assert_eq!(super::rows::OUTPUT_OPTIONS.len(), 3);
-    assert_eq!(super::rows::OUTPUT_OPTIONS[2].0, "アウトプットに出す");
+    assert_eq!(
+        super::rows::OUTPUT_OPTIONS[2].0.text(),
+        "アウトプットに出す"
+    );
 }
 
 // A slot that the move to `[AI]` could not take: still `AI[000]=1`, and asking turned off.
@@ -407,7 +453,7 @@ fn a_slot_still_marked_ai_is_shown_as_not_runnable_and_cannot_be_changed() {
     let table = OneLiners::from_profile(&profile(AI_INI));
     let mut rows = rows_of(&table);
     assert_eq!(
-        rows[0],
+        with_words(&rows[0]),
         ["0", "尋ねる", "claude -p", "次の行に入れる", "ai-marked"]
     );
     assert_eq!(rows[1][4], "");

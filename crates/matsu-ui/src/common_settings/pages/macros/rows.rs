@@ -13,6 +13,7 @@ use matsu_config::settings::macros::{
     MACRONAME_MAX, MAX_CUSTMACRO, MAX_PATH, MacroRec, RegisteredMacros, macro_folder,
     store_macro_folder, with_last_separator,
 };
+use matsu_i18n::{Key, key};
 
 use super::super::super::label::Label;
 use super::super::super::table::{Column, Row, Storage, TableSpec};
@@ -20,11 +21,11 @@ use super::super::super::table::{Column, Row, Storage, TableSpec};
 /// `STR_PROPCOMMACR_LIST1` to `LIST5` and the widths of `InitDialog` (out of 499 - 17).
 static LIST: TableSpec = TableSpec {
     columns: &[
-        column("番号", 8),
-        column("マクロ名", 41),
-        column("ファイル名", 31),
-        column("実行時に読み込み", 8),
-        column("自動実行", 8),
+        column(key!("settings-macro-list-number"), 8),
+        column(key!("settings-macro-list-name"), 41),
+        column(key!("settings-macro-list-file"), 31),
+        column(key!("settings-macro-list-reload"), 8),
+        column(key!("settings-macro-list-auto-run"), 8),
     ],
     max_rows: MAX_CUSTMACRO,
     // The list has no buttons of its own: 設定 is the page's.
@@ -36,9 +37,9 @@ static LIST: TableSpec = TableSpec {
     confirm: None,
 };
 
-const fn column(title: &'static str, width: u32) -> Column {
+const fn column(title: Key, width: u32) -> Column {
     Column {
-        title: Label::Raw(title),
+        title: Label::Key(title),
         edit_label: Label::Empty,
         key: "",
         width,

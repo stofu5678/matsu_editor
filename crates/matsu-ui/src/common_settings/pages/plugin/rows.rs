@@ -20,6 +20,7 @@ use matsu_config::plugins::{
     search_dirs,
 };
 use matsu_config::{Profile, ProfileError};
+use matsu_i18n::{Key, key, tr};
 
 use super::super::super::label::Label;
 pub(super) use super::super::super::table::Row;
@@ -28,11 +29,11 @@ use super::super::super::table::{Column, Storage, TableSpec};
 /// `STR_PROPCOMPLG_LIST1` to `LIST5` (the ID is MATSU's, ADR-0026) and the widths in percent.
 static LIST: TableSpec = TableSpec {
     columns: &[
-        column("番号", 7),
-        column("プラグイン名", 29),
-        column("状態", 29),
-        column("ID", 20),
-        column("フォルダー", 15),
+        column(key!("settings-plugin-list-number"), 7),
+        column(key!("settings-plugin-list-name"), 29),
+        column(key!("settings-plugin-list-state"), 29),
+        column(key!("settings-plugin-list-id"), 20),
+        column(key!("settings-plugin-list-folder"), 15),
         // The texts that a row holds besides what the list shows (see the places below). A column
         // with no width is not drawn, but `TableSpec` keeps every column of a row.
         hidden(),
@@ -55,9 +56,9 @@ static LIST: TableSpec = TableSpec {
     confirm: None,
 };
 
-const fn column(title: &'static str, width: u32) -> Column {
+const fn column(title: Key, width: u32) -> Column {
     Column {
-        title: Label::Raw(title),
+        title: Label::Key(title),
         edit_label: Label::Empty,
         key: "",
         width,
@@ -66,7 +67,13 @@ const fn column(title: &'static str, width: u32) -> Column {
 }
 
 const fn hidden() -> Column {
-    column("", 0)
+    Column {
+        title: Label::Empty,
+        edit_label: Label::Empty,
+        key: "",
+        width: 0,
+        max_chars: 260,
+    }
 }
 
 pub(in crate::common_settings) fn spec() -> &'static TableSpec {
@@ -89,14 +96,56 @@ pub(super) const VERSION: usize = 9;
 pub(super) const URL: usize = 10;
 /// The [`Agreement`] of the row, as [`Agreement::code`] writes it (read it with [`agreement`]).
 const CONSENT: usize = 11;
-/// Why the plugin cannot be enabled: [`NOT_FOUND_NOTE`], or the words of [`unsupported_text`]; empty
-/// when it can.
-pub(super) const NOTE: usize = 12;
+/// The [`Note`] of the row, as [`Note::code`] writes it (read it with [`note`]).
+const NOTE: usize = 12;
 
 /// How many options `plugin.def` defines (`m_options.size()`).
 pub(super) const OPTIONS: usize = 13;
 
-pub(super) const NOT_FOUND_NOTE: &str = "notfound";
+/// Whether the plugin can be enabled, and why not. The words are made when the list is drawn.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) enum Note {
+    /// It can.
+    Usable,
+    /// Its folder or its `plugin.def` is not there.
+    NotFound,
+    /// MATSU cannot run it.
+    Unsupported(Unsupported),
+}
+
+impl Note {
+    /// What the code of [`Unsupported::UnknownType`] starts with; the type follows.
+    const TYPE: &str = "type:";
+
+    pub(super) fn code(&self) -> String {
+        match self {
+            Note::Usable => String::new(),
+            Note::NotFound => "notfound".to_owned(),
+            Note::Unsupported(Unsupported::Dll) => "dll".to_owned(),
+            Note::Unsupported(Unsupported::VbScript) => "vbscript".to_owned(),
+            Note::Unsupported(Unsupported::UnknownType(kind)) => format!("{}{kind}", Self::TYPE),
+        }
+    }
+
+    /// Only the page writes codes; one that is none of them does not make a plugin usable.
+    pub(super) fn of_code(code: &str) -> Self {
+        match code {
+            "" => Note::Usable,
+            "dll" => Note::Unsupported(Unsupported::Dll),
+            "vbscript" => Note::Unsupported(Unsupported::VbScript),
+            _ => match code.strip_prefix(Self::TYPE) {
+                Some(kind) => Note::Unsupported(Unsupported::UnknownType(kind.to_owned())),
+                None => Note::NotFound,
+            },
+        }
+    }
+}
+
+/// Whether the plugin of the row can be enabled, and why not.
+pub(super) fn note(row: &Row) -> Note {
+    row.get(NOTE)
+        .map_or(Note::NotFound, |code| Note::of_code(code))
+}
 
 /// What the user enabled (ADR-0026, chapter 4).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -215,18 +264,6 @@ pub(in crate::common_settings) fn agreed_spec() -> &'static TableSpec {
     &AGREED
 }
 
-/// The words for the state of a slot. `STR_PROPCOMPLG_STATE1`, `STATE2` and `STATE5` for the
-/// changes made in the dialog; 「登録済み」 for a plugin that is in the table (Sakura says 停止 until
-/// the plugin is read, and 稼働 when it is; nothing is read or run here).
-const ADDED: &str = "追加";
-const UPDATED: &str = "更新";
-const DELETED: &str = "削除";
-const ENABLED: &str = "有効";
-const DISABLED: &str = "無効";
-const CHANGED: &str = "変更あり（停止）";
-const STOPPED: &str = "停止（失敗が続きました）";
-const NOT_FOUND: &str = "見つかりません";
-
 fn code_of(state: PluginState) -> &'static str {
     match state {
         PluginState::None => "none",
@@ -250,46 +287,64 @@ fn state_of(code: &str) -> PluginState {
 /// What MATSU cannot run, in words (ADR-0026, chapter 1).
 pub(in crate::common_settings) fn unsupported_text(why: &Unsupported) -> String {
     match why {
-        Unsupported::Dll => "DLL プラグインは使えません".to_owned(),
-        Unsupported::VbScript => "VBScript は使えません".to_owned(),
-        Unsupported::UnknownType(kind) if kind.is_empty() => "種別がありません".to_owned(),
-        Unsupported::UnknownType(kind) => format!("種別「{kind}」は使えません"),
+        Unsupported::Dll => tr!("settings-plugin-unsupported-dll").to_owned(),
+        Unsupported::VbScript => tr!("settings-plugin-unsupported-vbscript").to_owned(),
+        Unsupported::UnknownType(kind) if kind.is_empty() => {
+            tr!("settings-plugin-unsupported-no-type").to_owned()
+        }
+        Unsupported::UnknownType(kind) => {
+            tr!("settings-plugin-unsupported-type", kind = kind.as_str())
+        }
     }
 }
 
-/// The text of the column 状態 from the state of the slot, the note and what the row is now.
-/// A plugin that is in the table says 有効 or 無効 (ADR-0026, chapter 4); 変更あり is a plugin that
-/// was enabled and whose files are not the ones the user agreed to.
-fn state_text(state: PluginState, note: &str, standing: Standing) -> String {
-    let with_note = |base: &str| {
-        if !note.is_empty() && note != NOT_FOUND_NOTE {
-            format!("{base}（{note}）")
-        } else if standing == Standing::On {
-            format!("{base}・{ENABLED}")
-        } else {
-            base.to_owned()
+/// The text of the column 状態 from the state of the slot, the note and what the row is now:
+/// `STR_PROPCOMPLG_STATE1`, `STATE2` and `STATE5` for the changes made in the dialog. A plugin that is in
+/// the table says 有効 or 無効 (ADR-0026, chapter 4; Sakura says 停止 until the plugin is read, and 稼働 when
+/// it is, but nothing is read or run here); 変更あり is a plugin that was enabled and whose files are not
+/// the ones the user agreed to.
+fn state_text(state: PluginState, note: &Note, standing: Standing) -> String {
+    match (state, note) {
+        (PluginState::None, _) => String::new(),
+        (PluginState::Deleted, _) => tr!("settings-plugin-state-deleted").to_owned(),
+        (PluginState::Installed, Note::Unsupported(why)) => tr!(
+            "settings-plugin-state-added-with-reason",
+            reason = unsupported_text(why),
+        ),
+        (PluginState::Updated, Note::Unsupported(why)) => tr!(
+            "settings-plugin-state-updated-with-reason",
+            reason = unsupported_text(why),
+        ),
+        (PluginState::Stopped | PluginState::Loaded, Note::Unsupported(why)) => {
+            unsupported_text(why)
         }
-    };
-    match state {
-        PluginState::None => String::new(),
-        PluginState::Installed => with_note(ADDED),
-        PluginState::Updated => with_note(UPDATED),
-        PluginState::Deleted => DELETED.to_owned(),
-        PluginState::Stopped | PluginState::Loaded => match (note, standing) {
-            (NOT_FOUND_NOTE, _) => NOT_FOUND.to_owned(),
-            ("", Standing::On) => ENABLED.to_owned(),
-            ("", Standing::Changed) => CHANGED.to_owned(),
-            ("", Standing::Stopped) => STOPPED.to_owned(),
-            ("", Standing::Off) => DISABLED.to_owned(),
-            (note, _) => note.to_owned(),
-        },
+        (PluginState::Installed, _) => match standing {
+            Standing::On => tr!("settings-plugin-state-added-enabled"),
+            _ => tr!("settings-plugin-state-added"),
+        }
+        .to_owned(),
+        (PluginState::Updated, _) => match standing {
+            Standing::On => tr!("settings-plugin-state-updated-enabled"),
+            _ => tr!("settings-plugin-state-updated"),
+        }
+        .to_owned(),
+        (PluginState::Stopped | PluginState::Loaded, Note::NotFound) => {
+            tr!("settings-plugin-state-not-found").to_owned()
+        }
+        (PluginState::Stopped | PluginState::Loaded, Note::Usable) => match standing {
+            Standing::On => tr!("settings-plugin-state-enabled"),
+            Standing::Changed => tr!("settings-plugin-state-changed"),
+            Standing::Stopped => tr!("settings-plugin-state-stopped"),
+            Standing::Off => tr!("settings-plugin-state-disabled"),
+        }
+        .to_owned(),
     }
 }
 
 /// The words of the column 状態 for the row. Made when the list is drawn (and when a test asks):
 /// the row does not hold them.
 pub(super) fn shown_state(row: &Row) -> String {
-    state_text(state_of(&row[CODE]), &row[NOTE], standing(row))
+    state_text(state_of(&row[CODE]), &note(row), standing(row))
 }
 
 /// The user enabled (with the files they agreed to) or disabled the plugin of the row. `agreed`
@@ -301,7 +356,7 @@ pub(super) fn set_consent(row: &mut Row, agreed: &mut Agreed, on: bool, manifest
 
 /// Whether the plugin of the row is in the table and can be enabled: it is found and MATSU can run it.
 pub(super) fn can_enable(row: &Row) -> bool {
-    has_plugin(row) && row.get(NOTE).is_some_and(String::is_empty)
+    has_plugin(row) && note(row) == Note::Usable
 }
 
 /// The row of slot `index`: what the table has and what the folder of the plugin says. `dirs` is
@@ -324,20 +379,17 @@ pub(super) fn row_of(
     if rec.state == PluginState::Deleted {
         // `SetData_LIST`: no plugin, no folder.
         row[NAME] = "-".to_owned();
-        row[NOTE] = NOT_FOUND_NOTE.to_owned();
+        row[NOTE] = Note::NotFound.code();
         return row;
     }
     row[FOLDER] = rec.name.clone();
     let def = dirs.and_then(|dirs| dirs.load_def(&rec.name, DEFAULT_LANGUAGE));
-    // The note first: it borrows the definition, whose texts then move into the row.
+    // The note first: it needs the definition, whose texts then move into the row.
     row[NOTE] = match &def {
-        None => NOT_FOUND_NOTE.to_owned(),
-        Some(def) => def
-            .unsupported()
-            .as_ref()
-            .map(unsupported_text)
-            .unwrap_or_default(),
-    };
+        None => Note::NotFound,
+        Some(def) => def.unsupported().map_or(Note::Usable, Note::Unsupported),
+    }
+    .code();
     match def {
         Some(def) => {
             row[OPTIONS] = def.options.len().to_string();

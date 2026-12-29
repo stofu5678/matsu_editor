@@ -5,26 +5,27 @@
 use matsu_config::settings::ai::{AiDestination, AiDestinations, AiOutput, MAX_AI};
 use matsu_config::settings::oneliner::{COMMAND_MAX_UNITS, OneLinerError};
 use matsu_config::{Profile, ProfileError};
+use matsu_i18n::{Key, key, tr};
 
 use super::super::super::label::Label;
 use super::super::super::table::{Column, Row, Storage, TableSpec};
 use super::super::oneliner::{Problem, problem};
 
-/// The texts of the three places for the result, as the list and the choice show them (ADR-0035, decision 2).
-pub(super) const OUTPUT_OPTIONS: [(&str, i32); 3] = [
-    ("置き換える", 0),
-    ("次の行に入れる", 1),
-    ("ログのタブだけ", 2),
+/// The three places for the result, as the list and the choice show them (ADR-0035, decision 2).
+pub(super) const OUTPUT_OPTIONS: [(Key, i32); 3] = [
+    (key!("settings-ai-output-replace"), 0),
+    (key!("settings-ai-output-next-line"), 1),
+    (key!("settings-ai-output-log-only"), 2),
 ];
 
 /// The list: the widths are percents of the width of the list.
 static LIST: TableSpec = TableSpec {
     columns: &[
-        column("番号", 7),
-        column("名前", 22),
-        column("コマンド", 40),
-        column("結果の置き場所", 17),
-        column("送る前の確認", 14),
+        column(key!("settings-ai-list-number"), 7),
+        column(key!("settings-ai-list-name"), 22),
+        column(key!("settings-ai-list-command"), 40),
+        column(key!("settings-ai-list-output"), 17),
+        column(key!("settings-ai-list-ask"), 14),
     ],
     max_rows: MAX_AI,
     // The list has no buttons of its own: 設定 is the page's.
@@ -36,9 +37,9 @@ static LIST: TableSpec = TableSpec {
     confirm: None,
 };
 
-const fn column(title: &'static str, width: u32) -> Column {
+const fn column(title: Key, width: u32) -> Column {
     Column {
-        title: Label::Raw(title),
+        title: Label::Key(title),
         edit_label: Label::Empty,
         key: "",
         width,
@@ -88,13 +89,13 @@ pub(super) fn shown(column: usize, text: &str) -> String {
             OUTPUT_OPTIONS
                 .iter()
                 .find(|(_, n)| *n == number)
-                .map_or("", |(label, _)| label)
+                .map_or("", |(label, _)| label.text())
                 .to_owned()
         }
         ASK => if ask_of_token(text) {
-            "する"
+            tr!("settings-ai-ask-yes")
         } else {
-            "しない"
+            tr!("settings-ai-ask-no")
         }
         .to_owned(),
         _ => text.to_owned(),
@@ -205,17 +206,18 @@ pub(super) fn register(rows: &mut [Row], index: usize, fields: &Fields) -> Resul
 /// A template for the command of a destination (ADR-0035, decision 7; ADR-0030, decisions 3, 4, 6).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct Template {
-    /// The name in the choice.
+    /// The name of the tool, which becomes the name of a destination that has none and goes into the file: it is not
+    /// translated. The choice shows [`TEMPLATE_OPTIONS`].
     pub label: &'static str,
     /// The command line.
     pub command: &'static str,
 }
 
 /// The choice of 「ひな形」: 0 is "no template", then the templates (their numbers are 1 and up).
-pub(super) const TEMPLATE_OPTIONS: [(&str, i32); 3] = [
-    ("(選んでください)", 0),
-    ("Claude Code", 1),
-    ("Codex CLI", 2),
+pub(super) const TEMPLATE_OPTIONS: [(Key, i32); 3] = [
+    (key!("settings-ai-template-none"), 0),
+    (key!("settings-ai-template-claude-code"), 1),
+    (key!("settings-ai-template-codex-cli"), 2),
 ];
 
 /// The templates. They carry no instruction: the text that is sent is the whole prompt, and it goes in through

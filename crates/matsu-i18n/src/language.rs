@@ -34,6 +34,7 @@ macro_rules! locale {
             "menus",
             "settings-edit",
             "settings",
+            "settings-tools",
             "settings-view",
         )
     };

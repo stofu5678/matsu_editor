@@ -27,9 +27,10 @@ mod zip_install;
 
 use gpui::App;
 use matsu_config::plugins::{SearchDirs, set_search_dirs};
+use matsu_i18n::key;
 
 use super::super::Env;
-use super::super::label::Choices;
+use super::super::label::{Choices, Label};
 use super::super::model::{Control, Item, Values};
 
 /// The folders of the plugins for the settings file and the executable of this application.
@@ -61,60 +62,87 @@ pub(in crate::common_settings) fn items() -> Option<Vec<Item>> {
         Item::Row(vec![
             Control::check(
                 list::ENABLE,
-                "プラグインを有効にする(&E)",
+                key!("settings-plugin-enable"),
                 "EnablePlugin",
                 false,
             )
             .in_section(matsu_config::plugins::SECTION)
             .into(),
-            Control::button(list::OPEN_FOLDER, "フォルダーを開く(&F)", list::open_folder).into(),
+            Control::button(
+                list::OPEN_FOLDER,
+                key!("settings-plugin-open-folder"),
+                list::open_folder,
+            )
+            .into(),
             Control::button(
                 list::SEARCH_NEW,
-                "新規プラグインを追加(&I)",
+                key!("settings-plugin-search-new"),
                 list::search_new,
             )
             .when(list::enabled)
             .into(),
             Control::button(
                 zip_install::INSTALL_ZIP,
-                "ZIPプラグインを導入(&Z)",
+                key!("settings-plugin-install-zip"),
                 zip_install::install_zip,
             )
             .when(list::enabled)
             .into(),
         ]),
-        Item::label("プラグイン一覧"),
+        Item::label(key!("settings-plugin-list")),
         Item::Custom(list::draw),
         Item::Row(vec![
-            Control::button(list::ENABLE_ONE, "有効にする(&V)", list::enable_selected)
-                .when(list::can_enable)
-                .into(),
-            Control::button(list::DISABLE_ONE, "無効にする(&N)", list::disable_selected)
-                .when(list::can_disable)
-                .into(),
-            Control::button(list::RUN_TEST, "試しに実行(&T)", list::run_test)
-                .when(list::can_run_test)
-                .into(),
-            Control::button(list::REMOVE, "削除(&R)", list::remove)
+            Control::button(
+                list::ENABLE_ONE,
+                key!("settings-plugin-enable-one"),
+                list::enable_selected,
+            )
+            .when(list::can_enable)
+            .into(),
+            Control::button(
+                list::DISABLE_ONE,
+                key!("settings-plugin-disable-one"),
+                list::disable_selected,
+            )
+            .when(list::can_disable)
+            .into(),
+            Control::button(
+                list::RUN_TEST,
+                key!("settings-plugin-run-test"),
+                list::run_test,
+            )
+            .when(list::can_run_test)
+            .into(),
+            Control::button(list::REMOVE, key!("settings-plugin-remove"), list::remove)
                 .when(list::can_remove)
                 .into(),
-            Control::button(list::OPTION, "設定(&P)", list::open_options)
-                .when(list::can_open_options)
-                .into(),
-            Control::button(zip_install::README, "ReadMe(&M)", zip_install::open_readme)
-                .when(zip_install::can_open_readme)
-                .into(),
-            Control::button(list::URL, "配布元(&D)", list::open_url)
+            Control::button(
+                list::OPTION,
+                key!("settings-plugin-option"),
+                list::open_options,
+            )
+            .when(list::can_open_options)
+            .into(),
+            Control::button(
+                zip_install::README,
+                key!("settings-plugin-readme"),
+                zip_install::open_readme,
+            )
+            .when(zip_install::can_open_readme)
+            .into(),
+            Control::button(list::URL, key!("settings-plugin-url"), list::open_url)
                 .when(list::can_open_url)
                 .into(),
         ]),
         // The state of the list: the slots (kept in the file as `[Plugin]`), and the row that is
         // selected (-1: none).
         Item::Hidden(vec![
-            Control::choice(list::SELECTED, "", "", -1, Choices::NONE),
-            Control::table(list::LIST, "", rows::spec()).named("プラグイン一覧"),
+            Control::choice(list::SELECTED, Label::Empty, "", -1, Choices::NONE),
+            Control::table(list::LIST, Label::Empty, rows::spec())
+                .named(key!("settings-plugin-list")),
             // What the user agreed to on this page; OK writes it to `plugins.ini` (not to `matsu.ini`).
-            Control::table(list::AGREED, "", rows::agreed_spec()).named("同意したファイル"),
+            Control::table(list::AGREED, Label::Empty, rows::agreed_spec())
+                .named(key!("settings-plugin-agreed")),
         ]),
     ])
 }

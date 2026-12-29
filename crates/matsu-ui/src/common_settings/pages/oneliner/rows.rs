@@ -2,7 +2,7 @@
 //! does to them (ADR-0029, decision 7).
 //!
 //! Sakura has no such page, so this follows the page 「マクロ」 (`CPropMacro`,
-//! `sakura_core/prop/CPropComMacro.cpp`): the rows are texts that the list shows, and the page reads them
+//! `sakura_core/prop/CPropComMacro.cpp`): the rows are texts, and the page reads them
 //! back when OK is pressed. The history of the input dialog (`Recent`) is not on the page: OK writes it back
 //! as the file has it.
 
@@ -10,25 +10,26 @@ use matsu_config::settings::oneliner::{
     COMMAND_MAX_UNITS, MAX_ONELINER, NAME_MAX_UNITS, OneLiner, OneLinerError, OneLiners, OutputTo,
 };
 use matsu_config::{Profile, ProfileError};
+use matsu_i18n::{Key, key, tr};
 
 use super::super::super::label::Label;
 use super::super::super::table::{Column, Row, Storage, TableSpec};
 
-/// The texts of the three places for the result, as the list and the choice show them.
-pub(super) const OUTPUT_OPTIONS: [(&str, i32); 3] = [
-    ("置き換える", 0),
-    ("次の行に入れる", 1),
-    ("アウトプットに出す", 2),
+/// The three places for the result, as the list and the choice show them.
+pub(super) const OUTPUT_OPTIONS: [(Key, i32); 3] = [
+    (key!("settings-oneliner-output-replace"), 0),
+    (key!("settings-oneliner-output-next-line"), 1),
+    (key!("settings-oneliner-output-window"), 2),
 ];
 
 /// The list: the widths are percents of the width of the list.
 static LIST: TableSpec = TableSpec {
     columns: &[
-        column("番号", 7),
-        column("名前", 25),
-        column("コマンド", 40),
-        column("結果の置き場所", 16),
-        column("状態", 18),
+        column(key!("settings-oneliner-list-number"), 7),
+        column(key!("settings-oneliner-list-name"), 25),
+        column(key!("settings-oneliner-list-command"), 40),
+        column(key!("settings-oneliner-list-output"), 16),
+        column(key!("settings-oneliner-list-state"), 18),
     ],
     max_rows: MAX_ONELINER,
     // The list has no buttons of its own: 設定 is the page's.
@@ -40,9 +41,9 @@ static LIST: TableSpec = TableSpec {
     confirm: None,
 };
 
-const fn column(title: &'static str, width: u32) -> Column {
+const fn column(title: Key, width: u32) -> Column {
     Column {
-        title: Label::Raw(title),
+        title: Label::Key(title),
         edit_label: Label::Empty,
         key: "",
         width,
@@ -94,47 +95,49 @@ impl SlotState {
     }
 
     /// What the list shows for the state (MATSU's own wording, ADR-0018 type F).
-    pub(super) const fn label(self) -> &'static str {
+    pub(super) fn label(self) -> &'static str {
         match self {
             SlotState::Plain => "",
-            SlotState::AiMarked => "生成 AI の枠",
+            SlotState::AiMarked => tr!("settings-oneliner-state-ai"),
         }
     }
 }
 
-/// What the list shows in a cell: the text of the row, but the words for the state instead of its token.
+/// What the list shows in a cell: the text of the row, but the words for the place of the result and for the state
+/// instead of their tokens.
 pub(super) fn shown(column: usize, text: &str) -> String {
-    if column == STATE {
-        SlotState::from_token(text).label().to_owned()
-    } else {
-        text.to_owned()
+    match column {
+        OUTPUT => {
+            let number = output_of_token(text).number();
+            OUTPUT_OPTIONS
+                .iter()
+                .find(|(_, n)| *n == number)
+                .map_or("", |(label, _)| label.text())
+                .to_owned()
+        }
+        STATE => SlotState::from_token(text).label().to_owned(),
+        _ => text.to_owned(),
     }
 }
 
-/// What the list shows for a place of the result.
-pub(super) fn output_label(output: OutputTo) -> &'static str {
-    OUTPUT_OPTIONS
-        .iter()
-        .find(|(_, n)| *n == output.number())
-        .map_or(OUTPUT_OPTIONS[0].0, |(label, _)| label)
+/// The value kept in the column 結果の置き場所 of the row: the number that `Output` has in the file, never the words
+/// of the list, which are in the language of the program.
+fn output_token(output: OutputTo) -> String {
+    output.number().to_string()
 }
 
-/// The place that a text of the list stands for; one that is none of them is the first, as the file reads.
-fn output_of_label(label: &str) -> OutputTo {
-    let number = OUTPUT_OPTIONS
-        .iter()
-        .find(|(text, _)| *text == label)
-        .map_or(0, |(_, n)| *n);
-    OutputTo::from_number(number)
+/// The place that a cell stands for; what is no number is the first place, as the file reads.
+fn output_of_token(token: &str) -> OutputTo {
+    OutputTo::from_number(token.parse().unwrap_or(0))
 }
 
-/// The texts of slot `index` as the list shows them.
+/// The texts of slot `index` as the row holds them.
 fn row_of(index: usize, one: &OneLiner) -> Row {
     vec![
         index.to_string(),
         one.name.clone(),
         one.command.clone(),
-        output_label(one.output).to_owned(),
+        output_token(one.output),
         if one.is_ai_marked() {
             SlotState::AiMarked
         } else {
@@ -176,7 +179,7 @@ pub(super) fn table_of(rows: &[Row], recent: Vec<String>, current: &OneLiners) -
             None => OneLiner {
                 name: text(NAME),
                 command: text(COMMAND),
-                output: output_of_label(&text(OUTPUT)),
+                output: output_of_token(&text(OUTPUT)),
                 ai: false,
                 ask_before_send: current.get(i).is_none_or(|c| c.ask_before_send),
             },
@@ -214,7 +217,7 @@ pub(super) fn fields_of(row: &Row) -> Fields {
     Fields {
         name: text(NAME).to_owned(),
         command: text(COMMAND).to_owned(),
-        output: output_of_label(text(OUTPUT)),
+        output: output_of_token(text(OUTPUT)),
     }
 }
 
@@ -235,26 +238,18 @@ impl Problem {
     /// The words for the user (MATSU's own wording, ADR-0018 type F).
     pub(in crate::common_settings) fn text(self) -> String {
         match self {
-            Problem::NameBreak => "名前に改行は使えません。".to_owned(),
-            Problem::CommandBreak => {
-                "コマンドに改行は使えません。1 行で書いてください。".to_owned()
-            }
-            Problem::NameTooLong => format!(
-                "名前が長すぎます。{} 文字までです(絵文字などは 2 文字に数えます)。",
-                NAME_MAX_UNITS - 1
+            Problem::NameBreak => tr!("settings-oneliner-problem-name-break").to_owned(),
+            Problem::CommandBreak => tr!("settings-oneliner-problem-command-break").to_owned(),
+            Problem::NameTooLong => tr!(
+                "settings-oneliner-problem-name-too-long",
+                max = NAME_MAX_UNITS - 1
             ),
-            Problem::CommandTooLong => format!(
-                "コマンドが長すぎます。{} 文字までです(絵文字などは 2 文字に数えます)。",
-                COMMAND_MAX_UNITS - 1
+            Problem::CommandTooLong => tr!(
+                "settings-oneliner-problem-command-too-long",
+                max = COMMAND_MAX_UNITS - 1
             ),
-            Problem::NameWithoutCommand => {
-                "コマンドがないので、登録できません。コマンドを書くか、名前を消してください。"
-                    .to_owned()
-            }
-            Problem::AiSlot => {
-                "この枠は生成 AI の枠のままです。変えられません。「生成 AI」のページに空きを作ると、次の起動で移ります。"
-                    .to_owned()
-            }
+            Problem::NameWithoutCommand => tr!("settings-oneliner-problem-no-command").to_owned(),
+            Problem::AiSlot => tr!("settings-oneliner-problem-ai-slot").to_owned(),
         }
     }
 }
