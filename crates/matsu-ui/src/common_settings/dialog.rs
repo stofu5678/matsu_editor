@@ -20,7 +20,7 @@ use std::time::Duration;
 use crate::input_select::input_field;
 use crate::radio_group::{Group, Ring};
 use gpui::{
-    AnyElement, AnyWindowHandle, App, AppContext as _, ClickEvent, Context, ElementId, Entity,
+    AnyElement, AnyWindowHandle, App, AppContext as _, ClickEvent, Context, Div, ElementId, Entity,
     FocusHandle, Focusable, InteractiveElement, IntoElement, KeyDownEvent, ParentElement,
     PromptLevel, Render, Role, ScrollHandle, SharedString, StatefulInteractiveElement, Styled,
     Subscription, Window, div, prelude::FluentBuilder as _, px, rgb,
@@ -346,6 +346,12 @@ impl CommonSettingsDialog {
     #[cfg(test)]
     pub(crate) fn page(&self) -> Page {
         Page::ALL.get(self.page).copied().unwrap_or(Page::General)
+    }
+
+    /// The pages, for a test that gives them other texts.
+    #[cfg(test)]
+    pub(super) fn pages_mut(&mut self) -> &mut [SheetPage] {
+        &mut self.pages
     }
 
     /// The index of the page that is shown.
@@ -1182,10 +1188,22 @@ impl CommonSettingsDialog {
     }
 
     fn not_available_note() -> impl IntoElement {
-        div()
+        text_block(NOT_AVAILABLE.text())
+            .min_w_0()
             .text_size(px(11.))
             .text_color(rgb(MUTED))
-            .child(NOT_AVAILABLE.text())
+    }
+
+    /// The place of a control in the page, with a name for the tests.
+    fn place(control: &Control, place: Div) -> Div {
+        let (id, value) = control.element_id();
+        place.debug_selector(move || format!("cs-place-{id}-{value}"))
+    }
+
+    /// The place of a control that has its label inside (a check box, a radio button, a push
+    /// button), with the note after it: the note goes onto the next line when both do not fit.
+    fn place_with_note(control: &Control) -> Div {
+        Self::place(control, h_flex().gap_2().items_center().flex_wrap())
     }
 
     /// The group of radio buttons that the radio control belongs to (the radio controls of the
@@ -1233,11 +1251,10 @@ impl CommonSettingsDialog {
         let id = control.id;
         let note = (!control.live).then(Self::not_available_note);
         match control.kind {
-            Kind::Check => h_flex()
-                .gap_2()
-                .items_center()
+            Kind::Check => Self::place_with_note(control)
                 .child(
                     Checkbox::new(Self::element_id(control))
+                        .min_w_0()
                         .label(label)
                         .accessibility_label(name)
                         .checked(self.values.bool(id))
@@ -1255,14 +1272,14 @@ impl CommonSettingsDialog {
                     Some((group, index)) => group
                         .radio(index, Self::element_id(control), usable, |radio| {
                             radio
-                                .label(label)
+                                .child(radio_label(label, usable, cx))
                                 .accessibility_label(name)
                                 .checked(checked)
                         })
                         .into_any_element(),
                     // no group to move in: the button chooses itself, as a plain radio button
                     None => Radio::new(Self::element_id(control))
-                        .label(label)
+                        .child(radio_label(label, usable, cx))
                         .accessibility_label(name)
                         .checked(checked)
                         .disabled(!usable)
@@ -1272,12 +1289,11 @@ impl CommonSettingsDialog {
                         }))
                         .into_any_element(),
                 };
-                h_flex()
-                    .gap_2()
-                    .items_center()
+                Self::place_with_note(control)
                     // the place of the button, for the tests that click it
                     .child(
                         div()
+                            .min_w_0()
                             .debug_selector(move || format!("cs-{id}-{value}"))
                             .child(button),
                     )
@@ -1297,23 +1313,24 @@ impl CommonSettingsDialog {
                         current == value,
                     )
                     .px_2()
-                    .h(px(20.))
+                    .min_h(px(20.))
+                    .line_height(px(20.))
                     .flex()
                     .items_center()
                     .cursor_pointer()
                     .when(current == value, |d| {
                         d.bg(rgb(SELECTED_BG)).text_color(rgb(0xffffff))
                     })
-                    .child(text)
+                    .child(text_block(text).min_w_0())
                     .on_click(cx.listener(
                         move |this, _: &ClickEvent, _, cx| {
                             this.set_int(id, value, cx);
                         },
                     ))
                 });
-                v_flex()
+                Self::place(control, v_flex())
                     .gap_1()
-                    .when(!label.is_empty(), |this| this.child(label.clone()))
+                    .when(!label.is_empty(), |this| this.child(text_block(label)))
                     .child(
                         semantics::list_box(div().id(Self::element_id(control)), &name)
                             .when_some(self.list_focus.get(id).filter(|_| usable), |d, focus| {
@@ -1343,13 +1360,15 @@ impl CommonSettingsDialog {
                         .into_any_element(),
                 };
                 semantics::named_group(
-                    h_flex().id(SharedString::from(format!("cs-{id}-color"))),
+                    Self::place(control, h_flex()).id(SharedString::from(format!("cs-{id}-color"))),
                     Role::Group,
                     name,
                 )
                 .gap_2()
                 .items_center()
-                .when(!label.is_empty(), |this| this.child(label.clone()))
+                .when(!label.is_empty(), |this| {
+                    this.child(text_block(label).min_w_0())
+                })
                 .child(chooser)
                 .children(note)
                 .into_any_element()
@@ -1389,6 +1408,7 @@ impl CommonSettingsDialog {
                         usable,
                         cx.listener(move |this, _, _, cx| this.set_int(id, value, cx)),
                     )
+                    .debug_selector(move || format!("cs-button-{id}-{value}"))
                     .border_1()
                     .border_color(gpui::transparent_black())
                     .rounded_md();
@@ -1409,9 +1429,9 @@ impl CommonSettingsDialog {
                         None => wrapper.child(button).into_any_element(),
                     }
                 });
-                v_flex()
+                Self::place(control, v_flex())
                     .gap_1()
-                    .when(!label.is_empty(), |this| this.child(label.clone()))
+                    .when(!label.is_empty(), |this| this.child(text_block(label)))
                     .child(
                         semantics::named_group(
                             h_flex().id(SharedString::from(format!("cs-{id}-choices"))),
@@ -1451,18 +1471,17 @@ impl CommonSettingsDialog {
                     .into_any_element(),
                     None => field.into_any_element(),
                 };
-                v_flex()
+                Self::place(control, v_flex())
                     .gap_1()
-                    .when(!label.is_empty(), |this| this.child(label.clone()))
+                    .when(!label.is_empty(), |this| this.child(text_block(label)))
                     .child(h_flex().gap_2().items_center().child(field).children(note))
                     .into_any_element()
             }
             Kind::Table { spec } => self.table_element(control, spec, usable, cx),
-            Kind::Button { run } => h_flex()
-                .gap_2()
-                .items_center()
+            Kind::Button { run } => Self::place_with_note(control)
                 .child(
                     Button::new(Self::element_id(control))
+                        .debug_selector(move || format!("cs-button-{id}-0"))
                         .label(label)
                         .accessibility_label(name)
                         .disabled(!usable)
@@ -1579,9 +1598,9 @@ impl CommonSettingsDialog {
             .partition(|op| matches!(op, Op::Top | Op::Up | Op::Down | Op::Last));
         let moves: Vec<Button> = moves.into_iter().map(|op| button(op, cx)).collect();
         let changes: Vec<Button> = changes.into_iter().map(|op| button(op, cx)).collect();
-        v_flex()
+        Self::place(control, v_flex())
             .gap_1()
-            .when(!label.is_empty(), |this| this.child(label.clone()))
+            .when(!label.is_empty(), |this| this.child(text_block(label)))
             .child(
                 h_flex()
                     .gap_2()
@@ -1589,6 +1608,7 @@ impl CommonSettingsDialog {
                     .child(
                         v_flex()
                             .flex_1()
+                            .min_w_0()
                             .gap_2()
                             .child(
                                 semantics::table(
@@ -1626,9 +1646,8 @@ impl CommonSettingsDialog {
     fn item_element(&self, item: &Item, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         match item {
             Item::Control(control) => self.control_element(control, window, cx),
-            Item::Label(text) => div()
+            Item::Label(text) => text_block(parse_label(text.text()).0)
                 .text_color(rgb(MUTED))
-                .child(parse_label(text.text()).0)
                 .into_any_element(),
             Item::Custom(draw) => draw(self, cx),
             Item::Hidden(_) => div().into_any_element(),
@@ -1641,16 +1660,13 @@ impl CommonSettingsDialog {
                     v_flex().id(SharedString::from(format!("cs-group-{:p}", items.as_ptr()))),
                     &plain_name(title.text()),
                 )
+                .debug_selector(|| format!("cs-group-{}", parse_label(title.text()).0))
                 .gap_1()
                 .p_2()
                 .border_1()
                 .border_color(rgb(BORDER))
                 .rounded_md()
-                .child(
-                    div()
-                        .font_weight(gpui::FontWeight::BOLD)
-                        .child(parse_label(title.text()).0),
-                )
+                .child(text_block(parse_label(title.text()).0).font_weight(gpui::FontWeight::BOLD))
                 .children(children)
                 .into_any_element()
             }
@@ -1664,6 +1680,8 @@ impl CommonSettingsDialog {
                             .collect();
                         v_flex()
                             .flex_1()
+                            // equal parts, also when the longest line of a column is wider
+                            .min_w_0()
                             .gap_2()
                             .children(children)
                             .into_any_element()
@@ -1676,9 +1694,10 @@ impl CommonSettingsDialog {
                     .into_any_element()
             }
             Item::Row(items) => {
-                let children: Vec<AnyElement> = items
+                // an item that is wider than the row has a line of its own and wraps in it
+                let children: Vec<Div> = items
                     .iter()
-                    .map(|item| self.item_element(item, window, cx))
+                    .map(|item| div().min_w_0().child(self.item_element(item, window, cx)))
                     .collect();
                 h_flex()
                     .gap_3()
@@ -1708,6 +1727,32 @@ impl CommonSettingsDialog {
                 .into_any_element(),
         }
     }
+}
+
+/// A text of a page. It wraps where it is wider than its place. In a row (`h_flex`) it needs
+/// `min_w_0` for that: without it, an item of a row is as wide as its longest line.
+fn text_block(text: impl Into<SharedString>) -> Div {
+    let text = text.into();
+    let name = text.clone();
+    div()
+        .debug_selector(move || format!("cs-text-{name}"))
+        .child(text)
+}
+
+/// The label of a radio button, given to `Radio` as a child in place of its `label`: `Radio` of
+/// gpui-component 0.7.2 lays the label out as wide as the whole button and lets it be no narrower
+/// than its longest line, so a long one ran out of the button by the width of the circle
+/// (`Checkbox` hides the overflow of its label, and so has no such limit). A grid with one column
+/// of a fraction has no smallest width of its own, and is as wide as the text where there is room.
+fn radio_label(label: String, usable: bool, cx: &App) -> Div {
+    div()
+        .grid()
+        .grid_cols(1)
+        // as `Radio` draws its label
+        .when(!usable, |this| {
+            this.text_color(gpui_component::Theme::global(cx).muted_foreground)
+        })
+        .child(text_block(label))
 }
 
 impl Focusable for CommonSettingsDialog {

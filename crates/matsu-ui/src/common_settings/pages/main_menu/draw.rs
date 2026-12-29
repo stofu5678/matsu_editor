@@ -16,6 +16,7 @@ use matsu_i18n::tr;
 use super::super::super::dialog::CommonSettingsDialog;
 use super::super::super::func_lookup::{kind_name, menu_kinds};
 use super::super::super::model::{Kind, parse_label};
+use super::super::{LIST_MIN_WIDTH, list_text};
 use super::{KIND, function_names, functions_of_kind, row_text, state_of, tree_of};
 
 const SELECTED_BG: u32 = 0x2f6fd0;
@@ -33,6 +34,8 @@ pub(super) fn choosers(
     let kind = values.int(KIND);
     let weak = cx.entity().downgrade();
     let kind_button = Button::new("mainmenu-kind")
+        .max_w_full()
+        .debug_selector(|| "mainmenu-kind".into())
         .label(kind_name(kind))
         .dropdown_menu(move |menu: PopupMenu, _, _| {
             menu_kinds().fold(menu, |menu, (name, value)| {
@@ -44,6 +47,8 @@ pub(super) fn choosers(
             })
         });
     let parentheses = Checkbox::new("mainmenu-parentheses")
+        .min_w_0()
+        .debug_selector(|| "mainmenu-parentheses".into())
         .label(parse_label(tr!("settings-main-menu-parentheses")).0)
         .checked(state_of(values).key_parentheses)
         .on_click(cx.listener(|this, on: &bool, _, cx| this.main_menu_set_parentheses(*on, cx)));
@@ -51,12 +56,16 @@ pub(super) fn choosers(
         .gap_2()
         .items_center()
         .justify_between()
+        // what has no room beside the other is under it
+        .flex_wrap()
         .child(
             h_flex()
+                .min_w_0()
+                .flex_wrap()
                 .gap_1()
                 .items_center()
                 .child(parse_label(tr!("settings-main-menu-kind")).0)
-                .child(kind_button),
+                .child(div().min_w_0().child(kind_button)),
         )
         .child(parentheses)
         .into_any_element()
@@ -72,14 +81,15 @@ fn row_element(
 ) -> AnyElement {
     h_flex()
         .id(id)
-        .h(px(ROW_HEIGHT))
+        // a long text wraps, and the row is then higher
+        .flex_basis(px(ROW_HEIGHT))
         .px_1()
         .items_center()
         .when(selected, |this| {
             this.bg(rgb(SELECTED_BG)).text_color(rgb(0xffffff))
         })
         .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| on_click(this, window, cx)))
-        .child(text)
+        .child(list_text(text, false))
         .into_any_element()
 }
 
@@ -88,6 +98,7 @@ fn list_box(id: &'static str, rows: Vec<AnyElement>) -> AnyElement {
         .id(id)
         .debug_selector(|| id.into())
         .w(px(250.))
+        .max_w_full()
         .h(px(300.))
         .border_1()
         .border_color(rgb(LIST_BORDER))
@@ -167,13 +178,14 @@ pub(super) fn lists(
             };
             let selected = tree.sel == Some(i);
             h_flex()
-                .h(px(ROW_HEIGHT))
+                .flex_basis(px(ROW_HEIGHT))
                 .items_center()
                 .pl(indent)
                 .child(
                     div()
                         .id(("mainmenu-toggle", i))
                         .w(px(INDENT))
+                        .flex_shrink_0()
                         .text_center()
                         .child(glyph)
                         .when(is_node, |this| {
@@ -185,7 +197,9 @@ pub(super) fn lists(
                 .child(
                     div()
                         .id(("mainmenu-res", i))
+                        .debug_selector(|| format!("mainmenu-name-level-{}", page_row.row.level))
                         .flex_1()
+                        .min_w_0()
                         .h_full()
                         .px_1()
                         .flex()
@@ -196,7 +210,10 @@ pub(super) fn lists(
                         .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                             this.main_menu_select(i, window, cx)
                         }))
-                        .child(row_texts[i].clone()),
+                        .child(list_text(
+                            row_texts[i].clone(),
+                            page_row.row.kind == RowKind::Separator,
+                        )),
                 )
                 .into_any_element()
         })
@@ -218,11 +235,13 @@ pub(super) fn lists(
         .child(control_button(dialog, "mainmenu_expand", cx))
         .child(control_button(dialog, "mainmenu_collapse", cx));
 
+    // The lists are narrower than their 250 pixels where the page has no room for them, down to `LIST_MIN_WIDTH`.
     h_flex()
         .gap_2()
         .items_start()
         .child(
             v_flex()
+                .min_w(LIST_MIN_WIDTH)
                 .gap_1()
                 .child(parse_label(tr!("settings-main-menu-functions")).0)
                 .child(list_box("mainmenu-functions", function_rows)),
@@ -230,6 +249,7 @@ pub(super) fn lists(
         .child(buttons)
         .child(
             v_flex()
+                .min_w(LIST_MIN_WIDTH)
                 .gap_1()
                 .child(parse_label(tr!("settings-main-menu-tree")).0)
                 .child(list_box("mainmenu-tree", tree_rows)),
