@@ -34,6 +34,7 @@ pub(crate) fn language_changed(cx: &mut App, from: Language) {
     };
     crate::print_setting::prefs::follow_language(cx, change);
     crate::app::refresh_menus(cx);
+    crate::ui_font::follow_language(cx);
     cx.set_global(change);
     cx.refresh_windows();
 }

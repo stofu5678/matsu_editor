@@ -43,7 +43,9 @@ static LANGUAGES: [(&str, i32); Language::COMPLETE.len()] = {
 /// ([`super::super::apply`]), so that a file without it stays without it.
 const LANGUAGE: &str = "language";
 
-/// The language that the list shows.
+const NOT_IN_THE_LIST: i32 = -1;
+
+/// The language that the list shows, or the one of the program when nothing is chosen.
 pub(in crate::common_settings) fn chosen_language(values: &Values) -> Language {
     usize::try_from(values.int(LANGUAGE))
         .ok()
@@ -51,13 +53,14 @@ pub(in crate::common_settings) fn chosen_language(values: &Values) -> Language {
         .unwrap_or_else(matsu_i18n::language)
 }
 
-/// The number of the language of the program in the list.
+/// The number of the language of the program in the list. A language that is not in the list, because its translation
+/// is not finished, has [`NOT_IN_THE_LIST`]: nothing is chosen, and OK keeps the language.
 fn language_now() -> i32 {
     let now = matsu_i18n::language();
     LANGUAGES
         .iter()
         .find(|(name, _)| *name == now.name())
-        .map_or(0, |(_, index)| *index)
+        .map_or(NOT_IN_THE_LIST, |(_, index)| *index)
 }
 
 /// What the split panes keep in step (`m_bSplitterWndVScroll`, `m_bSplitterWndHScroll`; both on

@@ -1461,7 +1461,8 @@ fn a_code_page_without_a_table_stays_as_the_file_has_it(cx: &mut TestAppContext)
 
 #[test]
 fn the_note_on_the_document_icon_names_the_page_and_the_box_as_they_are_shown() {
-    for language in Language::ALL {
+    // the three texts have to be translated
+    for &language in Language::COMPLETE {
         let note = key!("types-window-doc-icon-note").text_for(language);
         let page = key!("settings-page-tab").text_for(language);
         let label = key!("settings-tab-icon").text_for(language);

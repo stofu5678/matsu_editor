@@ -28,6 +28,8 @@ const LONG: &str = "Keep the documents that have not been saved yet and restore 
 enum Texts {
     Japanese,
     English,
+    /// As far as it is translated.
+    Chinese,
     /// [`LONG`] for every text but the ones on buttons, which do not wrap.
     Long,
 }
@@ -41,16 +43,25 @@ struct Relabel {
 }
 
 impl Relabel {
-    fn english(label: &mut Label) {
+    /// The language that the texts are from; English for the labels that [`Texts::Long`] leaves short.
+    fn language(&self) -> Language {
+        match self.texts {
+            Texts::Japanese => Language::Japanese,
+            Texts::English | Texts::Long => Language::English,
+            Texts::Chinese => Language::SimplifiedChinese,
+        }
+    }
+
+    fn translate(&self, label: &mut Label) {
         if let Label::Key(key) = *label {
-            *label = Label::Name(key.text_for(Language::English));
+            *label = Label::Name(key.text_for(self.language()));
         }
     }
 
     fn label(&mut self, label: &mut Label) {
         match self.texts {
             Texts::Japanese => {}
-            Texts::English => Self::english(label),
+            Texts::English | Texts::Chinese => self.translate(label),
             // a text that is not there stays so
             Texts::Long if label.text().is_empty() => {}
             Texts::Long => {
@@ -69,18 +80,18 @@ impl Relabel {
                     } = &mut control.kind
                         && self.texts != Texts::Japanese
                     {
-                        let english: Vec<(&'static str, i32)> = options
+                        let translated: Vec<(&'static str, i32)> = options
                             .iter()
                             .map(|(mut label, value)| {
-                                Self::english(&mut label);
+                                self.translate(&mut label);
                                 (label.text(), value)
                             })
                             .collect();
-                        *options = Choices::Names(english.leak());
+                        *options = Choices::Names(translated.leak());
                     }
                     match control.kind {
                         Kind::Button { .. } if self.texts == Texts::Long => {
-                            Self::english(&mut control.label);
+                            self.translate(&mut control.label);
                         }
                         _ => self.label(&mut control.label),
                     }
@@ -321,14 +332,15 @@ fn misplaced(
     found
 }
 
-/// Every page with every kind of texts, in the width that the window opens with, a smaller and a larger one.
+/// Every page with each of the texts, in the width that the window opens with, a smaller and a larger one. The texts
+/// that are put in do not know their keys any more, so a language comes after another one only in a new window.
 fn assert_everything_is_in_its_place(
     cx: &mut TestAppContext,
     sheet: &(Entity<CommonSettingsDialog>, AnyWindowHandle),
+    texts: &[Texts],
 ) {
     let mut found = Vec::new();
-    // the later texts take the place of the earlier ones
-    for texts in [Texts::Japanese, Texts::English, Texts::Long] {
+    for &texts in texts {
         for width in [px(800.), px(600.), WIDE] {
             found.extend(misplaced(cx, sheet, texts, width));
         }
@@ -336,29 +348,54 @@ fn assert_everything_is_in_its_place(
     assert!(found.is_empty(), "{}", found.join("\n"));
 }
 
+/// The buttons and the choices keep English under the long texts.
+const JAPANESE_ENGLISH_AND_LONG: [Texts; 3] = [Texts::Japanese, Texts::English, Texts::Long];
+
 fn common(cx: &mut TestAppContext) -> (Entity<CommonSettingsDialog>, AnyWindowHandle) {
     cx.update(|app| (current_dialog(app).unwrap(), dialog_window(app).unwrap()))
 }
 
-#[gpui::test]
-fn nothing_on_the_pages_of_the_common_settings_is_wider_than_the_page(cx: &mut TestAppContext) {
-    let (_ini, handle) = setup(cx, "");
-    run(cx, handle, "F_OPTION_GENERAL");
-    let sheet = common(cx);
-    assert_everything_is_in_its_place(cx, &sheet);
-}
-
-#[gpui::test]
-fn nothing_on_the_pages_of_the_type_settings_is_wider_than_the_page(cx: &mut TestAppContext) {
-    let (_ini, handle) = setup(cx, "");
-    run(cx, handle, "F_TYPE_SCREEN");
-    let sheet = cx.update(|app| {
+fn types(cx: &mut TestAppContext) -> (Entity<CommonSettingsDialog>, AnyWindowHandle) {
+    cx.update(|app| {
         (
             type_settings::current_dialog(app).unwrap(),
             type_settings::dialog_window(app).unwrap(),
         )
-    });
-    assert_everything_is_in_its_place(cx, &sheet);
+    })
+}
+
+fn assert_the_common_settings_are_in_place(cx: &mut TestAppContext, texts: &[Texts]) {
+    let (_ini, handle) = setup(cx, "");
+    run(cx, handle, "F_OPTION_GENERAL");
+    let sheet = common(cx);
+    assert_everything_is_in_its_place(cx, &sheet, texts);
+}
+
+fn assert_the_type_settings_are_in_place(cx: &mut TestAppContext, texts: &[Texts]) {
+    let (_ini, handle) = setup(cx, "");
+    run(cx, handle, "F_TYPE_SCREEN");
+    let sheet = types(cx);
+    assert_everything_is_in_its_place(cx, &sheet, texts);
+}
+
+#[gpui::test]
+fn nothing_on_the_pages_of_the_common_settings_is_wider_than_the_page(cx: &mut TestAppContext) {
+    assert_the_common_settings_are_in_place(cx, &JAPANESE_ENGLISH_AND_LONG);
+}
+
+#[gpui::test]
+fn nothing_on_the_pages_of_the_common_settings_is_wider_in_chinese(cx: &mut TestAppContext) {
+    assert_the_common_settings_are_in_place(cx, &[Texts::Chinese]);
+}
+
+#[gpui::test]
+fn nothing_on_the_pages_of_the_type_settings_is_wider_than_the_page(cx: &mut TestAppContext) {
+    assert_the_type_settings_are_in_place(cx, &JAPANESE_ENGLISH_AND_LONG);
+}
+
+#[gpui::test]
+fn nothing_on_the_pages_of_the_type_settings_is_wider_in_chinese(cx: &mut TestAppContext) {
+    assert_the_type_settings_are_in_place(cx, &[Texts::Chinese]);
 }
 
 /// The note under the code pages made its group wider than the window, so that the end of the note, the

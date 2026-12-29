@@ -1,6 +1,6 @@
 //! Tests of the defaults of each language and of their conversion.
 
-use matsu_i18n::Language::{English, Japanese};
+use matsu_i18n::Language::{English, Japanese, SimplifiedChinese};
 
 use super::super::doc_types::is_unused_slot;
 use super::*;
@@ -89,6 +89,63 @@ fn every_default_goes_to_english_and_back_to_the_same_bytes() {
     }
     assert!(convert_defaults(&mut p, English, Japanese).unwrap());
     assert_eq!(p.to_bytes(), original.to_bytes());
+}
+
+#[test]
+fn every_default_goes_from_each_language_to_each_other_and_back() {
+    let japanese = profile(JAPANESE);
+    let in_language = |language| {
+        let mut p = japanese.clone();
+        convert_defaults(&mut p, Japanese, language).unwrap();
+        p
+    };
+    for from in Language::ALL {
+        let original = in_language(from);
+        for to in Language::ALL {
+            let mut p = original.clone();
+            convert_defaults(&mut p, from, to).unwrap();
+            // over another language it comes to the same as from Japanese at once
+            assert_eq!(p.to_bytes(), in_language(to).to_bytes(), "{from:?} {to:?}");
+            convert_defaults(&mut p, to, from).unwrap();
+            assert_eq!(p.to_bytes(), original.to_bytes(), "{from:?} {to:?}");
+        }
+    }
+}
+
+/// Two defaults of one kind with the same text in a language could not be told apart, and one would come back as the
+/// other.
+#[test]
+fn the_defaults_of_one_kind_differ_in_every_language() {
+    let folders = FILE_NAME_ROWS.map(|(_, text)| text);
+    for keys in [&TYPE_NAMES[..], &MENU_NAMES[..], &folders[..]] {
+        for language in Language::ALL {
+            let texts: std::collections::BTreeSet<_> =
+                keys.iter().map(|key| key.text_for(language)).collect();
+            assert_eq!(texts.len(), keys.len(), "{language:?} {texts:?}");
+        }
+    }
+}
+
+#[test]
+fn the_chinese_defaults_are_the_ones_of_sakura() {
+    // CShareData::InitShareData with the texts of sakura_rc_zh-CN.rc
+    let mut p = profile(JAPANESE);
+    assert!(convert_defaults(&mut p, Japanese, SimplifiedChinese).unwrap());
+    for (section, key, value) in [
+        (
+            "Common",
+            "szTabWndCaption",
+            "${w?[Grep]$h$:[输出]$:$f$n$}${U?(更新中)$}${R?(查看模式)$:(只读)$}${M?[录制 按键宏]$}",
+        ),
+        ("Common", "szDateFormat", "yyyy'年'M'月'd'日' dddd"),
+        ("Common", "szTimeFormat", "HH':'mm':'ss"),
+        ("Nickname", "To00", "桌面\\"),
+        ("Print", "PS[07].szSName", "打印设置 8"),
+        ("Types(0)", "szTypeName", "默认"),
+        ("Types(1)", "szTypeName", "文本"),
+    ] {
+        assert_eq!(p.get(section, key), Some(value), "[{section}] {key}");
+    }
 }
 
 #[test]

@@ -199,6 +199,8 @@ pub fn eol_name(eol: Eol) -> &'static str {
 
 #[cfg(test)]
 mod tests {
+    use matsu_i18n::{Language, key};
+
     use super::*;
 
     fn info() -> StatusInfo {
@@ -288,6 +290,22 @@ mod tests {
                 "9999 %"
             ]
         );
+    }
+
+    /// The samples are texts of their own, so a translation of the marks alone would leave a part too narrow.
+    #[test]
+    fn the_widths_are_made_from_the_texts_that_are_shown_in_every_language() {
+        for language in Language::ALL {
+            assert_eq!(
+                key!("bars-status-width-charset").text_for(language),
+                tr!("bars-status-charset-bom", charset = "UTF-16"; language),
+                "{language:?}"
+            );
+            let modes = [key!("bars-status-insert"), key!("bars-status-overwrite")]
+                .map(|mode| mode.text_for(language));
+            let widest = key!("bars-status-width-mode").text_for(language);
+            assert!(modes.contains(&widest), "{language:?} {widest}");
+        }
     }
 
     #[test]

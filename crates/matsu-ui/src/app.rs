@@ -187,6 +187,7 @@ pub(crate) fn run(
     app.on_reopen(reopen);
     app.run(move |cx: &mut App| {
         gpui_component::init(cx);
+        crate::ui_font::follow_language(cx);
         // The owner of the store: before the history and everything that reads or writes `matsu.ini`.
         crate::settings::install_store(cx, store);
         // `MATSU_FONT_DIAGNOSTICS`: how the text font is chosen (nothing without the variable).
