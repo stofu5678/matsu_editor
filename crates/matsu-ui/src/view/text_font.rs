@@ -274,7 +274,7 @@ pub(crate) fn for_family(asked: Option<&str>, cx: &App) -> TextFont {
 /// `is_loadable` depend on which family was looked up first, and the answers are kept in a
 /// process-wide cache that parallel tests share.
 #[cfg(test)]
-fn installed(_family: &str, _cx: &App) -> bool {
+pub(crate) fn installed(_family: &str, _cx: &App) -> bool {
     true
 }
 
@@ -282,8 +282,9 @@ fn installed(_family: &str, _cx: &App) -> bool {
 #[cfg(not(test))]
 pub(crate) const IMPOSSIBLE_FAMILY: &str = "matsu-no-such-font-for-diagnostics";
 
+/// Whether GPUI can load `family` on this computer. Asked once per family.
 #[cfg(not(test))]
-fn installed(family: &str, cx: &App) -> bool {
+pub(crate) fn installed(family: &str, cx: &App) -> bool {
     static CACHE: OnceLock<Mutex<HashMap<String, bool>>> = OnceLock::new();
     let cache = CACHE.get_or_init(Default::default);
     if let Some(known) = cache.lock().ok().and_then(|c| c.get(family).copied()) {

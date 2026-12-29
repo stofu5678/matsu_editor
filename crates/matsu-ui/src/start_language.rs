@@ -1,13 +1,14 @@
 //! Which language the program starts in (ADR-0036, the user's decisions 1 and 2).
 //!
-//! The first of these that names a language that MATSU Editor has:
+//! The first of these that names a language that the user can choose ([`Language::COMPLETE`]; the environment may name
+//! any language that there is, because it is for looking at a translation that is not finished):
 //!
 //! 1. the environment variable `MATSU_LANGUAGE`, for tests and for looking at a translation;
 //! 2. `[MATSU]` `Language` of `matsu.ini`;
 //! 3. `[Common]` `szLanguageDll` of `matsu.ini`, for a file that comes from Sakura;
 //! 4. Japanese, when there is a `matsu.ini`: it was written before there was a choice. A settings file that could not be
 //!    copied to its place at this start (`OldSettings::left_behind`) counts too;
-//! 5. the language of the OS, or English when MATSU Editor does not have that one.
+//! 5. the language of the OS, or English when the user could not choose that one.
 //!
 //! The fifth is the first start. What it finds is written into `matsu.ini` at once: the next start finds a file, and
 //! would be in Japanese without the key.
@@ -68,6 +69,12 @@ impl Start {
     }
 }
 
+/// Leaves out a language whose translation is not finished. In a settings file it stays as it is, so that it counts as
+/// soon as the translation is finished.
+fn finished(language: Language) -> Option<Language> {
+    Language::COMPLETE.contains(&language).then_some(language)
+}
+
 /// The rule of the module. `left_behind`: the user has a settings file that did not come to its place. `os` gives the
 /// locale of the OS, and is asked at the first start only.
 fn choose(
@@ -81,13 +88,16 @@ fn choose(
     }
     match file {
         FileContent::Read { profile, .. } => {
-            Start::Known(display_language::from_profile(profile).unwrap_or(Language::Japanese))
+            let language = display_language::from_profile(profile).and_then(finished);
+            Start::Known(language.unwrap_or(Language::Japanese))
         }
         FileContent::Unreadable { .. } => Start::Known(Language::Japanese),
         // Not a first start. Nothing may be written either: a `matsu.ini` would stop the next try to copy the file.
         FileContent::Missing if left_behind => Start::Known(Language::Japanese),
         FileContent::Missing => {
-            let language = os().and_then(|locale| Language::from_locale(&locale));
+            let language = os()
+                .and_then(|locale| Language::from_locale(&locale))
+                .and_then(finished);
             Start::First(language.unwrap_or(Language::English))
         }
     }
@@ -143,7 +153,8 @@ fn choose_for_picker(
     os: impl FnOnce() -> Option<String>,
 ) -> Start {
     let list = store.read().unwrap_or_default();
-    let language = environment.or_else(|| display_language::from_profile_list(&list.dll_language));
+    let language = environment
+        .or_else(|| display_language::from_profile_list(&list.dll_language).and_then(finished));
     // -1, no default profile, is the one without a name too.
     let row = usize::try_from(list.default_index).unwrap_or(0);
     // The name comes from a file: the check of the launch, so that it cannot leave the folder of the profiles.
@@ -161,7 +172,7 @@ fn choose_for_picker(
 
 #[cfg(test)]
 mod tests {
-    use matsu_i18n::Language::{English, Japanese};
+    use matsu_i18n::Language::{English, Japanese, SimplifiedChinese};
 
     use super::*;
     use crate::settings::{UserSettings, test_store};
@@ -186,6 +197,7 @@ mod tests {
         const OWN_UNKNOWN: &str = "[MATSU]\nLanguage=xx\n";
         const SAKURA: &str = "[Common]\nszLanguageDll=sakura_lang_en_US.dll\n";
         const CHINESE: &str = "[Common]\nszLanguageDll=sakura_lang_zh_CN.dll\n";
+        const OWN_CHINESE: &str = "[MATSU]\nLanguage=zh-Hans\n";
         const OLD: &str = "[Common]\nbDispTabWnd=1\n";
         let both = format!("{OWN_UNKNOWN}{SAKURA}");
         let own_first = format!("[MATSU]\nLanguage=ja\n{SAKURA}");
@@ -202,7 +214,17 @@ mod tests {
             (None, read(&both), "ja-JP", known(English)),
             // a file that names no language that there is
             (None, read(OWN_UNKNOWN), "en-US", known(Japanese)),
+            // the translation is not finished: only the environment gives it
             (None, read(CHINESE), "en-US", known(Japanese)),
+            (None, read(OWN_CHINESE), "zh-CN", known(Japanese)),
+            (
+                Some(SimplifiedChinese),
+                read(OWN),
+                "ja-JP",
+                known(SimplifiedChinese),
+            ),
+            (None, missing(), "zh-CN", first(English)),
+            (None, missing(), "zh-TW", first(English)),
             (None, read(OLD), "en-US", known(Japanese)),
             (None, read(""), "en-US", known(Japanese)),
             (None, unreadable(), "en-US", known(Japanese)),
@@ -235,6 +257,7 @@ mod tests {
         let language = |value: &str| of_variable(Some(OsStr::new(value)));
         assert_eq!(language("en"), Some(English));
         assert_eq!(language("ja"), Some(Japanese));
+        assert_eq!(language("zh-Hans"), Some(SimplifiedChinese));
         assert_eq!(language("xx"), None);
         assert_eq!(language(""), None);
         assert_eq!(of_variable(None), None);
@@ -243,7 +266,7 @@ mod tests {
     /// Without the key, the second start would find a file and be in Japanese.
     #[test]
     fn the_second_start_has_the_language_of_the_first() {
-        for language in Language::ALL {
+        for &language in Language::COMPLETE {
             let dir = tempfile::tempdir().unwrap();
             let path = dir.path().join("matsu.ini");
             let store = test_store(&path);
@@ -283,6 +306,7 @@ mod tests {
     fn a_key_that_is_there_already_is_not_overruled() {
         for text in [
             "[MATSU]\nLanguage=xx\n",
+            "[MATSU]\nLanguage=zh-Hans\n",
             "[Common]\nszLanguageDll=sakura_lang_zh_CN.dll\n",
             "[Common]\nszLanguageDll=sakura_lang_en_US.dll\n",
         ] {
@@ -340,7 +364,12 @@ mod tests {
         write("matsu_prof.ini", &format!("{list}-1\n"));
         assert_eq!(start(None, "ja-JP"), Start::Known(English));
         // the list itself, in the words of Sakura or of MATSU
-        for (value, language) in [("sakura_lang_en_US.dll", English), ("ja", Japanese)] {
+        for (value, language) in [
+            ("sakura_lang_en_US.dll", English),
+            ("ja", Japanese),
+            // not finished: the default profile decides
+            ("sakura_lang_zh_CN.dll", Japanese),
+        ] {
             write(
                 "matsu_prof.ini",
                 &format!("{list}1\nszDllLanguage={value}\n"),

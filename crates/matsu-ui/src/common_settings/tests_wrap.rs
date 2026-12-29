@@ -28,6 +28,8 @@ const LONG: &str = "Keep the documents that have not been saved yet and restore 
 enum Texts {
     Japanese,
     English,
+    /// As far as it is translated.
+    Chinese,
     /// [`LONG`] for every text but the ones on buttons, which do not wrap.
     Long,
 }
@@ -41,16 +43,25 @@ struct Relabel {
 }
 
 impl Relabel {
-    fn english(label: &mut Label) {
+    /// The language that the texts are from; English for the labels that [`Texts::Long`] leaves short.
+    fn language(&self) -> Language {
+        match self.texts {
+            Texts::Japanese => Language::Japanese,
+            Texts::English | Texts::Long => Language::English,
+            Texts::Chinese => Language::SimplifiedChinese,
+        }
+    }
+
+    fn translate(&self, label: &mut Label) {
         if let Label::Key(key) = *label {
-            *label = Label::Name(key.text_for(Language::English));
+            *label = Label::Name(key.text_for(self.language()));
         }
     }
 
     fn label(&mut self, label: &mut Label) {
         match self.texts {
             Texts::Japanese => {}
-            Texts::English => Self::english(label),
+            Texts::English | Texts::Chinese => self.translate(label),
             // a text that is not there stays so
             Texts::Long if label.text().is_empty() => {}
             Texts::Long => {
@@ -69,18 +80,18 @@ impl Relabel {
                     } = &mut control.kind
                         && self.texts != Texts::Japanese
                     {
-                        let english: Vec<(&'static str, i32)> = options
+                        let translated: Vec<(&'static str, i32)> = options
                             .iter()
                             .map(|(mut label, value)| {
-                                Self::english(&mut label);
+                                self.translate(&mut label);
                                 (label.text(), value)
                             })
                             .collect();
-                        *options = Choices::Names(english.leak());
+                        *options = Choices::Names(translated.leak());
                     }
                     match control.kind {
                         Kind::Button { .. } if self.texts == Texts::Long => {
-                            Self::english(&mut control.label);
+                            self.translate(&mut control.label);
                         }
                         _ => self.label(&mut control.label),
                     }
@@ -328,7 +339,7 @@ fn assert_everything_is_in_its_place(
 ) {
     let mut found = Vec::new();
     // the later texts take the place of the earlier ones
-    for texts in [Texts::Japanese, Texts::English, Texts::Long] {
+    for texts in [Texts::Japanese, Texts::English, Texts::Chinese, Texts::Long] {
         for width in [px(800.), px(600.), WIDE] {
             found.extend(misplaced(cx, sheet, texts, width));
         }

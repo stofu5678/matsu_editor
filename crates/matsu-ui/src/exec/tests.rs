@@ -1061,7 +1061,7 @@ fn the_texts_are_the_ones_from_before_and_the_access_keys_the_same_in_every_lang
         ("exec-dialog-browse-cur-dir", "カレントディレクトリを参照"),
     ] {
         assert_eq!(Language::Japanese.texts().get(key), Some(japanese));
-        for language in Language::ALL {
+        for &language in Language::COMPLETE {
             let text = language.texts().get(key).expect(key);
             assert_eq!(hint_of(text), hint_of(japanese), "{language:?} {key}");
         }

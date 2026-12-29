@@ -12,6 +12,8 @@ pub enum Language {
     Japanese,
     /// Shown also for a text that the chosen language does not have yet.
     English,
+    /// Not every text is translated yet, so it is not in [`Language::COMPLETE`].
+    SimplifiedChinese,
 }
 
 /// What is built into the program for a language.
@@ -61,7 +63,7 @@ macro_rules! locale {
 
 impl Language {
     /// Every language, in the order of the enum.
-    pub const ALL: [Self; 2] = [Self::Japanese, Self::English];
+    pub const ALL: [Self; 3] = [Self::Japanese, Self::English, Self::SimplifiedChinese];
 
     /// The languages that have every text, which are the ones that the user can choose: Japanese, which the others are
     /// translated from, English, which stands in for a text that another language does not have, and each language
@@ -76,7 +78,7 @@ impl Language {
             .unwrap_or_default()
     }
 
-    /// The language tag (BCP 47): `ja`, `en`. It is what the settings file has.
+    /// The language tag (BCP 47): `ja`, `en`, `zh-Hans`. It is what the settings file has.
     pub fn tag(self) -> &'static str {
         self.locale().tag
     }
@@ -86,6 +88,7 @@ impl Language {
         match self {
             Self::Japanese => "日本語",
             Self::English => "English",
+            Self::SimplifiedChinese => "简体中文",
         }
     }
 
@@ -93,19 +96,39 @@ impl Language {
         match self {
             Self::Japanese => locale!("ja"),
             Self::English => locale!("en"),
+            Self::SimplifiedChinese => locale!("zh-Hans"),
         }
     }
 
-    /// The language of a language tag (`ja`, `en`), in upper or lower case.
+    /// The language of a language tag (`ja`, `en`, `zh-Hans`), in upper or lower case.
     pub fn from_tag(tag: &str) -> Option<Self> {
         Self::ALL
             .into_iter()
             .find(|language| language.tag().eq_ignore_ascii_case(tag))
     }
 
-    /// The language of a locale (`ja-JP`, `en_US`), whatever its region is.
+    /// The language of a locale (`ja-JP`, `en_US.UTF-8`), whatever its region is. Chinese has two scripts: the one that
+    /// the locale names counts, and without one the script that is usual in the region.
     pub fn from_locale(locale: &str) -> Option<Self> {
-        Self::from_tag(locale.split(['-', '_']).next()?)
+        // what stands behind is the encoding and the variant of a POSIX locale
+        let name = locale.split(['.', '@']).next()?;
+        let mut parts = name.split(['-', '_']);
+        let language = parts.next()?;
+        if language.eq_ignore_ascii_case("zh") {
+            return Self::of_chinese(parts);
+        }
+        Self::from_tag(language)
+    }
+
+    /// The language of a Chinese locale, from its parts after `zh`. MATSU Editor has no Traditional Chinese.
+    fn of_chinese<'a>(parts: impl Iterator<Item = &'a str> + Clone) -> Option<Self> {
+        let has = |names: &[&str]| {
+            parts
+                .clone()
+                .any(|part| names.iter().any(|name| part.eq_ignore_ascii_case(name)))
+        };
+        let traditional = !has(&["Hans"]) && has(&["Hant", "TW", "HK", "MO"]);
+        (!traditional).then_some(Self::SimplifiedChinese)
     }
 
     /// The texts of the language. They are read when they are first asked for and stay until the program ends, so

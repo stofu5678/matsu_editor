@@ -110,6 +110,7 @@ pub(crate) mod terminal;
 mod type_settings;
 pub mod ui_command;
 mod ui_commands;
+mod ui_font;
 mod unsaved;
 pub mod view;
 mod win_size_dialog;

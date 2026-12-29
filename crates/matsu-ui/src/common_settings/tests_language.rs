@@ -17,7 +17,7 @@ use matsu_commands::keymap::KeyMap;
 use matsu_config::settings::TextDefault;
 use matsu_core::buffer::Document;
 use matsu_core::model::DocumentModel;
-use matsu_i18n::Language::{English, Japanese};
+use matsu_i18n::Language::{English, Japanese, SimplifiedChinese};
 
 use super::tests::{
     Ini, cancel, choose, ok, open_window, run, setup, type_in, visual, with_dialog,
@@ -269,6 +269,11 @@ fn everything_that_is_open_takes_the_language_that_ok_chooses() {
         Some("Print settings 1")
     );
 
+    look_at_chinese(cx, handle, &recorder, &ini);
+    let again = shown(cx, &recorder);
+    let differ: Vec<_> = again.symmetric_difference(&in_english).collect();
+    assert!(differ.is_empty(), "{differ:?}");
+
     choose_language(cx, handle, Japanese);
     // GPUI's test window does not know the title that a window was opened with, only one that was set later
     in_japanese.extend(
@@ -293,6 +298,58 @@ fn everything_that_is_open_takes_the_language_that_ok_chooses() {
         assert_eq!(profile.get(section, key), start.get(section, key), "{key}");
     }
     cx.quit();
+}
+
+/// Simplified Chinese cannot be chosen yet, only be asked for at the start (`MATSU_LANGUAGE`). Everything that is open
+/// takes it from English and goes back to English.
+fn look_at_chinese(
+    cx: &mut TestAppContext,
+    handle: gpui::AnyWindowHandle,
+    recorder: &Recorder,
+    ini: &Ini,
+) {
+    let change = |cx: &mut TestAppContext, language| {
+        cx.update(|app| {
+            let old = matsu_i18n::set_language(language);
+            crate::display_language::language_changed(app, old);
+        });
+        cx.run_until_parked();
+    };
+    let font = |cx: &mut TestAppContext| {
+        cx.update(|app| gpui_component::Theme::global(app).font_family.clone())
+    };
+    let own_font = font(cx);
+    change(cx, SimplifiedChinese);
+    // every font counts as installed in the tests
+    assert_ne!(font(cx), own_font);
+    let texts = shown(cx, recorder);
+    let is_kana = |c: char| matches!(c, '\u{3041}'..='\u{30fa}');
+    let kana: Vec<_> = texts.iter().filter(|text| text.contains(is_kana)).collect();
+    assert_eq!(
+        kana,
+        [
+            "AaBbYyZz 0123 あいうえお アイウエオ 漢字",
+            "私のタイプ ( txt,log,1st,err,ps )",
+            "ＭＳ ゴシック",
+        ],
+    );
+    for text in ["title: 配置文件管理器", "插入", "C++ 方法树"] {
+        assert!(texts.contains(text), "{text}");
+    }
+
+    // the list of the languages does not have it: nothing is chosen, and OK keeps it and does not write it
+    let before = ini.profile();
+    run(cx, handle, "F_OPTION_WINDOW");
+    with_dialog(cx, |d, _, _| assert_eq!(d.values().int("language"), -1));
+    ok(cx);
+    assert_eq!(matsu_i18n::language(), SimplifiedChinese);
+    assert_eq!(
+        ini.profile().get("MATSU", "Language"),
+        before.get("MATSU", "Language")
+    );
+
+    change(cx, English);
+    assert_eq!(font(cx), own_font);
 }
 
 /// OK that changes something else, and キャンセル after a choice of a language.

@@ -153,6 +153,7 @@ pub(crate) fn run_picker(environment: Option<Language>) {
         .with_assets(gpui_kit_assets::Assets)
         .run(move |cx| {
             gpui_component::init(cx);
+            crate::ui_font::follow_language(cx);
             // the title of the message boxes (Windows), as the editor's
             matsu_platform::dialog_title::install();
             cx.on_window_closed(|cx, _| {

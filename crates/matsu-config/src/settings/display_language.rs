@@ -1,6 +1,6 @@
 //! The language of the display in the settings files (ADR-0036, the user's decision 1).
 //!
-//! `[MATSU]` `Language` of `matsu.ini` has the tag of the language (`ja`, `en`). Without it, the language that Sakura
+//! `[MATSU]` `Language` of `matsu.ini` has the tag of the language (`ja`, `en`, `zh-Hans`). Without it, the language that Sakura
 //! wrote counts, `[Common]` `szLanguageDll` (`sakura_lang_en_US.dll`, the name of the file with its texts;
 //! `sakura_core/env/CShareData_IO.cpp`). That key is only read. A language that MATSU Editor does not have is as if the
 //! key were not there, and stays in the file.
@@ -61,7 +61,7 @@ pub fn store(profile: &mut Profile, language: Language) -> Result<(), ProfileErr
 
 #[cfg(test)]
 mod tests {
-    use matsu_i18n::Language::{English, Japanese};
+    use matsu_i18n::Language::{English, Japanese, SimplifiedChinese};
 
     use super::*;
 
@@ -86,8 +86,13 @@ mod tests {
             ("[Common]\nszLanguageDll=\n", None),
             ("[Common]\nszLanguageDll=en_US\n", None),
             ("[Common]\nszLanguageDll=日本語の名前.dll\n", None),
-            // not translated yet
-            ("[Common]\nszLanguageDll=sakura_lang_zh_CN.dll\n", None),
+            (
+                "[Common]\nszLanguageDll=sakura_lang_zh_CN.dll\n",
+                Some(SimplifiedChinese),
+            ),
+            ("[MATSU]\nLanguage=zh-Hans\n", Some(SimplifiedChinese)),
+            // no language of MATSU Editor
+            ("[Common]\nszLanguageDll=sakura_lang_zh_TW.dll\n", None),
         ] {
             assert_eq!(read(text), language, "{text}");
         }
@@ -105,6 +110,10 @@ mod tests {
     fn the_list_of_the_profiles_has_a_tag_or_the_name_of_sakuras_file() {
         assert_eq!(from_profile_list("en"), Some(English));
         assert_eq!(from_profile_list("sakura_lang_en_US.dll"), Some(English));
+        assert_eq!(
+            from_profile_list("sakura_lang_zh_CN.dll"),
+            Some(SimplifiedChinese)
+        );
         assert_eq!(from_profile_list(""), None);
         assert_eq!(from_profile_list("other.dll"), None);
     }

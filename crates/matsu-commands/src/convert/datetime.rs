@@ -333,6 +333,25 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn the_names_and_the_default_pictures_in_chinese() {
+        const CHINESE: Language = Language::SimplifiedChinese;
+        let date =
+            |picture: &str| format_picture(&thursday_morning(), picture, Kind::Date, CHINESE);
+        let time = |t: &LocalTime, picture: &str| format_picture(t, picture, Kind::Time, CHINESE);
+        assert_eq!(
+            date(DEFAULT_DATE_PICTURE.text_for(CHINESE)),
+            "2026年10月15日 星期四"
+        );
+        assert_eq!(
+            time(&at(15), DEFAULT_TIME_PICTURE.text_for(CHINESE)),
+            "15:05:07"
+        );
+        assert_eq!(date("ddd MMM MMMM"), "周四 10月 十月");
+        assert_eq!(time(&at(9), "t tt"), "上 上午");
+        assert_eq!(time(&at(15), "t tt"), "下 下午");
+    }
+
+    #[test]
     fn quotes_and_other_chars() {
         let t = thursday_morning();
         assert_eq!(format_date(&t, "yyyy'-'MM'-'dd"), "2026-10-15");
