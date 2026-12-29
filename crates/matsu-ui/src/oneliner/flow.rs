@@ -74,7 +74,6 @@ use matsu_core::exec::header_text;
 use matsu_core::oneliner::{OUTPUT_CAP_BYTES, feed_lf, for_next_line, for_replace};
 use matsu_i18n::tr;
 use matsu_oneliner::{Event, Finished, Input, OutputKind, Request, RunError, StartError, TextFor};
-use matsu_platform::exec::Stopper;
 
 use crate::ai_ask::Asked;
 use crate::ai_confirm::{Answer, Request as ConfirmRequest};
@@ -506,7 +505,9 @@ async fn execute(
             Ok(dir) => workdir = Some(dir),
             Err(error) => {
                 let why = tr!("ai-send-no-folder", reason = error.to_string());
-                end_log(cx, Some(&handle), failed_log(&why, Sending::NotSent, began));
+                end_log(cx, Some(&handle), || {
+                    failed_log(&why, Sending::NotSent, began)
+                });
                 release(view, cx);
                 tell(
                     cx,
@@ -548,7 +549,9 @@ async fn execute(
         Ok(run) => run,
         Err(error) => {
             let why = start_error_text(&error);
-            end_log(cx, log.as_ref(), failed_log(&why, Sending::NotSent, began));
+            end_log(cx, log.as_ref(), || {
+                failed_log(&why, Sending::NotSent, began)
+            });
             release(view, cx);
             tell(
                 cx,
@@ -576,29 +579,26 @@ async fn execute(
             true
         }
     });
-    // from here on the box ends the process with the window and with the app, or it is stopped below
+    // from here on the box ends the process with the window and with the app; without a box it is stopped below, before
+    // anything else, on this thread
     drop(until_box);
     match opened {
         Ok(true) => {}
         Ok(false) => {
-            end_log(
-                cx,
-                log.as_ref(),
-                failed_log(tr!("oneliner-log-busy"), Sending::Sent, began),
-            );
+            stopper.stop();
+            end_log(cx, log.as_ref(), || {
+                failed_log(tr!("oneliner-log-busy"), Sending::Sent, began)
+            });
             release(view, cx);
-            stop_in_background(cx, stopper);
             tell_busy(cx).await;
             return;
         }
         Err(_) => {
             // the window is gone, and the app may end before another thread runs: stopped here
             stopper.stop();
-            end_log(
-                cx,
-                log.as_ref(),
-                failed_log(tr!("oneliner-log-closed"), Sending::Sent, began),
-            );
+            end_log(cx, log.as_ref(), || {
+                failed_log(tr!("oneliner-log-closed"), Sending::Sent, began)
+            });
             return;
         }
     }
@@ -609,14 +609,13 @@ async fn execute(
         let ended_by_itself = matches!(&event, Some(Event::Failed(_)))
             || matches!(&event, Some(Event::Finished(f)) if !f.exit.stopped);
         if !ended_by_itself && view.read_with(cx, |_, _| ()).is_err() {
-            // The editor is gone (the log may still be open). Its box has stopped the run, whose end may be here
-            // already: the record says that the document was closed, not that キャンセル was pressed.
+            // The editor is gone (the log may still be open). With its window the box is gone too and has stopped the
+            // run. When only the tab was closed, the last frame still holds the box, so the run is stopped here. Its
+            // end may be here already: the record says that the document was closed, not that キャンセル was pressed.
             stopper.stop();
-            end_log(
-                cx,
-                log.as_ref(),
-                failed_log(tr!("oneliner-log-closed"), Sending::Sent, began),
-            );
+            end_log(cx, log.as_ref(), || {
+                failed_log(tr!("oneliner-log-closed"), Sending::Sent, began)
+            });
             return;
         }
         if let Some(event) = event {
@@ -627,7 +626,7 @@ async fn execute(
 
     // The process is over: the log has the end, whatever it was. The answer is the standard output as the command
     // wrote it, whatever the place of the result (the finishing of 置き換える and 次の行に入れる is in `finish`).
-    let recorded = end_log(cx, log.as_ref(), log_end(&event, began));
+    let recorded = end_log(cx, log.as_ref(), || log_end(&event, began));
 
     let stopped = matches!(&event, Event::Finished(f) if f.exit.stopped);
 
@@ -726,7 +725,9 @@ async fn begin_ai(
         if let Some((why, notice)) = refused {
             // nothing runs; the log says that nothing was sent
             if let Some(handle) = begin_log(view, cx, started_with(String::new(), None)).await {
-                end_log(cx, Some(&handle), failed_log(&why, Sending::NotSent, began));
+                end_log(cx, Some(&handle), || {
+                    failed_log(&why, Sending::NotSent, began)
+                });
             }
             release(view, cx);
             say(view, cx, notice);
@@ -858,13 +859,15 @@ async fn begin_log(
 }
 
 /// Ends the record of a run, if it has one; returns how much of the run the log has.
+/// `finished` is asked only for a run with a record: for a plain one-liner the copy of the whole output, which can be
+/// large, would be thrown away.
 fn end_log(
     cx: &mut AsyncWindowContext,
     handle: Option<&RecordHandle>,
-    finished: ai_log::Finished,
+    finished: impl FnOnce() -> ai_log::Finished,
 ) -> Option<Kept> {
     let handle = handle?;
-    cx.update(|_, app| handle.finish(finished, app))
+    cx.update(|_, app| handle.finish(finished(), app))
         .ok()
         .flatten()
 }
@@ -958,13 +961,6 @@ fn say(view: &WeakEntity<EditorView>, cx: &mut AsyncWindowContext, text: &str) {
         cx.notify();
     })
     .ok();
-}
-
-/// Ends the process without blocking the window (stopping can take a moment).
-fn stop_in_background(cx: &mut AsyncWindowContext, stopper: Stopper) {
-    cx.background_executor()
-        .spawn(async move { stopper.stop() })
-        .detach();
 }
 
 /// 外部コマンド実行's `STR_EDITVIEW_EXECCMD_ERR` in this program's words: the one-liner and why it did not run.

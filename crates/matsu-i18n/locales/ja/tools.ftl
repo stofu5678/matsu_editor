@@ -131,7 +131,8 @@ ai-send-no-log = AI ログを開けないので、送信しませんでした。
 ai-send-recorded = AI ログに記録しました（「{ $command }」）
 # A text was longer than the log keeps
 ai-send-recorded-part = AI ログに先頭だけ記録しました（「{ $command }」）
-ai-send-not-recorded = AI ログが閉じられたので、記録は残っていません。
+# The log was closed meanwhile, or its limit dropped the record
+ai-send-not-recorded = AI ログに記録は残っていません。
 # In the AI log. $button: ai-confirm-dont-send
 ai-send-log-declined = 送りませんでした。確認の窓で「{ $button }」が選ばれたか、窓が閉じられました。
 # When the program starts: the 「枠」 of the one-liners that were for an AI move to the section [AI] of matsu.ini

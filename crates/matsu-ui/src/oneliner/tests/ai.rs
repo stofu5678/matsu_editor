@@ -681,7 +681,7 @@ fn the_status_bar_does_not_say_recorded_when_the_log_was_closed(cx: &mut TestApp
     assert_eq!(w.text(cx), "abc\nanswer\n");
     assert_eq!(
         w.notice(cx).as_deref(),
-        Some("AI ログが閉じられたので、記録は残っていません。")
+        Some("AI ログに記録は残っていません。")
     );
 }
 
