@@ -20,10 +20,9 @@
 //!
 //! [ADR-0016]: https://github.com/stofu5678/matsu_editor/blob/main/docs/adr/0016-single-instance.md
 
-use std::ffi::{OsStr, OsString};
+use std::ffi::OsString;
 use std::path::PathBuf;
 
-use matsu_i18n::Language;
 use matsu_platform::instance::{Joined, Key, Request};
 
 use crate::command_line::{self, CommandLine};
@@ -149,25 +148,6 @@ fn remove_associations() -> i32 {
     }
 }
 
-/// The environment variable with the language of the texts (`ja`, `en`), to look at a translation while the texts
-/// move to `matsu-i18n` (ADR-0036). Not for users, who get a setting when every text has moved: until then the rest
-/// of the program stays Japanese.
-const LANGUAGE_ENV: &str = "MATSU_LANGUAGE";
-
-/// The language that [`LANGUAGE_ENV`] asks for: none when it is not set or is empty, and (told on the standard
-/// error) when MATSU Editor does not have it.
-fn language_of_env(value: Option<&OsStr>) -> Option<Language> {
-    let value = value.filter(|value| !value.is_empty())?;
-    let language = value.to_str().and_then(Language::from_tag);
-    if language.is_none() {
-        let value = value.display();
-        eprintln!(
-            "matsu: {LANGUAGE_ENV}={value}: MATSU Editor does not have this language; ignored"
-        );
-    }
-    language
-}
-
 /// Runs MATSU Editor for a command line (the arguments after the program name) until the last window
 /// closes. Returns at once if the arguments were handed to a MATSU Editor that is running already.
 pub fn launch(args: Vec<OsString>) {
@@ -175,14 +155,11 @@ pub fn launch(args: Vec<OsString>) {
     if is_remove_associations(&args) {
         std::process::exit(remove_associations());
     }
-    // Before the first text is shown, by the process of the profile manager below too.
-    if let Some(language) = language_of_env(std::env::var_os(LANGUAGE_ENV).as_deref()) {
-        matsu_i18n::set_language(language);
-    }
+    let environment = crate::start_language::of_environment();
     // The process that shows the profile manager alone, for the launch that waits for it
     // (`profile_manager::startup`).
     if crate::profile_manager::startup::is_picker(&args) {
-        crate::profile_manager::startup::run_picker();
+        crate::profile_manager::startup::run_picker(environment);
         return;
     }
     // Before anything that GPUI logs: `MATSU_FONT_DIAGNOSTICS` installs the logger (and nothing
@@ -223,16 +200,26 @@ pub fn launch(args: Vec<OsString>) {
     // is made under the lock that a rename holds, so the two are ordered (`in_use::mark_ordered`).
     crate::profile_manager::in_use::mark_this_process();
     // The settings of the old name are copied to the new places before the file is read.
-    crate::settings::migrate_old_settings();
+    let old_settings = crate::settings::migrate_old_settings();
     // The store of the settings file: the one way every reader and writer of `matsu.ini` goes through while the program
     // runs (`matsu_config::ini_store`). Made here, where the file is first read.
     let store = crate::settings::open_store();
     // The one-liners that were marked for a generative AI move to `[AI]` (ADR-0035), still before the file is read.
-    crate::ai_send::startup::move_at_start(store.as_ref());
+    let moved = crate::ai_send::startup::move_at_start(store.as_ref());
     // The files of this command line come first, through the entry that the others use.
     tx.send_blocking(first).ok();
-    // The one read of the file at the start: `UserSettings` is built from what the store reads.
-    let user = crate::settings::UserSettings::load(store.as_ref());
+    // The one read of the file at the start: the language and `UserSettings` come from what the store reads.
+    let file = crate::settings::SettingsFile::read(store.as_ref());
+    // No text of the display is made before this: what happened above is kept as a value, and told now.
+    crate::start_language::settle(
+        environment,
+        file.content(),
+        old_settings.left_behind(),
+        store.as_ref(),
+    );
+    old_settings.tell();
+    moved.tell();
+    let user = crate::settings::UserSettings::from_file(file);
     let _receiver = if separate {
         None
     } else {
@@ -327,16 +314,6 @@ mod tests {
             REMOVE_ASSOCIATIONS
         ])));
         assert!(!is_remove_associations(&os(&["--remove-association"])));
-    }
-
-    #[test]
-    fn the_language_variable_names_a_language_that_there_is() {
-        let language = |value: &str| language_of_env(Some(OsStr::new(value)));
-        assert_eq!(language("en"), Some(Language::English));
-        assert_eq!(language("ja"), Some(Language::Japanese));
-        assert_eq!(language("xx"), None);
-        assert_eq!(language(""), None);
-        assert_eq!(language_of_env(None), None);
     }
 
     #[test]

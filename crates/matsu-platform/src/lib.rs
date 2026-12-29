@@ -35,6 +35,7 @@ pub mod free_space;
 pub mod help;
 pub mod ime_mode;
 pub mod instance;
+pub mod locale;
 pub mod login_path;
 pub mod long_path;
 pub mod menu_icons;

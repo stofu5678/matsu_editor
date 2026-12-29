@@ -52,7 +52,9 @@
 //!   settings file itself); it is not in the file.
 //! * `nDefaultIndex` is the row (0 is 「(default)」, 1 is `P[1]`) that starts when `-PROF` is not given, or -1
 //!   for none. A value above `nCount` or below -1 is read as -1 (`IOProfSettings`).
-//! * `szDllLanguage` is the language file Sakura loads. MATSU Editor has no language files; the value is kept
+//! * `szDllLanguage` is the language file that Sakura loads for the window of the manager. MATSU Editor has no
+//!   language files: it takes the language from the name of the file
+//!   ([`display_language::from_profile_list`](crate::settings::display_language::from_profile_list)). The value is kept
 //!   as it is, so that the file stays one that Sakura's format allows.
 //! * `bDefaultSelect` is the check box 「デフォルト設定にして起動」.
 //!

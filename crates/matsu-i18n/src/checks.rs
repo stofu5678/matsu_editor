@@ -12,10 +12,6 @@ use fluent_bundle::concurrent::FluentBundle;
 use crate::Language;
 use crate::texts::messages;
 
-/// The languages that have every text: Japanese, which the others are translated from, English, which stands in
-/// for a text that another language does not have, and each language that the user can choose.
-const COMPLETE: [Language; 2] = [Language::Japanese, Language::English];
-
 /// The texts of a language as they are written in its files, by their keys.
 type Written = BTreeMap<&'static str, &'static str>;
 
@@ -325,8 +321,8 @@ fn every_language_agrees_with_japanese() {
 #[test]
 fn a_complete_language_has_every_text() {
     let japanese = written(Language::Japanese);
-    for language in COMPLETE {
-        let texts = written(language);
+    for language in Language::COMPLETE {
+        let texts = written(*language);
         let keys = japanese.keys().copied();
         let missing: Vec<&str> = keys.filter(|key| !texts.contains_key(key)).collect();
         assert_eq!(missing, NOTHING, "{language:?}");

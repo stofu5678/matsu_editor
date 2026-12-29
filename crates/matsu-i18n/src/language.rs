@@ -60,8 +60,34 @@ macro_rules! locale {
 }
 
 impl Language {
-    /// Every language.
+    /// Every language, in the order of the enum.
     pub const ALL: [Self; 2] = [Self::Japanese, Self::English];
+
+    /// The languages that have every text, which are the ones that the user can choose: Japanese, which the others are
+    /// translated from, English, which stands in for a text that another language does not have, and each language
+    /// whose translation is finished. The checks of this crate make sure that nothing is missing in them.
+    pub const COMPLETE: &[Self] = &[Self::Japanese, Self::English];
+
+    /// The language at `index` of [`Self::ALL`]; the default one when there is none.
+    pub(crate) fn at(index: u8) -> Self {
+        Self::ALL
+            .get(usize::from(index))
+            .copied()
+            .unwrap_or_default()
+    }
+
+    /// The language tag (BCP 47): `ja`, `en`. It is what the settings file has.
+    pub fn tag(self) -> &'static str {
+        self.locale().tag
+    }
+
+    /// The name of the language in its own words, which is the same in every language of the program.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Japanese => "日本語",
+            Self::English => "English",
+        }
+    }
 
     pub(crate) fn locale(self) -> Locale {
         match self {
@@ -74,7 +100,12 @@ impl Language {
     pub fn from_tag(tag: &str) -> Option<Self> {
         Self::ALL
             .into_iter()
-            .find(|language| language.locale().tag.eq_ignore_ascii_case(tag))
+            .find(|language| language.tag().eq_ignore_ascii_case(tag))
+    }
+
+    /// The language of a locale (`ja-JP`, `en_US`), whatever its region is.
+    pub fn from_locale(locale: &str) -> Option<Self> {
+        Self::from_tag(locale.split(['-', '_']).next()?)
     }
 
     /// The texts of the language. They are read when they are first asked for and stay until the program ends, so

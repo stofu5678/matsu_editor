@@ -2,7 +2,7 @@
 //! checked in `checks.rs`.
 
 use crate::language::Locale;
-use crate::{Language, Texts, Value, key, set_language, tr};
+use crate::{Language, Texts, Value, key, language, set_language, tr};
 
 /// The texts of a language that has one file, `file`.
 fn texts(tag: &'static str, file: &'static str) -> Texts {
@@ -25,11 +25,11 @@ fn a_text_is_looked_up_by_its_key() {
 }
 
 #[test]
-fn the_program_is_in_japanese_unless_another_language_was_chosen_first() {
+fn the_program_is_in_japanese_unless_another_language_was_chosen() {
     assert_eq!(tr!("common-button-cancel"), "キャンセル(X)");
     // The language that the tests have anyway, so that no other test of the process sees a change.
-    assert!(set_language(Language::Japanese));
-    assert!(!set_language(Language::English));
+    assert_eq!(set_language(Language::Japanese), Language::Japanese);
+    assert_eq!(language(), Language::Japanese);
     assert_eq!(tr!("common-button-cancel"), "キャンセル(X)");
 }
 
@@ -87,9 +87,30 @@ fn the_macro_with_values_gives_the_text_of_the_program() {
 #[test]
 fn a_language_is_found_by_its_tag() {
     for language in Language::ALL {
-        assert_eq!(Language::from_tag(language.locale().tag), Some(language));
+        assert_eq!(Language::from_tag(language.tag()), Some(language));
+        // the number of a language is its place in the list
+        assert_eq!(Language::at(language as u8), language);
     }
+    assert_eq!(Language::at(200), Language::default());
     assert_eq!(Language::from_tag("EN"), Some(Language::English));
     assert_eq!(Language::from_tag("english"), None);
     assert_eq!(Language::from_tag(""), None);
+}
+
+#[test]
+fn a_locale_gives_its_language_whatever_the_region_is() {
+    for (locale, language) in [
+        ("ja", Some(Language::Japanese)),
+        ("ja-JP", Some(Language::Japanese)),
+        ("ja_JP", Some(Language::Japanese)),
+        ("en-Latn-GB", Some(Language::English)),
+        ("en_US", Some(Language::English)),
+        // Jamaican Creole
+        ("jam-JM", None),
+        ("fr-FR", None),
+        ("C", None),
+        ("", None),
+    ] {
+        assert_eq!(Language::from_locale(locale), language, "{locale}");
+    }
 }

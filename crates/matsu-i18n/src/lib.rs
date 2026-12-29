@@ -9,8 +9,8 @@
 //! * `const RUN: Key = key!("exec-dialog-run");` is for a table, or for a label that is needed in two places. It
 //!   keeps the key and not the text; [`Key::text`] gives the text when it is shown.
 //!
-//! Ask for a text when it is drawn and do not keep it: the language will change while the program runs (a later
-//! stage of the ADR), and asking costs one look into a map.
+//! Ask for a text when it is drawn and do not keep it: the language can change while the program runs
+//! ([`set_language`]), and asking costs one look into a map.
 //!
 //! To add a text, write it in the file of `ja` and in the file of `en`, and use its key. The tests of this crate
 //! (`checks.rs`) compare the keys in the code with the files, and the files with each other. To see it in English,
@@ -27,26 +27,27 @@ mod language;
 mod tests;
 mod texts;
 
-use std::sync::OnceLock;
+use std::sync::atomic::{AtomicU8, Ordering};
 
 pub use language::{Language, PerLanguage};
 pub use texts::{Texts, Value};
 
-/// The language of the program, chosen once when it starts.
-static LANGUAGE: OnceLock<Language> = OnceLock::new();
+/// The language of the program, as its place in [`Language::ALL`]. `Relaxed` is enough: nothing else goes with the
+/// number, and the texts of a language never change.
+static LANGUAGE: AtomicU8 = AtomicU8::new(Language::Japanese as u8);
 
-/// Makes `language` the language of the program. Only the first call counts, and it comes before the first text is
-/// shown; returns whether this call was it.
+/// Makes `language` the language of the program, and returns the one it was before. The texts that are asked for from
+/// now on are in it; what keeps a text has to ask again.
 ///
 /// Not for tests: it would change the language of all the tests of the process. They run in Japanese, and look into
 /// another language with [`Language::texts`].
-pub fn set_language(language: Language) -> bool {
-    LANGUAGE.set(language).is_ok()
+pub fn set_language(language: Language) -> Language {
+    Language::at(LANGUAGE.swap(language as u8, Ordering::Relaxed))
 }
 
 /// The language of the program: Japanese when none was chosen.
 pub fn language() -> Language {
-    LANGUAGE.get().copied().unwrap_or_default()
+    Language::at(LANGUAGE.load(Ordering::Relaxed))
 }
 
 /// The key of a text, made with [`key!`]. A type of its own, so that a key is not drawn in place of its text.
