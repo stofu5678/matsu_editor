@@ -29,14 +29,14 @@ defaults-folder-app-data = Données d'applications\
 
 ## The print settings, the document types, the backup and the dictionaries of the keyword help
 
-defaults-print-setting = Impression { $number }
+defaults-print-setting = Paramètres d'impression { $number }
 defaults-type-basic = Par défaut
 defaults-type-text = Texte
 defaults-type-assembler = Assembleur
 defaults-type-batch = Fichier de commandes MS-DOS
 defaults-type-rich-text = Texte enrichi
-defaults-type-ini = Fichier INI
-defaults-type-numbered = Type { $number }
+defaults-type-ini = Fichier de paramètres
+defaults-type-numbered = Paramètres { $number }
 defaults-backup-recycle-bin = (Corbeille)
 defaults-dictionary-not-found = [Fichier de dictionnaire introuvable]
 defaults-menu-new-node = À modifier

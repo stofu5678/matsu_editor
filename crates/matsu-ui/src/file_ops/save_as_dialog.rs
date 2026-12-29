@@ -486,6 +486,7 @@ impl Render for SaveAsDialog {
             .aria_label(tr!("files-dialog-eol"))
             .track_focus(&self.eol_focus)
             .flex()
+            .flex_wrap()
             .border_1()
             .border_color(rgb(ring(Field::Eol)))
             .bg(rgb(0xffffff))

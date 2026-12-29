@@ -15,13 +15,13 @@ settings-macro-reload = Recharger le fichier à chaque exécution de la macro(&L
 settings-macro-cancel-timer = Délai avant de proposer l'annulation
 settings-macro-cancel-timer-after = s
 settings-macro-auto-run = Exécution auto :
-settings-macro-on-opened = Après nouveau/ouverture(&O)
+settings-macro-on-opened = Après création/ouverture(&O)
 settings-macro-on-type-changed = Après changement de type(&T)
 settings-macro-on-save = Avant l'enregistrement(&S)
 settings-macro-list-number = N°
 settings-macro-list-name = Nom de la macro
 settings-macro-list-file = Nom du fichier
-settings-macro-list-reload = Recharger
+settings-macro-list-reload = Recharger à l'exécution
 settings-macro-list-auto-run = Exécution auto
 settings-macro-choose-dir = Sélectionner le dossier des macros
 
@@ -74,7 +74,7 @@ settings-plugin-zip-not-unpacked =
     { $reason }
 settings-plugin-error-no-definition = Le fichier de définition du plugin (plugin.def) est absent
 settings-plugin-error-no-id = Plugin.ID est absent
-settings-plugin-error-reserved-char = « { $characters } » est interdit dans Plugin.ID
+settings-plugin-error-reserved-char = Les caractères « { $characters } » sont interdits dans Plugin.ID
 settings-plugin-error-id-digit = Plugin.ID ne peut pas commencer par un chiffre
 settings-plugin-error-table-full = Impossible d'ajouter d'autres plugins
 settings-plugin-error-same-id = Annulé par l'utilisateur
@@ -91,7 +91,7 @@ settings-macro-list = Macros définies
 
 settings-plugin-enable-one = Activer(&V)
 settings-plugin-disable-one = Désactiver(&N)
-settings-plugin-run-test = Essayer(&T)
+settings-plugin-run-test = Exécuter un essai(&T)
 settings-plugin-list-id = ID
 settings-plugin-agreed = Fichiers acceptés
 settings-plugin-state-enabled = Activé
@@ -131,14 +131,14 @@ settings-plugin-confirm-author = Auteur : { $value }
 settings-plugin-confirm-version = Version : { $value }
 settings-plugin-confirm-url = Site de distribution : { $value }
 settings-plugin-confirm-folder = Dossier : { $value }
-settings-plugin-confirm-none = (aucun)
+settings-plugin-confirm-none = (non indiqué)
 settings-plugin-confirm-folder-not-found = (introuvable)
 settings-plugin-confirm-when = S'exécute :
 settings-plugin-confirm-languages = Langages (interpréteurs) :
 settings-plugin-confirm-item = • { $text }
 settings-plugin-confirm-language = { $language } ({ $interpreter })
 settings-plugin-confirm-unknown-language = Type inconnu de MATSU Editor (.{ $extension })
-settings-plugin-confirm-warning = Ce plugin s'exécute avec vos droits, sans aucune restriction. N'activez que ceux qui viennent d'une source de confiance.
+settings-plugin-confirm-warning = Ce plugin s'exécute avec vos droits, sans aucune restriction. N'activez que des plugins qui viennent d'une source de confiance.
 settings-plugin-when-command = Quand vous le choisissez dans un menu, la barre d'outils ou au clavier (seulement dans ce cas)
 settings-plugin-when-editor-start = Automatiquement à l'ouverture d'une fenêtre
 settings-plugin-when-editor-end = Automatiquement à la fermeture d'une fenêtre
@@ -191,14 +191,14 @@ settings-oneliner-note =
     Écrivez la commande sur une seule ligne. Le shell est celui de la page « Shell ».
     Un numéro sans commande n'est pas défini.
     Pour envoyer du texte à une IA générative, utilisez la page « IA générative ».
-    Un emplacement dont l'état est « Emplacement d'IA » n'est pas exécuté. Il n'a pas pu être déplacé vers la page « IA générative » et ne peut pas être modifié ici (libérez de la place dans cette page : il y sera déplacé au prochain démarrage).
+    Un emplacement dont l'état est « Emplacement d'IA générative » n'est pas exécuté. Il n'a pas pu être déplacé vers la page « IA générative » et ne peut pas être modifié ici (libérez de la place dans cette page : il y sera déplacé au prochain démarrage).
 settings-oneliner-list = Unilignes définis
 settings-oneliner-list-number = N°
 settings-oneliner-list-name = Nom
 settings-oneliner-list-command = Commande
 settings-oneliner-list-output = Emplacement du résultat
 settings-oneliner-list-state = État
-settings-oneliner-state-ai = Emplacement d'IA
+settings-oneliner-state-ai = Emplacement d'IA générative
 settings-oneliner-problem-name-break = Un nom ne peut pas contenir de saut de ligne.
 settings-oneliner-problem-command-break = Une commande ne peut pas contenir de saut de ligne. Écrivez-la sur une seule ligne.
 settings-oneliner-problem-name-too-long = Le nom est trop long. Il est limité à { $max } caractères (un emoji, par exemple, compte pour 2).

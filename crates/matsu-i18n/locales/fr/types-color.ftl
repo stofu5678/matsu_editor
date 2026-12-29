@@ -58,9 +58,9 @@ types-color-item-not = Lignes de cahier
 types-color-item-lno = Numéro de ligne
 types-color-item-mod = Numéro de ligne (modifiée)
 types-color-item-ebk = Fond des lignes paires
-types-color-item-tab = Symbole TAB
+types-color-item-tab = Symbole de tabulation
 types-color-item-spc = Espace demi-chasse
-types-color-item-zen = Espace japonais
+types-color-item-zen = Espace pleine chasse
 types-color-item-ctl = Caractère de contrôle
 types-color-item-eol = Symbole de fin de ligne
 types-color-item-rap = Symbole de retour à la ligne
@@ -138,7 +138,7 @@ types-regex-full = Impossible d'en ajouter d'autres.
 types-regex-not-framed =
     Entourez le mot-clé regex de / et /k.
     S'il contient /, entourez-le de m# et #k.
-types-regex-already = Le même mot-clé est déjà ajouté.
+types-regex-already = Ce mot-clé a déjà été ajouté.
 types-regex-not-compiled =
     Le format est incorrect, ou la bibliothèque d'expressions régulières est introuvable.
     Voulez-vous l'ajouter ?

@@ -13,7 +13,7 @@ settings-edit-enable-line-mode-paste = Permettre le collage en mode ligne(&L)
 settings-edit-convert-eol-paste = Convertir les fins de ligne au collage(&P)
 settings-edit-group-drag-drop = Glisser-déposer
 settings-edit-use-ole-drag-drop = Édition par glisser-déposer(&D)
-settings-edit-use-ole-drop-source = Permettre de faire glisser du texte depuis ici(&S)
+settings-edit-use-ole-drop-source = Permettre de faire glisser du texte depuis cette fenêtre(&S)
 settings-edit-group-overwrite = Mode refrappe
 settings-edit-not-overwrite-crlf = Ne pas écraser les fins de ligne(&N)
 settings-edit-overwrite-fix-mode = Compléter par des espaces selon la largeur des caractères(&F)
@@ -33,8 +33,8 @@ settings-edit-box-select-lock = Verrouiller la sélection lors des déplacements
 
 ## ファイル (the dialog IDD_PROP_FILE)
 
-settings-file-group-share = Contrôle exclusif des fichiers
-settings-file-share-mode = Contrôle exclusif(&H)
+settings-file-group-share = Verrouillage des fichiers
+settings-file-share-mode = Verrouillage(&H)
 settings-file-share-mode-none = Aucun
 settings-file-share-mode-deny-write = Interdire l'écriture
 settings-file-share-mode-deny-read-write = Interdire la lecture et l'écriture
@@ -57,7 +57,7 @@ settings-file-drop-file-num-max-after = fichiers à la fois
 settings-file-restore-cur-position = Rétablir la position du curseur à l'ouverture(&C)
 settings-file-restore-bookmarks = Rétablir les signets à l'ouverture(&B)
 settings-file-auto-mime-decode = Décoder les en-têtes MIME à l'ouverture(&D)
-settings-file-query-if-code-change = Demander si l'encodage diffère de la dernière fois(&Q)
+settings-file-query-if-code-change = Demander si l'encodage diffère de celui de la dernière fois(&Q)
 settings-file-alert-if-file-not-exist = Avertir si le fichier à ouvrir n'existe pas(&E)
 settings-file-alert-if-large-file = Avertir si le fichier à ouvrir est volumineux(&T)
 settings-file-alert-file-size-after = Mo ou plus
@@ -123,7 +123,7 @@ settings-format-group-quote-string = Signe de citation(&Q)
 
 settings-search-group-search = Recherche / remplacement / Grep
 settings-search-caret-text-for-search = Utiliser le texte au curseur comme recherche par défaut(&C)
-settings-search-inherit-key-other-view = Reprendre les critères des autres vues pour rechercher vers le haut/bas(&I)
+settings-search-inherit-key-other-view = Rechercher le suivant/précédent avec les critères modifiés dans les autres vues(&I)
 settings-search-regexp-lib = Bibliothèque d'expressions régulières(&L)
 settings-search-group-grep = Grep
 settings-search-grep-exit-confirm = Demander d'enregistrer en mode Grep(&V)
@@ -132,11 +132,11 @@ settings-search-group-grep-tag-jump = Saut de tag depuis le résultat de Grep
 settings-search-gtjw-return = Saut de tag avec Entrée(&E)
 settings-search-gtjw-ldblclk = Saut de tag par double-clic(&W)
 settings-search-group-tag-jump = Saut de tag
-settings-search-tag-jump-mode = Recherche du fichier de tags(&T) :
-settings-search-tag-jump-mode-keyword = Recherche par mot-clé(&K) :
+settings-search-tag-jump-mode = Recherche dans les fichiers de tags(&T) :
+settings-search-tag-jump-mode-keyword = Recherche par mot-clé dans les fichiers de tags(&K) :
 settings-search-tag-jump-mode-first = Ne pas chercher dans le fichier suivant
-settings-search-tag-jump-mode-hit = Si trouvé, ne pas chercher dans le fichier suivant
-settings-search-tag-jump-mode-exact = Si correspondance exacte, ne pas chercher dans le fichier suivant
+settings-search-tag-jump-mode-hit = En cas de résultat, ne pas chercher dans le fichier suivant
+settings-search-tag-jump-mode-exact = En cas de correspondance exacte, ne pas chercher dans le fichier suivant
 settings-search-tag-jump-mode-all = Chercher dans le fichier suivant
 
 ## キー割り当て (the dialog IDD_PROP_KEYBIND)
@@ -163,7 +163,7 @@ settings-keys-wrong-format =
 settings-keyword-set = Nom du jeu
 settings-keyword-add-set = Ajouter un jeu(&M)
 settings-keyword-rename-set = Renommer(&H)
-settings-keyword-delete-set = Supprimer(&R)...
+settings-keyword-delete-set = Supprimer le jeu(&R)...
 settings-keyword-group-words = Mots-clés colorés(&K)
 settings-keyword-info = (max. { $max } caractères, mots-clés : { $count }, libres : { $free })
 settings-keyword-edit-word = Modifier(&E)

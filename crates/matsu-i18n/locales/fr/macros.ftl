@@ -36,7 +36,11 @@ macro-output-running = Sortie de la macro (en cours)
 macro-output-stop = Arrêter
 macro-output-close = Fermer
 macro-output-lines = Sortie
-macro-output-line-rest = … ({ $count } caractères de plus)
+macro-output-line-rest =
+    { $count ->
+        [one] … ({ $count } caractère de plus)
+       *[other] … ({ $count } caractères de plus)
+    }
 
 ## Texts of MATSU Editor: why a macro does not run
 

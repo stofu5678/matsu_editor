@@ -40,7 +40,7 @@ oneliner-failed =
     { $line }
     { $reason }
 oneliner-error-shell =
-    Le shell défini dans les paramètres est inutilisable.
+    Le paramètre du shell est inutilisable.
     { $reason }
 oneliner-error-encoding = Le texte à envoyer contient des caractères (des emojis, par exemple) que l'encodage du shell (cmd) ne peut pas représenter. L'uniligne n'a pas été exécuté.
 oneliner-error-input =
@@ -96,9 +96,9 @@ ai-send-moved =
     } vers les destinations d'IA générative ([AI]). Les raccourcis clavier, menus personnalisés, barres d'outils et macros (F_ONELINER_n, OneLinern) qui appelaient un emplacement déplacé ne l'atteignent plus.
 ai-send-move-full =
     Les destinations d'IA générative ([AI]) sont toutes occupées : { $count ->
-        [one] { $count } emplacement d'IA générative des unilignes n'a pas pu être déplacé
-       *[other] { $count } emplacements d'IA générative des unilignes n'ont pas pu être déplacés
-    }. Tant qu'il n'y a pas de place, ces emplacements ne fonctionnent pas.
+        [one] { $count } emplacement d'IA générative des unilignes n'a pas pu être déplacé. Tant qu'il n'y a pas de place, il ne fonctionne pas.
+       *[other] { $count } emplacements d'IA générative des unilignes n'ont pas pu être déplacés. Tant qu'il n'y a pas de place, ils ne fonctionnent pas.
+    }
 
 ## 生成 AI: the window before sending
 
@@ -114,17 +114,17 @@ ai-confirm-large = Le texte est volumineux (plus de { $size }). Vérifiez que vo
 ai-confirm-secrets = Avertissement : lignes qui ressemblent à des secrets (clés API, jetons, clés privées, etc.) : { $count }. Elles sont affichées en partie masquées.
 ai-confirm-secret-line = Ligne { $line } ({ $kinds }) : { $text }
 ai-confirm-secret-separator = ,{" "}
-ai-confirm-secret-api-key = Clé API (sk-)
-ai-confirm-secret-github = Jeton GitHub
-ai-confirm-secret-gitlab = Jeton GitLab
-ai-confirm-secret-aws = Clé d'accès AWS
-ai-confirm-secret-private-key = Clé privée
-ai-confirm-secret-slack = Jeton Slack
-ai-confirm-secret-google = Clé API Google
-ai-confirm-secret-stripe = Clé Stripe
+ai-confirm-secret-api-key = clé API (sk-)
+ai-confirm-secret-github = jeton GitHub
+ai-confirm-secret-gitlab = jeton GitLab
+ai-confirm-secret-aws = clé d'accès AWS
+ai-confirm-secret-private-key = clé privée
+ai-confirm-secret-slack = jeton Slack
+ai-confirm-secret-google = clé API Google
+ai-confirm-secret-stripe = clé Stripe
 ai-confirm-secret-jwt = JWT
-ai-confirm-secret-bearer = Jeton Bearer
-ai-confirm-secret-url-password = Mot de passe dans une URL
+ai-confirm-secret-bearer = jeton Bearer
+ai-confirm-secret-url-password = mot de passe dans une URL
 ai-confirm-more-secrets = Autres lignes : { $count }
 ai-confirm-text = Texte à envoyer (début et fin ; les parties qui ressemblent à des secrets sont masquées)
 ai-confirm-empty = (vide)
@@ -171,14 +171,14 @@ ai-log-command-line = Ligne de commande
 ai-log-instructions = Instructions
 ai-log-input = Entrée
 ai-log-answer = Réponse (sortie standard)
-ai-log-stderr = Erreur standard
+ai-log-stderr = Sortie d'erreur standard
 ai-log-characters =
     {" "}({ $count ->
         [one] { $count } caractère
        *[other] { $count } caractères
     })
 ai-log-cut = Le texte est long : seuls les { $size } premiers Kio sont conservés (taille d'origine : { $original } octets).
-ai-log-none = (aucun)
+ai-log-none = (vide)
 
 ## プラグインの設定 (the dialog IDD_PLUGIN_OPTION)
 
@@ -212,9 +212,9 @@ database-cannot-read =
     { $path }
     { $reason }
 database-no-default =
-    Aucune connexion à une base de données n'est définie comme celle à utiliser.
+    La connexion à la base de données à utiliser n'est pas définie.
     { $path }
-    Dans ce fichier, écrivez dans Default= de [Database] le nom d'une [Connection.nom].
+    Dans ce fichier, écrivez dans Default= de la section [Database] le nom d'une section [Connection.nom].
     Pour seulement choisir une connexion et exécuter, utilisez « { $command } » du menu Outils.
 database-cannot-use =
     La connexion est inutilisable.
@@ -222,7 +222,7 @@ database-cannot-use =
     { $reason }
 database-problem-name = Le nom de connexion { $name } n'est pas utilisable.
 database-problem-kind = Kind={ $value } de la connexion { $name } est un type inconnu.
-database-problem-encoding = L'encodage { $value } de la connexion { $name } est un nom inconnu.
+database-problem-encoding = Le nom d'encodage { $value } de la connexion { $name } est inconnu.
 database-problem-no-command = La connexion { $name } n'a pas de Command=.
 database-problem-no-default = La connexion de Default={ $name } n'est pas dans le fichier.
 database-example-question =
@@ -247,7 +247,7 @@ database-choose-row-name = { $name }, { $kind }, { $command }
 database-choose-none =
     Il n'y a aucune connexion à choisir.
     { $path }
-    Écrivez une [Connection.nom] dans ce fichier.
+    Écrivez une section [Connection.nom] dans ce fichier.
 database-password =
     Un mot de passe semble être écrit dans la commande de la connexion { $name } ({ $word }).
     N'écrivez pas le mot de passe dans la commande : confiez-le au mécanisme du client (~/.pgpass, mysql_config_editor, Oracle Wallet, gcloud auth, authentification intégrée de Windows, etc.). La commande n'est pas exécutée.
@@ -259,7 +259,7 @@ database-save-no = Non
 database-not-saved = Le SQL ne peut pas être exécuté sur la base de données sans être enregistré dans un fichier.
 database-file-name-unreadable = Le nom du fichier n'est pas lisible comme du texte : exécution impossible.
 database-cannot-run =
-    Impossible d'exécuter sur la connexion { $name }.
+    Impossible d'exécuter avec la connexion { $name }.
     { $reason }
 database-error-no-file = Il n'y a pas de fichier à exécuter.
 database-error-file-name = Le nom du fichier contient un caractère ({ $character }) qui ne peut pas être transmis à la commande en toute sécurité. Renommez le fichier avant de l'exécuter. Si la commande de la connexion est une commande unique qui commence par un client comme psql ou mysql, les noms avec des espaces, etc. sont aussi utilisables.

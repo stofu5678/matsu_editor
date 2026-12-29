@@ -28,7 +28,7 @@ settings-general-close-all-confirm =
     Confirmer avant de fermer plusieurs
     fenêtres d'édition à la fois(&U)
 settings-general-exit-confirm =
-    Confirmer avant de fermer les fenêtres
+    Confirmer avant de fermer les fenêtres d'édition
     en quittant complètement MATSU Editor(&V)
 settings-general-group-scroll = Défilement
 settings-general-repeated-scroll-lines = Nombre de lignes(&N)
@@ -48,9 +48,9 @@ settings-general-wheel-control-key = Touche Ctrl
 settings-general-wheel-shift-key = Touche Maj
 settings-general-group-history = Historique
 settings-general-max-mru-file = Nombre max. de fichiers(&M)
-settings-general-clear-mru-file = Vider l'historique(&C)...
+settings-general-clear-mru-file = Effacer l'historique(&C)...
 settings-general-max-mru-folder = Nombre max. de dossiers(&X)
-settings-general-clear-mru-folder = Vider l'historique(&L)...
+settings-general-clear-mru-folder = Effacer l'historique(&L)...
 settings-general-clear-mru-file-question =
     L'historique des fichiers récents va être supprimé.
     Continuer ?
@@ -72,11 +72,11 @@ settings-window-group-basic = Paramètres de base
 settings-window-disp-toolbar = Barre d'outils(&T)
 settings-window-disp-funckey-wnd = Touches de fonction(&K)
 settings-window-disp-status-bar = Barre d'état(&S)
-settings-window-scroll-bar-horz = Défilement horizontal(&R)
+settings-window-scroll-bar-horz = Barre de défilement horizontale(&R)
 settings-window-dark-mode = Mode sombre(&D)
 settings-window-tab-bar-note =
-    La barre d'onglets se règle
-    dans la page [Barre d'onglets]
+    L'affichage de la barre d'onglets
+    se règle dans la page [Barre d'onglets]
 settings-window-menu-icon = Icônes dans les menus(&I)
 settings-window-win-size = Position et taille(&W)...
 settings-window-group-ruler = Règle / numéros de ligne
@@ -111,8 +111,8 @@ settings-main-menu-up = ↑(&U)
 settings-main-menu-down = ↓(&O)
 settings-main-menu-right = →(&R)
 settings-main-menu-left = ←(&L)
-settings-main-menu-expand = Tout ouvrir(&H)
-settings-main-menu-collapse = Tout fermer(&Z)
+settings-main-menu-expand = Tout développer(&H)
+settings-main-menu-collapse = Tout réduire(&Z)
 settings-main-menu-import = Importer(&I)...
 settings-main-menu-export = Exporter(&X)...
 settings-main-menu-check = Vérifier(&T)
@@ -129,7 +129,7 @@ settings-main-menu-delete-question =
     L'élément sélectionné et tous ses sous-éléments vont être supprimés.
     Continuer ?
 settings-main-menu-check-ok = Aucun problème détecté.
-settings-main-menu-check-no-settings = [Paramètres communs] est absent.
+settings-main-menu-check-no-settings = Il manque [Paramètres communs].
 settings-main-menu-check-too-many-tops = Trop d'éléments au premier niveau.
 settings-main-menu-check-too-many-rows = Trop d'éléments.
 settings-main-menu-check-duplicate-key = Certaines touches d'accès sont en double.
@@ -150,7 +150,7 @@ settings-toolbar-insert = →(&A)
 settings-toolbar-add = >>(&B)
 settings-toolbar-up = ↑(&U)
 settings-toolbar-down = ↓(&O)
-settings-toolbar-wrap = Retour(&W)
+settings-toolbar-wrap = Retour à la ligne(&W)
 settings-toolbar-separator-row = ---------------------
 settings-toolbar-wrap-row = -- Retour à la ligne --
 settings-toolbar-unknown-row = ------ inconnu ------
@@ -221,11 +221,11 @@ settings-main-menu-set-name = Définir(&J)
 settings-main-menu-key = Touche d'accès(&Y)
 settings-main-menu-set-key = Définir(&G)
 settings-main-menu-unknown-row = (inconnu) { $text }
-settings-main-menu-import-title = Importer le menu principal
+settings-main-menu-import-title = Importer les paramètres du menu principal
 settings-main-menu-import-choose = Importer
-settings-tab-blocked = La barre d'onglets ne peut pas être modifiée pendant la lecture d'un fichier
+settings-tab-blocked = Impossible de changer l'affichage des onglets pendant la lecture d'un fichier
 settings-custom-menu-key = Touche d'accès(&Y)
 settings-custom-menu-set-key = Définir(&G)
 settings-custom-menu-unknown-row = (inconnu) { $text }
-settings-custom-menu-import-title = Importer les menus personnalisés
+settings-custom-menu-import-title = Importer les paramètres des menus personnalisés
 settings-custom-menu-import-choose = Importer

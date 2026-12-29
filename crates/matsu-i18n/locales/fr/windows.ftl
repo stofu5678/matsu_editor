@@ -10,7 +10,7 @@ windows-print-setting = Mise en page(1)
 windows-print-rename = Renommer(2)...
 windows-print-font-han = Police demi-chasse(F)
 windows-print-font-zen = Police pleine chasse(K)
-windows-print-font-height = Hauteur police(P)
+windows-print-font-height = Hauteur de police(P)
 windows-print-line-spacing = Interligne(S)
 windows-print-columns = Colonnes(C)
 windows-print-column-space = Espace col.(E)
@@ -18,15 +18,15 @@ windows-print-paper = Taille du papier(Z)
 windows-print-orientation = Orientation
 windows-print-portrait = Portrait(I)
 windows-print-landscape = Paysage(A)
-windows-print-margin-top = Marge haut(T)
+windows-print-margin-top = Marge du haut(T)
 windows-print-margin-bottom = Bas(B)
 windows-print-margin-left = Gauche(L)
 windows-print-margin-right = Droite(R)
-windows-print-settings = Options
+windows-print-settings = Paramètres
 windows-print-line-number = Imprimer les numéros de ligne(N)
-windows-print-word-wrap = Ne pas couper les mots latins(W)
+windows-print-word-wrap = Ne pas couper les mots en caractères latins(W)
 windows-print-kinsoku-head = Interdit en début de ligne
-windows-print-kinsoku-ret = Laisser dépasser les fins de ligne
+windows-print-kinsoku-ret = Laisser dépasser les sauts de ligne
 windows-print-kinsoku-tail = Interdit en fin de ligne
 windows-print-kinsoku-kuto = Laisser dépasser la ponctuation
 windows-print-chars-per-line = Caractères par ligne :
@@ -61,13 +61,13 @@ windows-size-title = Position et taille de la fenêtre
 windows-size-group-position = Position au démarrage
 windows-size-position-default = Non définie(&D)
 windows-size-position-save = Dernière position(&I)
-windows-size-position-set = Indiquée(&S)
+windows-size-position-set = Personnalisée(&S)
 windows-size-x = Position X(&X)
 windows-size-y = Position Y(&Y)
 windows-size-group-size = Taille
 windows-size-size-default = Non définie(&E)
 windows-size-size-save = Dernière taille(&N)
-windows-size-size-set = Indiquée(&T)
+windows-size-size-set = Personnalisée(&T)
 windows-size-width = Largeur(&W)
 windows-size-height = Hauteur(&G)
 windows-size-kind-normal = Normale
@@ -168,7 +168,7 @@ windows-import-not-a-type-file =
     Le format n'est pas valide.
     L'importation est arrêtée
 windows-import-other-version =
-    La version diffère de celle du MATSU Editor qui a exporté le fichier ({ $version }/{ $structure }).
+    Le fichier a été exporté par une autre version de MATSU Editor ({ $version }/{ $structure }).
     Voulez-vous l'importer ?
 windows-import-done =
     Le fichier a été importé.
@@ -184,7 +184,7 @@ windows-profile-create = Nouveau(N)
 windows-profile-rename = Renommer(R)
 windows-profile-delete = Supprimer(D)
 windows-profile-set-default = Définir par défaut(F)
-windows-profile-clear-default = Annuler le défaut(C)
+windows-profile-clear-default = Ne plus utiliser par défaut(C)
 windows-profile-create-title = Nom du nouveau profil
 windows-profile-create-message = Saisissez le nom du profil
 windows-profile-rename-title = Renommer le profil
@@ -223,8 +223,8 @@ windows-profile-name-default = { $name }, par défaut
 windows-print-done = Impression terminée
 windows-print-cancelled = L'impression a été annulée
 windows-print-no-window = Impossible d'obtenir la fenêtre à imprimer
-windows-preview-wait = Attendez la fin de la disposition des pages.
-windows-preview-laying-out = Disposition en cours... { $percent } %
+windows-preview-wait = Attendez la fin de la pagination.
+windows-preview-laying-out = Pagination en cours... { $percent } %
 windows-font-title = Police
 windows-font-family = Police :
 windows-font-style = Style :
@@ -243,7 +243,7 @@ windows-about-description =
     La licence est { $license }
     MATSU Editor est un éditeur de texte fondé sur SAKURA Editor et réécrit en Rust
     Il suit la conception de SAKURA Editor, avec certaines particularités qui lui sont propres
-    Une partie du code est portée sous la zlib License
+    Une partie du code a été portée sous la licence zlib
     Il fonctionne sous Windows, Mac et Linux
 windows-help-search-in-page = Toute l'aide a été ouverte en une seule page. Utilisez la recherche du navigateur ({ $key })
 windows-help-no-keyword-lookup = Ce système ne permet pas de rechercher un mot-clé dans l'aide : le fichier a été ouvert
@@ -274,7 +274,7 @@ windows-assoc-cannot-read =
     { $reason }
 windows-assoc-chosen = { $list } : MATSU Editor est choisi dans « Applications par défaut » de Windows. Quel que soit l'état de cette case, un double-clic ouvre donc MATSU Editor. Pour changer, choisissez une autre application pour chaque extension dans les paramètres de Windows, « Applications », « Applications par défaut ».
 windows-assoc-overridden = { $list } : une autre application est choisie dans « Applications par défaut » de Windows. Un double-clic ouvre donc cette application. Pour ouvrir ces fichiers avec MATSU Editor, choisissez-le pour chaque extension dans les paramètres de Windows, « Applications », « Applications par défaut ».
-windows-assoc-inactive = { $list } : les types ont été écrits, mais ils ne sont pas encore actifs, car update-mime-database est introuvable. Installez shared-mime-info, puis cochez de nouveau.
+windows-assoc-inactive = { $list } : les types ont été écrits, mais ils ne sont pas encore actifs, car update-mime-database est introuvable. Installez shared-mime-info, puis cochez de nouveau la case.
 windows-assoc-no-default-app = { $type } : aucune application par défaut
 windows-assoc-other-apps =
     Types qu'un double-clic ouvre avec une autre application que MATSU Editor :
@@ -285,7 +285,7 @@ windows-assoc-done =
 windows-assoc-refused =
     Types dont MATSU Editor n'a pas pu devenir l'application par défaut (refus ou échec) :
     { $lines }
-windows-assoc-confirm-mac = macOS peut vous demander de confirmer la modification. Les types que vous n'autorisez pas ne changent pas.
+windows-assoc-confirm-mac = macOS peut vous demander de confirmer la modification. Les types pour lesquels vous ne l'autorisez pas ne changent pas.
 windows-assoc-other-default =
     Le paramètre a été écrit, mais un autre paramètre du bureau est prioritaire : MATSU Editor n'est pas l'application par défaut (réponse du bureau).
     { $lines }

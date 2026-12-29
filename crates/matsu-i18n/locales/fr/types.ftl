@@ -25,11 +25,11 @@ types-screen-wrap-method-column = À la colonne définie
 types-screen-wrap-method-window = Au bord de la fenêtre
 types-screen-max-line-ketas = Largeur des lignes(&R)
 types-screen-column-space = Espace entre caractères(&C)
-types-screen-column-space-after = points
+types-screen-column-space-after = pixels
 types-screen-line-space = Espace entre lignes(&L)
-types-screen-line-space-after = points
-types-screen-tab-space = Largeur TAB(&T)
-types-screen-tab-arrow = Symbole TAB(&A)
+types-screen-line-space-after = pixels
+types-screen-tab-space = Largeur des tabulations(&T)
+types-screen-tab-arrow = Symbole de tabulation(&A)
 types-screen-tab-arrow-character = Caractère
 types-screen-tab-arrow-short = Flèche courte
 types-screen-tab-arrow-long = Flèche longue
@@ -44,7 +44,7 @@ types-screen-smart-indent = Retrait intelligent(&S)
 types-screen-smart-indent-none = Aucun
 types-screen-smart-indent-c-cpp = C/C++
 types-screen-indent-chars = Autres caractères de retrait(&I)
-types-screen-indent-layout = Retrait des lignes suivantes(&2)
+types-screen-indent-layout = Retrait après retour à la ligne(&2)
 types-screen-indent-layout-none = Aucun
 types-screen-indent-layout-tx2x = tx2x
 types-screen-indent-layout-line-start = Début de ligne logique
@@ -73,8 +73,8 @@ types-screen-group-font = Police propre au type
 types-screen-use-type-font = Utiliser(&G)
 types-screen-type-font-button = Police(&F)...
 types-screen-group-kinsoku = Règles de coupure
-types-screen-word-wrap = Ne pas couper les mots latins(&W)
-types-screen-kinsoku-ret = Laisser dépasser les fins de ligne(&^)
+types-screen-word-wrap = Ne pas couper les mots en caractères latins(&W)
+types-screen-kinsoku-ret = Laisser dépasser les sauts de ligne(&^)
 types-screen-kinsoku-hide = Masquer ce qui dépasse(&-)
 types-screen-kinsoku-kuto = Laisser dépasser la ponctuation(&\)
 types-screen-kinsoku-head = Interdit en début de ligne(&[)
@@ -145,11 +145,11 @@ types-support-ext-help-browse = (&2)...
 types-support-group-ext-html-help = Aide HTML externe(&P)
 types-support-ext-html-help-browse = (&3)...
 types-support-html-help-single = Ne pas ouvrir plusieurs visionneuses(&N)
-types-support-chk-enter-at-end = Avertir si les fins de ligne sont mélangées à l'enregistrement(&E)
+types-support-chk-enter-at-end = Avertir à l'enregistrement si les fins de ligne sont mélangées(&E)
 types-support-group-indent-cpp = Paramètres de retrait C/C++
 types-support-indent-cpp-string = Ignorer les chaînes(&S)
 types-support-indent-cpp-comment = Ignorer les commentaires(&C)
-types-support-indent-cpp-undo = Annuler séparément de la saisie(&U)
+types-support-indent-cpp-undo = Annuler le retrait séparément de la saisie(&U)
 types-support-detect-indent = Détecter le style de retrait à la lecture d'un fichier(&T)
 
 ## キーワードヘルプ (the dialog IDD_PROP_KEYHELP)
@@ -170,7 +170,7 @@ types-keyhelp-rmenu-none = Ne pas afficher
 types-keyhelp-rmenu-top = Afficher en haut
 types-keyhelp-rmenu-bottom = Afficher en bas
 types-keyhelp-full = Impossible d'en ajouter d'autres.
-types-keyhelp-already = Ce dictionnaire est déjà ajouté.
+types-keyhelp-already = Ce dictionnaire a déjà été ajouté.
 types-keyhelp-import-invalid-lines =
     Une partie des données n'a pas pu être lue
     Lignes incorrectes : { $count }
@@ -178,26 +178,26 @@ types-keyhelp-import-invalid-lines =
 ## The choice of the keyword sets (the dialog IDD_DIALOG_KEYWORD_SELECT)
 
 types-keyword-title = Paramètres des mots-clés colorés
-types-keyword-slot = Mots-clés { $number }
+types-keyword-slot = Mots-clés colorés { $number }
 
 ## Texts of MATSU Editor
 
 types-plugin-not-usable = (plugin inutilisable { $number })
 types-plugin-not-resident = { $plugin } (doit rester résident : UseCache=1)
 types-window-code-page-number = Page de codes
-types-window-code-page-note = CP propose seulement les pages de codes pour lesquelles MATSU Editor a une table. Les pages de codes OEM comme 437 ou 850, et celles sans table comme ISO-2022-KR, ne peuvent pas être choisies. Le résultat est ainsi le même sur tous les systèmes, sans la conversion de Windows.
+types-window-code-page-note = CP propose seulement les pages de codes pour lesquelles MATSU Editor a une table de conversion. Les pages de codes OEM comme 437 ou 850, et celles sans table comme ISO-2022-KR, ne peuvent pas être choisies. Le résultat est ainsi le même sur tous les systèmes, sans utiliser les fonctions de conversion de Windows.
 types-window-ime-note = Indisponible sur ce système : une application ne peut pas y activer ou désactiver l'IME ni choisir son mode de saisie. (Seul IMM32 de Windows permet à une application de piloter l'IME.)
 types-window-doc-icon-note = Indisponible sur ce système : l'icône d'une fenêtre ne peut pas y changer selon le document. (Les icônes des onglets dépendent de « Afficher les icônes » dans la page « Barre d'onglets ».)
 types-keyhelp-list-use = Utiliser
 types-keyhelp-list-use-edit = Utiliser (○/×)
-types-screen-outline-rule-title = Sélectionner le fichier de règles de la structure
+types-screen-outline-rule-title = Sélectionner le fichier de règles d'analyse de la structure
 types-window-bg-title = Sélectionner l'image de fond
 types-support-hokan-file-title = Sélectionner le fichier de mots
 types-support-ext-help-title = Sélectionner le fichier d'aide externe
 types-support-ext-html-help-title = Sélectionner le fichier d'aide HTML externe
 types-keyhelp-import-title = Importer l'aide des mots-clés
 types-keyhelp-import-choose = Importer
-types-screen-tab-view-string-name = Caractères du symbole TAB
+types-screen-tab-view-string-name = Caractères du symbole de tabulation
 types-screen-tsv-mode-name = Mode TSV
 types-screen-outline-name = Type de règle standard
 types-screen-outline-rule-file-name = Fichier de règles
@@ -213,5 +213,5 @@ types-support-ext-help-name = Aide externe
 types-support-ext-help-browse-name = Parcourir pour choisir le fichier d'aide externe
 types-support-ext-html-help-name = Aide HTML externe
 types-support-ext-html-help-browse-name = Parcourir pour choisir le fichier d'aide HTML externe
-types-keyword-slot-name = Mots-clés { $number } : { $set }
+types-keyword-slot-name = Mots-clés colorés { $number } : { $set }
 types-keyword-none = Aucun

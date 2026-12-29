@@ -29,6 +29,7 @@
 | 対括弧 | matching bracket | parenthèse correspondante | |
 | 全角、半角 | full-width、half-width | pleine chasse、demi-chasse | |
 | 禁則（行頭、行末） | Cannot start a line、Cannot end a line | interdit en début de ligne、interdit en fin de ligne | |
+| 該当行、否該当行、該当部分（Grep） | matched line、non-matching line、matched part | ligne correspondante、ligne non correspondante、partie correspondante | trouvé は、見つかった数に使う |
 | ぶら下げ | hang | laisser dépasser | 行の外に出すこと |
 | 検索、置換 | find・search、replace | rechercher・recherche、remplacer・remplacement | |
 | ブックマーク、該当行マーク | bookmark | signet | |
@@ -44,7 +45,12 @@
 | 開き直す、再読み込み（再ロード） | Re-Open、reload | rouvrir、recharger | |
 | 控え、一時の控え | copy、temporary copy | copie、copie temporaire | バックアップの設定で作るものは sauvegarde |
 | 参照（ボタン） | Browse | Parcourir | |
-| 登録、登録済み、未登録 | register、registered、unregistered | ajouter、ajouté、non défini | enregistrer は「保存」と読める |
+| 登録（一覧に足す） | register | ajouter | enregistrer は「保存」と読める |
+| 登録済み、未登録（マクロ、ワンライナー、生成 AI の送り先） | registered、unregistered | défini、non défini | 番号の枠に中身があるかどうか |
+| 排他制御 | Exclusive | verrouillage | ファイルのロック |
+| インデント、逆インデント | indent、unindent | retrait、retrait négatif | VS Code と同じ語 |
+| マージ（重複行の削除） | merge | supprimer les lignes répétées | fusionner は行をつなぐことに読める |
+| 割り付け（印刷） | layout | pagination | |
 | 除外 | exclude | exclure | 「〜以外」は sauf |
 | お気に入り | favorites | favoris | |
 | キー割り当て | key assignment | raccourcis clavier | |

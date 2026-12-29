@@ -147,7 +147,7 @@ diff-compare-found-difference = Des différences ont été trouvées.
 history-title = Gestion de l'historique et des favoris
 history-tab-files = Fichiers
 history-tab-folders = Dossiers
-history-tab-except = Exclusions
+history-tab-except = Fichiers et dossiers exclus
 history-tab-search = Recherche
 history-tab-replace = Remplacement
 history-tab-grep-file = Fichiers Grep
@@ -220,16 +220,16 @@ history-confirm-non-favorites-folders =
     L'historique des dossiers récents va être supprimé, sauf les favoris.
     Continuer ?
 history-confirm-missing-files =
-    Les chemins inexistants vont être supprimés des fichiers récents.
+    Les chemins inexistants vont être supprimés de l'historique des fichiers récents.
     Continuer ?
 history-confirm-missing-folders =
-    Les chemins inexistants vont être supprimés des dossiers récents.
+    Les chemins inexistants vont être supprimés de l'historique des dossiers récents.
     Continuer ?
 history-confirm-missing-grep-folder =
-    Les chemins inexistants vont être supprimés des dossiers Grep récents.
+    Les chemins inexistants vont être supprimés de l'historique des dossiers Grep récents.
     Continuer ?
 history-confirm-missing-cur-dir =
-    Les chemins inexistants vont être supprimés des répertoires courants récents.
+    Les chemins inexistants vont être supprimés de l'historique des répertoires courants récents.
     Continuer ?
 history-refreshed = L'historique ({ $lists }) a été mis à jour : les modifications en cours ont été abandonnées et la liste a été réaffichée.
 history-separator = {", "}
@@ -237,7 +237,7 @@ history-except-full = La liste d'exclusion est pleine : l'ajout n'a pas pu êtr
 history-code-change-question =
     { $path }
     Ce fichier va être ouvert avec l'encodage { $new }, mais il a été ouvert la dernière fois avec un autre encodage, { $old }.
-    Utiliser le même encodage que la dernière fois ?
+    Voulez-vous utiliser le même encodage que la dernière fois ?
     • [Oui(Y)] = { $old }
     • [Non(N)] = { $new }
     {""}
@@ -251,7 +251,7 @@ filetree-from-type = Paramètres : type de fichier
 filetree-from-type-file = Paramètres : type de fichier + fichier
 filetree-from-file = Paramètres : { $path }
 filetree-check-load-ini = Charger les paramètres de chaque dossier(&I)
-filetree-default-ini = Fichier de paramètres par défaut(&J)
+filetree-default-ini = Nom du fichier de paramètres par défaut(&J)
 filetree-button-load = Charger(&V)
 filetree-group-kind = Type
 filetree-radio-file = Fichier(&F)
@@ -259,7 +259,7 @@ filetree-radio-folder = Dossier(&2)
 filetree-path = Chemin(&T)
 filetree-label = Libellé(&E)
 filetree-file = Fichier(&K)
-filetree-group-hide = Attributs à masquer
+filetree-group-hide = Masquer selon les attributs
 filetree-check-hidden = Fichier caché(&W)
 filetree-check-read-only = Lecture seule(&Z)
 filetree-check-system = Fichier système(&S)
@@ -268,7 +268,7 @@ filetree-button-insert-above = Insérer avant(&Q)
 filetree-button-insert-below = Insérer après(&A)
 filetree-button-update = Mettre à jour(&P)
 filetree-button-add-files = Insérer des fichiers(&C)...
-filetree-button-replace = Remplacer les chemins(&N)...
+filetree-button-replace = Remplacer tous les chemins(&N)...
 filetree-button-import = Importer(&M)
 filetree-button-export = Exporter(&Y)
 filetree-button-cancel = Annuler(&X)
@@ -302,7 +302,7 @@ outline-plugin-unavailable = Le plugin de cette structure n'est pas utilisable p
 outline-no-settings-folder = L'emplacement du fichier de paramètres est inconnu
 outline-unify-question =
     La position d'ancrage de cette fenêtre va être copiée dans les paramètres communs et dans ceux de tous les types de fichiers.
-    (Les autres fenêtres ouvertes seront aussi unifiées.)
+    (L'état des autres fenêtres ouvertes sera aussi unifié.)
     {""}
 diff-still-scanning =
     { $what ->

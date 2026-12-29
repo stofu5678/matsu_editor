@@ -41,7 +41,7 @@ files-insert-read-error = Une erreur s'est produite pendant la lecture du fichie
 
 ## Finding the line breaks of a huge file: the status bar, beside other cells
 
-files-scan-progress = Recherche des sauts de ligne { $percent } % (environ { $lines } lignes)
+files-scan-progress = Recherche des sauts de ligne { $percent } % (lignes : environ { $lines })
 files-scan-failed = Fichier toujours en lecture seule : impossible de trouver les sauts de ligne ({ $reason })
 files-scan-stopped = opération arrêtée
 files-scan-done = Recherche des sauts de ligne terminée (lignes : { $lines })
@@ -63,7 +63,7 @@ files-close-charset-question =
     Voulez-vous l'enregistrer avant de le fermer ?
 files-close-save = Enregistrer(Y)
 files-close-dont-save = Ne pas enregistrer(N)
-files-close-exit-question = Fermer toutes les fenêtres d'édition ouvertes et quitter ?
+files-close-exit-question = Voulez-vous fermer toutes les fenêtres d'édition ouvertes et quitter ?
 files-close-several-question = Vous allez fermer plusieurs fenêtres d'édition à la fois. Voulez-vous les fermer ?
 files-close-grep-running = Grep est en cours d'exécution.
 files-close-changed-meanwhile = Le document a changé pendant l'attente des plugins : la fermeture a été abandonnée
@@ -78,7 +78,7 @@ files-save-backup-running = Sauvegarde de { $name } (Échap pour arrêter)
 files-save-backup-progress = Sauvegarde de { $name } { $percent } % ({ $done } / { $total } Mo) (Échap pour arrêter)
 files-save-stopped = L'enregistrement a été arrêté
 files-save-running = Indisponible pendant l'enregistrement (Échap pour arrêter)
-files-save-dialog-open = Les options d'un autre « Enregistrer sous » sont en cours de choix
+files-save-dialog-open = Les paramètres d'un autre « Enregistrer sous » sont en cours de sélection
 files-save-not-needed = Rien à enregistrer : aucune modification
 files-save-done = Enregistré dans { $path }
 files-save-note-substituted =
@@ -98,11 +98,11 @@ files-save-other-window =
 files-save-other-app =
     '{ $path }'
     Impossible d'enregistrer ce fichier.
-    Le chemin n'existe pas, ou le fichier est peut-être utilisé par une autre application.
+    Le chemin n'existe peut-être pas, ou le fichier est peut-être utilisé par une autre application.
 files-changed-outside =
     { $title }
     Ce fichier a été modifié par un éditeur externe ou un autre programme.
-files-save-restored-question = Voulez-vous l'écraser avec le contenu non enregistré de la dernière session ?
+files-save-restored-question = Voulez-vous écraser le fichier avec le contenu non enregistré de la dernière session ?
 files-save-restored-yes = Écraser(Y)
 files-save-eol-question =
     Les fins de ligne sont mélangées.
@@ -114,19 +114,19 @@ files-save-unmappable-question =
     mais la conversion fera perdre certains caractères.
     Voulez-vous continuer l'enregistrement ?
 files-save-unmappable-first =
-    Premier endroit : ligne { $line }, colonne { $column }, caractère [{ $char }] { $code }
+    Première occurrence : ligne { $line }, colonne { $column }, caractère [{ $char }] { $code }
     Caractères concernés : { $total }
-    « Aller à l'endroit » y déplace le curseur sans enregistrer
+    « Aller au caractère » y déplace le curseur sans enregistrer
 files-save-unmappable-total = Caractères concernés : { $total }
 files-save-unmappable-continue = Continuer(Y)
 files-save-unmappable-stop = Ne pas enregistrer(N)
-files-save-unmappable-go = Aller à l'endroit
+files-save-unmappable-go = Aller au caractère
 files-save-failed =
     '{ $path }'
     Impossible d'enregistrer ce fichier.
 files-save-error-read-only = L'écriture est interdite
 files-save-error-no-space =
-    L'espace libre sur le disque est insuffisant (jusqu'à { $needed } Mio nécessaires, { $available } Mio libres)
+    L'espace libre sur le disque est insuffisant (nécessaire : jusqu'à { $needed } Mio ; libre : { $available } Mio)
     Le fichier d'origine n'a pas changé
 files-save-error-no-temp =
     Impossible d'enregistrer, car aucun fichier temporaire ne peut être créé dans le dossier de ce fichier (cet enregistrement n'écrit jamais dans le fichier d'origine, comme pour un fichier très volumineux ou l'écriture d'octets)
@@ -183,7 +183,7 @@ files-dialog-encoding-key = Encodage(&C) :
 files-dialog-encoding = Encodage
 files-dialog-eol-key = Fin de ligne(&E) :
 files-dialog-eol = Fin de ligne
-files-dialog-eol-none = Pas de conversion
+files-dialog-eol-none = Sans conversion
 files-dialog-bom = Ajouter un BOM
 files-dialog-charset-title = Choisir l'encodage
 
@@ -196,18 +196,18 @@ files-watch-button-close = Fermer(C)
 files-watch-button-auto-load = Désormais, recharger si non modifié(L)
 files-watch-button-notify = Désormais, seulement un message(M)
 files-watch-button-stop = Ne plus surveiller les changements(N)
-files-watch-updated = ★Fichier mis à jour { $time }
+files-watch-updated = ★Fichier mis à jour à { $time }
 
 ## Locking a file
 
 files-lock-failed-read-write =
     { $path }
     n'a pas pu être verrouillé avec « Interdire la lecture et l'écriture ».
-    Le contrôle exclusif de ce fichier n'est pas actif actuellement.
+    Le verrouillage de ce fichier n'est pas actif actuellement.
 files-lock-failed-write =
     { $path }
     n'a pas pu être verrouillé avec « Interdire l'écriture ».
-    Le contrôle exclusif de ce fichier n'est pas actif actuellement.
+    Le verrouillage de ce fichier n'est pas actif actuellement.
 files-lock-line-write = Vous verrouillez ce fichier : les autres processus ne peuvent pas l'écraser.
 files-lock-line-read-write = Vous verrouillez ce fichier : les autres processus ne peuvent ni le lire ni l'écrire.
 files-lock-line-none = Vous ne verrouillez pas ce fichier.
@@ -229,7 +229,7 @@ files-property-attributes-read-only = Attributs du fichier  /Lecture seule
 files-property-created = Date de création  { $time }
 files-property-updated = Date de modification  { $time }
 files-property-accessed = Date d'accès  { $time }
-files-property-size = Taille du fichier  { $size } octets
+files-property-size = Taille du fichier (octets)  { $size }
 files-property-time = { $day }/{ $month }/{ $year } { $time }
 
 ## Keeping the documents that are not saved
@@ -239,9 +239,9 @@ files-unsaved-clear-question = Voulez-vous supprimer le contenu conservé jusqu'
 files-unsaved-clear-delete = Supprimer
 files-unsaved-clear-keep = Conserver
 files-unsaved-copy-failed = Certaines copies de documents non enregistrés ne peuvent pas être écrites ou supprimées.
-files-unsaved-locked = Documents non enregistrés non conservés : un autre MATSU Editor utilise le dossier.
+files-unsaved-locked = Les documents non enregistrés ne sont pas conservés : un autre MATSU Editor utilise le dossier.
 files-unsaved-no-folder = Le dossier de conservation des documents non enregistrés est inutilisable.
-files-unsaved-clear-failed = Copies conservées non supprimées : un autre MATSU Editor utilise le dossier, ou il est inutilisable.
+files-unsaved-clear-failed = Impossible de supprimer les copies conservées : un autre MATSU Editor utilise le dossier, ou il est inutilisable.
 files-unsaved-too-big = Contenu non enregistré trop volumineux : il n'est pas conservé.
 files-unsaved-restored =
     { $count ->
@@ -271,7 +271,7 @@ files-settings-problems = matsu.ini : { $first } (et { $count } de plus)
 files-tag-jump-failed = Saut de tag impossible
 files-tag-jump-back-failed = Retour de saut de tag impossible
 files-reconvert-failed = Reconversion impossible : { $reason }
-files-pane-macro-running = Impossible de réunir cette partie de la fenêtre : une macro s'y exécute
+files-pane-macro-running = Impossible d'annuler ce fractionnement : une macro s'exécute dans cette partie
 files-no-profile-place = Il n'y a pas d'emplacement pour la liste des profils
 files-codes-character = Caractère :
 
@@ -289,15 +289,15 @@ edit-copy-too-big = La sélection est trop grande ({ $size } Mo, limite : { $ma
 edit-cut-too-big = La sélection est trop grande ({ $size } Mo, limite : { $max } Mo) pour être coupée. Aucun texte n'a été supprimé. Réduisez la plage et réessayez.
 edit-copy-html-long-line = La sélection contient une ligne trop longue ({ $size } Mo, limite : { $max } Mo) : impossible de copier le HTML coloré. Réduisez la plage et réessayez.
 edit-sort-too-big = La plage est trop grande ({ $size } Mo, limite : { $max } Mo) pour être triée. Aucun texte n'a été modifié. Réduisez la plage et réessayez.
-edit-merge-too-big = La plage est trop grande ({ $size } Mo, limite : { $max } Mo) pour en fusionner les lignes. Aucun texte n'a été modifié. Réduisez la plage et réessayez.
-edit-trim-too-big = La plage est trop grande ({ $size } Mo, limite : { $max } Mo) pour en supprimer les espaces. Aucun texte n'a été modifié. Réduisez la plage et réessayez.
+edit-merge-too-big = La plage est trop grande ({ $size } Mo, limite : { $max } Mo) pour en supprimer les lignes répétées. Aucun texte n'a été modifié. Réduisez la plage et réessayez.
+edit-trim-too-big = La plage est trop grande ({ $size } Mo, limite : { $max } Mo) pour en supprimer les espaces de début ou de fin. Aucun texte n'a été modifié. Réduisez la plage et réessayez.
 edit-convert-too-big = La plage est trop grande ({ $size } Mo, limite : { $max } Mo) pour être convertie. Aucun texte n'a été modifié. Réduisez la plage et réessayez.
 edit-merged =
     { $count ->
-        [one] { $count } ligne a été fusionnée.
-       *[other] { $count } lignes ont été fusionnées.
+        [one] { $count } ligne répétée a été supprimée.
+       *[other] { $count } lignes répétées ont été supprimées.
     }
-edit-nothing-to-merge = Aucune ligne à fusionner n'a été trouvée.
+edit-nothing-to-merge = Aucune ligne répétée consécutive n'a été trouvée.
 edit-unindent-selection-only = ★Retrait négatif : seulement avec une sélection
 
 ## The right-click menu of the help for keywords
@@ -310,7 +310,7 @@ keyhelp-open = Ouvrir le dictionnaire de mots-clés
 print-not-saved = (Non enregistré)
 print-preview-only = (Utilisable seulement dans l'aperçu avant impression)
 print-no-printable-area = Erreur de mise en page : il n'y a pas de zone imprimable
-print-layout-stopped = La disposition a été arrêtée
+print-layout-stopped = La pagination a été arrêtée
 
 ## Read aloud by a screen reader, not drawn
 
