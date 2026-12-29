@@ -490,19 +490,43 @@ fn closing_the_window_or_quitting_ends_the_tool_and_its_children(cx: &mut TestAp
                 handle
                     .update(cx, |_, window, _| window.remove_window())
                     .unwrap();
-                // the flow looks for its window at its next poll
-                for _ in 0..10 {
-                    cx.executor()
-                        .advance_clock(std::time::Duration::from_millis(20));
-                    cx.run_until_parked();
-                }
+                // the flow is not polled any more: the box has ended the tool
             }
-            // nothing is polled any more
             Leave::Quit => cx.quit(),
         }
         std::thread::sleep(std::time::Duration::from_secs(5));
         assert!(!file.exists(), "{leave:?}: the tool went on");
     }
+}
+
+/// The box stops the run at once, so its end can be there before the flow sees that the document is gone.
+#[gpui::test]
+fn the_log_says_that_the_document_was_closed_and_not_that_the_run_was_cancelled(
+    cx: &mut TestAppContext,
+) {
+    let (_dir, w) = open(cx, &ai_ini(LONG, AiOutput::NextLine, false), "abc\n");
+    prompt(&w, cx, 0);
+    wait_until(cx, "the box", |cx| w.running(cx));
+    let ws = workspace(&w, cx).unwrap();
+    let log = ws.read_with(cx, |ws, _| ws.ai_log_of_window()).unwrap();
+    let Win { handle, view } = w;
+    drop(view);
+    handle
+        .update(cx, |_, window, app| {
+            ws.update(app, |ws, cx| assert!(ws.close_tab_now(0, window, cx)));
+        })
+        .unwrap();
+    // the process has the time to end before the flow looks
+    std::thread::sleep(std::time::Duration::from_secs(1));
+    let mut said = String::new();
+    wait_until(cx, "the end of the record", |cx| {
+        log.read_with(cx, |view, _| {
+            let end = view.log().records().next().unwrap().result.as_ref();
+            said = end.map_or_else(String::new, |r| r.stderr.as_str().to_owned());
+            end.is_some()
+        })
+    });
+    assert_eq!(said, "文書が閉じられたので、中断しました。");
 }
 
 #[gpui::test]

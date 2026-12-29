@@ -8,6 +8,7 @@
 //! * [`flow`]: reads the text and the settings, starts the process, shows the box 「コマンド実行中・・・」 of 外部コマンド実行
 //!   (`crate::exec::running`) while it runs, and puts the result in the document (one undo step, the new text
 //!   selected), in the output window, or nowhere.
+//! * [`starting`]: starts the process, and ends it when the app ends before that box is there.
 //! * [`dialog`]: 「ワンライナーを入力して実行」 with its history and 「登録...」.
 //! * [`OneLinerList`]: the one-liners as the items of a menu (`F_ONELINER_LIST`).
 //! * [`store`]: what the dialog changes in `[OneLiner]` of the settings file: the history and a new registration.
@@ -24,6 +25,7 @@ use crate::settings::UserSettings;
 pub(crate) mod dialog;
 pub(crate) mod flow;
 pub(crate) mod list;
+mod starting;
 pub(crate) mod store;
 #[cfg(test)]
 mod tests;

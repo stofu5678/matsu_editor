@@ -14,9 +14,13 @@
 //! # While it runs
 //!
 //! The box 「コマンド実行中・・・」 of 外部コマンド実行 covers the view and has the keys, so nothing is typed into the text
-//! meanwhile. キャンセル (or Escape) stops the process and the processes it started, and nothing changes; so does the
-//! end of the app. What the window, the document and its version are is looked at again after every wait: a window
-//! that is gone ends the run, and a document that changed in spite of the box, or was replaced, gets nothing and the output window says so.
+//! meanwhile. キャンセル (or Escape) stops the process and the processes it started, and nothing changes. The box owns
+//! that stop: it also ends the process when its window closes and when the app ends (`crate::exec::running`);
+//! until the box is there, [`super::starting`] does it for the end of the app.
+//!
+//! What the window, the document and its version are is looked at again after every wait: a window that is gone ends
+//! the run, and a document that changed in spite of the box, or was replaced, gets nothing and the output window
+//! says so.
 //!
 //! # The end
 //!
@@ -69,9 +73,7 @@ use matsu_core::encoding::Eol;
 use matsu_core::exec::header_text;
 use matsu_core::oneliner::{OUTPUT_CAP_BYTES, feed_lf, for_next_line, for_replace};
 use matsu_i18n::tr;
-use matsu_oneliner::{
-    Event, Finished, Input, OutputKind, Request, RunError, StartError, TextFor, start,
-};
+use matsu_oneliner::{Event, Finished, Input, OutputKind, Request, RunError, StartError, TextFor};
 use matsu_platform::exec::Stopper;
 
 use crate::ai_ask::Asked;
@@ -83,6 +85,7 @@ use crate::file_ops::ask::tell;
 use crate::file_ops::start as spawn_flow;
 use crate::view::EditorView;
 
+use super::starting::start_run;
 use super::workdir::WorkDir;
 
 /// How often the end of the process is looked for when it has not ended (as 外部コマンド実行 does).
@@ -536,13 +539,12 @@ async fn execute(
         output: OutputKind::Window,
         path: login_path,
     };
-    // `start` reads the whole text once for `cmd` (to see that the code page can write it): not on the window's
-    // thread.
-    let started = cx
-        .background_executor()
-        .spawn(async move { start(request) })
-        .await;
-    let mut run = match started {
+    let Some(started) = start_run(cx, request).await else {
+        // the window is gone, and the record with it
+        return;
+    };
+    let until_box = started.until_box;
+    let mut run = match started.run {
         Ok(run) => run,
         Err(error) => {
             let why = start_error_text(&error);
@@ -559,17 +561,6 @@ async fn execute(
         }
     };
     let stopper = run.stopper();
-    // When the last window closes the app quits, and nothing polls this flow any more: the process and the ones it
-    // started are ended by the quit itself. Dropped with this flow, when the run is over.
-    let _stop_at_quit = cx.update({
-        let stopper = stopper.clone();
-        move |_, app| {
-            app.on_app_quit(move |_| {
-                stopper.stop();
-                async {}
-            })
-        }
-    });
 
     // Nothing awaits between the check and the box: the box is the guard against two runs at once, shared with
     // 外部コマンド実行.
@@ -585,6 +576,8 @@ async fn execute(
             true
         }
     });
+    // from here on the box ends the process with the window and with the app, or it is stopped below
+    drop(until_box);
     match opened {
         Ok(true) => {}
         Ok(false) => {
@@ -599,7 +592,8 @@ async fn execute(
             return;
         }
         Err(_) => {
-            stop_in_background(cx, stopper);
+            // the window is gone, and the app may end before another thread runs: stopped here
+            stopper.stop();
             end_log(
                 cx,
                 log.as_ref(),
@@ -610,18 +604,23 @@ async fn execute(
     }
 
     let event = loop {
-        if let Some(event) = run.poll(Duration::ZERO) {
-            break event;
-        }
-        if view.read_with(cx, |_, _| ()).is_err() {
-            // the editor is gone (the log may still be open): the run is ended and so is its record
-            stop_in_background(cx, stopper);
+        let event = run.poll(Duration::ZERO);
+        // a run that ended by itself is recorded as it ended, whether the editor is there or not
+        let ended_by_itself = matches!(&event, Some(Event::Failed(_)))
+            || matches!(&event, Some(Event::Finished(f)) if !f.exit.stopped);
+        if !ended_by_itself && view.read_with(cx, |_, _| ()).is_err() {
+            // The editor is gone (the log may still be open). Its box has stopped the run, whose end may be here
+            // already: the record says that the document was closed, not that キャンセル was pressed.
+            stopper.stop();
             end_log(
                 cx,
                 log.as_ref(),
                 failed_log(tr!("oneliner-log-closed"), began),
             );
             return;
+        }
+        if let Some(event) = event {
+            break event;
         }
         cx.background_executor().timer(POLL).await;
     };
