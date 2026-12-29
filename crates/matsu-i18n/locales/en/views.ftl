@@ -111,24 +111,33 @@ outline-remark-procedure = Procedure
 outline-remark-package-specification = ■Package Specification
 outline-remark-package-body = ■Package Body
 outline-remark-label = Label
-# Visual Basic: $kind is one of the kinds, $access one of the three after them
+# Visual Basic: $kind is one of the kinds, $access one of the accesses after them
 outline-vb-remark = { $kind } ({ $access })
-outline-vb-remark-static = { $kind } (static { $access })
-outline-vb-remark-declaration = { $kind } declaration ({ $access })
-outline-vb-remark-declaration-static = { $kind } declaration (static { $access })
 outline-vb-function = function
+outline-vb-function-declaration = function declaration
 outline-vb-procedure = procedure
+outline-vb-procedure-declaration = procedure declaration
 outline-vb-property-get = property get
+outline-vb-property-get-declaration = property get declaration
 # Sakura has "property set" for `Property Let` and "property reference" for `Property Set`.
 outline-vb-property-let = property let
+outline-vb-property-let-declaration = property let declaration
 outline-vb-property-set = property set
+outline-vb-property-set-declaration = property set declaration
 outline-vb-constant = Constant
+outline-vb-constant-declaration = Constant declaration
 outline-vb-enum = Enumerated type
+outline-vb-enum-declaration = Enumerated type declaration
 outline-vb-type = User Defined Type
+outline-vb-type-declaration = User Defined Type declaration
 outline-vb-event = event
+outline-vb-event-declaration = event declaration
 outline-vb-private = private
+outline-vb-private-static = static private
 outline-vb-friend = friend
+outline-vb-friend-static = static friend
 outline-vb-public = public
+outline-vb-public-static = static public
 
 ## DIFF差分表示: the dialog
 
@@ -220,11 +229,23 @@ history-edit-message = Please enter a string to edit.
 
 ## 履歴とお気に入りの管理: the messages
 
-# $list: the name of a tab. Sakura has "Delete recent %s history" with "(except Favorites)" and "(Missing path)" after
+# One sentence for each tab that has the button. Sakura has "Delete recent %s history" with "(except Favorites)" and "(Missing path)" after
 # it, which does not read well with every name.
-history-confirm-all = Are you sure you want to delete the recent history of "{ $list }"?
-history-confirm-non-favorites = Are you sure you want to delete the recent history of "{ $list }" except the favorites?
-history-confirm-missing = Are you sure you want to delete the missing paths from the recent history of "{ $list }"?
+history-confirm-all-files = Are you sure you want to delete the recent history of "File"?
+history-confirm-all-folders = Are you sure you want to delete the recent history of "Folder"?
+history-confirm-all-except = Are you sure you want to delete the recent history of "Exclude File/Folder"?
+history-confirm-all-search = Are you sure you want to delete the recent history of "Search"?
+history-confirm-all-replace = Are you sure you want to delete the recent history of "Replace"?
+history-confirm-all-grep-file = Are you sure you want to delete the recent history of "GREP-File"?
+history-confirm-all-grep-folder = Are you sure you want to delete the recent history of "GREP-Folder"?
+history-confirm-all-command = Are you sure you want to delete the recent history of "Command"?
+history-confirm-all-cur-dir = Are you sure you want to delete the recent history of "Current Dir"?
+history-confirm-non-favorites-files = Are you sure you want to delete the recent history of "File" except the favorites?
+history-confirm-non-favorites-folders = Are you sure you want to delete the recent history of "Folder" except the favorites?
+history-confirm-missing-files = Are you sure you want to delete the missing paths from the recent history of "File"?
+history-confirm-missing-folders = Are you sure you want to delete the missing paths from the recent history of "Folder"?
+history-confirm-missing-grep-folder = Are you sure you want to delete the missing paths from the recent history of "GREP-Folder"?
+history-confirm-missing-cur-dir = Are you sure you want to delete the missing paths from the recent history of "Current Dir"?
 # $lists: names of tabs, with history-separator between them
 history-refreshed = History ({ $lists }) has been updated, so the information being edited was discarded and the list was shown again.
 history-separator = {", "}

@@ -108,23 +108,32 @@ outline-remark-procedure = 过程
 outline-remark-package-specification = ■包规范
 outline-remark-package-body = ■包体
 outline-remark-label = 标签
-# Visual Basic: $kind is one of the kinds, $access one of the three after them
+# Visual Basic: $kind is one of the kinds, $access one of the accesses after them
 outline-vb-remark = { $kind }（{ $access }）
-outline-vb-remark-static = { $kind }（静态 { $access }）
-outline-vb-remark-declaration = { $kind }声明（{ $access }）
-outline-vb-remark-declaration-static = { $kind }声明（静态 { $access }）
 outline-vb-function = 函数
+outline-vb-function-declaration = 函数声明
 outline-vb-procedure = 过程
+outline-vb-procedure-declaration = 过程声明
 outline-vb-property-get = 属性获取
+outline-vb-property-get-declaration = 属性获取声明
 outline-vb-property-let = 属性设置
+outline-vb-property-let-declaration = 属性设置声明
 outline-vb-property-set = 属性引用
+outline-vb-property-set-declaration = 属性引用声明
 outline-vb-constant = 常量
+outline-vb-constant-declaration = 常量声明
 outline-vb-enum = 枚举类型
+outline-vb-enum-declaration = 枚举类型声明
 outline-vb-type = 用户定义类型
+outline-vb-type-declaration = 用户定义类型声明
 outline-vb-event = 事件
+outline-vb-event-declaration = 事件声明
 outline-vb-private = 私有
+outline-vb-private-static = 静态 私有
 outline-vb-friend = 友元
+outline-vb-friend-static = 静态 友元
 outline-vb-public = 公共
+outline-vb-public-static = 静态 公共
 
 ## DIFF差分表示: the dialog
 
@@ -213,15 +222,59 @@ history-edit-message = 请输入要编辑的字符串。
 ## 履歴とお気に入りの管理: the messages
 
 # $list: the name of a tab.
-history-confirm-all =
-    将删除最近使用的 { $list } 的历史记录。
+history-confirm-all-files =
+    将删除最近使用的 文件 的历史记录。
     是否继续？
     {""}
-history-confirm-non-favorites =
-    将删除最近使用的 { $list } 的历史记录中未收藏的项目。
+history-confirm-all-folders =
+    将删除最近使用的 文件夹 的历史记录。
     是否继续？
-history-confirm-missing =
-    将删除最近使用的 { $list } 中不存在的路径。
+    {""}
+history-confirm-all-except =
+    将删除最近使用的 排除文件/文件夹 的历史记录。
+    是否继续？
+    {""}
+history-confirm-all-search =
+    将删除最近使用的 搜索 的历史记录。
+    是否继续？
+    {""}
+history-confirm-all-replace =
+    将删除最近使用的 替换 的历史记录。
+    是否继续？
+    {""}
+history-confirm-all-grep-file =
+    将删除最近使用的 GREP 文件 的历史记录。
+    是否继续？
+    {""}
+history-confirm-all-grep-folder =
+    将删除最近使用的 GREP 文件夹 的历史记录。
+    是否继续？
+    {""}
+history-confirm-all-command =
+    将删除最近使用的 命令 的历史记录。
+    是否继续？
+    {""}
+history-confirm-all-cur-dir =
+    将删除最近使用的 当前目录 的历史记录。
+    是否继续？
+    {""}
+history-confirm-non-favorites-files =
+    将删除最近使用的 文件 的历史记录中未收藏的项目。
+    是否继续？
+history-confirm-non-favorites-folders =
+    将删除最近使用的 文件夹 的历史记录中未收藏的项目。
+    是否继续？
+history-confirm-missing-files =
+    将删除最近使用的 文件 中不存在的路径。
+    是否继续？
+history-confirm-missing-folders =
+    将删除最近使用的 文件夹 中不存在的路径。
+    是否继续？
+history-confirm-missing-grep-folder =
+    将删除最近使用的 GREP 文件夹 中不存在的路径。
+    是否继续？
+history-confirm-missing-cur-dir =
+    将删除最近使用的 当前目录 中不存在的路径。
     是否继续？
 # $lists: names of tabs, with history-separator between them
 history-refreshed = 历史记录({ $lists })已更新，因此已放弃正在编辑的内容并重新显示。

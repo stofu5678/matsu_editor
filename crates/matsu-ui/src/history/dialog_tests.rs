@@ -10,9 +10,9 @@ use matsu_config::history::{FileEntry, History};
 use matsu_config::settings::EditableList as _;
 
 use super::dialog::{
-    FavoriteDialog, Tab, add_to_except, append_except, delete_all, delete_missing,
-    delete_non_favorites, delete_selected, edit_except, key_column, path_exists, rows,
-    set_favorite,
+    FavoriteDialog, Tab, add_to_except, append_except, confirm_all, confirm_missing,
+    confirm_non_favorites, delete_all, delete_missing, delete_non_favorites, delete_selected,
+    edit_except, key_column, path_exists, rows, set_favorite,
 };
 use super::{HistoryOptions, HistoryState, current};
 use crate::document::SharedDocument;
@@ -1305,4 +1305,16 @@ fn the_range_anchor_does_not_outlive_the_rows(cx: &mut TestAppContext) {
         dialog.read_with(cx, |d, _| d.selected().iter().copied().collect::<Vec<_>>()),
         [0]
     );
+}
+
+#[test]
+fn a_tab_has_the_message_of_each_button_that_it_uses() {
+    for tab in Tab::ALL {
+        assert!(confirm_all(tab).contains(tab.caption()), "{tab:?}");
+        assert_eq!(confirm_non_favorites(tab).is_some(), tab.has_favorites());
+        assert_eq!(confirm_missing(tab).is_some(), tab.is_path_list());
+        for message in [confirm_non_favorites(tab), confirm_missing(tab)] {
+            assert!(message.is_none_or(|m| m.contains(tab.caption())), "{tab:?}");
+        }
+    }
 }

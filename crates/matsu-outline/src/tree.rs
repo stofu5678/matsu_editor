@@ -448,41 +448,40 @@ pub fn list_remark(info: u32) -> &'static str {
 /// The remark of an item of Visual Basic (`SetListVB`): the type, and the access and `Static` in
 /// brackets.
 pub fn vb_remark(info: u32) -> String {
-    let access = match (info >> 4) & 0x0f {
-        2 => tr!("outline-vb-private"),
-        3 => tr!("outline-vb-friend"),
+    let is_static = (info >> 8) & 0x01 != 0;
+    let is_declaration = (info >> 8) & 0x02 != 0;
+    let access = match ((info >> 4) & 0x0f, is_static) {
+        (2, false) => tr!("outline-vb-private"),
+        (2, true) => tr!("outline-vb-private-static"),
+        (3, false) => tr!("outline-vb-friend"),
+        (3, true) => tr!("outline-vb-friend-static"),
         // not found: public
-        _ => tr!("outline-vb-public"),
+        (_, false) => tr!("outline-vb-public"),
+        (_, true) => tr!("outline-vb-public-static"),
     };
-    let kind = match info & 0x0f {
-        1 => tr!("outline-vb-function"),
-        2 => tr!("outline-vb-procedure"),
-        3 => tr!("outline-vb-property-get"),
-        4 => tr!("outline-vb-property-let"),
-        5 => tr!("outline-vb-property-set"),
-        6 => tr!("outline-vb-constant"),
-        7 => tr!("outline-vb-enum"),
-        8 => tr!("outline-vb-type"),
-        9 => tr!("outline-vb-event"),
+    let kind = match (info & 0x0f, is_declaration) {
+        (1, false) => tr!("outline-vb-function"),
+        (1, true) => tr!("outline-vb-function-declaration"),
+        (2, false) => tr!("outline-vb-procedure"),
+        (2, true) => tr!("outline-vb-procedure-declaration"),
+        (3, false) => tr!("outline-vb-property-get"),
+        (3, true) => tr!("outline-vb-property-get-declaration"),
+        (4, false) => tr!("outline-vb-property-let"),
+        (4, true) => tr!("outline-vb-property-let-declaration"),
+        (5, false) => tr!("outline-vb-property-set"),
+        (5, true) => tr!("outline-vb-property-set-declaration"),
+        (6, false) => tr!("outline-vb-constant"),
+        (6, true) => tr!("outline-vb-constant-declaration"),
+        (7, false) => tr!("outline-vb-enum"),
+        (7, true) => tr!("outline-vb-enum-declaration"),
+        (8, false) => tr!("outline-vb-type"),
+        (8, true) => tr!("outline-vb-type-declaration"),
+        (9, false) => tr!("outline-vb-event"),
+        (9, true) => tr!("outline-vb-event-declaration"),
         // not defined
         _ => return String::new(),
     };
-    let is_static = (info >> 8) & 0x01 != 0;
-    let is_declaration = (info >> 8) & 0x02 != 0;
-    match (is_declaration, is_static) {
-        (false, false) => tr!("outline-vb-remark", kind = kind, access = access),
-        (false, true) => tr!("outline-vb-remark-static", kind = kind, access = access),
-        (true, false) => tr!(
-            "outline-vb-remark-declaration",
-            kind = kind,
-            access = access
-        ),
-        (true, true) => tr!(
-            "outline-vb-remark-declaration-static",
-            kind = kind,
-            access = access
-        ),
-    }
+    tr!("outline-vb-remark", kind = kind, access = access)
 }
 
 /// The order of the rows of the list (`ListView_SortItems` with `CompareFunc_Asc`): indexes into
