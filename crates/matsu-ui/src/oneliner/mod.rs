@@ -32,6 +32,7 @@ mod tests;
 mod workdir;
 
 pub(crate) use list::OneLinerList;
+pub(crate) use workdir::remove_at_quit as remove_folders_at_quit;
 
 /// The name of the submenu in the right-click menu and the main menu.
 pub(crate) const SUBMENU_NAME: Key = key!("command-group-oneliner");

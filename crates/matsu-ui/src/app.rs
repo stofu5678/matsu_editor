@@ -216,7 +216,7 @@ pub(crate) fn run(
         cx.on_app_quit(|cx| {
             // The profile stays marked as in use until every write below is done: they write to the
             // folder of the profile, which another process must not move before (`release_after`).
-            crate::profile_manager::in_use::release_after(|| {
+            let settled = crate::profile_manager::in_use::release_after(|| {
                 // The processes of the plugins end first: none is left running behind the editor.
                 crate::macros::plugin_call::shutdown_all(cx);
                 // The shells are asked to end now, on their own threads, while the copies are written below.
@@ -230,7 +230,13 @@ pub(crate) fn run(
                 // (`matsu_terminal::wait_for_closing`); the time is bounded (`terminal::QUIT_WAIT`).
                 matsu_terminal::wait_for_closing(crate::terminal::QUIT_WAIT);
                 settled
-            })
+            });
+            // The runs of the one-liners are stopped by handlers of their own, which come after this one. Their working
+            // folders can go only after that: in the future, which GPUI polls when every handler has run.
+            async move {
+                settled.await;
+                crate::oneliner::remove_folders_at_quit().await;
+            }
         })
         .detach();
         cx.on_window_closed(|cx, _| {
