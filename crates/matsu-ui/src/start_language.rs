@@ -239,7 +239,7 @@ mod tests {
             (None, missing(), "ja-JP", first(Japanese)),
             (None, missing(), "ja", first(Japanese)),
             (None, missing(), "en-GB", first(English)),
-            (None, missing(), "fr-FR", first(English)),
+            (None, missing(), "it-IT", first(English)),
             (None, missing(), "", first(English)),
         ] {
             let start = choose(environment, &file, false, || Some(os.to_owned()));

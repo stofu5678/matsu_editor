@@ -50,8 +50,8 @@ outline-title-erlang = Fonctions Erlang
 
 ## アウトライン解析: the words in the names of the items
 
-outline-name-def-pos = position de définition
-outline-name-unnamed = sans nom
+outline-name-def-pos = (définition)
+outline-name-unnamed = (sans nom)
 outline-name-undefined = nom indéfini
 outline-name-python-class = Classe
 outline-name-no-title = (Sans titre)

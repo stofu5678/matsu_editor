@@ -136,6 +136,7 @@ fn the_labels_have_the_same_letters_in_every_language() {
     // the label of its list ends with a colon, which `hint_of` does not take for a label with a key
     for language in matsu_i18n::Language::ALL {
         let color = key!("windows-import-color").text_for(language);
-        assert!(color.ends_with("(C):"), "{color}");
+        // French has a no-break blank before the colon
+        assert!(color.replace('\u{a0}', "").ends_with("(C):"), "{color}");
     }
 }
