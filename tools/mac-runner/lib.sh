@@ -19,7 +19,9 @@ ALLOWED_JOBS='ci.yml:test e2e.yml:smoke e2e.yml:screens release.yml:package:push
 VANILLA_IMAGE=ghcr.io/cirruslabs/macos-tahoe-vanilla@sha256:eeec54bfe1f076e27786c5d92b89187a05b1d109b5071eb2dcdf02d596e34640
 GOLDEN=matsu-ci-golden
 VM_PREFIX=matsu-ci-job-
-VM_CPU=4
+# All of the 8 cores of the Mac (4 fast, 4 efficient): the tests of a CI run took 535 s with 4, 494 s with 6 and
+# 457 s with 8 (2026-12-29, ADR-0027).
+VM_CPU=8
 VM_MEMORY_MB=8192
 VM_DISK_GB=100
 
