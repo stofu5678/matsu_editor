@@ -393,3 +393,42 @@ fn the_line_above_the_text_says_which_text_goes(cx: &mut TestAppContext) {
         cx.run_until_parked();
     }
 }
+
+#[gpui::test]
+fn the_title_and_the_buttons_stay_in_an_area_of_little_height(cx: &mut TestAppContext) {
+    use crate::ai_confirm::tests::{
+        assert_inside, language_of_this_process, resize, texts_that_fill,
+    };
+    language_of_this_process();
+    let (view, cx) = setup(cx);
+    let history = ["one", "two", "three", "four", "five", "six"];
+    for text in texts_that_fill() {
+        let mut request = request_for(&text, &history);
+        request.destinations = (0..8).map(|i| destination(i, "name")).collect();
+        let _slot = open(&view, cx, request);
+        // a high area first: every part has its full height there
+        resize(cx, 1200.);
+        let body = cx.debug_bounds("ai-confirm-body").expect("the body");
+        assert_eq!(body.size.height, gpui::px(250.));
+        for height in [460., 300., 200.] {
+            resize(cx, height);
+            assert_inside(
+                cx,
+                "ai-ask-overlay",
+                &["ai-ask-title", "ai-ask-send", "ai-ask-dont-send"],
+            );
+        }
+        // too little even for those: the buttons win
+        resize(cx, 80.);
+        assert_inside(cx, "ai-ask-overlay", &["ai-ask-send", "ai-ask-dont-send"]);
+        cx.simulate_keystrokes("escape");
+        cx.run_until_parked();
+    }
+}
+
+#[test]
+fn the_title_and_the_buttons_stay_in_an_area_of_little_height_in_english() {
+    crate::ai_confirm::tests::in_english(
+        "ai_ask::tests::the_title_and_the_buttons_stay_in_an_area_of_little_height",
+    );
+}

@@ -186,6 +186,7 @@ pub(crate) fn button(
     window: &Window,
 ) -> gpui::Stateful<gpui::Div> {
     crate::a11y::button(div().id(id), label)
+        .debug_selector(|| id.to_owned())
         .track_focus(handle)
         .px_4()
         .h(px(28.))
@@ -201,6 +202,7 @@ pub(crate) fn button(
 pub(crate) fn overlay(id: &'static str) -> gpui::Stateful<gpui::Div> {
     div()
         .id(id)
+        .debug_selector(|| id.to_owned())
         .absolute()
         .top_0()
         .left_0()
@@ -312,6 +314,7 @@ pub(crate) fn details(request: &Request) -> gpui::Stateful<gpui::Div> {
 
     let mut body = div()
         .id("ai-confirm-body")
+        .debug_selector(|| "ai-confirm-body".to_owned())
         .flex()
         .flex_col()
         .gap_2()
@@ -403,6 +406,7 @@ impl Render for AiConfirmDialog {
 
         let check = div()
             .id("ai-confirm-dont-ask")
+            .debug_selector(|| "ai-confirm-dont-ask".to_owned())
             .role(gpui::Role::CheckBox)
             .aria_label(tr!("ai-confirm-dont-ask"))
             .aria_toggled(if self.dont_ask_again {
@@ -456,6 +460,11 @@ impl Render for AiConfirmDialog {
             }))
             .w(px(640.))
             .max_w_full()
+            // Never higher than the area (the output panel can take much of it): the body shrinks and scrolls between
+            // the title and the buttons. When even those do not fit, what is over is cut at the top.
+            .max_h_full()
+            .overflow_hidden()
+            .justify_end()
             .p_4()
             .flex()
             .flex_col()
@@ -465,7 +474,11 @@ impl Render for AiConfirmDialog {
             .border_color(rgb(0x888888))
             .text_color(rgb(PANEL_TEXT))
             .text_size(px(14.))
-            .child(title.clone())
+            .child(
+                div()
+                    .debug_selector(|| "ai-confirm-title".to_owned())
+                    .child(title.clone()),
+            )
             .child(body)
             .child(check)
             .child(
@@ -508,4 +521,4 @@ impl EditorView {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

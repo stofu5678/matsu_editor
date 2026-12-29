@@ -242,3 +242,98 @@ fn the_two_buttons_cannot_be_mixed_up_in_any_language() {
         assert_ne!(first_word(&send), first_word(&dont_send), "{language:?}");
     }
 }
+
+// ---- the window in an area of little height (the output panel is open) ----
+
+/// Set for the process that [`in_english`] starts: the tests of this process stay in Japanese.
+const ENGLISH: &str = "AI_WINDOW_TEST_IN_ENGLISH";
+
+/// Makes this process English when [`in_english`] started it.
+pub(crate) fn language_of_this_process() {
+    if std::env::var_os(ENGLISH).is_some() {
+        matsu_i18n::set_language(matsu_i18n::Language::English);
+    }
+}
+
+/// Runs the test `name` (its whole path) alone in a process of its own, in English.
+pub(crate) fn in_english(name: &str) {
+    let output = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([name, "--exact"])
+        .env(ENGLISH, "1")
+        .output()
+        .unwrap();
+    let text = String::from_utf8_lossy(&output.stdout);
+    assert!(output.status.success(), "{text}");
+    assert!(text.contains("1 passed"), "{text}");
+}
+
+/// Texts that fill the window: lines that look like secrets, and a long one.
+pub(crate) fn texts_that_fill() -> [String; 2] {
+    let key = format!("api_key = sk-proj-{}", "0123456789abcdefABCD".repeat(2));
+    let secrets = format!("{key}\n").repeat(6);
+    let long = "とても長い行です。long words in a line. ".repeat(40) + "\n";
+    [secrets, long.repeat(200)]
+}
+
+/// Checks that the painted elements are inside of the layer that covers the view.
+pub(crate) fn assert_inside(
+    cx: &mut VisualTestContext,
+    layer: &'static str,
+    names: &[&'static str],
+) {
+    let area = cx.debug_bounds(layer).expect("the layer");
+    for name in names {
+        let at = cx.debug_bounds(name).expect(name);
+        assert!(
+            at.top() >= area.top() && at.bottom() <= area.bottom(),
+            "{name}: {at:?} is not inside of {area:?}"
+        );
+    }
+}
+
+pub(crate) fn resize(cx: &mut VisualTestContext, height: f32) {
+    cx.simulate_resize(gpui::size(gpui::px(1000.), gpui::px(height)));
+    cx.run_until_parked();
+}
+
+#[gpui::test]
+fn the_title_and_the_buttons_stay_in_an_area_of_little_height(cx: &mut TestAppContext) {
+    language_of_this_process();
+    let (view, cx) = setup(cx);
+    for text in texts_that_fill() {
+        let mut request = request_for(&text);
+        request.lead = Some(crate::ai_send::Target::Selection.plain_notice());
+        let _slot = open(&view, cx, request);
+        // a high area first: the text between the title and the buttons has its full height there
+        resize(cx, 1200.);
+        let body = cx.debug_bounds("ai-confirm-body").expect("the body");
+        assert_eq!(body.size.height, gpui::px(430.));
+        for height in [460., 300., 200.] {
+            resize(cx, height);
+            assert_inside(
+                cx,
+                "ai-confirm-overlay",
+                &[
+                    "ai-confirm-title",
+                    "ai-confirm-dont-ask",
+                    "ai-confirm-send",
+                    "ai-confirm-dont-send",
+                ],
+            );
+        }
+        // too little even for those: the buttons win
+        resize(cx, 80.);
+        assert_inside(
+            cx,
+            "ai-confirm-overlay",
+            &["ai-confirm-send", "ai-confirm-dont-send"],
+        );
+        cx.simulate_keystrokes("escape");
+        cx.run_until_parked();
+    }
+}
+
+#[test]
+fn the_title_and_the_buttons_stay_in_an_area_of_little_height_in_english() {
+    in_english("ai_confirm::tests::the_title_and_the_buttons_stay_in_an_area_of_little_height");
+}

@@ -67,6 +67,8 @@ fn lead_empty(target: Target) -> Key {
 
 /// How many rows of the history are shown at once (the rest is reached with the scroll or the keys).
 const HISTORY_ROWS: usize = 4;
+/// The least height of a list, in pixels: one row and the border.
+const LIST_MIN_HEIGHT: f32 = 24.;
 
 /// A destination of `[AI]` that the window offers.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -439,11 +441,12 @@ impl Render for AiAskDialog {
                 .border_1()
                 .border_color(rgb(ring_color(self.destinations_focus.is_focused(window))))
                 .bg(rgb(0xffffff))
+                .min_h(px(LIST_MIN_HEIGHT))
                 .max_h(px(110.))
                 .overflow_y_scroll()
                 .children(destinations);
 
-        let mut panel = crate::a11y::dialog(div().id("ai-ask-dialog"), tr!("ai-ask-title"))
+        let panel = crate::a11y::dialog(div().id("ai-ask-dialog"), tr!("ai-ask-title"))
             .key_context("AiAskDialog")
             .on_key_down(cx.listener(Self::on_key_down))
             // Tab and Shift+Tab, while the focus is on something other than the field (the field's own are the
@@ -487,7 +490,11 @@ impl Render for AiAskDialog {
             }))
             .w(px(680.))
             .max_w_full()
+            // As in the window of mode a: the part between the title and the buttons shrinks and scrolls, and when even
+            // those do not fit, what is over is cut at the top.
             .max_h_full()
+            .overflow_hidden()
+            .justify_end()
             .p_4()
             .flex()
             .flex_col()
@@ -497,7 +504,20 @@ impl Render for AiAskDialog {
             .border_color(rgb(0x888888))
             .text_color(rgb(PANEL_TEXT))
             .text_size(px(14.))
-            .child(SharedString::from(tr!("ai-ask-title")))
+            .child(
+                div()
+                    .debug_selector(|| "ai-ask-title".to_owned())
+                    .child(tr!("ai-ask-title")),
+            );
+
+        // What is between the title and the buttons. In an area of little height the lists and the details get lower
+        // first, down to about a row, and then all of it scrolls.
+        let mut middle = div()
+            .id("ai-ask-middle")
+            .flex()
+            .flex_col()
+            .gap_2()
+            .overflow_y_scroll()
             .child(tr!("ai-ask-instructions"))
             .child(
                 div()
@@ -530,7 +550,7 @@ impl Render for AiAskDialog {
                         }))
                 })
                 .collect::<Vec<_>>();
-            panel = panel
+            middle = middle
                 .child(
                     div()
                         .text_color(rgb(MUTED_TEXT))
@@ -544,25 +564,30 @@ impl Render for AiAskDialog {
                         .border_1()
                         .border_color(rgb(0xaaaaaa))
                         .bg(rgb(0xffffff))
+                        .min_h(px(LIST_MIN_HEIGHT))
                         .max_h(px(22. * HISTORY_ROWS as f32))
                         .overflow_y_scroll()
                         .children(rows),
                 );
         }
 
-        let panel = panel
+        let middle = middle
             .child(tr!("ai-ask-destinations"))
             .child(destinations)
-            .child(details(&self.confirm_request(cx)).max_h(px(250.)))
             .child(
-                div()
-                    .mt_2()
-                    .flex()
-                    .justify_end()
-                    .gap_2()
-                    .child(send)
-                    .child(dont_send),
+                details(&self.confirm_request(cx))
+                    .min_h(px(60.))
+                    .max_h(px(250.)),
             );
+        let panel = panel.child(middle).child(
+            div()
+                .mt_2()
+                .flex()
+                .justify_end()
+                .gap_2()
+                .child(send)
+                .child(dont_send),
+        );
         overlay("ai-ask-overlay").child(panel)
     }
 }
