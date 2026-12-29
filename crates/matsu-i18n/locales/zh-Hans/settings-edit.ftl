@@ -85,7 +85,7 @@ settings-file-no-filter-save-file = 保存非新建文件时显示所有文件(&
 
 settings-file-group-open = 文件打开
 settings-file-drop-file-and-close = 拖放文件时“关闭并打开”(&L)
-settings-file-drop-file-and-close-note = ←注意：只有 1 个拖放文件有效
+settings-file-drop-file-and-close-note = ←注意：仅在拖放 1 个文件时有效
 settings-file-drop-file-num-max-before = 一次最多拖放(&M)
 settings-file-drop-file-num-max-after = 个文件
 settings-file-restore-cur-position = 打开文件时恢复光标位置(&C)
@@ -210,7 +210,7 @@ settings-keys-wrong-format =
 ## 強調キーワード (the dialog IDD_PROP_KEYWORD)
 
 # Over the list of the sets
-settings-keyword-set = 关键字组
+settings-keyword-set = 组名称
 settings-keyword-add-set = 添加关键字组(&M)
 settings-keyword-rename-set = 重命名(&H)
 settings-keyword-delete-set = 删除关键字组(&R)...

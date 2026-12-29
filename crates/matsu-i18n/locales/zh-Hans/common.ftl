@@ -48,5 +48,5 @@ common-box-no = 否(N)
 common-button-select = 选择
 
 # Read aloud by a screen reader, not drawn: the two arrows of a number box. $name is the name of the box
-common-spin-increase = 增加{ $name }
-common-spin-decrease = 减少{ $name }
+common-spin-increase = 增加 { $name }
+common-spin-decrease = 减少 { $name }

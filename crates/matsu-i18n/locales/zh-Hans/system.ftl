@@ -64,9 +64,9 @@ system-print-no-printer = 无法打开打印机 { $printer }
 system-print-no-resolution = 无法获取打印机的分辨率
 system-print-cannot-make-font = 无法创建打印字体 { $font }
 system-print-cannot-start = 无法开始打印
-system-print-cannot-start-page = 无法开始页面
+system-print-cannot-start-page = 无法开始打印页面
 system-print-cannot-draw = 无法绘制文字
-system-print-cannot-end-page = 无法结束页面
+system-print-cannot-end-page = 无法结束页面的打印
 system-print-cannot-end = 无法结束打印
 
 ## Texts of MATSU Editor: the association of file types (Linux)
@@ -100,8 +100,8 @@ system-window-screen = 获取屏幕
 ## Texts of MATSU Editor: the settings of an older place, told once at the start
 ## $from and $to: a file or a folder
 
-system-settings-copied = 已将程序所在位置的设置复制到各用户的位置（从 { $from } 到 { $to }。原文件保持不变）
-system-settings-not-copied = 无法将程序所在位置的设置（{ $from }）转移到各用户的位置（{ $to }）: { $reason }。将以初始设置启动。如有需要，请手动复制
+system-settings-copied = 已将程序旁边的设置复制到当前用户的位置（从 { $from } 到 { $to }。原文件保持不变）
+system-settings-not-copied = 无法将程序旁边的设置（{ $from }）复制到当前用户的位置（{ $to }）: { $reason }。将以初始设置启动。如有需要，请手动复制
 # $old: the name that MATSU Editor had before
 system-settings-migrated = 已继承 { $old } 的设置（从 { $from } 复制到 { $to }。旧文件保持不变）
 # $count: files that are not settings

@@ -190,7 +190,7 @@ history-button-add = 添加(I)
 # Before the buttons that delete
 history-delete = 删除:
 history-button-all = 全部(A)
-history-button-non-favorites = 收藏以外(F)
+history-button-non-favorites = 未收藏项(F)
 history-button-missing = 不存在的项目(N)
 history-button-selected = 选中项(D)
 history-button-close = 关闭(C)
@@ -199,7 +199,7 @@ history-menu-edit = 编辑
 history-menu-add = 新增
 history-menu-add-except = 添加到排除列表
 history-menu-delete-all = 全部删除
-history-menu-delete-non-favorites = 删除收藏以外的项目
+history-menu-delete-non-favorites = 删除未收藏的项目
 history-menu-delete-missing = 删除不存在的项目
 history-menu-delete-selected = 删除选中项
 # The panel that asks for a text
@@ -212,14 +212,14 @@ history-edit-message = 请输入要编辑的字符串。
 
 # $list: the name of a tab.
 history-confirm-all =
-    将删除最近使用的{ $list }的历史记录。
+    将删除最近使用的 { $list } 的历史记录。
     是否继续？
     {""}
 history-confirm-non-favorites =
-    将删除最近使用的{ $list }的历史记录中收藏以外的项目。
+    将删除最近使用的 { $list } 的历史记录中未收藏的项目。
     是否继续？
 history-confirm-missing =
-    将删除最近使用的{ $list }中不存在的路径。
+    将删除最近使用的 { $list } 中不存在的路径。
     是否继续？
 # $lists: names of tabs, with history-separator between them
 history-refreshed = 历史记录({ $lists })已更新，因此已放弃正在编辑的内容并重新显示。
@@ -257,7 +257,7 @@ filetree-path = 路径(&T)
 # Not 标签, which is a tag here: the text is the name that the tree shows.
 filetree-label = 显示名称(&E)
 filetree-file = 文件(&K)
-filetree-group-hide = 隐藏的属性
+filetree-group-hide = 按属性隐藏
 filetree-check-hidden = 隐藏文件(&W)
 filetree-check-read-only = 只读(&Z)
 filetree-check-system = 系统文件(&S)
@@ -305,8 +305,8 @@ outline-plugin-unavailable = 现在无法使用此大纲插件（已禁用或未
 outline-no-settings-folder = 无法得知设置文件的位置
 # The question before 継承情報を統一
 outline-unify-question =
-    将当前画面的停靠位置信息复制到所有通用设置和文件类型设置中，进行统一。
-    （当前打开的其他画面也将统一。）
+    将当前窗口的停靠位置信息复制到所有通用设置和文件类型设置中，进行统一。
+    （当前打开的其他窗口的状态也将统一。）
     {""}
 # DIFF差分表示. $what is a side of the comparison: `own-window`, `other-window` or `other-file`.
 diff-still-scanning =
@@ -321,7 +321,7 @@ diff-too-big =
         [own-window] 此窗口的文本
         [other-window] 要比较的文本
        *[other-file] 要比较的文件
-    }过大（{ $size } MB，上限为 { $limit } MB），无法显示差异。求差异需要将两个文本全部读入内存。
+    }过大（{ $size } MB，上限为 { $limit } MB），无法显示差异。计算差异需要将两个文本全部读入内存。
 # In the status bar
 diff-text-changed = 比较差异期间文档已改变，因此未显示差异
 # ファイル内容比較

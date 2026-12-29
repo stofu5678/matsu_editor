@@ -64,7 +64,7 @@ bars-funckeys-name = 功能键
 bars-menu-bar-name = 菜单栏
 
 # The arrow beside a button of the toolbar
-bars-toolbar-menu-of = { $function }的菜单
+bars-toolbar-menu-of = { $function } 的菜单
 bars-search-box-name = 搜索框
 bars-search-box-history = 搜索历史
 bars-command-list-groups = 组

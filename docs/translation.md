@@ -82,6 +82,7 @@
 | 印刷ページ設定 | Page Setup | 页面设置 | |
 | 常駐 | resident | 常驻 | |
 | 枠（ワンライナー、生成 AI） | slot | 槽位 | |
+| ジャック（プラグイン） | jack | 事件接口 | 插孔 は物の差し込み口に読める |
 | ファイル名 | file name | 文件名 | 2 語 |
 | フォルダー、カレントディレクトリ | folder、Current Directory | 文件夹、当前目录 | 外部コマンドの作業場所だけ directory |
 | ワンライナー | one-liner | 单行命令 | 題では One-liner |

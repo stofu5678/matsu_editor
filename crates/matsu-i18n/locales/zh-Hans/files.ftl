@@ -120,7 +120,7 @@ files-save-backup-running = 正在备份 { $name } 按 Esc 停止
 files-save-backup-progress = 正在备份 { $name } { $percent }% ({ $done } / { $total } MB) 按 Esc 停止
 files-save-stopped = 已停止保存
 files-save-running = 保存期间无法使用（按 Esc 停止）
-files-save-dialog-open = 正在选择另一个“另存为”的设置
+files-save-dialog-open = 正在为另一次“另存为”选择设置
 files-save-not-needed = 没有修改，因此未保存
 # The status bar after a save, and what may follow it
 files-save-done = 已保存到 { $path }
@@ -177,7 +177,7 @@ files-save-error-no-space =
     磁盘可用空间不足（最多需要 { $needed } MiB，可用 { $available } MiB）
     原文件没有改变
 files-save-error-no-temp =
-    无法在此文件所在的文件夹中创建临时文件，因此无法保存（这种保存方式不会直接写入原文件，例如超大文件或字节列的写出）
+    无法在此文件所在的文件夹中创建临时文件，因此无法保存（与保存超大文件或写出字节序列时一样，这种保存不会直接写入原文件）
     原文件没有改变。请以其他名称保存
 files-save-error-put-back =
     写入失败（{ $cause }）
@@ -209,13 +209,13 @@ files-write-error = 写入文件时发生错误。
 # The question before the backup (STR_BACKUP_CONFORM_MSG1); the two paths stand under it. No(N) saves without a backup
 files-backup-question =
     更改之前将创建备份文件。
-    是否继续？选择 [否(N)] 时，不创建备份，直接覆盖保存（或另存为）。
+    是否创建？选择 [否(N)] 时，不创建备份，直接覆盖保存（或另存为）。
 files-backup-to-trash = 创建的备份文件将放入回收站。
 # STR_BACKUP_ERR_PATH_CRETE and STR_BACKUP_ERR_MSG: Yes(Y) saves without a backup, No(N) does not save
 files-backup-bad-path =
     生成备份路径时发生错误。
     路径过长或格式不正确。
-    是否不创建备份，直接覆盖保存？
+    是否跳过备份并直接覆盖保存？
 files-backup-failed = 创建备份失败。是否继续覆盖原文件？
 # STR_BACKUP_ERR_DELETE and STR_BACKUP_ERR_MOVE, over a path
 files-backup-delete-failed = 删除失败
@@ -309,9 +309,9 @@ files-unsaved-clear-delete = 删除
 files-unsaved-clear-keep = 保留
 # The status bar, so they are short. $count is a number of documents
 files-unsaved-copy-failed = 有些未保存文档的副本无法写入或无法删除。
-files-unsaved-locked = 另一个 MATSU Editor 正在使用，因此不保留未保存的文档。
+files-unsaved-locked = 另一个 MATSU Editor 正在使用该文件夹，因此不保留未保存的文档。
 files-unsaved-no-folder = 无法使用保留未保存文档的文件夹。
-files-unsaved-clear-failed = 另一个 MATSU Editor 正在使用，或无法使用该文件夹，因此未能删除保留的副本。
+files-unsaved-clear-failed = 该文件夹正被另一个 MATSU Editor 使用，或无法使用，因此未能删除保留的副本。
 files-unsaved-too-big = 内容过大，因此不保留未保存的内容。
 files-unsaved-restored = 已恢复上次未保存的 { $count } 个文档。
 files-unsaved-restored-changed = 其中 { $count } 个在磁盘上的文件已改变。
@@ -333,7 +333,7 @@ files-shell-tab-failed = 无法启动 Shell: { $reason }
 files-settings-problems = matsu.ini: { $first } (另有 { $count } 个)
 # STR_ERR_TAGJMP1 and STR_ERR_TAGJMPBK1
 files-tag-jump-failed = 无法进行标签跳转
-files-tag-jump-back-failed = 无法进行标签跳转返回
+files-tag-jump-back-failed = 无法返回标签跳转前的位置
 files-reconvert-failed = 无法重新转换: { $reason }
 files-pane-macro-running = 宏正在运行，无法取消该窗格的分割
 files-no-profile-place = 没有存放配置文件列表的位置

@@ -100,7 +100,7 @@ macro-started = 开始运行宏 { $name }
 # $result: one of the macro-result texts
 macro-ended = 宏 { $name }: { $result }
 # How a macro or the call of a plugin ended. $seconds: the time limit
-macro-result-timed-out = 因超时而中止 ({ $seconds } 秒)
+macro-result-timed-out = 因超时而停止 ({ $seconds } 秒)
 macro-result-stopped = 已停止
 macro-result-ended = 已正常结束 (退出代码 0)
 macro-result-failed = 因错误而结束 (退出代码 { $code })
@@ -118,15 +118,15 @@ macro-key-stopped-because = 键盘宏在第 { $count } 个调用 ({ $name }) 处
 
 plugin-waiting = 正在等待插件
 plugin-command-unusable = 现在无法使用此插件命令（插件未启用或未加载）
-plugin-not-registered = 此插件已不再注册
+plugin-not-registered = 此插件已不在注册列表中
 plugin-not-saved = 此插件尚未保存。请先按“确定”保存，然后再试
 plugin-no-definition = 无法读取 plugin.def
 plugin-not-enabled = 尚未启用。请按“启用”，再按“确定”保存，然后再试
 plugin-files-changed = 因文件已改变而停止。请再次按“启用”
 plugin-no-command = 此插件没有命令
 # A jack is an event that a plugin has a handler for; the word of plugin.def
-plugin-jack-gone = 此插件已不再使用此插孔
-plugin-jack-needs-resident = 只有常驻插件（plugin.def 的 [Wsh] 中有 UseCache=1，或 [Matsu] 中有 Resident=1）才能使用此插孔
+plugin-jack-gone = 此插件已不再使用此事件接口
+plugin-jack-needs-resident = 只有常驻插件（plugin.def 的 [Wsh] 中有 UseCache=1，或 [Matsu] 中有 Resident=1）才能使用此事件接口
 # $handler: the file of the handler
 plugin-unknown-handler = 无法运行 { $handler }。插件的处理程序必须是 .js、.cjs、.mjs、.ts、.py、.rb、.php、.ps1、.pl、.el、.applescript (仅限 macOS)、.lua、.mruby、.upy 中的一种
 plugin-stopped = 因连续失败而停止。再次按“启用”即可恢复
@@ -154,7 +154,7 @@ plugin-message = 插件 { $name }: { $message }
 plugin-jack-message = 插件 { $name }: { $jack }: { $message }
 # $result: plugin-result-failed or plugin-result-died; $reason: the first line of the error
 plugin-failed-because = 插件 { $name }: { $result }: { $reason }
-plugin-ended-early = 插件 { $name }: 在结束前已中止
+plugin-ended-early = 插件 { $name }: 在运行结束前已停止
 plugin-now-stopped = 因连续失败，已停止此插件。再次按“启用”即可恢复
 
 ## Texts of MATSU Editor: why a ZIP file of a plugin is not installed

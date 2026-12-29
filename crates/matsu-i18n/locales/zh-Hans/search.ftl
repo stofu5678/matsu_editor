@@ -41,8 +41,8 @@ search-consecutive = “全部替换”重复执行替换(I)
 # What 置換 does with the match: the heading and its four choices
 search-target = 替换对象
 search-target-match = 选中文字(0)
-search-target-before = 在选区起点(1)插入
-search-target-after = 在选区终点(2)追加
+search-target-before = 在选中区域起点(1)插入
+search-target-after = 在选中区域终点(2)追加
 search-target-line = 删除行(3)
 # Where すべて置換 replaces: the heading and its two choices
 search-area = 范围
@@ -145,8 +145,8 @@ grep-error-no-clipboard = 剪贴板中没有有效数据！
 grep-error-quotes = 请用引号正确括起目标文件、排除文件和排除文件夹的指定内容。
 grep-error-no-folder = 请指定要搜索的文件夹。
 grep-error-folder = 要搜索的文件夹不正确。
-grep-error-wildcard = 文件指定中的文件夹部分不能使用通配符
-grep-error-full-path = 文件指定中不能使用完整路径
+grep-error-wildcard = 指定文件时，文件夹部分不能使用通配符
+grep-error-full-path = 指定文件时不能使用完整路径
 # $reason comes from the library of the regular expressions
 grep-error-exclude-regex =
     排除文件的正则表达式不正确。
@@ -282,7 +282,7 @@ grep-stop = 停止
 grep-no-result-window = 无法打开 Grep 结果窗口: { $reason }
 grep-result-not-written = 无法写入 Grep 的结果
 grep-text-changed = 正在编辑的文本在搜索期间已改变，因此未进行替换。请重新执行。
-grep-error-scanning = 正在编辑的文本仍在读取超大文件，尚不能进行 Grep 替换。
+grep-error-scanning = 正在编辑的文本所属的超大文件仍在读取中，尚不能进行 Grep 替换。
 # In the result, among the hits. $size and $limit are in MB
 grep-result-changed = 替换期间文件已被更改，因此未进行替换。[{ $path }]
 grep-result-no-temp = 无法在文件夹中创建临时文件，因此未进行替换。[{ $path }]

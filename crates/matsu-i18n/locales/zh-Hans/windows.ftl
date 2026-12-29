@@ -222,7 +222,7 @@ windows-import-done =
 
 windows-profile-title = 配置文件管理器
 # Makes the chosen profile the default one when 起動 is pressed
-windows-profile-default-start = 设为默认并启动(E)
+windows-profile-default-start = 启动时设为默认(E)
 windows-profile-start = 启动(S)
 windows-profile-close = 关闭(X)
 # The buttons at the right: 140 px with their frame
@@ -295,7 +295,7 @@ windows-about-copy = 复制
 windows-about-description =
     许可证为 { $license }
     MATSU Editor 是以 SAKURA Editor 为基础、用 Rust 重新实现的文本编辑器
-    在 SAKURA Editor 的设计基础上，部分规格为自有
+    在 SAKURA Editor 的设计基础上，部分功能采用了自己的规格
     部分代码是在 zlib License 下移植的
     支持 Windows、Mac 和 Linux 多平台
 # The status bar, after the help was opened. $key is Ctrl+F, or Command+F on macOS
@@ -348,7 +348,7 @@ windows-assoc-refused =
     { $lines }
 windows-assoc-confirm-mac = macOS 可能会要求您确认更改。未允许的类型不会改变。
 windows-assoc-other-default =
-    设置已写入，但桌面的其他设置优先，因此默认应用不是 MATSU Editor（桌面的回答）。
+    设置已写入，但桌面的其他设置优先，因此默认应用不是 MATSU Editor（桌面环境返回的结果）。
     { $lines }
     MATSU Editor 不会改写各桌面的设置文件和系统的设置文件。
 windows-assoc-not-installed-mac = MATSU Editor 不是从“MATSU Editor.app”启动的，因此 macOS 不知道 MATSU Editor 是可以打开文件的应用。请从放在 /Applications 等位置的应用启动。

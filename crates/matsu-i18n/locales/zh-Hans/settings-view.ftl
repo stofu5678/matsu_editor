@@ -52,8 +52,8 @@ settings-general-close-all-confirm =
     同时关闭多个编辑窗口时
     确认(&U)
 settings-general-exit-confirm =
-    完全退出 MATSU Editor 而
-    关闭编辑窗口时确认(&V)
+    完全退出 MATSU Editor 时，
+    关闭编辑窗口前确认(&V)
 
 settings-general-group-scroll = 滚动
 # The number of the lines that the text scrolls by while a key is held down
@@ -159,7 +159,7 @@ settings-main-menu-import = 导入(&I)...
 settings-main-menu-export = 导出(&X)...
 settings-main-menu-check = 检查(&T)
 settings-main-menu-clear = 清除(&C)
-settings-main-menu-initialize = 初始设置(&E)
+settings-main-menu-initialize = 恢复初始设置(&E)
 
 # The line that stands for a separator in the tree
 settings-main-menu-separator-row = --------------------

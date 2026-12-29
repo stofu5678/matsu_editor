@@ -512,7 +512,9 @@ fn the_buttons_are_in_the_window_at_its_first_size(cx: &mut TestAppContext) {
             cx.simulate_resize(first_size);
             cx.run_until_parked();
             let one_line = buttons_are_in_the_window(cx, ids, &format!("{language:?}, {tab:?}"));
-            assert_eq!(one_line, tab == Tab::Search, "{language:?}, {tab:?}");
+            // the Chinese labels are so short that all five fit
+            let fits = tab == Tab::Search || language == Language::SimplifiedChinese;
+            assert_eq!(one_line, fits, "{language:?}, {tab:?}");
         }
     }
 }

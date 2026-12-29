@@ -69,7 +69,7 @@ types-screen-smart-indent = 智能缩进(&S)
 types-screen-smart-indent-none = 无
 types-screen-smart-indent-c-cpp = C/C++
 types-screen-indent-chars = 其他缩进字符(&I)
-types-screen-indent-layout = 自动换行行的缩进(&2)
+types-screen-indent-layout = 自动换行后的行缩进(&2)
 types-screen-indent-layout-none = 无
 types-screen-indent-layout-tx2x = tx2x
 types-screen-indent-layout-line-start = 逻辑行首
@@ -156,12 +156,13 @@ types-window-bg-pos-top-center = 顶部居中
 types-window-bg-pos-bottom-center = 底部居中
 types-window-bg-pos-center-left = 居中靠左
 types-window-bg-pos-center-right = 居中靠右
-types-window-bg-offset-x = Offset X
-types-window-bg-offset-y = Offset Y
-types-window-bg-repeat-x = Repeat X
-types-window-bg-repeat-y = Repeat Y
-types-window-bg-scroll-x = Scroll X
-types-window-bg-scroll-y = Scroll Y
+# The Japanese display has English here; these say what each setting does.
+types-window-bg-offset-x = 水平偏移
+types-window-bg-offset-y = 垂直偏移
+types-window-bg-repeat-x = 水平平铺
+types-window-bg-repeat-y = 垂直平铺
+types-window-bg-scroll-x = 水平滚动
+types-window-bg-scroll-y = 垂直滚动
 types-window-bg-transparency = 透明度
 
 ## 支援 (the dialog IDD_PROP_SUPPORT)
@@ -187,7 +188,7 @@ types-support-chk-enter-at-end = 保存时对混用的换行符发出警告(&E)
 types-support-group-indent-cpp = C/C++ 缩进详细设置
 types-support-indent-cpp-string = 忽略字符串(&S)
 types-support-indent-cpp-comment = 忽略注释(&C)
-types-support-indent-cpp-undo = 分开 Undo 缓冲区(&U)
+types-support-indent-cpp-undo = 分开撤销缓冲区(&U)
 
 types-support-detect-indent = 读取文件时检测缩进风格(&T)
 

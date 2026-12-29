@@ -71,7 +71,7 @@ oneliner-failed =
 
     { $reason }
 oneliner-error-shell =
-    无法使用设置中的 Shell。
+    无法使用 Shell 的设置。
     { $reason }
 oneliner-error-encoding = 输入中有 Shell (cmd) 的编码无法表示的字符 (表情符号等)。未执行。
 oneliner-error-input =
@@ -97,7 +97,7 @@ oneliner-document-changed = 文档已改变，因此未放入结果。
 # Why a run has no answer, in the AI log
 oneliner-log-busy = 正在执行另一个命令，因此已停止。
 oneliner-log-closed = 文档已关闭，因此已停止。
-oneliner-log-canceled = 已通过取消停止。
+oneliner-log-canceled = 已因取消而停止。
 
 ## 生成 AI: the menu and the messages
 
@@ -117,7 +117,7 @@ ai-send-cannot-read =
 ai-send-no-folder =
     无法创建工作文件夹。
     { $reason }
-ai-send-declined = 因选择不发送到生成式 AI，未发送。
+ai-send-declined = 不发送到生成式 AI，因此未发送。
 # Another dialog is open. In the AI log too
 ai-send-not-shown = 无法显示确认窗口，因此未发送。
 ai-send-changed = 文档或设置已改变，因此未发送。
@@ -133,7 +133,7 @@ ai-send-not-recorded = AI 日志中没有留下记录。
 ai-send-log-declined = 未发送。在确认窗口中选择了“{ $button }”，或窗口被关闭。
 # When the program starts: the 「枠」 of the one-liners that were for an AI move to the section [AI] of matsu.ini
 ai-send-move-failed = 无法将单行命令中的生成式 AI 槽位移到生成式 AI 发送目标（[AI]）: { $reason }。这些槽位在移动之前不会运行。
-ai-send-moved = 已将单行命令中的 { $count } 个生成式 AI 槽位移到生成式 AI 发送目标（[AI]）。曾调用这些槽位的按键绑定、自定义菜单、工具栏和宏（F_ONELINER_n、OneLinern）将不再有效。
+ai-send-moved = 已将单行命令中的 { $count } 个生成式 AI 槽位移到生成式 AI 发送目标（[AI]）。曾调用这些槽位的按键绑定、自定义菜单、工具栏和宏（F_ONELINER_n、OneLinern）将无法再调用它们。
 ai-send-move-full = 生成式 AI 发送目标（[AI]）已满，单行命令中的 { $count } 个生成式 AI 槽位未能移动。在有空位之前，这些槽位不会运行。
 
 ## 生成 AI: the window before sending
@@ -151,7 +151,7 @@ ai-confirm-counts-at-least = 至少 { $chars } 个字符 / { $lines } 行 / { $s
 # $button: ai-confirm-dont-send
 ai-confirm-large = 文本较大（超过 { $size }）。请确认是否真的要全部发送。初始选中的是“{ $button }”。
 # $count: a number as a text (`1,234`)
-ai-confirm-secrets = 警告: 有 { $count } 行看起来像机密信息（API 密钥、令牌、私钥等）。显示时已遮盖一部分。
+ai-confirm-secrets = 警告: 有 { $count } 行疑似包含机密信息（API 密钥、令牌、私钥等）。显示时已遮盖一部分。
 # $kinds: names of kinds of secrets, with ai-confirm-secret-separator between them; $text: the line
 ai-confirm-secret-line = 第 { $line } 行 ({ $kinds }): { $text }
 ai-confirm-secret-separator = 、
@@ -168,16 +168,16 @@ ai-confirm-secret-jwt = JWT
 ai-confirm-secret-bearer = Bearer 令牌
 ai-confirm-secret-url-password = URL 中的密码
 ai-confirm-more-secrets = 另有 { $count } 行
-ai-confirm-text = 要发送的文字（开头和结尾。看起来像机密信息的部分已遮盖）
+ai-confirm-text = 要发送的文字（开头和结尾。疑似机密信息的部分已遮盖）
 ai-confirm-empty = （空）
 # Between the beginning and the end of the text. $count: a number as a text (`1,234`)
 ai-confirm-omitted = （省略 { $count } 行）
-ai-confirm-partly-checked = 文本较大，因此仅检查了开头一部分中看起来像机密信息的行。字符数的统计值偏少。
+ai-confirm-partly-checked = 文本较大，因此只检查了开头一部分是否有疑似机密信息的行。字符数的统计值偏少。
 ai-confirm-tools-note = MATSU Editor 无法确认此命令的标志是否真的会关闭 AI 的工具。
-ai-confirm-secrets-note = 对看起来像机密信息的行的检查是根据其形式进行的。也有无法发现的机密信息。
+ai-confirm-secrets-note = 对疑似机密信息的行的检查只依据其形式。有些机密信息无法发现。
 # Said by a screen reader
 ai-confirm-text-name = 要发送的文字
-ai-confirm-secrets-name = 看起来像机密信息的行
+ai-confirm-secrets-name = 疑似机密信息的行
 
 ## 生成 AI: the window with instructions
 
@@ -318,7 +318,7 @@ database-example-failed =
     { $reason }
 # The dialog that chooses a connection
 database-choose-title = 选择连接并在数据库中执行
-database-choose-message = 请选择要执行的连接。
+database-choose-message = 请选择执行时使用的连接。
 # In place of the command of a connection. $word: how it gives the password (`-p`, `--password=`)
 database-choose-password = （其中似乎写有密码: { $word }。无法执行）
 # Under the list. $problems: sentences, the texts database-problem-…
@@ -343,7 +343,7 @@ database-save-no = 否
 database-not-saved = 必须先将 SQL 保存到文件，才能在数据库中执行。
 database-file-name-unreadable = 无法将文件名读取为文字，因此无法执行。
 database-cannot-run =
-    无法执行连接 { $name }。
+    无法使用连接 { $name } 执行。
 
     { $reason }
 database-error-no-file = 没有要执行的文件。

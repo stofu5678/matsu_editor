@@ -225,7 +225,7 @@ settings-terminal-shell-note =
     留空时，使用此环境的默认 Shell
     (Windows 为 PowerShell，macOS 和 Linux 为登录 Shell)。
     在 macOS 和 Linux 上，不会展开 ~ 和 $HOME。
-settings-terminal-group-scrollback = 回滚
+settings-terminal-group-scrollback = 滚动缓冲区
 settings-terminal-scrollback = 保留的行数(&L):
 settings-terminal-scrollback-note = 0 到 50000 行。每个标签页每 1 万行约使用 29 MB 内存。
 settings-terminal-new-tabs-note =
