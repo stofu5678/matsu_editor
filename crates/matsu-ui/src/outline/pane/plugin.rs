@@ -11,6 +11,7 @@ use std::time::Duration;
 
 use gpui::{Context, Entity};
 use matsu_core::buffer::Pos;
+use matsu_i18n::tr;
 use matsu_outline::{Analysis, FuncInfoArr, OutlineKind};
 use matsu_plugin::plugin_host::limit_of;
 
@@ -103,7 +104,8 @@ impl OutlinePane {
                     items: FuncInfoArr::new(),
                     kind: OutlineKind::List,
                     title: None,
-                    error: Some(HUGE_FILE_MESSAGE.to_owned()),
+                    error: Some(HUGE_FILE_MESSAGE.text().to_owned()),
+                    language: matsu_i18n::language(),
                 })
             } else {
                 run_plug(&this, &view, code, generation, cx).await
@@ -198,14 +200,11 @@ fn begin(
         return Begin::Wait(TICK);
     }
     let Some(plug) = plugin_outline::find(cx, code) else {
-        return Begin::Refused(
-            "このアウトラインのプラグインは、今は使えません（無効か、登録されていません）"
-                .to_owned(),
-        );
+        return Begin::Refused(tr!("outline-plugin-unavailable").to_owned());
     };
     collected.borrow_mut().label.clone_from(&plug.folder);
     let Some(dirs) = crate::plugin_commands::search_dirs(cx) else {
-        return Begin::Refused("設定ファイルの場所が分かりません".to_owned());
+        return Begin::Refused(tr!("outline-no-settings-folder").to_owned());
     };
     let prepared = match plugin_call::prepare_outline(
         cx,

@@ -37,16 +37,14 @@
 //! `sakura_core/types/CType_Python.cpp` (2007.02.08 genta). Strings and comments are skipped, so
 //! a line inside a long string is not taken for a definition.
 
+use matsu_i18n::Language;
+
 use crate::chars::{at, is_line_delimiter, is_space, starts_at, string_of};
+use crate::words::{PYTHON_CLASS, UNDEFINED};
 use crate::{FuncInfoArr, LineSource};
 
 /// The deepest nesting that is told apart (`MAX_DEPTH`).
 const MAX_DEPTH: usize = 10;
-
-/// `STR_OUTLINE_PYTHON_UNDEFINED`: the name of a definition without a name.
-const UNDEFINED: &str = "名称未定";
-/// `STR_OUTLINE_PYTHON_CLASS`: what a class gets after its name.
-const CLASS_SUFFIX: &str = " クラス";
 
 /// `Python_IsWordChar`.
 fn is_word_char(c: char) -> bool {
@@ -193,9 +191,9 @@ impl Scanner {
 }
 
 /// Lists the classes and functions of a Python program. The depth is the number of definitions
-/// the indentation puts it in; a `class` has `info` 4 and its name ends with " クラス", a `def`
-/// has `info` 1.
-pub fn make_func_list_python(src: &dyn LineSource) -> FuncInfoArr {
+/// the indentation puts it in; a `class` has `info` 4 and its name ends with " クラス" (in
+/// `language`), a `def` has `info` 1.
+pub fn make_func_list_python(src: &dyn LineSource, language: Language) -> FuncInfoArr {
     let mut out = FuncInfoArr::new();
     let mut scanner = Scanner::new();
     // the column of each level of the indentation
@@ -266,13 +264,14 @@ pub fn make_func_list_python(src: &dyn LineSource) -> FuncInfoArr {
                 let cap = if item_id == 4 { 512 - 8 } else { 511 };
                 let mut name = string_of(&line, col, col + name_len.min(cap));
                 if item_id == 4 {
-                    name.push_str(CLASS_SUFFIX);
+                    name.push(' ');
+                    name.push_str(PYTHON_CLASS.text_for(language));
                 }
                 name
             } else {
                 // `wcscpy(szWord + 8, ...)` writes the suffix after the end of the short name:
                 // a class without a name is shown as undefined only
-                UNDEFINED.to_owned()
+                UNDEFINED.text_for(language).to_owned()
             };
             out.push(n + 1, name, item_id, depth_index);
             // the rest of the definition is scanned from here

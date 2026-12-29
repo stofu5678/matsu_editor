@@ -35,5 +35,8 @@ common-button-help = Help(H)
 common-button-ok = OK
 # The button beside OK in a message box
 common-box-cancel = Cancel
+# The buttons of a message box that asks a question
+common-box-yes = Yes(Y)
+common-box-no = No(N)
 # The button of the system's dialog that takes the chosen file or folder
 common-button-select = Select

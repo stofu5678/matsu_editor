@@ -48,6 +48,7 @@ use gpui_component::input::{Input, InputEvent, InputState};
 use gpui_component::menu::{ContextMenuExt as _, PopupMenu, PopupMenuItem};
 use matsu_config::history::{History, Recent};
 use matsu_config::settings::EditableList;
+use matsu_i18n::{Language, tr};
 
 use super::texts::{self, TextLists};
 use crate::access_keys::{Entry, Found, OnAccessKey as _, pick};
@@ -146,15 +147,15 @@ impl Tab {
     /// The caption of the tab (`STR_DLGFAV_FILE` and the like).
     pub(crate) fn caption(self) -> &'static str {
         match self {
-            Tab::Files => "ファイル",
-            Tab::Folders => "フォルダー",
-            Tab::Except => "ファイル・フォルダー除外",
-            Tab::Search => "検索",
-            Tab::Replace => "置換",
-            Tab::GrepFile => "GREPファイル",
-            Tab::GrepFolder => "GREPフォルダー",
-            Tab::Command => "コマンド",
-            Tab::CurDir => "カレントディレクトリ",
+            Tab::Files => tr!("history-tab-files"),
+            Tab::Folders => tr!("history-tab-folders"),
+            Tab::Except => tr!("history-tab-except"),
+            Tab::Search => tr!("history-tab-search"),
+            Tab::Replace => tr!("history-tab-replace"),
+            Tab::GrepFile => tr!("history-tab-grep-file"),
+            Tab::GrepFolder => tr!("history-tab-grep-folder"),
+            Tab::Command => tr!("history-tab-command"),
+            Tab::CurDir => tr!("history-tab-cur-dir"),
         }
     }
 
@@ -192,7 +193,7 @@ pub(crate) fn key_column(index: usize, shown: bool) -> String {
     let key = char::from_digit(n as u32, 36)
         .map(|c| c.to_ascii_uppercase())
         .unwrap_or('0');
-    format!("{key} {}", if shown { "  " } else { "(非表示)" })
+    format!("{key} {}", if shown { "  " } else { tr!("history-hidden") })
 }
 
 /// The two columns of the list: the check box with the access key (the header says お気に入り,
@@ -262,9 +263,9 @@ pub(crate) fn display_order(rows: &[Row], sort: Option<Sort>) -> Vec<usize> {
 /// (`STR_DLGFAV_FAV_REFRESH`, the captions joined with `STR_DLGFAV_DELIMITER`).
 pub(crate) fn refreshed_message(tabs: &[Tab]) -> String {
     let names: Vec<&str> = tabs.iter().map(|t| t.caption()).collect();
-    format!(
-        "履歴({})が更新されたため編集中情報を破棄し再表示しました。",
-        names.join("、")
+    tr!(
+        "history-refreshed",
+        lists = names.join(tr!("history-separator"))
     )
 }
 
@@ -472,43 +473,35 @@ pub(crate) fn add_to_except(history: &mut History, paths: Vec<String>) -> bool {
 
 /// The message before "すべて" (`STR_DLGFAV_CONF_DEL_FAV`).
 fn confirm_all(tab: Tab) -> String {
-    format!(
-        "最近使った{}の履歴を削除します。\nよろしいですか？\n",
-        tab.caption()
-    )
+    tr!("history-confirm-all", list = tab.caption())
 }
-
-/// `STR_DLGFAV_LIST_LIMIT_OVER`.
-const EXCEPT_FULL: &str = "除外リストがいっぱいで追加できませんでした。";
 
 /// The message before "お気に入り以外" (`STR_DLGFAV_CONF_DEL_NOTFAV`).
 fn confirm_non_favorites(tab: Tab) -> String {
-    format!(
-        "最近使った{}の履歴のお気に入り以外を削除します。\nよろしいですか？",
-        tab.caption()
-    )
+    tr!("history-confirm-non-favorites", list = tab.caption())
 }
 
 /// The message before "存在しない項目" (`STR_DLGFAV_CONF_DEL_PATH`).
 fn confirm_missing(tab: Tab) -> String {
-    format!(
-        "最近使った{}の存在しないパスを削除します。\nよろしいですか？",
-        tab.caption()
-    )
+    tr!("history-confirm-missing", list = tab.caption())
 }
 
 /// The labels of the buttons that show an access key (`IDD_FAVORITE`: `sakura_core/sakura_rc.rc`,
 /// `追加(&I)`, `すべて(&A)...`, `お気に入り以外(&F)...`, `存在しない項目(&N)...`, `選択項目(&D)`,
 /// `閉じる(&C)`).
 mod labels {
-    pub(super) const ADD: &str = "追加(I)";
-    pub(super) const ALL: &str = "すべて(A)";
-    pub(super) const NON_FAVORITES: &str = "お気に入り以外(F)";
-    pub(super) const MISSING: &str = "存在しない項目(N)";
-    pub(super) const SELECTED: &str = "選択項目(D)";
-    pub(super) const ADD_EXCEPT: &str = "除外リストに追加(X)";
-    pub(super) const CLOSE: &str = "閉じる(C)";
-    pub(super) const HELP: &str = crate::support::help::BUTTON_LABEL;
+    use matsu_i18n::{Key, key};
+
+    pub(super) const ADD: Key = key!("history-button-add");
+    /// The text before the buttons that delete.
+    pub(super) const DELETE: Key = key!("history-delete");
+    pub(super) const ALL: Key = key!("history-button-all");
+    pub(super) const NON_FAVORITES: Key = key!("history-button-non-favorites");
+    pub(super) const MISSING: Key = key!("history-button-missing");
+    pub(super) const SELECTED: Key = key!("history-button-selected");
+    pub(super) const ADD_EXCEPT: Key = key!("history-button-add-except");
+    pub(super) const CLOSE: Key = key!("history-button-close");
+    pub(super) const HELP: Key = key!("common-button-help");
 }
 
 /// What an access key does in the dialog.
@@ -1028,7 +1021,7 @@ impl FavoriteDialog {
             PromptLevel::Warning,
             message,
             None,
-            &["はい(Y)", "いいえ(N)"],
+            &[tr!("common-box-yes"), tr!("common-box-no")],
             cx,
         );
         cx.spawn_in(window, async move |this, cx| {
@@ -1127,8 +1120,15 @@ impl FavoriteDialog {
         self.keep_selection(same_rows);
         cx.notify();
         if !all {
-            let answer =
-                crate::boxes::prompt(window, PromptLevel::Warning, EXCEPT_FULL, None, &["OK"], cx);
+            // `STR_DLGFAV_LIST_LIMIT_OVER`
+            let answer = crate::boxes::prompt(
+                window,
+                PromptLevel::Warning,
+                tr!("history-except-full"),
+                None,
+                &["OK"],
+                cx,
+            );
             // The dialog keeps the task that waits for the answer: it only has to see the box
             // closed, and it ends with the dialog (and with the box, whose answer then fails).
             self.notice_task = Some(cx.spawn_in(window, async move |_, _| {
@@ -1269,22 +1269,26 @@ impl FavoriteDialog {
             return false;
         }
         let entries = [
-            Entry::labelled(labels::ADD, self.tab.is_editable(), Use::Add),
-            Entry::labelled(labels::ALL, true, Use::All),
+            Entry::labelled(labels::ADD.text(), self.tab.is_editable(), Use::Add),
+            Entry::labelled(labels::ALL.text(), true, Use::All),
             Entry::labelled(
-                labels::NON_FAVORITES,
+                labels::NON_FAVORITES.text(),
                 self.tab.has_favorites(),
                 Use::NonFavorites,
             ),
-            Entry::labelled(labels::MISSING, self.tab.is_path_list(), Use::Missing),
-            Entry::labelled(labels::SELECTED, true, Use::Selected),
             Entry::labelled(
-                labels::ADD_EXCEPT,
+                labels::MISSING.text(),
+                self.tab.is_path_list(),
+                Use::Missing,
+            ),
+            Entry::labelled(labels::SELECTED.text(), true, Use::Selected),
+            Entry::labelled(
+                labels::ADD_EXCEPT.text(),
                 self.tab.can_add_except(),
                 Use::AddExcept,
             ),
-            Entry::labelled(labels::CLOSE, true, Use::Close),
-            Entry::labelled(labels::HELP, true, Use::Help),
+            Entry::labelled(labels::CLOSE.text(), true, Use::Close),
+            Entry::labelled(labels::HELP.text(), true, Use::Help),
         ];
         match pick(letter, &entries) {
             Found::Nothing => return false,
@@ -1461,7 +1465,7 @@ impl Render for FavoriteDialog {
                         div()
                             .id(("favorite", i))
                             .role(gpui::Role::CheckBox)
-                            .aria_label(format!("お気に入り: {}", row.text))
+                            .aria_label(tr!("history-favorite-name", text = row.text.as_str()))
                             .aria_toggled(if row.favorite {
                                 gpui::Toggled::True
                             } else {
@@ -1505,21 +1509,9 @@ impl Render for FavoriteDialog {
             })
             .collect();
 
-        let button = |id: &'static str, text: &'static str| {
-            crate::a11y::button(div().id(id), text)
-                .px_3()
-                .h(px(28.))
-                .flex()
-                .items_center()
-                .border_1()
-                .border_color(rgb(0xaaaaaa))
-                .bg(rgb(0xf4f4f4))
-                .cursor_pointer()
-                .child(text)
-        };
         let tab_button = |tab: Tab, active: bool| {
             let mut tab_div = div()
-                .id(tab.caption())
+                .id(("favorite-tab", tab as usize))
                 .role(gpui::Role::Tab)
                 .aria_label(tab.caption())
                 .aria_selected(active)
@@ -1541,7 +1533,7 @@ impl Render for FavoriteDialog {
             }))
         };
 
-        crate::a11y::dialog(div().id("favorite-dialog"), "履歴とお気に入りの管理")
+        crate::a11y::dialog(div().id("favorite-dialog"), tr!("history-title"))
             // F1: the page of the dialog
             .on_help_key("F_FAVORITE")
             .key_context("FavoriteDialog")
@@ -1564,7 +1556,7 @@ impl Render for FavoriteDialog {
                 div()
                     .id("favorite-tabs")
                     .role(gpui::Role::TabList)
-                    .aria_label("対象")
+                    .aria_label(tr!("history-tabs-name"))
                     .flex()
                     .flex_wrap()
                     .gap_1()
@@ -1585,7 +1577,7 @@ impl Render for FavoriteDialog {
                             .id("favorite-rows")
                             .debug_selector(|| "favorite-rows".to_owned())
                             .role(gpui::Role::ListBox)
-                            .aria_label("一覧")
+                            .aria_label(tr!("history-list-name"))
                             .flex_1()
                             .overflow_y_scroll()
                             .track_scroll(&self.scroll)
@@ -1594,59 +1586,7 @@ impl Render for FavoriteDialog {
                             .context_menu(move |menu, _, cx| right_menu(menu, &menu_owner, cx)),
                     ),
             )
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .when(self.tab.is_editable(), |row| {
-                        row.child(button("add", labels::ADD).on_click(cx.listener(
-                            |this, _: &ClickEvent, window, cx| this.begin_add(window, cx),
-                        )))
-                    })
-                    .child("削除:")
-                    .child(button("delete-all", labels::ALL).on_click(cx.listener(
-                        |this, _: &ClickEvent, window, cx| this.ask_delete_all(window, cx),
-                    )))
-                    .when(self.tab.has_favorites(), |row| {
-                        row.child(
-                            button("delete-non-favorites", labels::NON_FAVORITES).on_click(
-                                cx.listener(|this, _: &ClickEvent, window, cx| {
-                                    this.ask_delete_non_favorites(window, cx);
-                                }),
-                            ),
-                        )
-                    })
-                    .when(self.tab.is_path_list(), |row| {
-                        row.child(
-                            button("delete-missing", labels::MISSING).on_click(cx.listener(
-                                |this, _: &ClickEvent, window, cx| {
-                                    this.ask_delete_missing(window, cx);
-                                },
-                            )),
-                        )
-                    })
-                    .child(button("delete-selected", labels::SELECTED).on_click(
-                        cx.listener(|this, _: &ClickEvent, _, cx| this.delete_selected_rows(cx)),
-                    ))
-                    .when(self.tab.can_add_except(), |row| {
-                        row.child(
-                            button("add-except", labels::ADD_EXCEPT).on_click(cx.listener(
-                                |this, _: &ClickEvent, window, cx| {
-                                    this.add_selected_to_except(window, cx);
-                                },
-                            )),
-                        )
-                    })
-                    .child(div().flex_1())
-                    .child(button("close", labels::CLOSE).on_click(
-                        cx.listener(|this, _: &ClickEvent, window, _| this.close(window)),
-                    ))
-                    .child(
-                        button("help", labels::HELP)
-                            .on_click(|_: &ClickEvent, _, cx| open_help(cx)),
-                    ),
-            )
+            .child(self.render_buttons(matsu_i18n::language(), cx))
             .child(
                 div()
                     .id("favorite-message")
@@ -1654,6 +1594,97 @@ impl Render for FavoriteDialog {
                     .child(self.notice.text().to_owned()),
             )
             .when_some(panel, |root, panel| root.child(panel))
+    }
+}
+
+impl FavoriteDialog {
+    /// The row of buttons under the list, in `language`. What does not fit goes to a second line; 閉じる and ヘルプ
+    /// stay together at the right edge of the line they are on.
+    pub(crate) fn render_buttons(
+        &self,
+        language: Language,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
+        let button = |id: &'static str, text: &'static str| {
+            crate::a11y::button(div().id(id), text)
+                .debug_selector(move || format!("favorite-button-{id}"))
+                .flex_none()
+                .px_3()
+                .h(px(28.))
+                .flex()
+                .items_center()
+                .border_1()
+                .border_color(rgb(0xaaaaaa))
+                .bg(rgb(0xf4f4f4))
+                .cursor_pointer()
+                .child(text)
+        };
+        div()
+            .flex()
+            .items_center()
+            .gap_2()
+            .flex_wrap()
+            .when(self.tab.is_editable(), |row| {
+                row.child(button("add", labels::ADD.text_for(language)).on_click(
+                    cx.listener(|this, _: &ClickEvent, window, cx| this.begin_add(window, cx)),
+                ))
+            })
+            .child(labels::DELETE.text_for(language))
+            .child(
+                button("delete-all", labels::ALL.text_for(language)).on_click(
+                    cx.listener(|this, _: &ClickEvent, window, cx| this.ask_delete_all(window, cx)),
+                ),
+            )
+            .when(self.tab.has_favorites(), |row| {
+                row.child(
+                    button(
+                        "delete-non-favorites",
+                        labels::NON_FAVORITES.text_for(language),
+                    )
+                    .on_click(cx.listener(
+                        |this, _: &ClickEvent, window, cx| {
+                            this.ask_delete_non_favorites(window, cx);
+                        },
+                    )),
+                )
+            })
+            .when(self.tab.is_path_list(), |row| {
+                row.child(
+                    button("delete-missing", labels::MISSING.text_for(language)).on_click(
+                        cx.listener(|this, _: &ClickEvent, window, cx| {
+                            this.ask_delete_missing(window, cx);
+                        }),
+                    ),
+                )
+            })
+            .child(
+                button("delete-selected", labels::SELECTED.text_for(language)).on_click(
+                    cx.listener(|this, _: &ClickEvent, _, cx| this.delete_selected_rows(cx)),
+                ),
+            )
+            .when(self.tab.can_add_except(), |row| {
+                row.child(
+                    button("add-except", labels::ADD_EXCEPT.text_for(language)).on_click(
+                        cx.listener(|this, _: &ClickEvent, window, cx| {
+                            this.add_selected_to_except(window, cx);
+                        }),
+                    ),
+                )
+            })
+            .child(
+                div()
+                    .flex()
+                    .flex_none()
+                    .gap_2()
+                    .ml_auto()
+                    .child(button("close", labels::CLOSE.text_for(language)).on_click(
+                        cx.listener(|this, _: &ClickEvent, window, _| this.close(window)),
+                    ))
+                    .child(
+                        button("help", labels::HELP.text_for(language))
+                            .on_click(|_: &ClickEvent, _, cx| open_help(cx)),
+                    ),
+            )
     }
 }
 
@@ -1692,27 +1723,39 @@ pub(crate) fn right_rows(tab: Tab, any: bool) -> Vec<RightRow> {
         act,
     };
     let mut rows = vec![
-        item("編集", tab.is_editable() && any, RightAct::Edit),
+        item(
+            tr!("history-menu-edit"),
+            tab.is_editable() && any,
+            RightAct::Edit,
+        ),
         RightRow::Separator,
-        item("新規追加", tab.is_editable(), RightAct::Add),
+        item(tr!("history-menu-add"), tab.is_editable(), RightAct::Add),
     ];
     if tab.can_add_except() {
-        rows.push(item("除外リストに追加", true, RightAct::AddExcept));
+        rows.push(item(
+            tr!("history-menu-add-except"),
+            true,
+            RightAct::AddExcept,
+        ));
     }
     rows.extend([
         RightRow::Separator,
-        item("すべて削除", any, RightAct::DeleteAll),
+        item(tr!("history-menu-delete-all"), any, RightAct::DeleteAll),
         item(
-            "お気に入り以外削除",
+            tr!("history-menu-delete-non-favorites"),
             tab.has_favorites() && any,
             RightAct::DeleteNonFavorites,
         ),
         item(
-            "存在しない項目削除",
+            tr!("history-menu-delete-missing"),
             tab.is_path_list() && any,
             RightAct::DeleteMissing,
         ),
-        item("選択項目削除", any, RightAct::DeleteSelected),
+        item(
+            tr!("history-menu-delete-selected"),
+            any,
+            RightAct::DeleteSelected,
+        ),
     ]);
     rows
 }
@@ -1797,7 +1840,7 @@ impl FavoriteDialog {
                 cell(
                     "favorite-header-key",
                     Column::Key,
-                    title(Column::Key, "お気に入り"),
+                    title(Column::Key, tr!("history-column-favorite")),
                 )
                 .w(px(key_width))
                 .flex_none(),
@@ -1818,8 +1861,8 @@ impl FavoriteDialog {
     fn render_panel(&self, window: &Window, cx: &mut Context<Self>) -> Option<gpui::AnyElement> {
         let panel = self.edit.as_ref()?;
         let (title, message) = match panel.target {
-            EditTarget::Add => ("追加", "追加する文字列を入力してください。"),
-            EditTarget::Edit(_) => ("編集", "編集する文字列を入力してください。"),
+            EditTarget::Add => (tr!("history-add-title"), tr!("history-add-message")),
+            EditTarget::Edit(_) => (tr!("history-edit-title"), tr!("history-edit-message")),
         };
         let button = |id: &'static str, label: &'static str, handle: &FocusHandle| {
             let ring = if handle.is_focused(window) {
@@ -1869,15 +1912,21 @@ impl FavoriteDialog {
                     .flex()
                     .justify_end()
                     .gap_2()
-                    .child(button("favorite-edit-ok", "OK", &panel.ok_focus).on_click(
-                        cx.listener(|this, _: &ClickEvent, window, cx| this.ok_edit(window, cx)),
-                    ))
                     .child(
-                        button("favorite-edit-cancel", "キャンセル", &panel.cancel_focus).on_click(
-                            cx.listener(|this, _: &ClickEvent, window, cx| {
-                                this.finish_edit(None, window, cx)
-                            }),
-                        ),
+                        button("favorite-edit-ok", tr!("common-button-ok"), &panel.ok_focus)
+                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                                this.ok_edit(window, cx)
+                            })),
+                    )
+                    .child(
+                        button(
+                            "favorite-edit-cancel",
+                            tr!("common-box-cancel"),
+                            &panel.cancel_focus,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| this.finish_edit(None, window, cx),
+                        )),
                     ),
             );
         Some(
@@ -1928,7 +1977,7 @@ pub(crate) fn open(cx: &mut App) {
         window_bounds: Some(WindowBounds::Windowed(bounds)),
         icon: crate::app_icon::window_icon(),
         titlebar: Some(gpui::TitlebarOptions {
-            title: Some("履歴とお気に入りの管理".into()),
+            title: Some(tr!("history-title").into()),
             ..Default::default()
         }),
         ..Default::default()

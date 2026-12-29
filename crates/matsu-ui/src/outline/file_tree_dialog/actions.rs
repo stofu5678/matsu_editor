@@ -4,9 +4,11 @@ use std::path::{Path, PathBuf};
 
 use gpui::{Context, PromptLevel, Window};
 use matsu_config::settings::file_tree::{FileTreeItem, ItemType};
+use matsu_i18n::{key, tr};
 
 use super::model::Path as NodePath;
 use super::{FileTreeDialog, Kind, store};
+use crate::common_settings::label::Label;
 use crate::common_settings::transfer;
 use crate::file_dialog::{self, Ask, import_folder};
 use crate::input_dialog::InputRequest;
@@ -16,23 +18,17 @@ use crate::support::browse::path_for_box;
 /// The items of the list of `▼` (`STR_FILETREE_MENU_*`) with the text each puts into the path.
 /// The access keys are Sakura's. The names of the program's folders say `matsu` where Sakura says
 /// `sakura`; the text they insert is the meta folder, which keeps Sakura's name.
-pub(crate) const PATH_MENU: [(&str, &str); 8] = [
-    ("INIルート(I)", "<iniroot>"),
-    ("マイ ドキュメント(Y)", "%MYDOC%"),
-    ("マイ ミュージック(M)", "%MYMUSIC%"),
-    ("マイ ビデオ(V)", "%MYVIDEO%"),
-    ("デスクトップ(D)", "%DESKTOP%"),
-    ("Temp(T)", "%TEMP%"),
-    ("matsu(S)", "%SAKURA%"),
-    ("matsuデータ(A)", "%SAKURADATA%"),
+pub(crate) const PATH_MENU: [(Label, &str); 8] = [
+    (Label::Key(key!("filetree-menu-root")), "<iniroot>"),
+    (Label::Key(key!("filetree-menu-documents")), "%MYDOC%"),
+    (Label::Key(key!("filetree-menu-music")), "%MYMUSIC%"),
+    (Label::Key(key!("filetree-menu-videos")), "%MYVIDEO%"),
+    (Label::Key(key!("filetree-menu-desktop")), "%DESKTOP%"),
+    (Label::Name("Temp(T)"), "%TEMP%"),
+    (Label::Name("matsu(S)"), "%SAKURA%"),
+    (Label::Key(key!("filetree-menu-data")), "%SAKURADATA%"),
 ];
 
-/// `STR_PROPCOMMAINMENU_DEL`.
-const DELETE_QUESTION: &str = "選択している項目を下位項目ごと削除します。\nよろしいですか？";
-/// `STR_DLGREPLC_STR`, `STR_FILETREE_REPLACE_PATH_FROM` and `STR_FILETREE_REPLACE_PATH_TO`.
-const REPLACE_TITLE: &str = "文字列を指定してください。";
-const REPLACE_FROM: &str = "置換元パスを指定してください";
-const REPLACE_TO: &str = "置換先文字列を指定してください";
 /// `_MAX_PATH - 1`: the longest text the boxes of the replace dialog take.
 const REPLACE_MAX_LEN: usize = 259;
 
@@ -172,7 +168,7 @@ impl FileTreeDialog {
         }
     }
 
-    /// `削除(4)`: an item with items below it is deleted after the question.
+    /// `削除(4)`: an item with items below it is deleted after the question (`STR_PROPCOMMAINMENU_DEL`).
     pub(crate) fn delete_item(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.tree.selected().is_none() {
             return;
@@ -181,12 +177,11 @@ impl FileTreeDialog {
             self.delete_now(window, cx);
             return;
         }
-        let answer = crate::boxes::prompt(
+        let answer = crate::boxes::ok_or_cancel(
             window,
             PromptLevel::Info,
-            DELETE_QUESTION,
+            tr!("filetree-delete-question"),
             None,
-            &["OK", "キャンセル"],
             cx,
         );
         cx.spawn_in(window, async move |this, cx| {
@@ -279,7 +274,7 @@ impl FileTreeDialog {
                 let letter = letter.to_lowercase().next().unwrap_or(letter);
                 match PATH_MENU
                     .iter()
-                    .find(|(label, _)| menu_key_of(label) == Some(letter))
+                    .find(|(label, _)| menu_key_of(label.text()) == Some(letter))
                 {
                     Some((_, text)) => {
                         self.put_in_path(text, window, cx);
@@ -323,7 +318,7 @@ impl FileTreeDialog {
         let ask = if folder {
             Ask::folder()
                 .start(start)
-                .titled("検索するフォルダーを選んでください", "選択")
+                .titled(tr!("filetree-browse-title"), tr!("common-button-select"))
         } else {
             Ask::open(false).start(start)
         };
@@ -417,7 +412,7 @@ impl FileTreeDialog {
             return;
         };
         let from = view.update(cx, |view, cx| {
-            view.open_input_dialog(replace_request(REPLACE_FROM), window, cx)
+            view.open_input_dialog(replace_request(tr!("filetree-replace-from")), window, cx)
         });
         self.busy = true;
         cx.spawn_in(window, async move |this, cx| {
@@ -429,7 +424,11 @@ impl FileTreeDialog {
                     .update_in(cx, |this, window, cx| {
                         let view = this.view.upgrade()?;
                         Some(view.update(cx, |view, cx| {
-                            view.open_input_dialog(replace_request(REPLACE_TO), window, cx)
+                            view.open_input_dialog(
+                                replace_request(tr!("filetree-replace-to")),
+                                window,
+                                cx,
+                            )
                         }))
                     })
                     .ok()
@@ -666,10 +665,11 @@ pub(super) fn menu_key_of(label: &str) -> Option<char> {
     Some(key.to_lowercase().next().unwrap_or(key))
 }
 
-/// A question of the replace (`CDlgInput1`).
+/// A question of the replace (`CDlgInput1`): the title is `STR_DLGREPLC_STR`, the messages are
+/// `STR_FILETREE_REPLACE_PATH_FROM` and `_TO`.
 fn replace_request(message: &str) -> InputRequest {
     InputRequest {
-        title: REPLACE_TITLE.to_owned(),
+        title: tr!("filetree-replace-title").to_owned(),
         message: message.to_owned(),
         default: String::new(),
         max_len: REPLACE_MAX_LEN,

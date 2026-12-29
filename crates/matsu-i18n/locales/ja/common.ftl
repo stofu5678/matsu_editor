@@ -35,5 +35,8 @@ common-button-help = ヘルプ(H)
 common-button-ok = OK
 # The button beside OK in a message box
 common-box-cancel = キャンセル
+# The buttons of a message box that asks a question
+common-box-yes = はい(Y)
+common-box-no = いいえ(N)
 # The button of the system's dialog that takes the chosen file or folder
 common-button-select = 選択

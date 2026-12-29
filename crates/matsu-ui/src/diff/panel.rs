@@ -28,6 +28,7 @@ use gpui_component::checkbox::Checkbox;
 use gpui_component::input::{Input, InputEvent, InputState};
 use gpui_component::{h_flex, v_flex};
 use matsu_core::diff::DiffOptions;
+use matsu_i18n::tr;
 
 use super::{
     Candidate, DocRef, Owner, Remembered, Target, best_candidate, candidates, remember, remembered,
@@ -38,18 +39,20 @@ use crate::view::EditorView;
 
 /// The labels that show an access key (`IDD_DIFF`: `sakura_core/sakura_rc.rc`).
 mod labels {
-    pub(super) const BROWSE: &str = "参照(R)...";
-    pub(super) const CASE: &str = "大文字小文字の同一視(C)";
-    pub(super) const SPACE: &str = "空白無視(W)";
-    pub(super) const SPACE_CHANGE: &str = "空白変更無視(B)";
-    pub(super) const BLANK_LINES: &str = "空白行無視(L)";
-    pub(super) const TAB_SPACE: &str = "タブ空白変換(T)";
-    pub(super) const NEW: &str = "新ファイル(N)";
-    pub(super) const OLD: &str = "旧ファイル(D)";
-    pub(super) const NOTIFY: &str = "見つからないときにメッセージを表示(M)";
-    pub(super) const WRAP: &str = "先頭（末尾）から再検索する(Z)";
-    pub(super) const CANCEL: &str = "キャンセル(X)";
-    pub(super) const HELP: &str = crate::support::help::BUTTON_LABEL;
+    use matsu_i18n::{Key, key};
+
+    pub(super) const BROWSE: Key = key!("diff-button-browse");
+    pub(super) const CASE: Key = key!("diff-check-case");
+    pub(super) const SPACE: Key = key!("diff-check-space");
+    pub(super) const SPACE_CHANGE: Key = key!("diff-check-space-change");
+    pub(super) const BLANK_LINES: Key = key!("diff-check-blank-lines");
+    pub(super) const TAB_SPACE: Key = key!("diff-check-tab-space");
+    pub(super) const NEW: Key = key!("diff-radio-new");
+    pub(super) const OLD: Key = key!("diff-radio-old");
+    pub(super) const NOTIFY: Key = key!("diff-check-notify");
+    pub(super) const WRAP: Key = key!("diff-check-wrap");
+    pub(super) const CANCEL: Key = key!("common-button-cancel");
+    pub(super) const HELP: Key = key!("common-button-help");
     /// `&OK` in the resource file: the label shows no key.
     pub(super) const OK_KEY: char = 'o';
 }
@@ -117,7 +120,7 @@ impl DiffPanel {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let file = cx.new(|cx| input_field(window, cx).placeholder("比較するファイル"));
+        let file = cx.new(|cx| input_field(window, cx).placeholder(tr!("diff-compare-with")));
         let subscription = cx.subscribe_in(
             &file,
             window,
@@ -154,19 +157,19 @@ impl DiffPanel {
         cx: &mut Context<Self>,
     ) -> bool {
         let entries = [
-            Entry::labelled(labels::BROWSE, true, Use::Browse),
-            Entry::labelled(labels::CASE, true, Use::Case),
-            Entry::labelled(labels::SPACE, true, Use::Space),
-            Entry::labelled(labels::SPACE_CHANGE, true, Use::SpaceChange),
-            Entry::labelled(labels::BLANK_LINES, true, Use::BlankLines),
-            Entry::labelled(labels::TAB_SPACE, true, Use::TabSpace),
-            Entry::labelled(labels::NEW, true, Use::OwnIsOld(false)),
-            Entry::labelled(labels::OLD, true, Use::OwnIsOld(true)),
-            Entry::labelled(labels::NOTIFY, true, Use::Notify),
-            Entry::labelled(labels::WRAP, true, Use::Wrap),
+            Entry::labelled(labels::BROWSE.text(), true, Use::Browse),
+            Entry::labelled(labels::CASE.text(), true, Use::Case),
+            Entry::labelled(labels::SPACE.text(), true, Use::Space),
+            Entry::labelled(labels::SPACE_CHANGE.text(), true, Use::SpaceChange),
+            Entry::labelled(labels::BLANK_LINES.text(), true, Use::BlankLines),
+            Entry::labelled(labels::TAB_SPACE.text(), true, Use::TabSpace),
+            Entry::labelled(labels::NEW.text(), true, Use::OwnIsOld(false)),
+            Entry::labelled(labels::OLD.text(), true, Use::OwnIsOld(true)),
+            Entry::labelled(labels::NOTIFY.text(), true, Use::Notify),
+            Entry::labelled(labels::WRAP.text(), true, Use::Wrap),
             Entry::keyed(labels::OK_KEY, true, Use::Ok),
-            Entry::labelled(labels::CANCEL, true, Use::Cancel),
-            Entry::labelled(labels::HELP, true, Use::Help),
+            Entry::labelled(labels::CANCEL.text(), true, Use::Cancel),
+            Entry::labelled(labels::HELP.text(), true, Use::Help),
         ];
         match pick(letter, &entries) {
             Found::Nothing => return false,
@@ -420,10 +423,12 @@ impl Render for DiffPanel {
             .p_2()
             .border_1()
             .border_color(rgb(0xb0b0b0))
-            .child("比較するファイル")
+            .child(tr!("diff-compare-with"))
             .child(
                 destinations.radio(destination_index(true), "diff-use-file", true, |radio| {
-                    radio.labelled("外部ファイルを指定").checked(self.use_file)
+                    radio
+                        .labelled(tr!("diff-external-file"))
+                        .checked(self.use_file)
                 }),
             )
             .child(
@@ -432,7 +437,7 @@ impl Render for DiffPanel {
                     .child(div().flex_1().child(Input::new(&self.file)))
                     .child(
                         Button::new("diff-browse")
-                            .labelled(labels::BROWSE)
+                            .labelled(labels::BROWSE.text())
                             .on_click(cx.listener(|this, _, window, cx| this.browse(window, cx))),
                     ),
             )
@@ -444,12 +449,12 @@ impl Render for DiffPanel {
                 has_candidates,
                 |radio| {
                     radio
-                        .labelled("他の編集中のファイル")
+                        .labelled(tr!("diff-other-window"))
                         .checked(!self.use_file)
                 },
             ))
             .child(
-                crate::a11y::list_box(div().id("diff-windows"), "他の編集中のファイル")
+                crate::a11y::list_box(div().id("diff-windows"), tr!("diff-other-window"))
                     .min_h(px(66.))
                     .max_h(px(140.))
                     .overflow_y_scroll()
@@ -462,64 +467,70 @@ impl Render for DiffPanel {
             .gap_1()
             .child(self.option(
                 "diff-case",
-                labels::CASE,
+                labels::CASE.text(),
                 o.ignore_case,
                 |s, v| s.options.ignore_case = v,
                 cx,
             ))
             .child(self.option(
                 "diff-space",
-                labels::SPACE,
+                labels::SPACE.text(),
                 o.ignore_all_space,
                 |s, v| s.options.ignore_all_space = v,
                 cx,
             ))
             .child(self.option(
                 "diff-space-change",
-                labels::SPACE_CHANGE,
+                labels::SPACE_CHANGE.text(),
                 o.ignore_space_change,
                 |s, v| s.options.ignore_space_change = v,
                 cx,
             ))
             .child(self.option(
                 "diff-blank-lines",
-                labels::BLANK_LINES,
+                labels::BLANK_LINES.text(),
                 o.ignore_blank_lines,
                 |s, v| s.options.ignore_blank_lines = v,
                 cx,
             ))
             .child(self.option(
                 "diff-tab-space",
-                labels::TAB_SPACE,
+                labels::TAB_SPACE.text(),
                 o.expand_tabs,
                 |s, v| s.options.expand_tabs = v,
                 cx,
             ));
         let side = v_flex()
             .gap_1()
-            .child("編集中ファイルが...")
+            .child(tr!("diff-own-is"))
             .child(
                 h_flex()
                     .gap_2()
                     .child(sides.radio(side_index(false), "diff-new", true, |radio| {
-                        radio.labelled(labels::NEW).checked(!o.own_is_old)
+                        radio.labelled(labels::NEW.text()).checked(!o.own_is_old)
                     }))
                     .child(sides.radio(side_index(true), "diff-old", true, |radio| {
-                        radio.labelled(labels::OLD).checked(o.own_is_old)
+                        radio.labelled(labels::OLD.text()).checked(o.own_is_old)
                     })),
             )
-            .child("次の差分(前の差分)へ移動時")
+            .child(tr!("diff-jump"))
             .child(self.option(
                 "diff-notify",
-                labels::NOTIFY,
+                labels::NOTIFY.text(),
                 self.notify_not_found,
                 |s, v| s.notify_not_found = v,
                 cx,
             ))
-            .child(self.option("diff-wrap", labels::WRAP, self.wrap, |s, v| s.wrap = v, cx))
+            .child(self.option(
+                "diff-wrap",
+                labels::WRAP.text(),
+                self.wrap,
+                |s, v| s.wrap = v,
+                cx,
+            ))
             .child(self.option(
                 "diff-notify-none",
-                "DIFF差分がないときにメッセージを表示",
+                tr!("diff-check-notify-none"),
                 o.notify_no_diff,
                 |s, v| s.options.notify_no_diff = v,
                 cx,
@@ -528,20 +539,20 @@ impl Render for DiffPanel {
             .gap_2()
             .child(
                 Button::new("diff-ok")
-                    .labelled("OK")
+                    .labelled(tr!("common-button-ok"))
                     .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx))),
             )
             .child(
                 Button::new("diff-cancel")
-                    .labelled(labels::CANCEL)
+                    .labelled(labels::CANCEL.text())
                     .on_click(cx.listener(|this, _, window, cx| this.cancel(window, cx))),
             )
             .child(
                 Button::new("diff-help")
-                    .labelled(labels::HELP)
+                    .labelled(labels::HELP.text())
                     .on_click(cx.listener(|this, _, _, cx| this.open_help(cx))),
             );
-        crate::a11y::dialog(div().id("diff-panel"), "DIFF差分表示")
+        crate::a11y::dialog(div().id("diff-panel"), tr!("diff-title"))
             .track_focus(&self.scope)
             .keep_tab_inside(&self.scope)
             // F1: the page of the dialog
@@ -576,9 +587,9 @@ impl Render for DiffPanel {
             .child(
                 div()
                     .font_weight(gpui::FontWeight::BOLD)
-                    .child("DIFF差分表示"),
+                    .child(tr!("diff-title")),
             )
-            .child(format!("編集中のファイル: {}", self.own_label))
+            .child(tr!("diff-own-file", file = self.own_label.as_str()))
             .child(destination)
             .child(h_flex().gap_4().items_start().child(options).child(side))
             .child(buttons)

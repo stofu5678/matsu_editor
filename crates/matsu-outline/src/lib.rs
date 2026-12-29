@@ -66,6 +66,7 @@ pub mod tex;
 pub mod text;
 pub mod tree;
 pub mod vb;
+mod words;
 
 #[cfg(test)]
 mod tests;

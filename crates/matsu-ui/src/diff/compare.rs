@@ -26,6 +26,7 @@ use gpui_component::button::Button;
 use gpui_component::checkbox::Checkbox;
 use gpui_component::{h_flex, v_flex};
 use matsu_core::diff::first_difference;
+use matsu_i18n::{Key, key, tr};
 
 use super::panel::own_label;
 use super::{
@@ -36,16 +37,16 @@ use crate::view::EditorView;
 use crate::window_ops::{tile_windows, with_screen};
 
 /// `STR_ERR_CEDITVIEW_CMD22`: nothing differs.
-pub(crate) const NO_DIFFERENCE: &str = "異なる箇所は見つかりませんでした。";
+pub(crate) const NO_DIFFERENCE: Key = key!("diff-compare-no-difference");
 /// `STR_ERR_CEDITVIEW_CMD23`: the carets are on the first difference.
-pub(crate) const FOUND_DIFFERENCE: &str = "異なる箇所が見つかりました。";
+pub(crate) const FOUND_DIFFERENCE: Key = key!("diff-compare-found-difference");
 /// A window that still scans its huge file (ADR-0020; no text in Sakura, type F).
-const SCANNING: &str = "まだ改行位置を調べている途中のウィンドウがあるので、比較できません。調べ終わってからやり直してください。";
+const SCANNING: Key = key!("diff-compare-scanning");
 
 /// The labels that show an access key (`IDD_COMPARE`: `sakura_core/sakura_rc.rc`).
-const TILE: &str = "左右に並べて表示(T)";
-const CANCEL: &str = "キャンセル(X)";
-const HELP: &str = crate::support::help::BUTTON_LABEL;
+const TILE: Key = key!("diff-compare-check-tile");
+const CANCEL: Key = key!("common-button-cancel");
+const HELP: Key = key!("common-button-help");
 /// `&OK` in the resource file: the label shows no key.
 const OK_KEY: char = 'o';
 
@@ -105,10 +106,10 @@ impl ComparePanel {
         cx: &mut Context<Self>,
     ) -> bool {
         let entries = [
-            Entry::labelled(TILE, true, Use::Tile),
+            Entry::labelled(TILE.text(), true, Use::Tile),
             Entry::keyed(OK_KEY, true, Use::Ok),
-            Entry::labelled(CANCEL, true, Use::Cancel),
-            Entry::labelled(HELP, true, Use::Help),
+            Entry::labelled(CANCEL.text(), true, Use::Cancel),
+            Entry::labelled(HELP.text(), true, Use::Help),
         ];
         match pick(letter, &entries) {
             Found::Nothing => return false,
@@ -191,20 +192,20 @@ impl Render for ComparePanel {
             .gap_2()
             .child(
                 Button::new("compare-ok")
-                    .labelled("OK")
+                    .labelled(tr!("common-button-ok"))
                     .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx))),
             )
             .child(
                 Button::new("compare-cancel")
-                    .labelled(CANCEL)
+                    .labelled(CANCEL.text())
                     .on_click(cx.listener(|this, _, window, cx| this.cancel(window, cx))),
             )
             .child(
                 Button::new("compare-help")
-                    .labelled(HELP)
+                    .labelled(HELP.text())
                     .on_click(cx.listener(|this, _, _, cx| this.open_help(cx))),
             );
-        crate::a11y::dialog(v_flex().id("compare-panel"), "ファイル内容比較")
+        crate::a11y::dialog(v_flex().id("compare-panel"), tr!("diff-compare-title"))
             // F1: the page of the dialog
             .on_help_key("F_COMPARE")
             .absolute()
@@ -237,12 +238,12 @@ impl Render for ComparePanel {
             .child(
                 div()
                     .font_weight(gpui::FontWeight::BOLD)
-                    .child("ファイル内容比較"),
+                    .child(tr!("diff-compare-title")),
             )
-            .child(format!("ソースファイル: {}", self.own_label))
-            .child("相手のファイル")
+            .child(tr!("diff-compare-own-file", file = self.own_label.as_str()))
+            .child(tr!("diff-compare-list"))
             .child(
-                crate::a11y::list_box(div().id("compare-windows"), "相手のファイル")
+                crate::a11y::list_box(div().id("compare-windows"), tr!("diff-compare-list-name"))
                     .min_h(px(88.))
                     .max_h(px(200.))
                     .overflow_y_scroll()
@@ -253,7 +254,7 @@ impl Render for ComparePanel {
             )
             .child(
                 Checkbox::new("compare-tile")
-                    .labelled(TILE)
+                    .labelled(TILE.text())
                     .checked(self.tile)
                     .on_click(cx.listener(|this, value: &bool, _, cx| this.set_tile(*value, cx))),
             )
@@ -340,7 +341,7 @@ impl EditorView {
         if scanning(self.document.read(cx).doc())
             || scanning(other.read(cx).document().read(cx).doc())
         {
-            self.warning_box(SCANNING, window, cx);
+            self.warning_box(SCANNING.text(), window, cx);
             return;
         }
         let found = first_difference(
@@ -352,7 +353,11 @@ impl EditorView {
         let found = match found {
             Ok(found) => found,
             Err(e) => {
-                self.warning_box(&format!("比較できなかった: {e}"), window, cx);
+                self.warning_box(
+                    &tr!("diff-compare-failed", reason = e.to_string()),
+                    window,
+                    cx,
+                );
                 return;
             }
         };
@@ -367,12 +372,14 @@ impl EditorView {
         match found {
             None => {
                 if same_window {
-                    other.update(cx, |view, cx| view.info_box(NO_DIFFERENCE, window, cx));
+                    other.update(cx, |view, cx| {
+                        view.info_box(NO_DIFFERENCE.text(), window, cx)
+                    });
                 } else {
                     handle
                         .update(cx, |_, other_window, app| {
                             other.update(app, |view, cx| {
-                                view.info_box(NO_DIFFERENCE, other_window, cx);
+                                view.info_box(NO_DIFFERENCE.text(), other_window, cx);
                             });
                         })
                         .ok();
@@ -384,14 +391,14 @@ impl EditorView {
                 if same_window {
                     other.update(cx, |view, cx| {
                         view.run_with(cx, |c| c.move_caret(theirs, false)).ok();
-                        view.warning_box(FOUND_DIFFERENCE, window, cx);
+                        view.warning_box(FOUND_DIFFERENCE.text(), window, cx);
                     });
                 } else {
                     handle
                         .update(cx, |_, other_window, app| {
                             other.update(app, |view, cx| {
                                 view.run_with(cx, |c| c.move_caret(theirs, false)).ok();
-                                view.warning_box(FOUND_DIFFERENCE, other_window, cx);
+                                view.warning_box(FOUND_DIFFERENCE.text(), other_window, cx);
                             });
                         })
                         .ok();

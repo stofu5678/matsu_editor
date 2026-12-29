@@ -7,6 +7,7 @@
 use gpui::{Context, Window};
 use matsu_commands::context::DiffJump;
 use matsu_core::search::Direction;
+use matsu_i18n::tr;
 
 use crate::search::state::{not_found_status, wrapped_message};
 use crate::view::EditorView;
@@ -15,8 +16,8 @@ use crate::view::EditorView;
 /// the box.
 pub fn diff_not_found_message(direction: Direction) -> &'static str {
     match direction {
-        Direction::Forward => "前方(↓) に差分が見つかりません。",
-        Direction::Backward => "後方(↑) に差分が見つかりません。",
+        Direction::Forward => tr!("diff-next-not-found"),
+        Direction::Backward => tr!("diff-prev-not-found"),
     }
 }
 

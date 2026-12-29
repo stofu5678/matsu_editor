@@ -47,7 +47,11 @@ fn shift_jis(text: &str) -> Vec<u8> {
 }
 
 fn rule_outline(rules: &[u8], text: &str) -> RuleFileOutline {
-    make_func_list_rule_file(&VecSource::new(text), Some(rules))
+    make_func_list_rule_file(
+        &VecSource::new(text),
+        Some(rules),
+        matsu_i18n::Language::Japanese,
+    )
 }
 
 fn rule(rules: &str, text: &str) -> String {
@@ -348,7 +352,8 @@ fn rule_file_bad_regular_expression_stops_with_a_message() {
 #[test]
 fn rule_file_missing_or_without_rules_gives_an_empty_list() {
     // a file that cannot be opened: no items, no title, no message
-    let out = make_func_list_rule_file(&VecSource::new("a\n"), None);
+    let out =
+        make_func_list_rule_file(&VecSource::new("a\n"), None, matsu_i18n::Language::Japanese);
     assert_eq!(out, RuleFileOutline::default());
     // a file without rules: the title is not used either (`nCount < 1` returns first)
     let out = rule_outline(&utf8_bom(";Title=T\n; nothing\n"), "a\n");

@@ -210,6 +210,7 @@ impl Collected {
                 kind,
                 title: self.title.clone(),
                 error: None,
+                language: matsu_i18n::language(),
             },
             // No built-in analysis in its place (ADR-0026, chapter 2): an empty list, and the reason.
             Some(message) => matsu_outline::Analysis {
@@ -217,6 +218,7 @@ impl Collected {
                 kind: matsu_outline::OutlineKind::List,
                 title: Some(self.label.clone()),
                 error: Some(message),
+                language: matsu_i18n::language(),
             },
         }
     }

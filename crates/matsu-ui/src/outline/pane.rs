@@ -56,6 +56,7 @@ use gpui::{
 };
 use matsu_commands::keymap::Resolved;
 use matsu_core::buffer::Pos;
+use matsu_i18n::{Key, key, tr};
 use matsu_outline::tree::{
     build_java_tree, build_tree, clip_text_java, clip_text_list, clip_text_tree, clip_text_vb,
     item_at_where, list_order, list_remark, prepare_append_texts, sort_tree, vb_remark,
@@ -76,14 +77,14 @@ use crate::keys::chord_of;
 use crate::view::EditorView;
 
 /// What the pane says about a file that is read by ranges (ADR-0020, 9.11).
-pub(crate) const HUGE_FILE_MESSAGE: &str = "巨大なファイルなので、アウトライン解析は使えません";
+pub(crate) const HUGE_FILE_MESSAGE: Key = key!("outline-huge-file");
 
 /// `ApiWrap::TreeView_ExpandAll( hwndTree, true, 64 )`: how deep すべて展開 goes.
 const EXPAND_ALL_DEPTH: usize = 64;
 /// The labels of the pane that show an access key (`IDD_FUNCLIST`: `sakura_core/sakura_rc.rc`).
-const SETTINGS: &str = "設定(S)";
-const COPY: &str = "コピー(C)";
-const IGNORE_BLANK: &str = "空行を無視する(B)";
+const SETTINGS: Key = key!("outline-button-settings");
+const COPY: Key = key!("outline-button-copy");
+const IGNORE_BLANK: Key = key!("outline-check-ignore-blank");
 const TEXT: u32 = 0x1e1e1e;
 const SELECTED_BG: u32 = 0x2f6fd0;
 const STALE_TEXT: u32 = 0x777777;
@@ -433,7 +434,7 @@ impl OutlinePane {
                     }
                     let mut analysis = analyze(&source, &request);
                     if huge {
-                        analysis.error = Some(HUGE_FILE_MESSAGE.to_owned());
+                        analysis.error = Some(HUGE_FILE_MESSAGE.text().to_owned());
                     }
                     (analysis, file_path.unwrap_or_default())
                 })
@@ -518,7 +519,7 @@ impl OutlinePane {
         let mut tree = Vec::new();
         let clip_text;
         if java_tree {
-            prepare_append_texts(&mut analysis.items);
+            prepare_append_texts(&mut analysis.items, analysis.language);
             // COBOL is the same tree without the class texts (`SetTreeJava(..., FALSE)`)
             tree = build_java_tree(&analysis.items, kind != OutlineKind::Cobol);
             clip_text = clip_text_java(&analysis.items, file_path);
@@ -869,13 +870,13 @@ impl OutlinePane {
         }
         let entries = [
             Entry::labelled(
-                SETTINGS,
+                SETTINGS.text(),
                 self.outline_type == OutlineKind::FileTree,
                 Use::Settings,
             ),
-            Entry::labelled(COPY, self.copy_enabled(), Use::Copy),
+            Entry::labelled(COPY.text(), self.copy_enabled(), Use::Copy),
             Entry::labelled(
-                IGNORE_BLANK,
+                IGNORE_BLANK.text(),
                 self.outline_type == OutlineKind::Bookmark,
                 Use::IgnoreBlank,
             ),
@@ -1378,7 +1379,7 @@ impl Render for OutlinePane {
         let is_bookmark = self.outline_type == OutlineKind::Bookmark;
 
         let title = if self.analyzing && self.shown.is_none() {
-            "解析中...".to_owned()
+            tr!("outline-analyzing").to_owned()
         } else {
             self.title().to_owned()
         };
@@ -1411,7 +1412,7 @@ impl Render for OutlinePane {
                     .gap_1()
                     // `IDC_BUTTON_SETTING` is shown for the file tree only (`CDlgFuncList::SetData`)
                     .children((self.outline_type == OutlineKind::FileTree).then(|| {
-                        button("outline-settings", SETTINGS)
+                        button("outline-settings", SETTINGS.text())
                             // names the button in the tests (nothing in release builds)
                             .debug_selector(|| "outline-settings".to_owned())
                             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
@@ -1419,17 +1420,25 @@ impl Render for OutlinePane {
                             }))
                     }))
                     .child(
-                        button("outline-update", "更新")
+                        button("outline-update", tr!("outline-button-update"))
                             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.reload(cx))),
                     )
-                    .child(button("outline-close", "閉じる").on_click(
-                        cx.listener(|this, _: &ClickEvent, window, cx| this.close(window, cx)),
-                    )),
+                    .child(
+                        button("outline-close", tr!("outline-button-close")).on_click(
+                            cx.listener(|this, _: &ClickEvent, window, cx| this.close(window, cx)),
+                        ),
+                    ),
             );
 
         // 順序 (the trees only)
         let sort_row = (!is_list && self.shown.is_some()).then(|| {
-            let mut row = div().flex().flex_wrap().gap_1().px_2().pb_1().child("順序");
+            let mut row = div()
+                .flex()
+                .flex_wrap()
+                .gap_1()
+                .px_2()
+                .pb_1()
+                .child(tr!("outline-sort"));
             for sort in SortType::ALL {
                 let mut b = button(
                     match sort {
@@ -1462,17 +1471,16 @@ impl Render for OutlinePane {
                 if self.list_sort.column == c { " *" } else { "" }
             };
             let name = if is_bookmark {
-                "テキスト"
+                tr!("outline-column-text")
             } else {
-                "関数名"
+                tr!("outline-column-function")
             };
             let head =
                 |id: &'static str, text: String, column: ListColumn| {
-                    div()
-                        .id(id)
+                    list_column(div().id(id), column)
+                        .debug_selector(move || id.to_owned())
                         .role(gpui::Role::ColumnHeader)
                         .aria_label(plain_header(&text))
-                        .px_1()
                         .cursor_pointer()
                         .child(text)
                         .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
@@ -1482,38 +1490,30 @@ impl Render for OutlinePane {
             div()
                 .flex()
                 .bg(rgb(0xe8e8e8))
-                .child(
-                    head(
-                        "outline-col-row",
-                        format!("行{}", sorted(ListColumn::Row)),
-                        ListColumn::Row,
-                    )
-                    .w(px(52.)),
-                )
-                .child(
-                    head(
-                        "outline-col-col",
-                        format!("桁{}", sorted(ListColumn::Col)),
-                        ListColumn::Col,
-                    )
-                    .w(px(40.)),
-                )
-                .child(
-                    head(
-                        "outline-col-name",
-                        format!("{name}{}", sorted(ListColumn::Name)),
-                        ListColumn::Name,
-                    )
-                    .flex_1(),
-                )
-                .child(
-                    head(
-                        "outline-col-remark",
-                        sorted(ListColumn::Remark).trim().to_owned(),
-                        ListColumn::Remark,
-                    )
-                    .w(px(120.)),
-                )
+                .child(head(
+                    "outline-col-row",
+                    format!("{}{}", tr!("outline-column-line"), sorted(ListColumn::Row)),
+                    ListColumn::Row,
+                ))
+                .child(head(
+                    "outline-col-col",
+                    format!(
+                        "{}{}",
+                        tr!("outline-column-column"),
+                        sorted(ListColumn::Col)
+                    ),
+                    ListColumn::Col,
+                ))
+                .child(head(
+                    "outline-col-name",
+                    format!("{name}{}", sorted(ListColumn::Name)),
+                    ListColumn::Name,
+                ))
+                .child(head(
+                    "outline-col-remark",
+                    sorted(ListColumn::Remark).trim().to_owned(),
+                    ListColumn::Remark,
+                ))
         });
 
         let count = self.rows.len();
@@ -1558,11 +1558,11 @@ impl Render for OutlinePane {
             .px_2()
             .py_1()
             .child(if self.copy_enabled() {
-                button("outline-copy", COPY)
+                button("outline-copy", COPY.text())
                     .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.copy(cx)))
             } else {
                 // gray, and no click
-                button("outline-copy", COPY)
+                button("outline-copy", COPY.text())
                     .aria_disabled(true)
                     .text_color(rgb(STALE_TEXT))
                     .cursor_default()
@@ -1573,7 +1573,7 @@ impl Render for OutlinePane {
                 let on = dock::current(cx).remember;
                 button("outline-remember", if on { "■" } else { "□" })
                     .debug_selector(|| "outline-remember".to_owned())
-                    .aria_label("位置と大きさを記憶する")
+                    .aria_label(tr!("outline-remember-name"))
                     .aria_toggled(if on {
                         gpui::Toggled::True
                     } else {
@@ -1589,14 +1589,18 @@ impl Render for OutlinePane {
                     div()
                         .id("outline-ignore-blank")
                         .role(gpui::Role::CheckBox)
-                        .aria_label("空行を無視する")
+                        .aria_label(crate::a11y::label_name(IGNORE_BLANK.text()))
                         .aria_toggled(if on {
                             gpui::Toggled::True
                         } else {
                             gpui::Toggled::False
                         })
                         .cursor_pointer()
-                        .child(format!("{} {IGNORE_BLANK}", if on { "☑" } else { "☐" }))
+                        .child(format!(
+                            "{} {}",
+                            if on { "☑" } else { "☐" },
+                            IGNORE_BLANK.text()
+                        ))
                         .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                             this.set_ignore_blank(!on, cx)
                         })),
@@ -1604,7 +1608,7 @@ impl Render for OutlinePane {
             });
 
         let pane_name = if self.title().is_empty() {
-            "アウトライン"
+            tr!("outline-pane-name")
         } else {
             self.title()
         };
@@ -1659,12 +1663,35 @@ impl Render for OutlinePane {
     }
 }
 
+/// The width of the column of the remarks: the longest usual ones (`■Package Specification`,
+/// `プロシージャ宣言（パブリック）`) fit. A narrow pane gives it [`REMARK_SHARE`] at most, so that the names
+/// keep a place.
+const REMARK_WIDTH: f32 = 208.;
+/// The most of the width of the pane that the remarks take.
+const REMARK_SHARE: f32 = 0.42;
+
+/// The place of a column of a list: the heads and the rows both take it from here. A name or a remark that does not
+/// fit is cut with an ellipsis and stays on its line.
+fn list_column<E: Styled>(element: E, column: ListColumn) -> E {
+    let element = element.px_1();
+    match column {
+        ListColumn::Row => element.w(px(52.)).flex_none(),
+        ListColumn::Col => element.w(px(40.)).flex_none(),
+        ListColumn::Name => element.flex_1().min_w_0().truncate(),
+        ListColumn::Remark => element
+            .w(px(REMARK_WIDTH))
+            .max_w(gpui::relative(REMARK_SHARE))
+            .flex_none()
+            .truncate(),
+    }
+}
+
 /// The name of a column header without the mark that shows it is the sort column (` *`); the
 /// remarks column has no title in the list, Sakura calls it 備考.
 fn plain_header(text: &str) -> String {
     let name = text.trim().trim_end_matches('*').trim();
     if name.is_empty() {
-        "備考".to_owned()
+        tr!("outline-column-remark-name").to_owned()
     } else {
         name.to_owned()
     }
@@ -1673,7 +1700,7 @@ fn plain_header(text: &str) -> String {
 /// What a screen reader says for a row of a list: the row and column, then the text and the
 /// remark (`12行 5桁 見出し 備考`).
 fn list_row_name(line: &str, col: &str, label: &str, remark: &str) -> String {
-    let mut name = format!("{line}行 {col}桁 {label}");
+    let mut name = tr!("outline-row-name", line = line, column = col, text = label);
     if !remark.is_empty() {
         name.push(' ');
         name.push_str(remark);
@@ -1716,21 +1743,22 @@ impl OutlinePane {
                 &list_row_name(line_no, col, &row.label, remark),
                 selected,
             )
-            .child(div().w(px(52.)).px_1().child(line_no.clone()))
-            .child(div().w(px(40.)).px_1().child(col.clone()))
-            .child(
-                div()
-                    .flex_1()
-                    .px_1()
-                    .overflow_hidden()
-                    .child(row.label.clone()),
-            )
-            .child(
-                div()
-                    .w(px(120.))
-                    .px_1()
-                    .overflow_hidden()
-                    .child(remark.clone()),
+            // A row of a `uniform_list` that is a flex box is only as wide as what is in it: without the width
+            // the columns are not under their heads.
+            .w_full()
+            .debug_selector(move || format!("outline-row-{index}"))
+            .children(
+                [
+                    (ListColumn::Row, line_no),
+                    (ListColumn::Col, col),
+                    (ListColumn::Name, &row.label),
+                    (ListColumn::Remark, remark),
+                ]
+                .map(|(column, text)| {
+                    list_column(div(), column)
+                        .debug_selector(move || format!("outline-row-{index}-{column:?}"))
+                        .child(text.clone())
+                }),
             ),
             None => {
                 let arrow = if !row.has_children {

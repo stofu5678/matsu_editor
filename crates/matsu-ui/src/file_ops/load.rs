@@ -10,6 +10,7 @@ use gpui::{AsyncWindowContext, PromptLevel, WeakEntity};
 use matsu_core::buffer::Pos;
 use matsu_core::encoding::Encoding;
 use matsu_core::file::{FileError, TextFile};
+use matsu_i18n::tr;
 
 use super::ask::{confirm, document_title, open_error_message, reload_message, tell};
 use super::windows::{self, LoadRequest};
@@ -180,7 +181,7 @@ async fn settle_encoding(
             cx,
             &code_change_message(path, file.encoding, old),
             None,
-            ["はい(Y)", "いいえ(N)"],
+            [tr!("common-box-yes"), tr!("common-box-no")],
         )
         .await
     } else {

@@ -37,15 +37,15 @@
 //! Sakura: `CDocOutline::MakeTopicList_txt` and `MakeTopicList_wztxt` in
 //! `sakura_core/types/CType_Text.cpp`.
 
+use matsu_i18n::Language;
+
 use crate::chars::{at, is_blank, is_line_delimiter};
+use crate::words::NO_TITLE;
 use crate::{FuncInfoArr, LineSource, NO_CLIP_TEXT};
 
 /// The default of 見出し記号 (`m_szMidashiKigou`, `CShareData::InitShareData`): a line that
 /// starts with one of these characters is a topic.
 pub const DEFAULT_HEADING_MARKS: &str = "１２３４５６７８９０（(［[「『【■□▲△▼▽◆◇○◎●§・※☆★第①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ一二三四五六七八九十壱弐参伍";
-
-/// `STR_NO_TITLE1`: the name of an item that the levels skip.
-pub const NO_TITLE: &str = "(無題)";
 
 /// The deepest level of the topics (`nMaxStack`).
 const MAX_STACK: usize = 32;
@@ -182,10 +182,11 @@ pub fn make_topic_list_txt(src: &dyn LineSource, marks: &str) -> FuncInfoArr {
 }
 
 /// 階層付きテキスト アウトライン解析: a line that starts with dots is a topic, as deep as the dots
-/// are many. A level that skips levels gets items called (無題).
+/// are many. A level that skips levels gets items called (無題), in
+/// `language`.
 ///
 /// Sakura: `CDocOutline::MakeTopicList_wztxt`.
-pub fn make_topic_list_wztxt(src: &dyn LineSource) -> FuncInfoArr {
+pub fn make_topic_list_wztxt(src: &dyn LineSource, language: Language) -> FuncInfoArr {
     let mut out = FuncInfoArr::new();
     let mut level_prev = 0usize;
     let mut line: Vec<char> = Vec::new();
@@ -206,7 +207,7 @@ pub fn make_topic_list_wztxt(src: &dyn LineSource) -> FuncInfoArr {
         // (not for the tag list)
         if level_prev < level && level != level_prev + 1 {
             for dummy in (level_prev + 1)..level {
-                out.push(n + 1, NO_TITLE, NO_CLIP_TEXT, dummy - 1);
+                out.push(n + 1, NO_TITLE.text_for(language), NO_CLIP_TEXT, dummy - 1);
             }
         }
         level_prev = level;

@@ -26,7 +26,6 @@ pub(crate) struct Locale {
 macro_rules! locale {
     ($tag:literal) => {
         locale!($tag:
-            "types",
             "bars",
             "commands",
             "common",
@@ -38,7 +37,9 @@ macro_rules! locale {
             "settings-edit",
             "settings-tools",
             "settings-view",
+            "types",
             "types-color",
+            "views",
         )
     };
     ($tag:literal: $($scope:literal,)+) => {

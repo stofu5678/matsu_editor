@@ -40,8 +40,10 @@
 
 use std::cmp::Ordering;
 
-use crate::func_obj;
+use matsu_i18n::{Language, tr};
+
 use crate::{FuncInfoArr, NO_CLIP_TEXT};
+use crate::{func_obj, words};
 
 /// A node of the tree (`HTREEITEM` with its `lParam`).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -140,19 +142,21 @@ pub fn build_tree(arr: &FuncInfoArr) -> Vec<TreeNode> {
     arena.finish()
 }
 
-/// `STR_DLGFNCLST_APND_*`: what the tree of C++ and Java writes after a name.
-pub fn append_text(info: u32) -> &'static str {
-    match info {
-        func_obj::DECLARE => "(宣言)",
-        func_obj::CLASS => " クラス",
-        func_obj::STRUCT => " 構造体",
-        func_obj::ENUM => " 列挙体",
-        func_obj::UNION => " 共用体",
-        func_obj::NAMESPACE => " 名前空間",
-        func_obj::INTERFACE => " インターフェース",
-        func_obj::GLOBAL => "グローバル",
-        _ => "",
-    }
+/// `STR_DLGFNCLST_APND_*`: what the tree of C++ and Java writes after a name. The space that ends the name of a class
+/// is a part of how the tree is built (`build_java_tree` looks for it), so it is written here and not in the texts.
+fn append_text(info: u32, language: Language) -> String {
+    let (space, word) = match info {
+        func_obj::DECLARE => ("", words::DECLARE),
+        func_obj::CLASS => (" ", words::CLASS),
+        func_obj::STRUCT => (" ", words::STRUCT),
+        func_obj::ENUM => (" ", words::ENUM),
+        func_obj::UNION => (" ", words::UNION),
+        func_obj::NAMESPACE => (" ", words::NAMESPACE),
+        func_obj::INTERFACE => (" ", words::INTERFACE),
+        func_obj::GLOBAL => ("", words::GLOBAL),
+        _ => return String::new(),
+    };
+    format!("{space}{}", word.text_for(language))
 }
 
 /// `MAX_JAVA_TREE_NEST`.
@@ -283,7 +287,7 @@ pub fn build_java_tree(arr: &FuncInfoArr, add_class: bool) -> Vec<TreeNode> {
 
 /// Makes a [`FuncInfoArr`] ready for the tree of C++ and Java: sets the texts that follow the
 /// names (`SetAppendText` with `overwrite` false).
-pub fn prepare_append_texts(arr: &mut FuncInfoArr) {
+pub fn prepare_append_texts(arr: &mut FuncInfoArr, language: Language) {
     for info in [
         func_obj::DECLARE,
         func_obj::CLASS,
@@ -294,7 +298,7 @@ pub fn prepare_append_texts(arr: &mut FuncInfoArr) {
         func_obj::INTERFACE,
         func_obj::GLOBAL,
     ] {
-        arr.set_append_text(info, append_text(info), false);
+        arr.set_append_text(info, append_text(info, language), false);
     }
 }
 
@@ -335,10 +339,10 @@ impl SortType {
     /// The labels of the choice (`STR_DLGFNCLST_SORTTYPE*`).
     pub fn label(self) -> &'static str {
         match self {
-            Self::Default => "デフォルト",
-            Self::DefaultDesc => "デフォルト(降順)",
-            Self::AtoZ => "アルファベット順",
-            Self::ZtoA => "アルファベット(降順)",
+            Self::Default => tr!("outline-sort-default"),
+            Self::DefaultDesc => tr!("outline-sort-default-desc"),
+            Self::AtoZ => tr!("outline-sort-alphabetical"),
+            Self::ZtoA => tr!("outline-sort-alphabetical-desc"),
         }
     }
 
@@ -427,54 +431,58 @@ impl ListSort {
 /// `STR_DLGFNCLST_REMARK*`: the remark of the list for the `info` of an item.
 pub fn list_remark(info: u32) -> &'static str {
     match info {
-        1 => "宣言",
-        10 => "関数宣言",
-        20 => "プロシージャ宣言",
-        11 => "関数",
-        21 => "プロシージャ",
-        31 => "■パッケージ仕様部",
-        41 => "■パッケージ本体部",
+        1 => tr!("outline-remark-declaration"),
+        10 => tr!("outline-remark-function-declaration"),
+        20 => tr!("outline-remark-procedure-declaration"),
+        11 => tr!("outline-remark-function"),
+        21 => tr!("outline-remark-procedure"),
+        31 => tr!("outline-remark-package-specification"),
+        41 => tr!("outline-remark-package-body"),
         50 => "PROC",
-        51 => "ラベル",
+        51 => tr!("outline-remark-label"),
         52 => "ENDP",
         _ => "",
     }
 }
 
 /// The remark of an item of Visual Basic (`SetListVB`): the type, and the access and `Static` in
-/// full-width brackets.
+/// brackets.
 pub fn vb_remark(info: u32) -> String {
-    let mut option = String::new();
-    if (info >> 8) & 0x01 != 0 {
-        option.push_str("静的 ");
-    }
-    option.push_str(match (info >> 4) & 0x0f {
-        2 => "プライベート",
-        3 => "フレンド",
+    let access = match (info >> 4) & 0x0f {
+        2 => tr!("outline-vb-private"),
+        3 => tr!("outline-vb-friend"),
         // not found: public
-        _ => "パブリック",
-    });
-    let type_name = match info & 0x0f {
-        1 => "関数",
-        2 => "プロシージャ",
-        3 => "プロパティ 取得",
-        4 => "プロパティ 設定",
-        5 => "プロパティ 参照",
-        6 => "定数",
-        7 => "列挙型",
-        8 => "ユーザ定義型",
-        9 => "イベント",
+        _ => tr!("outline-vb-public"),
+    };
+    let kind = match info & 0x0f {
+        1 => tr!("outline-vb-function"),
+        2 => tr!("outline-vb-procedure"),
+        3 => tr!("outline-vb-property-get"),
+        4 => tr!("outline-vb-property-let"),
+        5 => tr!("outline-vb-property-set"),
+        6 => tr!("outline-vb-constant"),
+        7 => tr!("outline-vb-enum"),
+        8 => tr!("outline-vb-type"),
+        9 => tr!("outline-vb-event"),
         // not defined
         _ => return String::new(),
     };
-    let mut type_option = type_name.to_owned();
-    if (info >> 8) & 0x02 != 0 {
-        type_option.push_str("宣言");
+    let is_static = (info >> 8) & 0x01 != 0;
+    let is_declaration = (info >> 8) & 0x02 != 0;
+    match (is_declaration, is_static) {
+        (false, false) => tr!("outline-vb-remark", kind = kind, access = access),
+        (false, true) => tr!("outline-vb-remark-static", kind = kind, access = access),
+        (true, false) => tr!(
+            "outline-vb-remark-declaration",
+            kind = kind,
+            access = access
+        ),
+        (true, true) => tr!(
+            "outline-vb-remark-declaration-static",
+            kind = kind,
+            access = access
+        ),
     }
-    if !option.is_empty() {
-        type_option.push_str(&format!("（{option}）"));
-    }
-    type_option
 }
 
 /// The order of the rows of the list (`ListView_SortItems` with `CompareFunc_Asc`): indexes into

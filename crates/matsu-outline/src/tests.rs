@@ -4,6 +4,7 @@
 //! function that is ported (the comment of each test says which).
 
 use matsu_core::buffer::Document;
+use matsu_i18n::Language;
 
 use crate::asm::make_topic_list_asm;
 use crate::bookmark::make_bookmark_list;
@@ -31,7 +32,7 @@ fn dump(arr: &FuncInfoArr) -> String {
 }
 
 fn c_list(text: &str, kind: CKind) -> FuncInfoArr {
-    make_func_list_c(&VecSource::new(text), kind, None).0
+    make_func_list_c(&VecSource::new(text), kind, None, Language::Japanese).0
 }
 
 fn lines(s: &[&str]) -> String {
@@ -165,7 +166,12 @@ fn c_cpp_is_settled_by_the_extension() {
     }
     assert_eq!(kind_of_file_name(Some("x.h")), CKind::CCpp);
     assert_eq!(kind_of_file_name(None), CKind::CCpp);
-    let (_, kind) = make_func_list_c(&VecSource::new("void f() {}\n"), CKind::CCpp, Some("a.c"));
+    let (_, kind) = make_func_list_c(
+        &VecSource::new("void f() {}\n"),
+        CKind::CCpp,
+        Some("a.c"),
+        Language::Japanese,
+    );
     assert_eq!(kind, CKind::C);
 }
 
@@ -217,7 +223,10 @@ fn java_inner_classes_and_methods() {
     ]);
     // Inner classes are joined with a backslash; a call inside a method is not a method
     assert_eq!(
-        dump(&make_func_list_java(&VecSource::new(&text))),
+        dump(&make_func_list_java(
+            &VecSource::new(&text),
+            Language::Japanese
+        )),
         "2:0:0:Outer::定義位置\n\
          4:0:2:Outer::Outer\n\
          7:0:2:Outer::main\n\
@@ -243,7 +252,10 @@ fn java_ignores_comments_and_strings() {
     ]);
     // the method name is at the line of "(", the "{" is found after the next line
     assert_eq!(
-        dump(&make_func_list_java(&VecSource::new(&text))),
+        dump(&make_func_list_java(
+            &VecSource::new(&text),
+            Language::Japanese
+        )),
         "1:0:0:A::定義位置\n5:0:2:A::real"
     );
 }
@@ -274,7 +286,10 @@ fn python_nests_by_indentation_and_skips_strings() {
     ]);
     // a class has info 4 and " クラス" after the name, a def info 1; a tab goes to the next 8
     assert_eq!(
-        dump(&make_func_list_python(&VecSource::new(&text))),
+        dump(&make_func_list_python(
+            &VecSource::new(&text),
+            Language::Japanese
+        )),
         "3:0:4:A クラス\n\
          7:1:1:method\n\
          8:2:1:inner\n\
@@ -290,7 +305,10 @@ fn python_needs_a_blank_after_the_keyword_and_handles_odd_names() {
     // a def without a name is "名称未定", and so is a class without one (Sakura writes the
     // suffix after the end of that name, where it is not seen)
     assert_eq!(
-        dump(&make_func_list_python(&VecSource::new(&text))),
+        dump(&make_func_list_python(
+            &VecSource::new(&text),
+            Language::Japanese
+        )),
         "3:0:1:名称未定\n4:0:4:名称未定"
     );
 }
@@ -429,7 +447,7 @@ fn text_topics_use_the_marks_that_are_given() {
 fn text_with_levels_adds_untitled_items_for_skipped_levels() {
     let text = lines(&[".章", "..節", "...項", ".章2", "....深い", "本文"]);
     // the dummy items are not put in the text of the copy button
-    let arr = make_topic_list_wztxt(&VecSource::new(&text));
+    let arr = make_topic_list_wztxt(&VecSource::new(&text), Language::Japanese);
     assert_eq!(
         dump(&arr),
         "1:0:0:1 - 章\n\
@@ -694,7 +712,7 @@ fn the_tree_follows_the_depth() {
 fn a_very_deep_tree_is_cut_at_a_depth_the_traversals_can_follow() {
     // a line of 20 000 dots is a level for every dot
     let text = format!("{}deep\n", ".".repeat(20_000));
-    let arr = make_topic_list_wztxt(&VecSource::new(&text));
+    let arr = make_topic_list_wztxt(&VecSource::new(&text), Language::Japanese);
     assert!(arr.len() > 19_000);
     let mut tree = build_tree(&arr);
     sort_tree(&mut tree, SortType::AtoZ);
@@ -721,7 +739,7 @@ fn the_java_tree_groups_members_under_their_classes() {
         "struct S {};",
     ]);
     let mut arr = c_list(&text, CKind::Cpp);
-    prepare_append_texts(&mut arr);
+    prepare_append_texts(&mut arr, Language::Japanese);
     let tree = build_java_tree(&arr, true);
     let top: Vec<_> = tree.iter().map(|n| n.label.as_str()).collect();
     assert_eq!(top, ["ns 名前空間", "Foo クラス", "グローバル", "S 構造体"]);
