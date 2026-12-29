@@ -156,8 +156,8 @@ grep-macro-no-folder = 未设置目标搜索目录
 
 ## The result of Grep, which is a text in a window of its own
 ##
-## The headings of the first lines: with the blanks at the end, each is 14 columns wide, with the □, in a monospaced font. The
-## program writes a □, which is two columns wide, before the first one.
+## The headings of the first lines: with the blanks at the end, each is 14 columns wide in a monospaced font. The
+## program writes a □, which is two columns wide, before the first one, so that one is 12 columns wide by itself.
 
 grep-result-condition = 搜索条件{"    "}
 # In place of the condition: only the names of the files are looked for

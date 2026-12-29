@@ -88,7 +88,7 @@ fn choose(
     }
     match file {
         FileContent::Read { profile, .. } => {
-            let language = display_language::from_profile(profile).and_then(finished);
+            let language = display_language::all_from_profile(profile).find_map(finished);
             Start::Known(language.unwrap_or(Language::Japanese))
         }
         FileContent::Unreadable { .. } => Start::Known(Language::Japanese),
@@ -200,6 +200,7 @@ mod tests {
         const OWN_CHINESE: &str = "[MATSU]\nLanguage=zh-Hans\n";
         const OLD: &str = "[Common]\nbDispTabWnd=1\n";
         let both = format!("{OWN_UNKNOWN}{SAKURA}");
+        let unfinished_first = format!("{OWN_CHINESE}{SAKURA}");
         let own_first = format!("[MATSU]\nLanguage=ja\n{SAKURA}");
         let known = Start::Known;
         let first = Start::First;
@@ -217,6 +218,7 @@ mod tests {
             // the translation is not finished: only the environment gives it
             (None, read(CHINESE), "en-US", known(Japanese)),
             (None, read(OWN_CHINESE), "zh-CN", known(Japanese)),
+            (None, read(&unfinished_first), "ja-JP", known(English)),
             (
                 Some(SimplifiedChinese),
                 read(OWN),

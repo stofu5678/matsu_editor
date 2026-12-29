@@ -164,8 +164,6 @@ files-lock-failed-write =
     { $path }
     {"["}拒绝写入访问模式] 无法获取文件锁。
     当前文件的独占锁已失效。
-# Lines of the file property: STR_DLGFLPROP_W_LOCK, STR_DLGFLPROP_RW_LOCK and STR_DLGFLPROP_NOT_LOCK
-files-lock-line-write = 您对此文件设置了写锁，阻止其他进程访问。
 files-lock-line-none = 您未锁定此文件。
 
 ## The file property (STR_DLGFLPROP_...)

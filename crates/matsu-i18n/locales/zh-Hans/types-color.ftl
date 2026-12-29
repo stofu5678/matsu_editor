@@ -33,8 +33,8 @@ types-color-group-colors = 颜色(&L)
 types-color-disp = 启用高亮(&D)
 types-color-bold = 粗体(&B)
 types-color-underline = 下划线(&U)
-types-color-text = 文字颜色(C)(C)
-types-color-back = 背景颜色(K)(K)
+types-color-text = 文字颜色(C)
+types-color-back = 背景颜色(K)
 types-color-import = 导入(&I)...
 types-color-export = 导出(&X)...
 

@@ -22,14 +22,16 @@ const SAKURA_PREFIX: &str = "sakura_lang_";
 
 /// The language that `matsu.ini` asks for.
 pub fn from_profile(profile: &Profile) -> Option<Language> {
-    profile
-        .get(SECTION, KEY)
-        .and_then(Language::from_tag)
-        .or_else(|| {
-            profile
-                .get(SAKURA_SECTION, SAKURA_KEY)
-                .and_then(from_sakura_file)
-        })
+    all_from_profile(profile).next()
+}
+
+/// The languages that the two keys of `matsu.ini` name, the own key first. For a caller that cannot take every language.
+pub fn all_from_profile(profile: &Profile) -> impl Iterator<Item = Language> {
+    let own = profile.get(SECTION, KEY).and_then(Language::from_tag);
+    let sakura = profile
+        .get(SAKURA_SECTION, SAKURA_KEY)
+        .and_then(from_sakura_file);
+    own.into_iter().chain(sakura)
 }
 
 /// Whether `matsu.ini` has one of the keys, also with a language that MATSU Editor does not have.

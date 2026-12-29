@@ -126,6 +126,8 @@ fn a_locale_gives_its_language_whatever_the_region_is() {
         ("zh-HK", None),
         ("zh-MO", None),
         ("zh_HK@stroke", None),
+        ("zh-CN-x-tw", Some(Language::SimplifiedChinese)),
+        ("zh-TW-x-hans", None),
         ("C", None),
         ("", None),
     ] {

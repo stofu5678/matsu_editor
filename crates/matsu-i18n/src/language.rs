@@ -112,22 +112,19 @@ impl Language {
     pub fn from_locale(locale: &str) -> Option<Self> {
         // what stands behind is the encoding and the variant of a POSIX locale
         let name = locale.split(['.', '@']).next()?;
-        let mut parts = name.split(['-', '_']);
+        // and what stands behind a single letter (`-x-`, `-u-`) is an extension, which names no script and no region
+        let mut parts = name.split(['-', '_']).take_while(|part| part.len() > 1);
         let language = parts.next()?;
         if language.eq_ignore_ascii_case("zh") {
-            return Self::of_chinese(parts);
+            return Self::of_chinese(&parts.collect::<Vec<_>>());
         }
         Self::from_tag(language)
     }
 
     /// The language of a Chinese locale, from its parts after `zh`. MATSU Editor has no Traditional Chinese.
-    fn of_chinese<'a>(parts: impl Iterator<Item = &'a str> + Clone) -> Option<Self> {
-        let has = |names: &[&str]| {
-            parts
-                .clone()
-                .any(|part| names.iter().any(|name| part.eq_ignore_ascii_case(name)))
-        };
-        let traditional = !has(&["Hans"]) && has(&["Hant", "TW", "HK", "MO"]);
+    fn of_chinese(parts: &[&str]) -> Option<Self> {
+        let has = |name: &str| parts.iter().any(|part| part.eq_ignore_ascii_case(name));
+        let traditional = !has("Hans") && ["Hant", "TW", "HK", "MO"].into_iter().any(has);
         (!traditional).then_some(Self::SimplifiedChinese)
     }
 
