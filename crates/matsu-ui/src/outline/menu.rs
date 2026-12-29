@@ -157,4 +157,4 @@ pub(crate) fn position_entries(state: MenuState) -> Vec<MenuEntry> {
 }
 
 /// `STR_DLGFNCLST_UNIFY`: the question before 継承情報を統一.
-pub(crate) const UNIFY_MESSAGE: &str = "現在の画面のドッキング配置情報をすべての共通設定・タイプ別設定にコピーして統一します。\n（現在開いている他画面の状態も統一します。）\n";
+pub(crate) const UNIFY_MESSAGE: Key = key!("outline-unify-question");

@@ -36,12 +36,12 @@
 //!
 //! Sakura: `CDocOutline::MakeFuncList_Java` in `sakura_core/types/CType_Java.cpp`.
 
+use matsu_i18n::Language;
+
 use crate::chars::{is_blank, is_control_code, is_csym, is_line_delimiter};
 use crate::func_obj;
+use crate::words::{DEF_POS, DEF_POS_UNITS};
 use crate::{FuncInfoArr, LineSource};
-
-/// `STR_OUTLINE_JAVA_DEFPOS`: the name that stands for the place of a class definition.
-const DEFPOS: &str = "定義位置";
 
 /// The characters of ASCII that cannot be in a name (`szJavaKigou`); `_:~.$` can.
 const SYMBOLS: &str = "!\"#%&'()=-^|\\`@[{+;*}]<,>?/";
@@ -94,7 +94,9 @@ fn fits(name: &str) -> bool {
     name.encode_utf16().count() < 256
 }
 
-pub fn make_func_list_java(src: &dyn LineSource) -> FuncInfoArr {
+/// Lists the classes, interfaces and methods of a Java program. The word for the place of a definition is in
+/// `language`.
+pub fn make_func_list_java(src: &dyn LineSource, language: Language) -> FuncInfoArr {
     let mut out = FuncInfoArr::new();
     let mut nest_level: i32 = 0;
     let mut word_prev = String::new();
@@ -165,8 +167,9 @@ pub fn make_func_list_java(src: &dyn LineSource) -> FuncInfoArr {
                                 class_name.push('\\');
                             }
                             class_name.push_str(&word);
-                            let name = format!("{class_name}::{DEFPOS}");
-                            if fits(&name) {
+                            // `fits`, with the same length for the word in every language
+                            if class_name.encode_utf16().count() + DEF_POS_UNITS < 256 {
+                                let name = format!("{class_name}::{}", DEF_POS.text_for(language));
                                 out.push(n + 1, name, func_obj::DEFINITION, 0);
                             }
                         }

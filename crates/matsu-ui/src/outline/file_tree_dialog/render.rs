@@ -17,6 +17,7 @@ use gpui_component::button::Button;
 use gpui_component::checkbox::Checkbox;
 use gpui_component::input::{Input, InputState};
 use gpui_component::{Disableable as _, h_flex, v_flex};
+use matsu_i18n::{Key, key, tr};
 
 use super::actions::PATH_MENU;
 use super::{FileTreeDialog, Kind};
@@ -30,10 +31,10 @@ use crate::support::help::OnHelpKey as _;
 
 /// The name of the "..." button of the box 「デフォルト設定ファイル名」 (`IDC_BUTTON_REF1`) for a
 /// screen reader.
-const DEFAULT_INI_BROWSE_NAME: &str = "デフォルト設定ファイル名を参照";
+const DEFAULT_INI_BROWSE_NAME: Key = key!("filetree-default-ini-browse-name");
 
 /// The name of the "..." button of the path box (`IDC_BUTTON_REF2`) for a screen reader.
-const PATH_BROWSE_NAME: &str = "パスを参照";
+const PATH_BROWSE_NAME: Key = key!("filetree-path-browse-name");
 
 const TEXT: u32 = 0x222222;
 const MUTED: u32 = 0x888888;
@@ -42,28 +43,26 @@ const SELECTED_BG: u32 = 0x2f6fd0;
 const FOCUS_RING: u32 = 0x2f6fd0;
 
 /// The name of the dialog (`IDD_FILETREE`).
-pub(crate) const TITLE: &str = "ファイルツリー設定";
+pub(crate) const TITLE: Key = key!("filetree-title");
 /// The name of the tree for a screen reader.
-pub(crate) const TREE_NAME: &str = "ファイルツリー";
+pub(crate) const TREE_NAME: Key = key!("command-f-filetree");
 
 impl FileTreeDialog {
     /// `IDC_STATIC_SETTFING_FROM` (`SetDataInit`): where the items come from.
     pub(crate) fn setting_text(&self) -> String {
         match (self.loaded_from(), &self.loaded_project_ini) {
             // `STR_FILETREE_FROM_FILE`
-            (SettingFrom::File, Some(path)) => format!("設定: {}", path.display()),
-            (from, ini) => {
-                let mut text = match from {
-                    // `STR_FILETREE_FROM_COMMON` and `STR_FILETREE_FROM_TYPE`
-                    SettingFrom::Common | SettingFrom::File => "設定: 共通設定".to_owned(),
-                    SettingFrom::Type => "設定: タイプ別設定".to_owned(),
-                };
-                if ini.is_some() {
-                    // `LS(F_FILE_TOPMENU)`
-                    text.push_str("+ファイル");
-                }
-                text
+            (SettingFrom::File, Some(path)) => {
+                tr!("filetree-from-file", path = path.display().to_string())
             }
+            // `STR_FILETREE_FROM_COMMON` and `STR_FILETREE_FROM_TYPE`, and `+` with
+            // `LS(F_FILE_TOPMENU)` for a project file
+            (SettingFrom::Common | SettingFrom::File, None) => {
+                tr!("filetree-from-common").to_owned()
+            }
+            (SettingFrom::Common, Some(_)) => tr!("filetree-from-common-file").to_owned(),
+            (SettingFrom::Type, None) => tr!("filetree-from-type").to_owned(),
+            (SettingFrom::Type, Some(_)) => tr!("filetree-from-type-file").to_owned(),
         }
     }
 
@@ -164,9 +163,9 @@ impl FileTreeDialog {
             }))
     }
 
-    fn group(title: &'static str) -> gpui::Stateful<gpui::Div> {
+    fn group(id: &'static str, title: &'static str) -> gpui::Stateful<gpui::Div> {
         v_flex()
-            .id(SharedString::from(format!("ft-group-{title}")))
+            .id(id)
             .role(Role::Group)
             .aria_label(title)
             .gap_1()
@@ -192,11 +191,12 @@ impl FileTreeDialog {
             let mut menu = v_flex()
                 .id("ft-path-menu")
                 .role(Role::Menu)
-                .aria_label("パスに入れる")
+                .aria_label(tr!("filetree-path-menu-name"))
                 .border_1()
                 .border_color(rgb(BORDER))
                 .bg(rgb(0xffffff));
             for (index, (label, text)) in PATH_MENU.into_iter().enumerate() {
+                let label = label.text();
                 menu = menu.child(
                     div()
                         .id(("ft-path-menu-item", index))
@@ -220,8 +220,8 @@ impl FileTreeDialog {
             .child(div().child(self.setting_text()))
             .child(
                 Checkbox::new("ft-load-ini")
-                    .label(parse_label("各フォルダーの設定を読み込む(&I)").0)
-                    .accessibility_label(label_name("各フォルダーの設定を読み込む(&I)"))
+                    .label(parse_label(tr!("filetree-check-load-ini")).0)
+                    .accessibility_label(label_name(tr!("filetree-check-load-ini")))
                     .checked(self.project)
                     .on_click(
                         cx.listener(|this, value: &bool, _, cx| this.set_project(*value, cx)),
@@ -230,20 +230,20 @@ impl FileTreeDialog {
             .child(
                 v_flex()
                     .gap_1()
-                    .child(parse_label("デフォルト設定ファイル名(&J)").0)
+                    .child(parse_label(tr!("filetree-default-ini")).0)
                     .child(
                         h_flex()
                             .gap_1()
                             .child(
                                 div().flex_1().child(
                                     Input::new(&self.default_ini)
-                                        .aria_label(label_name("デフォルト設定ファイル名(&J)")),
+                                        .aria_label(label_name(tr!("filetree-default-ini"))),
                                 ),
                             )
                             .child(self.button_named(
                                 "ft-ref1",
                                 "...(&1)",
-                                DEFAULT_INI_BROWSE_NAME,
+                                DEFAULT_INI_BROWSE_NAME.text(),
                                 true,
                                 cx,
                                 |this, window, cx| {
@@ -253,19 +253,19 @@ impl FileTreeDialog {
                     )
                     .child(h_flex().justify_end().child(self.button(
                         "ft-load",
-                        "読み込み(&V)",
+                        tr!("filetree-button-load"),
                         can_load,
                         cx,
                         |this, window, cx| this.load_default_ini(window, cx),
                     ))),
             )
             .child(
-                Self::group("種類").child(
+                Self::group("ft-group-kind", tr!("filetree-group-kind")).child(
                     h_flex()
                         .gap_3()
                         .child(self.radio(&kinds, 0, "ft-grep", "Grep(&G)"))
-                        .child(self.radio(&kinds, 1, "ft-file", "ファイル(&F)"))
-                        .child(self.radio(&kinds, 2, "ft-folder", "フォルダー(&2)")),
+                        .child(self.radio(&kinds, 1, "ft-file", tr!("filetree-radio-file")))
+                        .child(self.radio(&kinds, 2, "ft-folder", tr!("filetree-radio-folder"))),
                 ),
             )
             .child(
@@ -273,14 +273,14 @@ impl FileTreeDialog {
                     .gap_1()
                     .items_center()
                     .child(div().flex_1().child(Self::labelled_input(
-                        "パス(&T)",
+                        tr!("filetree-path"),
                         &self.path,
                         path_on,
                     )))
                     .child(self.button_named(
                         "ft-ref2",
                         "&...",
-                        PATH_BROWSE_NAME,
+                        PATH_BROWSE_NAME.text(),
                         path_on,
                         cx,
                         |this, window, cx| {
@@ -298,13 +298,21 @@ impl FileTreeDialog {
                     )),
             )
             .children(path_menu)
-            .child(Self::labelled_input("ラベル(&E)", &self.label, true))
-            .child(Self::labelled_input("ファイル(&K)", &self.file, grep_on))
+            .child(Self::labelled_input(
+                tr!("filetree-label"),
+                &self.label,
+                true,
+            ))
+            .child(Self::labelled_input(
+                tr!("filetree-file"),
+                &self.file,
+                grep_on,
+            ))
             .child(
-                Self::group("非表示属性")
+                Self::group("ft-group-hide", tr!("filetree-group-hide"))
                     .child(self.check(
                         "ft-hidden",
-                        "隠しファイル(&W)",
+                        tr!("filetree-check-hidden"),
                         self.hidden,
                         grep_on,
                         cx,
@@ -312,7 +320,7 @@ impl FileTreeDialog {
                     ))
                     .child(self.check(
                         "ft-read-only",
-                        "読み取り専用(&Z)",
+                        tr!("filetree-check-read-only"),
                         self.read_only,
                         grep_on,
                         cx,
@@ -320,7 +328,7 @@ impl FileTreeDialog {
                     ))
                     .child(self.check(
                         "ft-system",
-                        "システムファイル(&S)",
+                        tr!("filetree-check-system"),
                         self.system,
                         grep_on,
                         cx,
@@ -337,34 +345,50 @@ impl FileTreeDialog {
         v_flex()
             .gap_1()
             .w(px(150.))
-            .child(
-                self.button("ft-delete", "削除(&4)", true, cx, |this, window, cx| {
+            .child(self.button(
+                "ft-delete",
+                tr!("filetree-button-delete"),
+                true,
+                cx,
+                |this, window, cx| {
                     this.delete_item(window, cx);
-                }),
-            )
-            .child(
-                self.button("ft-insert", "上⇒(&Q)", add, cx, |this, window, cx| {
+                },
+            ))
+            .child(self.button(
+                "ft-insert",
+                tr!("filetree-button-insert-above"),
+                add,
+                cx,
+                |this, window, cx| {
                     this.insert_above(window, cx);
-                }),
-            )
-            .child(
-                self.button("ft-insert-a", "下⇒(&A)", add, cx, |this, window, cx| {
+                },
+            ))
+            .child(self.button(
+                "ft-insert-a",
+                tr!("filetree-button-insert-below"),
+                add,
+                cx,
+                |this, window, cx| {
                     this.insert_below(window, cx);
-                }),
-            )
+                },
+            ))
             .child(
                 self.button("ft-add", ">>(&B)", add, cx, |this, window, cx| {
                     this.add_item(window, cx);
                 }),
             )
-            .child(
-                self.button("ft-update", "更新(&P)", update, cx, |this, _, cx| {
+            .child(self.button(
+                "ft-update",
+                tr!("filetree-button-update"),
+                update,
+                cx,
+                |this, _, cx| {
                     this.update_item(cx);
-                }),
-            )
+                },
+            ))
             .child(self.button(
                 "ft-file-add",
-                "ファイル挿入(&C)...",
+                tr!("filetree-button-add-files"),
                 true,
                 cx,
                 |this, window, cx| {
@@ -373,7 +397,7 @@ impl FileTreeDialog {
             ))
             .child(self.button(
                 "ft-replace",
-                "パスの一括置換(&N)...",
+                tr!("filetree-button-replace"),
                 true,
                 cx,
                 |this, window, cx| {
@@ -418,7 +442,7 @@ impl FileTreeDialog {
         let mut list = v_flex()
             .id("ft-tree")
             .role(Role::Tree)
-            .aria_label(TREE_NAME)
+            .aria_label(TREE_NAME.text())
             .track_focus(&self.tree_focus)
             .track_scroll(&self.tree_scroll)
             .w(px(260.))
@@ -484,7 +508,7 @@ impl FileTreeDialog {
                     .gap_1()
                     .child(self.button(
                         "ft-import",
-                        "インポート(&M)",
+                        tr!("filetree-button-import"),
                         true,
                         cx,
                         |this, window, cx| {
@@ -493,7 +517,7 @@ impl FileTreeDialog {
                     ))
                     .child(self.button(
                         "ft-export",
-                        "エクスポート(&Y)",
+                        tr!("filetree-button-export"),
                         true,
                         cx,
                         |this, window, cx| {
@@ -514,7 +538,7 @@ impl FileTreeDialog {
                     )
                     .child(self.button(
                         "ft-cancel",
-                        "キャンセル(&X)",
+                        tr!("filetree-button-cancel"),
                         true,
                         cx,
                         |this, window, cx| {
@@ -522,9 +546,15 @@ impl FileTreeDialog {
                         },
                     ))
                     // `IDC_BUTTON_HELP`: `MyWinHelp( ..., FuncID_To_HelpContextID( F_FILETREE ) )`
-                    .child(self.button("ft-help", "ヘルプ(&H)", true, cx, |_, _, cx| {
-                        crate::support::help::open_function_page(cx, "F_FILETREE");
-                    })),
+                    .child(self.button(
+                        "ft-help",
+                        tr!("filetree-button-help"),
+                        true,
+                        cx,
+                        |_, _, cx| {
+                            crate::support::help::open_function_page(cx, "F_FILETREE");
+                        },
+                    )),
             )
             .into_any_element()
     }
@@ -590,7 +620,7 @@ impl Render for FileTreeDialog {
         let panel = v_flex()
             .id("file-tree-dialog")
             .role(Role::Dialog)
-            .aria_label(TITLE)
+            .aria_label(TITLE.text())
             // F1: the page of the dialog
             .on_help_key("F_FILETREE")
             .key_context("FileTreeDialog")
@@ -614,7 +644,11 @@ impl Render for FileTreeDialog {
             .border_color(rgb(0x888888))
             .rounded_md()
             .shadow_md()
-            .child(div().font_weight(gpui::FontWeight::BOLD).child(TITLE))
+            .child(
+                div()
+                    .font_weight(gpui::FontWeight::BOLD)
+                    .child(TITLE.text()),
+            )
             .child(body)
             .child(self.bottom_row(cx));
         div()

@@ -58,6 +58,7 @@
 use std::ops::Range;
 
 use matsu_core::encoding::Encoding;
+use matsu_i18n::tr;
 use matsu_regex::{
     GroupNames, Onigmo, Options, PatternError, Regex, RegexEngine, ReplacementTemplate,
     ends_with_escape, make_pattern_alternate,
@@ -349,7 +350,7 @@ fn regex_error(rule: &Rule, message: &str) -> String {
     } else {
         rule.match_text.clone()
     };
-    format!("正規表現ルール\n{shown}\nでエラーが発生しました。\n{message}")
+    tr!("outline-rule-regex-error", rule = shown, reason = message)
 }
 
 /// `CBregexp::Compile` of a rule.

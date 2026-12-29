@@ -33,6 +33,7 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, InputState};
 use matsu_config::settings::file_tree::{FileTreeItem, ItemType, MAX_ITEMS, MAX_PROJECT_ITEMS};
+use matsu_i18n::tr;
 
 use super::file_tree::source::{DialogSetting, Inputs, SettingFrom};
 use super::pane::OutlinePane;
@@ -123,13 +124,14 @@ impl FileTreeDialog {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let field = |window: &mut Window, cx: &mut Context<Self>, name: &'static str| {
+        let field = |window: &mut Window, cx: &mut Context<Self>, label: &'static str| {
+            let name = crate::a11y::label_name(label);
             cx.new(|cx| input_field(window, cx).placeholder(name))
         };
-        let default_ini = field(window, cx, "デフォルト設定ファイル名");
-        let path = field(window, cx, "パス");
-        let label = field(window, cx, "ラベル");
-        let file = field(window, cx, "ファイル");
+        let default_ini = field(window, cx, tr!("filetree-default-ini"));
+        let path = field(window, cx, tr!("filetree-path"));
+        let label = field(window, cx, tr!("filetree-label"));
+        let file = field(window, cx, tr!("filetree-file"));
         let mut subscriptions = Vec::new();
         for input in [&default_ini, &path, &label, &file] {
             // Enter in a box is the default button (`DEFPUSHBUTTON` OK)
@@ -339,7 +341,7 @@ impl FileTreeDialog {
         if !store::commit(cx, &outcome) {
             // the file stays as it was (no right to write): the pane would show the old tree
             let file = crate::history::settings_path(cx).unwrap_or_default();
-            let message = format!("設定ファイルに書き込めませんでした。\n\n{}", file.display());
+            let message = tr!("filetree-cannot-write", path = file.display().to_string());
             if let (Some(path), Some(before)) = (&self.loaded_project_ini, project_before) {
                 match before {
                     // (saved like any other write: a unique temporary file, then a replace)
@@ -358,7 +360,7 @@ impl FileTreeDialog {
 
 /// `STR_FILETREE_MAXCOUNT`.
 pub(crate) fn too_many(max: usize) -> String {
-    format!("最大数({max})を超えたため切り捨てました")
+    tr!("filetree-too-many", max = max)
 }
 
 impl Focusable for FileTreeDialog {

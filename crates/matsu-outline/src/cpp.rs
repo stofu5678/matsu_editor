@@ -42,13 +42,16 @@
 //! whether it is in a comment, a string or a word, `mode2` says what the word is part of (the
 //! name of a class being read, a template, an `operator`, the name of a function...).
 
+use matsu_i18n::Language;
+
 use crate::chars::{at, is_space};
+use crate::words::{DEF_POS, DEF_POS_UNITS, NO_NAME};
 use crate::{FuncInfoArr, LineSource, func_obj};
 
-/// `STR_OUTLINE_CPP_NONAME`.
-const NO_NAME: &str = "無名";
-/// `STR_OUTLINE_CPP_DEFPOS`.
-const DEFPOS: &str = "::定義位置";
+/// Stands for [`NO_NAME`] while the program is read, and becomes the word when an item is added. The analyzer compares
+/// it and counts it in its limits, which must not depend on the language: it is as long as the Japanese word, and no
+/// word of a program (`is_word_char`) is the same.
+const UNNAMED: &str = "\0\0";
 
 /// `nMaxWordLeng`: the longest word.
 const MAX_WORD_LENGTH: isize = 100;
@@ -169,7 +172,7 @@ fn append_limited(dst: &mut Vec<char>, src: &[char]) {
 
 /// `final` after a name is a specifier, not part of the name (`is_final_context`).
 fn is_final_context(word: &[char], item_name: &[char]) -> bool {
-    eqs(word, "final") && !eqs(item_name, NO_NAME)
+    eqs(word, "final") && !eqs(item_name, UNNAMED)
 }
 
 /// `CCppPreprocessMng`: which lines are skipped because of `#if 0` and the like.
@@ -326,11 +329,12 @@ impl Preprocess {
 /// document type (`C`, `C_CPP` or `CPP`); the file name settles C/C++ (see [`kind_of_file_name`]).
 /// The kind it settled on comes back with the list: C is shown as a list, the others as a tree.
 /// With `visible_member_functions` (`bVisibleMemberFunc`, true in Sakura) the declarations of
-/// members are listed too.
+/// members are listed too. The words for what has no name and for the place of a definition are in `language`.
 pub fn make_func_list_c(
     src: &dyn LineSource,
     kind: CKind,
     file_name: Option<&str>,
+    language: Language,
 ) -> (FuncInfoArr, CKind) {
     let kind = if kind == CKind::CCpp {
         kind_of_file_name(file_name)
@@ -375,9 +379,10 @@ pub fn make_func_list_c(
     let mut pp = Preprocess::default();
 
     // `szNamespace` up to `ns_len[nest_global]`, then `name`.
-    fn qualified(ns: &[char], len: usize, name: &[char]) -> String {
-        ns.iter().take(len).chain(name.iter()).collect::<String>()
-    }
+    let qualified = |ns: &[char], len: usize, name: &[char]| {
+        let name: String = ns.iter().take(len).chain(name.iter()).collect();
+        name.replace(UNNAMED, NO_NAME.text_for(language))
+    };
 
     let mut line: Vec<char> = Vec::new();
     for n in 0..src.line_count() {
@@ -532,7 +537,7 @@ pub fn make_func_list_c(
                             mode2 = M2_NAMESPACE_SAVE;
                             item_line = n as isize + 1;
                             item_name.clear();
-                            item_name.extend(NO_NAME.chars());
+                            item_name.extend(UNNAMED.chars());
                         }
                     }
                     if mode2 == M2_FUNC_NAME_END {
@@ -682,13 +687,12 @@ pub fn make_func_list_c(
             // 2002/10/27 frozen
             if c == '{' {
                 let add_function = mode2 == M2_FUNC_NAME_END || mode2 == M2_KR_FUNC;
-                let def_pos_len = DEFPOS.chars().count();
                 let item_len = item_name.len();
                 if nest_func != 0 || eqs(&word_prev, "=") || mode2 == M2_AFTER_EQUAL {
                     nest_func += 1;
                 } else if (mode2 & M2_AFTER_ITEM) != 0
                     && nest_global < NAMESPACE_NEST_MAX
-                    && ns_len[nest_global] + item_len + def_pos_len + 1 < NAMESPACE_LEN_MAX
+                    && ns_len[nest_global] + item_len + DEF_POS_UNITS + 1 < NAMESPACE_LEN_MAX
                     && item_line > 0
                 {
                     // (when the buffer is too short nothing is added)
@@ -708,7 +712,8 @@ pub fn make_func_list_c(
                         nest_global += 1;
                         ns_len[nest_global] = ns_len[nest_global - 1] + item_len;
                         if item_func_id == func_obj::NAMESPACE {
-                            name.push_str(DEFPOS);
+                            name.push_str("::");
+                            name.push_str(DEF_POS.text_for(language));
                         }
                         if !visible_member_funcs && nest_point_class == 0 {
                             nest_point_class = nest_global;

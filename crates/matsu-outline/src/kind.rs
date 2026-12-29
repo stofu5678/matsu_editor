@@ -38,6 +38,7 @@
 //! the way the result is shown and the title of the dialog.
 
 use matsu_config::settings::type_rules::outline_type;
+use matsu_i18n::{Language, tr};
 
 use crate::cpp::{CKind, make_func_list_c};
 use crate::{FuncInfoArr, LineSource};
@@ -177,26 +178,26 @@ impl OutlineKind {
     /// The title of the pane (`STR_DLGFNCLST_TITLE_*`).
     pub fn title(self) -> &'static str {
         match self {
-            Self::C => "C 関数一覧",
-            Self::CCpp | Self::Cpp => "C++ メソッドツリー",
-            Self::Java => "Java メソッドツリー",
-            Self::Perl => "Perl 関数一覧",
-            Self::VisualBasic => "Visual Basic アウトライン",
-            Self::Text => "テキスト トピックツリー",
-            Self::Wztxt => "WZ階層付テキスト",
+            Self::C => tr!("outline-title-c"),
+            Self::CCpp | Self::Cpp => tr!("outline-title-cpp"),
+            Self::Java => tr!("outline-title-java"),
+            Self::Perl => tr!("outline-title-perl"),
+            Self::VisualBasic => tr!("outline-title-visual-basic"),
+            Self::Text => tr!("outline-title-text"),
+            Self::Wztxt => tr!("outline-title-wztxt"),
             Self::Html => "HTML",
             Self::Xml => "XML",
-            Self::Python => "Python メソッドツリー",
-            Self::PlSql => "PL/SQL 関数一覧",
-            Self::Cobol => "COBOL アウトライン",
-            Self::Asm => "アセンブラ アウトライン",
-            Self::Bookmark => "ブックマーク",
+            Self::Python => tr!("outline-title-python"),
+            Self::PlSql => tr!("outline-title-plsql"),
+            Self::Cobol => tr!("outline-title-cobol"),
+            Self::Asm => tr!("outline-title-asm"),
+            Self::Bookmark => tr!("outline-title-bookmark"),
             // `LS(F_FILETREE)`, the name of the function
-            Self::FileTree => "ファイルツリー",
+            Self::FileTree => tr!("command-f-filetree"),
             // `SetWindowText( GetHwnd(), L"TeX" )`
             Self::Tex => "TeX",
-            Self::RuleFile => "ルールファイル",
-            Self::Erlang => "Erlang 関数一覧",
+            Self::RuleFile => tr!("outline-title-rule-file"),
+            Self::Erlang => tr!("outline-title-erlang"),
             // `SetWindowText( GetHwnd(), L"" )` for the general kinds: the plugin sets a title
             // (`Outline.SetTitle`) or there is none.
             Self::Plugin(_) | Self::Tree | Self::TreeTagJump | Self::ClassTree | Self::List => "",
@@ -219,6 +220,8 @@ pub struct Request<'a> {
     /// The bytes of the rule file of the type (`szOutlineRuleFilename`), for
     /// [`OutlineKind::RuleFile`]; `None` when the file cannot be opened.
     pub rule_file: Option<&'a [u8]>,
+    /// The language of the words that go into the names of the items (定義位置, 無名, ...).
+    pub language: Language,
 }
 
 impl<'a> Request<'a> {
@@ -230,6 +233,7 @@ impl<'a> Request<'a> {
             bookmarks: &[],
             ignore_blank_bookmarks: false,
             rule_file: None,
+            language: matsu_i18n::language(),
         }
     }
 }
@@ -259,7 +263,8 @@ pub fn analyze(src: &dyn LineSource, request: &Request<'_>) -> Analysis {
                 OutlineKind::Cpp => CKind::Cpp,
                 _ => CKind::CCpp,
             };
-            let (items, settled) = make_func_list_c(src, c_kind, request.file_path);
+            let (items, settled) =
+                make_func_list_c(src, c_kind, request.file_path, request.language);
             kind = match settled {
                 CKind::C => OutlineKind::C,
                 // "C/C++" that no extension decides is shown as C++ (the tree)
@@ -268,14 +273,14 @@ pub fn analyze(src: &dyn LineSource, request: &Request<'_>) -> Analysis {
             };
             items
         }
-        OutlineKind::Java => crate::java::make_func_list_java(src),
+        OutlineKind::Java => crate::java::make_func_list_java(src, request.language),
         OutlineKind::Perl => crate::perl::make_func_list_perl(src),
         OutlineKind::VisualBasic => crate::vb::make_func_list_visual_basic(src, request.file_path),
         OutlineKind::Text => crate::text::make_topic_list_txt(src, request.heading_marks),
-        OutlineKind::Wztxt => crate::text::make_topic_list_wztxt(src),
+        OutlineKind::Wztxt => crate::text::make_topic_list_wztxt(src, request.language),
         OutlineKind::Html => crate::html::make_topic_list_html(src, false),
         OutlineKind::Xml => crate::html::make_topic_list_html(src, true),
-        OutlineKind::Python => crate::python::make_func_list_python(src),
+        OutlineKind::Python => crate::python::make_func_list_python(src, request.language),
         OutlineKind::PlSql => crate::plsql::make_func_list_plsql(src),
         OutlineKind::Cobol => crate::cobol::make_topic_list_cobol(src),
         OutlineKind::Asm => crate::asm::make_topic_list_asm(src),

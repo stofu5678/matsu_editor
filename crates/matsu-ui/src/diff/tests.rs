@@ -766,18 +766,40 @@ fn a_huge_window_is_refused_on_either_side(cx: &mut TestAppContext) {
     assert!(big.marks(cx).is_empty());
 }
 
+/// A value that a text does not know would take the words of the last side without a word.
+#[test]
+fn the_messages_of_every_language_tell_the_sides_apart() {
+    use super::run::Side;
+    use matsu_i18n::{Language, tr};
+    for language in Language::ALL {
+        let texts = |side: Side| {
+            let what = side.value();
+            [
+                tr!("diff-still-scanning", what = what; language),
+                tr!("diff-too-big", what = what, size = 2_u64, limit = 1_u64; language),
+            ]
+        };
+        let [own, window, file] = [Side::OwnWindow, Side::OtherWindow, Side::OtherFile].map(texts);
+        for i in 0..own.len() {
+            assert_ne!(own[i], window[i], "{language:?}");
+            assert_ne!(own[i], file[i], "{language:?}");
+            assert_ne!(window[i], file[i], "{language:?}");
+        }
+    }
+}
+
 #[test]
 fn the_sizes_and_the_scan_decide_whether_a_text_is_compared() {
-    use super::run::too_big;
+    use super::run::{Side, too_big};
     let mb = 1024 * 1024;
-    assert_eq!(too_big("x", 10 * mb - 1, false, 10 * mb), None);
-    let reason = too_big("x", 10 * mb, false, 10 * mb).unwrap();
+    assert_eq!(too_big(Side::OtherFile, 10 * mb - 1, false, 10 * mb), None);
+    let reason = too_big(Side::OtherFile, 10 * mb, false, 10 * mb).unwrap();
     assert!(
         reason.contains("10 MB") && reason.contains("上限は 10 MB"),
         "{reason}"
     );
     // a text that is still being scanned is not there yet, however small the part is
-    let reason = too_big("x", 5, true, 10 * mb).unwrap();
+    let reason = too_big(Side::OtherFile, 5, true, 10 * mb).unwrap();
     assert!(reason.contains("調べている途中"), "{reason}");
 }
 

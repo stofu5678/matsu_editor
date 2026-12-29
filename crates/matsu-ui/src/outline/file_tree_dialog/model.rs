@@ -8,6 +8,7 @@
 //! Only a Folder item (`EFileTreeItemType_Folder`) takes children (`cChildren` is 1 for it alone).
 
 use matsu_config::settings::file_tree::{FileTreeItem, ItemType};
+use matsu_i18n::tr;
 
 /// Where a node is: the position in the list of the top, then in the list of its children, ...
 pub(crate) type Path = Vec<usize>;
@@ -47,7 +48,7 @@ pub(crate) fn node_label(item: &FileTreeItem) -> String {
         item.label.clone()
     } else if matches!(item.target_path.as_str(), "." | ".\\" | "./") {
         // `STR_FILETREE_CURDIR`
-        "<カレントフォルダー>".to_owned()
+        tr!("filetree-current-folder").to_owned()
     } else {
         item.target_path.clone()
     }

@@ -1258,7 +1258,7 @@ fn the_keys_choose_from_the_open_list_of_the_path(cx: &mut TestAppContext) {
 fn each_entry_of_the_list_has_its_access_key(_cx: &mut TestAppContext) {
     let keys: Vec<Option<char>> = super::actions::PATH_MENU
         .iter()
-        .map(|(label, _)| super::actions::menu_key_of(label))
+        .map(|(label, _)| super::actions::menu_key_of(label.text()))
         .collect();
     assert_eq!(
         keys,

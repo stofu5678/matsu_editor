@@ -23,6 +23,7 @@ use gpui::{Context, PromptLevel, Window};
 use matsu_core::buffer::{BufferError, Document};
 use matsu_core::diff::{DiffLine as _, DiffOptions, EndedLine, Hunk, diff_lines};
 use matsu_core::file::no_progress;
+use matsu_i18n::{Key, key, tr};
 
 use super::{Target, find_document};
 use crate::open::open_text_file;
@@ -30,15 +31,36 @@ use crate::settings::new_document_defaults;
 use crate::view::EditorView;
 
 /// `STR_ERR_DLGEDITVWDIFF1`: the file to compare with is not there.
-pub(crate) const FILE_NOT_FOUND: &str =
-    "差分コマンド実行は失敗しました。\n\n比較するファイルが見つかりません。";
+const FILE_NOT_FOUND: Key = key!("diff-file-not-found");
 /// `STR_ERR_DLGEDITVWDIFF4`.
-pub(crate) const BINARY_FILE: &str = "DIFF差分を行おうとしたファイルはバイナリファイルです。";
+const BINARY_FILE: Key = key!("diff-binary-file");
 /// `STR_ERR_DLGEDITVWDIFF5`.
-pub(crate) const NO_DIFFERENCE: &str = "DIFF差分は見つかりませんでした。";
+const NO_DIFFERENCE: Key = key!("diff-no-difference");
 /// `STR_DIFF_FAILED`, with the reason after it (`STR_ERR_DLGEDITVWDIFF3`).
 fn failed(reason: &str) -> String {
-    format!("差分コマンド実行は失敗しました。\n\n{reason}")
+    tr!("diff-failed", reason = reason)
+}
+
+/// A side of a comparison, for the messages that say which one cannot be compared.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Side {
+    /// The text of this window.
+    OwnWindow,
+    /// The text of the window to compare with.
+    OtherWindow,
+    /// The file to compare with.
+    OtherFile,
+}
+
+impl Side {
+    /// The value that chooses the words for the side in a message (`$what`).
+    pub(crate) fn value(self) -> &'static str {
+        match self {
+            Side::OwnWindow => "own-window",
+            Side::OtherWindow => "other-window",
+            Side::OtherFile => "other-file",
+        }
+    }
 }
 
 /// The most bytes of text one side of a comparison may have: a text of the size from which a file
@@ -58,25 +80,24 @@ fn megabytes(bytes: u64) -> u64 {
 
 /// Why a text of `bytes` bytes is not compared, if it is not. `scanning`: the document shows only
 /// the scanned start of a huge file, so the rest of the text is not there yet.
-pub(crate) fn too_big(what: &str, bytes: u64, scanning: bool, limit: u64) -> Option<String> {
+pub(crate) fn too_big(side: Side, bytes: u64, scanning: bool, limit: u64) -> Option<String> {
     if scanning {
-        return Some(format!(
-            "{what}はまだ改行位置を調べている途中なので、DIFF差分を行えません。調べ終わってからやり直してください。"
-        ));
+        return Some(tr!("diff-still-scanning", what = side.value()));
     }
     (bytes >= limit).then(|| {
-        format!(
-            "{what}が大きすぎる（{} MB。上限は {} MB）ので、DIFF差分を行えません。差分を求めるには両方のテキスト全体をメモリに読む必要があります。",
-            megabytes(bytes),
-            megabytes(limit)
+        tr!(
+            "diff-too-big",
+            what = side.value(),
+            size = megabytes(bytes),
+            limit = megabytes(limit)
         )
     })
 }
 
 /// [`too_big`] for a document.
-pub(crate) fn document_too_big(what: &str, doc: &Document, limit: u64) -> Option<String> {
+pub(crate) fn document_too_big(side: Side, doc: &Document, limit: u64) -> Option<String> {
     too_big(
-        what,
+        side,
         doc.raw_len() as u64,
         doc.is_ranged() && doc.is_read_only(),
         limit,
@@ -158,11 +179,8 @@ impl EditorView {
         let version = (version, epoch);
         // Nothing of a huge text is read: the check is on the sizes (see the module documentation).
         let limit = diff_limit(cx);
-        if let Some(reason) = document_too_big(
-            "このウィンドウのテキスト",
-            self.document.read(cx).doc(),
-            limit,
-        ) {
+        if let Some(reason) = document_too_big(Side::OwnWindow, self.document.read(cx).doc(), limit)
+        {
             self.warning_box(&failed(&reason), window, cx);
             return;
         }
@@ -171,7 +189,7 @@ impl EditorView {
                 let this = cx.entity_id();
                 let too_big = find_document(cx, this, doc).and_then(|(_, view)| {
                     document_too_big(
-                        "比較する相手のテキスト",
+                        Side::OtherWindow,
                         view.read(cx).document().read(cx).doc(),
                         limit,
                     )
@@ -188,18 +206,17 @@ impl EditorView {
                         self.diff_with_lines(lines, flags, version, tracked, window, cx)
                     }
                     Some(Err(e)) => self.warning_box(&failed(&e.to_string()), window, cx),
-                    None => self.warning_box(FILE_NOT_FOUND, window, cx),
+                    None => self.warning_box(FILE_NOT_FOUND.text(), window, cx),
                 }
             }
             Target::File(path) => {
                 // `IsFileExists( szDiffFile2, true )`
                 if !path.is_file() {
-                    self.warning_box(FILE_NOT_FOUND, window, cx);
+                    self.warning_box(FILE_NOT_FOUND.text(), window, cx);
                     return;
                 }
                 let size = std::fs::metadata(&path).map_or(0, |m| m.len());
-                if let Some(reason) = too_big("比較する相手のファイル", size, false, limit)
-                {
+                if let Some(reason) = too_big(Side::OtherFile, size, false, limit) {
                     self.warning_box(&failed(&reason), window, cx);
                     return;
                 }
@@ -272,12 +289,12 @@ impl EditorView {
             return;
         }
         if self.document.read(cx).version() != version {
-            self.notice = Some("DIFFの間に文書が変わったので、差分を表示しなかった".to_owned());
+            self.notice = Some(tr!("diff-text-changed").to_owned());
             cx.notify();
             return;
         }
         match outcome {
-            Outcome::Binary => self.warning_box(BINARY_FILE, window, cx),
+            Outcome::Binary => self.warning_box(BINARY_FILE.text(), window, cx),
             Outcome::Hunks(hunks) => {
                 let marked = self.run_with(cx, |c| c.set_diff_marks(&hunks, options.own_is_old));
                 // Sakura's `ViewDiffInfo` asks `nFlgOpt & 0x0040` here, but has reused `nFlgOpt`
@@ -286,7 +303,7 @@ impl EditorView {
                 // ときにメッセージを表示」 or the bit 0x40 of the macro `Diff` says. MATSU Editor
                 // follows the check box and the bit on purpose (the user's decision, 2026-10-17).
                 if !marked && options.notify_no_diff {
-                    self.info_box(NO_DIFFERENCE, window, cx);
+                    self.info_box(NO_DIFFERENCE.text(), window, cx);
                 }
             }
         }

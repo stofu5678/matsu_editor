@@ -16,6 +16,7 @@ use matsu_config::history::FileEntry;
 use matsu_config::history::marks::{decode_marks, encode_marks};
 use matsu_core::buffer::Pos;
 use matsu_core::encoding::Encoding;
+use matsu_i18n::tr;
 
 use super::HistoryOptions;
 use crate::file_ops::load::{choose_files, open_paths};
@@ -43,10 +44,11 @@ pub(crate) fn encoding_of(entry: &FileEntry) -> Option<Encoding> {
 /// The question of `bQueryIfCodeChange` (`STR_ERR_DLGEDITDOC6`): the file is about to be opened in
 /// `new`, and last time it was opened in `old`. The first button, yes, takes `old`.
 pub(crate) fn code_change_message(path: &Path, new: Encoding, old: Encoding) -> String {
-    let (new, old) = (new.combo_name(), old.combo_name());
-    format!(
-        "{}\n\nこのファイルを文字コード {new} で開こうとしていますが、前回は別の文字コード {old} で開かれています。\n前回と同じ文字コードを使いますか？\n\n・[はい(Y)]  ＝{old}\n・[いいえ(N)]＝{new}\n",
-        path.display()
+    tr!(
+        "history-code-change-question",
+        path = path.display().to_string(),
+        new = new.combo_name(),
+        old = old.combo_name()
     )
 }
 

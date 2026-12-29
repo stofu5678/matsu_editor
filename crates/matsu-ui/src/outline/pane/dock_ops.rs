@@ -293,12 +293,11 @@ impl OutlinePane {
     /// 継承情報を統一: the place of this pane goes to `[Common]` and to every type, after the
     /// question.
     fn ask_unify(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let answer = crate::boxes::prompt(
+        let answer = crate::boxes::ok_or_cancel(
             window,
             PromptLevel::Info,
-            "MATSU Editor",
-            Some(menu::UNIFY_MESSAGE),
-            &["OK", "キャンセル"],
+            crate::boxes::CAPTION,
+            Some(menu::UNIFY_MESSAGE.text()),
             cx,
         );
         cx.spawn_in(window, async move |this, cx| {

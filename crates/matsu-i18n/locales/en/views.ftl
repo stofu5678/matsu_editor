@@ -1,0 +1,359 @@
+### The texts of アウトライン解析 (the pane, and the names, titles and remarks of the crate matsu-outline), DIFF差分表示,
+### ファイル内容比較, 履歴とお気に入りの管理 and ファイルツリー設定.
+### The texts under "Texts of MATSU Editor" are not Sakura's.
+###
+### They are from Sakura Editor (https://github.com/sakura-editor/sakura, commit
+### 48db6c7c25e2d98bdf47baab201826b4da8c7303), sakura_lang/sakura_rc_en-US.rc, and were
+### changed: the access keys are the letters of the Japanese texts, written `(X)` after the text, and a comment
+### tells what else.
+###
+### zlib License
+###
+### Copyright (C) 2018-2022, Sakura Editor Organization
+###
+### This software is provided 'as-is', without any express or implied
+### warranty.  In no event will the authors be held liable for any damages
+### arising from the use of this software.
+###
+### Permission is granted to anyone to use this software for any purpose,
+### including commercial applications, and to alter it and redistribute it
+### freely, subject to the following restrictions:
+###
+### 1. The origin of this software must not be misrepresented; you must not
+###    claim that you wrote the original software. If you use this software
+###    in a product, an acknowledgment in the product documentation would be
+###    appreciated but is not required.
+### 2. Altered source versions must be plainly marked as such, and must not be
+###    misrepresented as being the original software.
+### 3. This notice may not be removed or altered from any source distribution.
+
+## アウトライン解析: the pane
+
+# Its access keys are `(X)`
+outline-button-settings = Setting(S)
+outline-button-copy = Copy(C)
+# Sakura has "Mark Blank Lines": the bookmarks on blank lines are left out.
+outline-check-ignore-blank = Ignore Blank Lines(B)
+outline-button-update = Update
+outline-button-close = Close
+outline-sort = Sort
+outline-sort-default = Default
+outline-sort-default-desc = Default (Desc)
+outline-sort-alphabetical = Alphabetical Order
+outline-sort-alphabetical-desc = Alphabetical Order (Desc)
+# The columns of a list. The column of the remarks shows no title.
+outline-column-line = Ln
+outline-column-column = Cl
+outline-column-text = Text
+outline-column-function = Function name
+
+## アウトライン解析: the messages
+
+# The jumps between the functions
+outline-next-not-found = Forward (↓) Function wasn't found.
+outline-prev-not-found = Previous (↑) Function wasn't found.
+# $rule: the line of the rule file, $reason: what the regular expression engine says
+outline-rule-regex-error =
+    Regex Rule
+    { $rule }
+    On Error
+    { $reason }
+
+## アウトライン解析: the titles
+
+outline-title-c = C Function list
+outline-title-cpp = C++ Method Tree
+outline-title-java = Java Method Tree
+outline-title-perl = Perl Function list
+outline-title-visual-basic = Visual Basic Outline
+outline-title-text = Text Topic Tree
+outline-title-wztxt = WZ Hierarchy Text
+outline-title-python = Python Method Tree
+outline-title-plsql = PL/SQL Function list
+outline-title-cobol = COBOL Outline
+outline-title-asm = Assembler Outline
+outline-title-bookmark = Bookmark
+outline-title-rule-file = Rule File
+outline-title-erlang = Erlang Function list
+
+## アウトライン解析: the words in the names of the items
+
+# The names are split at `::` and `\`, so a word has none of `:`, `\`, `<` and `>` and no blank at its ends (tested in
+# matsu-outline/src/words.rs). The code writes the `::` or the space before a word.
+# What stands for a name: the place where a namespace or a class is defined, and what has no name
+outline-name-def-pos = def. pos.
+# Sakura has "No Name", which the tree takes for a class called `No`.
+outline-name-unnamed = (unnamed)
+outline-name-undefined = unset name
+# After the name of a class of Python
+outline-name-python-class = Class
+outline-name-no-title = (No Title)
+# After the names in the trees of C++ and Java
+outline-append-declare = (Declaration)
+outline-append-class = class
+outline-append-struct = struct
+outline-append-enum = enum
+outline-append-union = union
+outline-append-namespace = namespace
+outline-append-interface = interface
+# The node of what is in no class
+outline-append-global = Global
+
+## アウトライン解析: the remarks
+
+# Sakura has "Definition" for a declaration.
+outline-remark-declaration = Declaration
+outline-remark-function-declaration = Function Declaration
+outline-remark-procedure-declaration = Procedure Declaration
+outline-remark-function = Function
+outline-remark-procedure = Procedure
+outline-remark-package-specification = ■Package Specification
+outline-remark-package-body = ■Package Body
+outline-remark-label = LABEL
+# Visual Basic: $kind is one of the kinds, $access one of the three after them
+outline-vb-remark = { $kind } ({ $access })
+outline-vb-remark-static = { $kind } (static { $access })
+outline-vb-remark-declaration = { $kind } declaration ({ $access })
+outline-vb-remark-declaration-static = { $kind } declaration (static { $access })
+outline-vb-function = function
+outline-vb-procedure = procedure
+outline-vb-property-get = property get
+# Sakura has "property set" for `Property Let` and "property reference" for `Property Set`.
+outline-vb-property-let = property let
+outline-vb-property-set = property set
+outline-vb-constant = Constant
+outline-vb-enum = Enumerated type
+outline-vb-type = User Defined Type
+outline-vb-event = event
+outline-vb-private = private
+outline-vb-friend = friend
+outline-vb-public = public
+
+## DIFF差分表示: the dialog
+
+diff-title = DIFF Differences
+# $file: the name of the file of the window, with its marks
+diff-own-file = Current Editor File: { $file }
+diff-compare-with = Compare with
+diff-external-file = Using External File
+diff-other-window = Other Open Editor Files
+diff-button-browse = Select(R)...
+diff-check-case = Case Insensitive(C)
+diff-check-space = Ignore Whitespace(W)
+diff-check-space-change = Ignore diff in whitespace(B)
+diff-check-blank-lines = Ignore Blank Lines(L)
+# Sakura has "Tab whitespace diff": tabs are turned into spaces (`diff -t`).
+diff-check-tab-space = Convert tabs to spaces(T)
+diff-own-is = Editor File is...
+diff-radio-new = New File(N)
+diff-radio-old = Old File(D)
+diff-jump = Jump to Prev(Next) diff
+diff-check-notify = Show message if not found(M)
+# Sakura has "Continue search from top of file", but the jump back goes on from the end. This is Sakura's text of the
+# same option in the dialog 検索.
+diff-check-wrap = Re-start search from beginning(end)(Z)
+diff-check-notify-none = Show message if no differences found
+
+## DIFF差分表示: the messages
+
+# $reason: why, one of the texts below or an error
+diff-failed =
+    DIFF command failed.
+
+    { $reason }
+diff-file-not-found =
+    DIFF command failed.
+
+    File to be used for comparison wasn't found.
+diff-binary-file = The file to be used for comparison appears to be a binary file.
+diff-no-difference = No differences were found by DIFF
+diff-next-not-found = Forwards (↓) searching didn't find differences
+diff-prev-not-found = Backward (↑) searching didn't find differences
+
+## ファイル内容比較
+
+diff-compare-title = File Compare
+diff-compare-list = Choose a file from below to use as comparison:
+diff-compare-check-tile = Display side-by-side(T)
+diff-compare-no-difference = Did not find any differences.
+diff-compare-found-difference = Some differences were found.
+
+## 履歴とお気に入りの管理: the dialog
+
+history-title = History Management
+# The tabs
+history-tab-files = File
+history-tab-folders = Folder
+history-tab-except = Except File/Folder
+history-tab-search = Search
+history-tab-replace = Replace
+history-tab-grep-file = GREP-File
+history-tab-grep-folder = GREP-Folder
+history-tab-command = Command
+history-tab-cur-dir = Current Dir
+history-column-favorite = Favorite
+# After the access key of an item that the menu does not show
+history-hidden = (hidden)
+history-button-add = Add(I)
+# Before the buttons that delete
+history-delete = Clear History:
+history-button-all = All(A)
+history-button-non-favorites = Except Favorite(F)
+history-button-missing = Missing(N)
+history-button-selected = Selected(D)
+history-button-close = Close(C)
+# The menu of a right click
+history-menu-edit = Edit
+history-menu-add = new add
+# Sakura has "add for except List".
+history-menu-add-except = Add to except list
+history-menu-delete-all = All delete
+history-menu-delete-non-favorites = delete except Favorites
+history-menu-delete-missing = delete missing path
+history-menu-delete-selected = Delete selecting item
+# The panel that asks for a text
+history-add-title = Add
+history-add-message = Please enter a string to add.
+history-edit-title = Edit
+history-edit-message = Please enter a string to edit.
+
+## 履歴とお気に入りの管理: the messages
+
+# $list: the name of a tab. Sakura has "Delete recent %s history" with "(except Favorites)" and "(Missing path)" after
+# it, which does not read well with every name.
+history-confirm-all =
+    Delete the recent history of "{ $list }".
+    OK?
+history-confirm-non-favorites =
+    Delete the recent history of "{ $list }" except the favorites.
+    OK?
+history-confirm-missing =
+    Delete the missing paths from the recent history of "{ $list }".
+    OK?
+# $lists: names of tabs, with history-separator between them
+history-refreshed = History ({ $lists }) has been updated, will discard edit information and redisplay.
+history-separator = {", "}
+# Sakura has "It was not possible to add full except list."
+history-except-full = The except list is full, so not everything could be added.
+# Before a file is opened in another encoding than the last time: $new and $old are names of encodings. The buttons are
+# common-box-yes and common-box-no.
+history-code-change-question =
+    { $path }
+
+    Opening in { $new }, but it was opened in { $old } last time.
+    Use the same encoding as last time?
+
+    ・[Yes(Y)] = { $old }
+    ・[No(N)] = { $new }
+    {""}
+
+## ファイルツリー設定: the dialog
+
+# The access keys are `(&X)`, shown as `(X)`
+filetree-title = File Tree Setting
+# Where the items come from; with +ファイル when a project file is given
+filetree-from-common = Setting: Common
+filetree-from-common-file = Setting: Common+File
+filetree-from-type = Setting: Types
+filetree-from-type-file = Setting: Types+File
+filetree-from-file = Setting: { $path }
+filetree-check-load-ini = Load Ini from folders(&I)
+filetree-default-ini = Default Setting File(&J)
+filetree-button-load = Load(&V)
+filetree-group-kind = Type
+filetree-radio-file = File(&F)
+filetree-radio-folder = Folder(&2)
+filetree-path = Path(&T)
+filetree-label = Label(&E)
+filetree-file = File(&K)
+# Sakura has "Excepting File Att": the files with these attributes are not shown.
+filetree-group-hide = Attributes to hide
+filetree-check-hidden = Hidden file(&W)
+filetree-check-read-only = Read Only(&Z)
+filetree-check-system = System file(&S)
+filetree-button-delete = Del(&4)
+filetree-button-insert-above = Ins Bef(&Q)
+filetree-button-insert-below = Ins Aft(&A)
+filetree-button-update = Update(&P)
+filetree-button-add-files = Files Ins(&C)...
+filetree-button-replace = Paths Replace(&N)...
+filetree-button-import = Import(&M)
+filetree-button-export = Export(&Y)
+filetree-button-cancel = Cancel(&X)
+filetree-button-help = Help(&H)
+# The menu ▼: folders that go into the path. Sakura's last one is "Sakura data".
+filetree-menu-root = Ini Root(I)
+filetree-menu-documents = My Document(Y)
+filetree-menu-music = My Music(M)
+filetree-menu-videos = My Video(V)
+filetree-menu-desktop = Desktop(D)
+filetree-menu-data = matsu data(A)
+# A node of the current folder
+filetree-current-folder = <Cur Folder>
+
+## ファイルツリー設定: the messages
+
+# Sakura has "delete selected item", but the question comes when there are items under it, which go too.
+filetree-delete-question =
+    Are you sure you want to delete the selected item
+    and the items under it?
+# Sakura shows "No Selected Text to Replace" over the boxes that ask for a text.
+filetree-replace-title = Please enter a string.
+filetree-replace-from = Please Input Replace 'From' Path
+filetree-replace-to = Please Input Replace 'To' Path
+
+## Texts of MATSU Editor
+
+# アウトライン解析. The first is said by a screen reader for a pane without a title, the next two for the button ■ and for
+# the column of the remarks, and the row for a line of a list ($text: the name of the item).
+outline-pane-name = Outline
+outline-remember-name = Remember the position and the size
+outline-column-remark-name = Remarks
+outline-row-name = Line { $line }, column { $column }: { $text }
+outline-analyzing = Analyzing...
+outline-huge-file = The outline cannot be used because the file is huge
+outline-plugin-unavailable = The plugin of this outline cannot be used now (it is disabled or not registered)
+outline-no-settings-folder = The place of the settings file is not known
+# The question before 継承情報を統一
+# Sakura's English resources have this text in Japanese.
+outline-unify-question =
+    The docking position of this window is copied to the common settings and to the settings of every type.
+    (The other open windows get it too.)
+    {""}
+# DIFF差分表示. $what is a side of the comparison: `own-window`, `other-window` or `other-file`.
+diff-still-scanning =
+    { $what ->
+        [own-window] The text of this window
+        [other-window] The text to compare with
+       *[other-file] The file to compare with
+    } is still being scanned for its line breaks, so DIFF cannot run. Try again when the scan is done.
+# $size and $limit: numbers of megabytes
+diff-too-big =
+    { $what ->
+        [own-window] The text of this window
+        [other-window] The text to compare with
+       *[other-file] The file to compare with
+    } is too big ({ $size } MB, the limit is { $limit } MB), so DIFF cannot run. Both texts have to be read into memory as a whole.
+# In the status bar
+diff-text-changed = The document changed during DIFF, so the differences are not shown
+# ファイル内容比較
+diff-compare-own-file = Source file: { $file }
+diff-compare-list-name = File to compare with
+diff-compare-scanning = A window is still being scanned for its line breaks, so the files cannot be compared. Try again when the scan is done.
+diff-compare-failed = Could not compare: { $reason }
+# 履歴とお気に入りの管理. The names are said by a screen reader ($text: the item that the check box belongs to).
+history-tabs-name = History to show
+history-list-name = List
+history-favorite-name = Favorite: { $text }
+history-button-add-except = Add to except list(X)
+# ファイルツリー設定. The names are said by a screen reader.
+filetree-default-ini-browse-name = Browse for the default setting file
+filetree-path-browse-name = Browse for the path
+filetree-path-menu-name = Put into the path
+filetree-browse-title = Choose the folder to search
+filetree-cannot-write =
+    Could not write to the settings file.
+
+    { $path }
+# Sakura's English resources have this text in Japanese.
+filetree-too-many = There were more than { $max } items, so the rest was left out

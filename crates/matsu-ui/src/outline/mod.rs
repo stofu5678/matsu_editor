@@ -83,6 +83,7 @@ mod tests;
 use gpui::{AppContext as _, Context, Entity, Global, Window};
 use matsu_commands::context::FuncListJump;
 use matsu_core::search::Direction;
+use matsu_i18n::tr;
 use matsu_outline::OutlineKind;
 
 use crate::app::Workspace;
@@ -409,7 +410,7 @@ impl EditorView {
 /// `STR_FUCLIST_NEXT_NOT_FOUND` / `STR_FUCLIST_PREV_NOT_FOUND` (`sakura_core/sakura_rc.rc`).
 pub fn funclist_not_found_message(direction: Direction) -> &'static str {
     match direction {
-        Direction::Forward => "前方(↓) に関数が見つかりません。",
-        Direction::Backward => "後方(↑) に関数が見つかりません。",
+        Direction::Forward => tr!("outline-next-not-found"),
+        Direction::Backward => tr!("outline-prev-not-found"),
     }
 }

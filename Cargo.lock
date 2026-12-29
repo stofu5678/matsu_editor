@@ -4142,6 +4142,7 @@ version = "0.33.0"
 dependencies = [
  "matsu-config",
  "matsu-core",
+ "matsu-i18n",
  "matsu-regex",
 ]
 
