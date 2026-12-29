@@ -11,8 +11,6 @@ use std::time::Duration;
 use chrono::{DateTime, Local};
 use matsu_i18n::{Key, Language, key, tr};
 
-use crate::ai_send::Target;
-
 /// How many records the log keeps. The oldest ones are dropped (ADR-0030 案 6 says "about 50").
 pub(crate) const MAX_RECORDS: usize = 50;
 
@@ -86,8 +84,6 @@ pub(crate) struct Started {
     /// The mode of the run (ADR-0035): `None` is mode a (the text goes as the prompt, nothing is added); `Some` is
     /// mode b, with the instruction that the user wrote. The one value says both, so they cannot disagree.
     pub(crate) instruction: Option<String>,
-    /// Which text was sent.
-    pub(crate) target: Target,
     /// The text sent to the command's stdin.
     pub(crate) input: String,
     /// The size of the whole input when `input` is only its head (a text that is read up to a limit); `None` when
@@ -128,7 +124,6 @@ pub(crate) struct Record {
     pub(crate) command_line: LogText,
     /// Mode a is `None`, mode b has the instruction (see [`Started::instruction`]).
     pub(crate) instruction: Option<LogText>,
-    pub(crate) target: Target,
     pub(crate) input: LogText,
     pub(crate) started_at: DateTime<Local>,
     /// `None` while the run goes on.
@@ -186,7 +181,6 @@ impl Log {
             name: started.name,
             command_line: LogText::new(started.command_line),
             instruction: started.instruction.map(LogText::new),
-            target: started.target,
             input: LogText::sized(started.input, started.input_size),
             started_at: started.started_at,
             result: None,
@@ -274,12 +268,11 @@ fn write_record(out: &mut String, record: &Record, language: Language) {
         .result
         .as_ref()
         .map_or(Sending::Sent, |result| result.sending);
-    let mode = match (sending, &record.instruction, record.target) {
-        (Sending::Sent, None, Target::Selection) => key!("ai-log-mode-a"),
-        (Sending::Sent, None, Target::Document) => key!("ai-log-mode-a-document"),
-        (Sending::Sent, Some(_), _) => key!("ai-log-mode-b"),
-        (Sending::NotSent, None, _) => key!("ai-log-mode-a-not-sent"),
-        (Sending::NotSent, Some(_), _) => key!("ai-log-mode-b-not-sent"),
+    let mode = match (sending, &record.instruction) {
+        (Sending::Sent, None) => key!("ai-log-mode-a"),
+        (Sending::Sent, Some(_)) => key!("ai-log-mode-b"),
+        (Sending::NotSent, None) => key!("ai-log-mode-a-not-sent"),
+        (Sending::NotSent, Some(_)) => key!("ai-log-mode-b-not-sent"),
     };
     write_line(out, mode.text_for(language));
     let mut text = |label: Key, text: &LogText| write_text(out, label, text, language);
@@ -384,7 +377,6 @@ mod tests {
             name: name.to_owned(),
             command_line: "claude -p".to_owned(),
             instruction: None,
-            target: Target::Selection,
             input: "こんにちは".to_owned(),
             input_size: None,
             started_at: at(),
@@ -458,27 +450,10 @@ mod tests {
     }
 
     #[test]
-    fn the_record_says_which_text_was_sent() {
-        let mut log = Log::default();
-        log.begin(started("selected"));
-        let mut whole = started("whole");
-        whole.target = Target::Document;
-        log.begin(whole);
-        let text = log.markdown();
-        assert_eq!(text.matches("選んだ文字列をそのまま送った").count(), 1);
-        assert_eq!(text.matches("文書全体をそのまま送った").count(), 1);
-    }
-
-    #[test]
     fn a_record_that_was_not_sent_does_not_say_that_it_was() {
         let mut log = Log::default();
-        for (target, instruction) in [
-            (Target::Selection, None),
-            (Target::Document, None),
-            (Target::Selection, Some("Translate.".to_owned())),
-        ] {
+        for instruction in [None, Some("Translate.".to_owned())] {
             let mut s = started("x");
-            s.target = target;
             s.instruction = instruction;
             let id = log.begin(s);
             let end = Finished {
@@ -489,11 +464,11 @@ mod tests {
         }
         let text = log.markdown_in(Language::Japanese);
         assert!(!text.contains("送った"), "{text}");
-        assert_eq!(text.matches("モード: a（送っていない）").count(), 2);
+        assert_eq!(text.matches("モード: a（送っていない）").count(), 1);
         assert_eq!(text.matches("モード: b（送っていない）").count(), 1);
         let text = log.markdown_in(Language::English);
         assert!(!text.contains("(sent"), "{text}");
-        assert_eq!(text.matches("(not sent)").count(), 3, "{text}");
+        assert_eq!(text.matches("(not sent)").count(), 2, "{text}");
     }
 
     #[test]
@@ -622,9 +597,6 @@ mod tests {
     fn log_of_every_kind() -> Log {
         let mut log = Log::default();
         log.begin(started("running"));
-        let mut whole = started("whole document");
-        whole.target = Target::Document;
-        log.begin(whole);
         let mut with = started("b");
         with.instruction = Some("Translate.".to_owned());
         let asked = log.begin(with);

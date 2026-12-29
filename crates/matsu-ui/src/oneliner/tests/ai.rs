@@ -189,10 +189,6 @@ fn the_window_is_asked_over_the_whole_document_when_nothing_is_selected(cx: &mut
     dialog.read_with(cx, |d, _| {
         assert_eq!(d.request().preview.lines, 2);
         assert_eq!(d.request().preview.chars, "abc\ndef\n".len());
-        assert_eq!(
-            d.request().lead.map(|lead| lead.text()),
-            Some("文書全体が、そのままプロンプトとして送られます")
-        );
     });
     press(&w, cx, "escape");
     wait_idle(&w, cx);

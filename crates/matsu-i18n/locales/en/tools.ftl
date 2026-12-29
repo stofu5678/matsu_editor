@@ -110,8 +110,6 @@ oneliner-log-canceled = Stopped with Cancel.
 ai-send-plain-menu = Send as it is
 # At the top of the window before sending, without instructions
 ai-send-plain-notice = The selected text is sent as it is, as the prompt
-# The same when nothing is selected
-ai-send-plain-notice-document = The whole document is sent as it is, as the prompt
 ai-send-not-registered = Generative AI destination { $number } is not registered.
 ai-send-no-destination = No generative AI destination is registered.
 ai-send-cannot-edit = This window cannot be edited, so nothing is sent to the generative AI.
@@ -202,9 +200,6 @@ ai-ask-destinations = Destination
 # Above the text, with instructions and without
 ai-ask-lead = The instructions and the selected text, joined together, are sent as they are on the standard input
 ai-ask-lead-empty = The instructions are empty. Enter them, and what will be sent is shown here (now only the selected text is shown)
-# The same two when nothing is selected
-ai-ask-lead-document = The instructions and the whole document, joined together, are sent as they are on the standard input
-ai-ask-lead-empty-document = The instructions are empty. Enter them, and what will be sent is shown here (now only the whole document is shown)
 # Said by a screen reader
 ai-ask-instructions-name = Instructions
 ai-ask-history-name = Earlier instructions
@@ -231,8 +226,6 @@ ai-log-ended-without-code = State: no exit code, { $time }
 ai-log-seconds = { $seconds } s
 ai-log-minutes = { $minutes } min { $seconds } s
 ai-log-mode-a = Mode: a (sent the selected text as it is)
-# Nothing was selected
-ai-log-mode-a-document = Mode: a (sent the whole document as it is)
 ai-log-mode-b = Mode: b (sent with instructions)
 # Nothing was sent: the user declined, or the command did not start
 ai-log-mode-a-not-sent = Mode: a (not sent)

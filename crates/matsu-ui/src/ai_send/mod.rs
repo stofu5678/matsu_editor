@@ -9,7 +9,7 @@
 //! * The target is the selection, or the whole document when nothing is selected; a box selection is the text of
 //!   the box (as for the one-liners, ADR-0029). The line breaks are LF. An empty target sends nothing and says so.
 //! * Where the result goes is [`AiOutput`]: 置き換える, 次の行に入れる, or the log tab only.
-//! * The confirmation window says at its top which text goes ([`Target::plain_notice`]).
+//! * The confirmation window shows [`PLAIN_NOTICE`] at its top.
 //!
 //! Its tests are with the one-liners' (`crate::oneliner::tests::ai`), whose harness they share.
 //!
@@ -39,24 +39,8 @@ pub(crate) mod store;
 
 pub(crate) use list::AiPromptList;
 
-/// Which text is sent, for the words of the windows and of the log.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Target {
-    /// What is selected (a range or a box).
-    Selection,
-    /// Nothing is selected: the whole document.
-    Document,
-}
-
-impl Target {
-    /// The line at the top of the confirmation window in mode a (ADR-0035, 3).
-    pub(crate) fn plain_notice(self) -> Key {
-        match self {
-            Self::Selection => key!("ai-send-plain-notice"),
-            Self::Document => key!("ai-send-plain-notice-document"),
-        }
-    }
-}
+/// The line at the top of the confirmation window in mode a (ADR-0035, 3).
+pub(crate) const PLAIN_NOTICE: Key = key!("ai-send-plain-notice");
 
 /// The destinations of `[AI]` now, as a shared handle (nothing is copied; a caller that changes them clones the
 /// table it works on).

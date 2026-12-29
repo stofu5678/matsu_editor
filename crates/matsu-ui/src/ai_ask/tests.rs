@@ -10,7 +10,6 @@ use matsu_core::buffer::{Document, Pos};
 use matsu_core::model::DocumentModel;
 
 use super::{Asked, Chosen, Destination, Request, initial_destination};
-use crate::ai_send::Target;
 use crate::document::SharedDocument;
 use crate::view::EditorView;
 
@@ -41,7 +40,6 @@ fn request_for(text: &str, history: &[&str]) -> Request {
     let end = doc.end_pos().unwrap();
     Request {
         material: preview_range(&doc, Pos::new(0, 0), end, &PreviewLimits::default()).unwrap(),
-        target: Target::Selection,
         destinations: vec![destination(0, "英訳"), destination(3, "要約")],
         history: history.iter().map(|s| (*s).to_owned()).collect(),
         initial: 0,
@@ -366,32 +364,6 @@ fn a_row_of_the_history_is_its_first_line() {
     assert_eq!(super::row_text("一行目\n二行目"), "一行目…");
     assert!(super::row_text(&"あ".repeat(200)).ends_with('…'));
     assert_eq!(super::row_text(&"あ".repeat(200)).chars().count(), 81);
-}
-
-#[gpui::test]
-fn the_line_above_the_text_says_which_text_goes(cx: &mut TestAppContext) {
-    let (view, cx) = setup(cx);
-    for (target, name) in [
-        (Target::Selection, "選んだ文字列"),
-        (Target::Document, "文書全体"),
-    ] {
-        let mut request = request_for("abc", &[]);
-        request.target = target;
-        let _slot = open(&view, cx, request);
-        let lead = |cx: &mut VisualTestContext| {
-            view.read_with(cx, |v, app| {
-                let shown = v.ai_ask.as_ref().unwrap().read(app).shown(app);
-                shown.lead.unwrap().text()
-            })
-        };
-        let empty = lead(cx);
-        assert!(empty.contains(&format!("いまは{name}だけ")), "{empty}");
-        cx.simulate_input("go");
-        let with = lead(cx);
-        assert!(with.contains(&format!("指示と{name}をつないだ")), "{with}");
-        cx.simulate_keystrokes("escape");
-        cx.run_until_parked();
-    }
 }
 
 #[gpui::test]

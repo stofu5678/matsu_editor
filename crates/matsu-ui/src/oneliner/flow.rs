@@ -78,7 +78,6 @@ use matsu_oneliner::{Event, Finished, Input, OutputKind, Request, RunError, Star
 use crate::ai_ask::Asked;
 use crate::ai_confirm::{Answer, Request as ConfirmRequest};
 use crate::ai_log::{self, Kept, RecordHandle, Sending};
-use crate::ai_send::Target;
 use crate::exec::flow::exit_code_text;
 use crate::file_ops::ask::tell;
 use crate::file_ops::start as spawn_flow;
@@ -130,14 +129,6 @@ struct Prepared {
 }
 
 impl Prepared {
-    /// What the words of the windows and of the log call the text.
-    fn target(&self) -> Target {
-        match &self.source {
-            Source::Whole => Target::Document,
-            Source::Range(..) | Source::Box { .. } => Target::Selection,
-        }
-    }
-
     /// There is nothing to send: the document is empty and nothing is selected, or the box has no text. (A range
     /// selection is never empty.)
     fn target_is_empty(&self) -> bool {
@@ -424,7 +415,6 @@ async fn ask_and_run(view: &WeakEntity<EditorView>, cx: &mut AsyncWindowContext)
     let asked = view.update_in(cx, |view, window, cx| {
         let request = crate::ai_ask::Request {
             material,
-            target: prepared.target(),
             initial: crate::ai_ask::initial_destination(
                 &destinations,
                 crate::ai_ask::history::last_destination(cx),
@@ -670,7 +660,6 @@ async fn begin_ai(
         command_line: job.line.clone(),
         // mode a: the text goes as the prompt, with no instruction (ADR-0035, 3); mode b has the instruction
         instruction: ai.instruction.clone(),
-        target: prepared.target(),
         input,
         input_size,
         started_at: Local::now(),
@@ -786,7 +775,7 @@ fn confirm_request(prepared: &Prepared, job: &Job, ai: &AiSlot) -> Result<Confir
         name: ai.name.clone(),
         command_line: job.line.clone(),
         preview: material_preview(prepared)?,
-        lead: Some(prepared.target().plain_notice()),
+        lead: Some(crate::ai_send::PLAIN_NOTICE),
     })
 }
 
