@@ -688,6 +688,7 @@ impl Render for AiAskDialog {
                     .mt_2()
                     .flex()
                     .justify_end()
+                    .flex_wrap()
                     .gap_2()
                     .child(send)
                     .child(dont_send),

@@ -11,7 +11,7 @@ use super::{
     WinSize, current, open,
 };
 
-pub(super) const START: WinSize = WinSize {
+pub(crate) const START: WinSize = WinSize {
     size_mode: MODE_SAVE,
     size_type: SIZE_RESTORED,
     width: 640,
@@ -21,9 +21,9 @@ pub(super) const START: WinSize = WinSize {
     y: 20,
 };
 
-type Got = Rc<RefCell<Vec<WinSize>>>;
+pub(crate) type Got = Rc<RefCell<Vec<WinSize>>>;
 
-pub(super) fn open_dialog(cx: &mut TestAppContext, start: WinSize) -> Got {
+pub(crate) fn open_dialog(cx: &mut TestAppContext, start: WinSize) -> Got {
     cx.update(gpui_component::init);
     let got: Got = Rc::default();
     let sink = got.clone();

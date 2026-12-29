@@ -92,6 +92,8 @@ pub mod print_setting;
 mod profile_manager;
 mod radio_group;
 mod reconvert;
+#[cfg(test)]
+mod room_tests;
 mod saved_state;
 pub mod scroll_pos;
 mod scroll_row;

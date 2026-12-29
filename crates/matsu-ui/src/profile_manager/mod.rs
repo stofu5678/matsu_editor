@@ -806,6 +806,7 @@ impl Render for ProfileManagerDialog {
         let bottom = h_flex()
             .gap_2()
             .justify_end()
+            .flex_wrap()
             .child(button("prof-start", START_LABEL, true, Self::start, cx))
             .child(button("prof-close", CLOSE_LABEL, true, Self::close, cx))
             .child(
@@ -908,6 +909,7 @@ impl ProfileManagerDialog {
                     .mt_2()
                     .flex()
                     .justify_end()
+                    .flex_wrap()
                     .gap_2()
                     .child(ok)
                     .child(cancel),

@@ -644,6 +644,7 @@ impl Render for OptionDialog {
             .child(
                 h_flex()
                     .justify_end()
+                    .flex_wrap()
                     .gap_2()
                     .child(
                         button("plugin-option-readme", README_LABEL.text())

@@ -184,7 +184,7 @@ mod keep_tests;
 #[cfg(test)]
 mod list_access_key_tests;
 #[cfg(test)]
-mod list_assoc_tests;
+pub(crate) mod list_assoc_tests;
 #[cfg(test)]
 mod list_tests;
 #[cfg(test)]
@@ -196,4 +196,4 @@ mod transfer_dropdown_tests;
 #[cfg(test)]
 mod transfer_group_tests;
 #[cfg(test)]
-mod transfer_tests;
+pub(crate) mod transfer_tests;

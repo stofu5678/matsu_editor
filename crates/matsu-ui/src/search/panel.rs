@@ -963,6 +963,7 @@ impl SearchPanel {
         );
         h_flex()
             .gap_4()
+            .flex_wrap()
             .child(
                 v_flex()
                     .gap_1()
@@ -1188,6 +1189,7 @@ impl Render for SearchPanel {
                     .child(
                         h_flex()
                             .gap_2()
+                            .flex_wrap()
                             .child(
                                 Button::new("jump-ok")
                                     .labelled(tr!("common-button-ok"))

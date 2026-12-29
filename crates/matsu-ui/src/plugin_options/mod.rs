@@ -50,4 +50,4 @@ pub(crate) fn open_readme_window(cx: &mut App, file: &std::path::Path) -> gpui::
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

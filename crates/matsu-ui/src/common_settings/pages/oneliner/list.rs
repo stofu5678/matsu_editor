@@ -112,8 +112,7 @@ pub(in crate::common_settings) fn draw_slots(
                             div()
                                 .w(width(c.width))
                                 .px_1()
-                                .overflow_hidden()
-                                .whitespace_nowrap()
+                                .truncate()
                                 .child(shown(i, text))
                         }),
                 )

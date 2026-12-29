@@ -392,6 +392,7 @@ impl Render for CtrlCodeDialog {
                         div()
                             .flex()
                             .justify_end()
+                            .flex_wrap()
                             .gap_2()
                             .child(button("ctrl-code-ok", tr!("common-button-ok")).on_click(
                                 cx.listener(|this, _: &ClickEvent, window, cx| {

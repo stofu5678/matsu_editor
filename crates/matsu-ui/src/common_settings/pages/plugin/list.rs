@@ -173,8 +173,7 @@ pub(super) fn draw(
                             div()
                                 .w(width(c.width))
                                 .px_1()
-                                .overflow_hidden()
-                                .whitespace_nowrap()
+                                .truncate()
                                 .child(text)
                         }),
                 )
@@ -195,7 +194,13 @@ pub(super) fn draw(
             .unwrap_or_default();
         h_flex()
             .h(px(ROW_HEIGHT))
-            .child(div().w(px(LABEL_WIDTH)).child(label.text()))
+            .child(
+                div()
+                    .flex_none()
+                    .min_w(px(LABEL_WIDTH))
+                    .pr_1()
+                    .child(label.text()),
+            )
             .child(
                 div()
                     .flex_1()

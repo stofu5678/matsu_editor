@@ -1026,6 +1026,7 @@ impl PrintSettingDialog {
                 h_flex()
                     .gap_2()
                     .items_center()
+                    .flex_wrap()
                     .child(
                         Checkbox::new(use_id)
                             .whole_label(tr!("windows-print-use-font"))
@@ -1280,6 +1281,7 @@ impl Render for PrintSettingDialog {
             .child(
                 h_flex()
                     .gap_3()
+                    .flex_wrap()
                     .child(self.check(
                         "ps-kinsoku-head",
                         tr!("windows-print-kinsoku-head"),
@@ -1302,6 +1304,7 @@ impl Render for PrintSettingDialog {
             .child(
                 h_flex()
                     .gap_3()
+                    .flex_wrap()
                     .child(self.check(
                         "ps-kinsoku-tail",
                         tr!("windows-print-kinsoku-tail"),
@@ -1371,6 +1374,7 @@ impl Render for PrintSettingDialog {
                 h_flex()
                     .gap_2()
                     .justify_center()
+                    .flex_wrap()
                     .child(
                         Button::new("ps-ok")
                             .label(tr!("common-button-ok"))

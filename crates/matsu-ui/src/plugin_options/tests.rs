@@ -617,3 +617,9 @@ fn a_plugin_without_a_name_has_one_stable_header_from_both_writers() {
     assert_eq!(place.written().get("Free", "K"), Some("v"));
     assert_eq!(place.written().get("Main", "Level"), Some("5"));
 }
+
+/// The window with an option of each type.
+pub(crate) fn open_options(cx: &mut TestAppContext) {
+    let place = Place::new();
+    cx.update(|app| super::dialog::open(app, &place.def(), &place.file(), None));
+}

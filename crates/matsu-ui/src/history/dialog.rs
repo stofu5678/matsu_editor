@@ -1911,6 +1911,7 @@ impl FavoriteDialog {
                     .mt_2()
                     .flex()
                     .justify_end()
+                    .flex_wrap()
                     .gap_2()
                     .child(
                         button("favorite-edit-ok", tr!("common-button-ok"), &panel.ok_focus)

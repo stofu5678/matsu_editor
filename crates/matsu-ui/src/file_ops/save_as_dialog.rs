@@ -539,6 +539,7 @@ impl Render for SaveAsDialog {
                     .mt_4()
                     .flex()
                     .justify_end()
+                    .flex_wrap()
                     .gap_2()
                     .child(ok)
                     .child(cancel),

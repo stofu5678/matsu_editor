@@ -656,6 +656,7 @@ impl Render for ExecDialog {
                     .child(
                         h_flex()
                             .gap_3()
+                            .flex_wrap()
                             .child(redirect.radio(
                                 redirect_index(false),
                                 "exec-to-output",
@@ -714,6 +715,7 @@ impl Render for ExecDialog {
             .child(
                 h_flex()
                     .gap_2()
+                    .flex_wrap()
                     .child(
                         Button::new("exec-ok")
                             .labelled(RUN.text())

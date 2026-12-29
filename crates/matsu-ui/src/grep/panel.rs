@@ -67,6 +67,8 @@ const EXCLUDE_FILE_LABEL: Key = key!("grep-exclude-file");
 const EXCLUDE_FOLDER_LABEL: Key = key!("grep-exclude-folder");
 const BROWSE: Key = key!("grep-browse");
 const UP: Key = key!("grep-up");
+/// The least width of the box of the folder with its arrow.
+const MIN_FOLDER_WIDTH: f32 = 150.0;
 const CURRENT_FOLDER: Key = key!("grep-current-folder");
 const THIS_TEXT: Key = key!("grep-this-text");
 const SUB_FOLDER: Key = key!("grep-sub-folder");
@@ -1153,7 +1155,12 @@ impl Render for GrepPanel {
         let this_text = s.from_this_text;
         let folder_buttons = h_flex()
             .gap_2()
-            .child(self.combo_box(Field::Folder, cx))
+            // the buttons go to a second row rather than leave no room for the folder
+            .flex_wrap()
+            .child(
+                self.combo_box(Field::Folder, cx)
+                    .min_w(px(MIN_FOLDER_WIDTH)),
+            )
             .child(
                 Button::new("grep-browse")
                     .labelled(BROWSE.text())
@@ -1336,6 +1343,7 @@ impl Render for GrepPanel {
             );
         let buttons = h_flex()
             .gap_2()
+            .flex_wrap()
             .child(
                 Button::new("grep-ok")
                     .labelled(if self.replace_mode {

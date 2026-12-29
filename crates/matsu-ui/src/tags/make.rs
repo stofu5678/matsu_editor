@@ -317,6 +317,7 @@ impl Render for TagsMakeDialog {
                 .child(
                     h_flex()
                         .gap_2()
+                        .flex_wrap()
                         .child(
                             Button::new("tags-make")
                                 .labelled(labels::MAKE.text())

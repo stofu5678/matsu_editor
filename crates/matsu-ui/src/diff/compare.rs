@@ -200,6 +200,7 @@ impl Render for ComparePanel {
         });
         let buttons = h_flex()
             .gap_2()
+            .flex_wrap()
             .child(
                 Button::new("compare-ok")
                     .labelled(tr!("common-button-ok"))

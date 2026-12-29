@@ -514,6 +514,7 @@ impl Render for DiffPanel {
             .child(
                 h_flex()
                     .gap_2()
+                    .flex_wrap()
                     .child(sides.radio(side_index(false), "diff-new", true, |radio| {
                         radio.labelled(labels::NEW.text()).checked(!o.own_is_old)
                     }))
@@ -545,6 +546,7 @@ impl Render for DiffPanel {
             ));
         let buttons = h_flex()
             .gap_2()
+            .flex_wrap()
             .child(
                 Button::new("diff-ok")
                     .labelled(tr!("common-button-ok"))
@@ -599,7 +601,14 @@ impl Render for DiffPanel {
             )
             .child(tr!("diff-own-file", file = self.own_label.as_str()))
             .child(destination)
-            .child(h_flex().gap_4().items_start().child(options).child(side))
+            .child(
+                h_flex()
+                    .gap_4()
+                    .flex_wrap()
+                    .items_start()
+                    .child(options)
+                    .child(side),
+            )
             .child(buttons)
     }
 }

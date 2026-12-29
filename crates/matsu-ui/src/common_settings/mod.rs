@@ -416,7 +416,7 @@ pub(crate) fn run_command(
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 #[cfg(test)]
 mod tests_language;
 #[cfg(test)]

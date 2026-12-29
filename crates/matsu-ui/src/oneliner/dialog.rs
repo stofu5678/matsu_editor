@@ -381,6 +381,7 @@ impl Render for OneLinerDialog {
             .child(
                 h_flex()
                     .gap_3()
+                    .flex_wrap()
                     .child(self.radio(&group, 0, "oneliner-replace", REPLACE, editable))
                     .child(self.radio(&group, 1, "oneliner-next-line", NEXT_LINE, editable))
                     .child(self.radio(&group, 2, "oneliner-output", OUTPUT, true)),
@@ -406,6 +407,7 @@ impl Render for OneLinerDialog {
         } else {
             h_flex()
                 .gap_2()
+                .flex_wrap()
                 .child(
                     Button::new("oneliner-ok")
                         .labelled(RUN.text())

@@ -673,6 +673,7 @@ impl TypeList {
                 div()
                     .flex()
                     .justify_end()
+                    .flex_wrap()
                     .gap_2()
                     .child(
                         button("type-ascertain-ok", tr!("common-button-ok"), &q.ok_focus).on_click(

@@ -81,5 +81,6 @@ gpui_platform = { package = "gpui-pre-platform", version = "=0.3.8", features = 
 
 [dev-dependencies]
 matsu-commands = { path = "../matsu-commands", features = ["test-util"] }
+matsu-i18n = { path = "../matsu-i18n", features = ["test-util"] }
 tempfile = "3.27"
 gpui = { package = "gpui-pre", version = "=0.3.8", features = ["test-support"] }
