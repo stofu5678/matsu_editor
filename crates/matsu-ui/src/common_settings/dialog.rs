@@ -18,6 +18,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use crate::boxes::BoxButton;
+use crate::check_label::WholeLabel as _;
 use crate::input_select::input_field;
 use crate::radio_group::{Group, Ring};
 use gpui::{
@@ -1257,7 +1258,7 @@ impl CommonSettingsDialog {
                 .child(
                     Checkbox::new(Self::element_id(control))
                         .min_w_0()
-                        .label(label)
+                        .whole_label(label)
                         .accessibility_label(name)
                         .checked(self.values.bool(id))
                         .disabled(!usable)

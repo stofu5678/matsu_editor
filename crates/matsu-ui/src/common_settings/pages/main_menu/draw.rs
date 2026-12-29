@@ -18,6 +18,7 @@ use super::super::super::func_lookup::{kind_name, menu_kinds};
 use super::super::super::model::{Kind, parse_label};
 use super::super::{LIST_MIN_WIDTH, list_text};
 use super::{KIND, function_names, functions_of_kind, row_text, state_of, tree_of};
+use crate::check_label::WholeLabel as _;
 
 const SELECTED_BG: u32 = 0x2f6fd0;
 const LIST_BORDER: u32 = 0xaaaaaa;
@@ -49,7 +50,7 @@ pub(super) fn choosers(
     let parentheses = Checkbox::new("mainmenu-parentheses")
         .min_w_0()
         .debug_selector(|| "mainmenu-parentheses".into())
-        .label(parse_label(tr!("settings-main-menu-parentheses")).0)
+        .whole_label(parse_label(tr!("settings-main-menu-parentheses")).0)
         .checked(state_of(values).key_parentheses)
         .on_click(cx.listener(|this, on: &bool, _, cx| this.main_menu_set_parentheses(*on, cx)));
     h_flex()

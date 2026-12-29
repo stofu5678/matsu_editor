@@ -23,6 +23,7 @@ use super::actions::PATH_MENU;
 use super::{FileTreeDialog, Kind};
 use crate::a11y::{AriaDisabled as _, label_name};
 use crate::access_keys::OnAccessKey as _;
+use crate::check_label::WholeLabel as _;
 use crate::common_settings::model::parse_label;
 use crate::dialog_focus::tab_inside;
 use crate::outline::file_tree::source::SettingFrom;
@@ -152,7 +153,7 @@ impl FileTreeDialog {
         set: impl Fn(&mut Self, bool) + 'static,
     ) -> impl IntoElement {
         Checkbox::new(id)
-            .label(parse_label(label).0)
+            .whole_label(parse_label(label).0)
             .accessibility_label(label_name(label))
             .checked(on)
             .disabled(!enabled)
@@ -220,7 +221,7 @@ impl FileTreeDialog {
             .child(div().child(self.setting_text()))
             .child(
                 Checkbox::new("ft-load-ini")
-                    .label(parse_label(tr!("filetree-check-load-ini")).0)
+                    .whole_label(parse_label(tr!("filetree-check-load-ini")).0)
                     .accessibility_label(label_name(tr!("filetree-check-load-ini")))
                     .checked(self.project)
                     .on_click(

@@ -7,6 +7,7 @@
 //! time; asking for a second brings the first to the front.
 
 use crate::input_select::input_field;
+use crate::scroll_row::scroll_when_drawn;
 use gpui::{
     AnyWindowHandle, App, AppContext as _, Bounds, ClickEvent, Context, Entity, FocusHandle,
     Focusable, FontWeight, InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Render,
@@ -70,7 +71,7 @@ impl FontDialog {
         );
         let family_scroll = ScrollHandle::new();
         if let Some(at) = families.iter().position(|f| *f == choice.family) {
-            family_scroll.scroll_to_item(at);
+            scroll_when_drawn(&family_scroll, at, window);
         }
         Self {
             base,

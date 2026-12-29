@@ -14,6 +14,7 @@
 //! (`AcceptSharedSearchKey`) when 他のビューの検索条件を引き継ぐ (`m_bInheritKeyOtherView`) is on.
 
 use crate::input_select::input_field;
+use crate::scroll_row::scroll_when_drawn;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     App, AppContext as _, Context, Entity, FocusHandle, Focusable, InteractiveElement, IntoElement,
@@ -309,7 +310,7 @@ impl SearchBox {
     }
 
     /// Opens the list, or closes it. With no history there is nothing to open.
-    fn toggle_dropdown(&mut self, cx: &mut Context<Self>) {
+    fn toggle_dropdown(&mut self, window: &Window, cx: &mut Context<Self>) {
         if self.dropdown.is_some() {
             self.dropdown = None;
         } else {
@@ -319,7 +320,7 @@ impl SearchBox {
                 let highlight = keys.iter().position(|k| *k == current);
                 self.dropdown = Some(highlight);
                 if let Some(highlight) = highlight {
-                    self.list_scroll.scroll_to_item(highlight);
+                    scroll_when_drawn(&self.list_scroll, highlight, window);
                 }
             }
         }
@@ -374,8 +375,10 @@ impl SearchBox {
                     editor.run_function(code, &[], window, cx);
                 });
             }
-            "f4" if plain => self.toggle_dropdown(cx),
-            "down" if m.alt && !m.control && !m.platform && !m.shift => self.toggle_dropdown(cx),
+            "f4" if plain => self.toggle_dropdown(window, cx),
+            "down" if m.alt && !m.control && !m.platform && !m.shift => {
+                self.toggle_dropdown(window, cx)
+            }
             "down" | "up" if plain && self.dropdown.is_none() => {
                 self.step(key == "down", window, cx);
             }
@@ -540,7 +543,7 @@ impl Render for SearchBox {
                         // The arrow does not take the focus; the keys of the list go to the box.
                         this.begin_session(cx);
                         this.focus_input(window, cx);
-                        this.toggle_dropdown(cx);
+                        this.toggle_dropdown(window, cx);
                     })),
             )
             .children(list)

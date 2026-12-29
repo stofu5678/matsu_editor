@@ -29,6 +29,8 @@ use gpui::{
 use gpui_component::Disableable as _;
 use gpui_component::button::Button;
 
+use crate::scroll_row::scroll_when_drawn;
+
 /// The tallest the open list gets before it scrolls.
 const LIST_HEIGHT: f32 = 176.;
 /// The height of a row.
@@ -131,7 +133,7 @@ impl DropDown {
         }
         self.onto_button(window, cx);
         self.cursor = selected;
-        self.scroll.scroll_to_item(selected);
+        scroll_when_drawn(&self.scroll, selected, window);
     }
 
     /// The row that a key goes to from `from`, without going round.

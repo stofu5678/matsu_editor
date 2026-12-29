@@ -27,6 +27,7 @@ use matsu_i18n::{Key, key, tr};
 use super::settings;
 use crate::app::Workspace;
 use crate::file_ops::windows::{listed_workspaces, workspace_of};
+use crate::scroll_row::scroll_when_drawn;
 use crate::view::EditorView;
 
 /// `STR_TABWND_SHOWALL`; the access key is shown in parentheses, as the menus of this program do.
@@ -364,7 +365,7 @@ impl Render for TabList {
                 .or_else(|| rows.iter().position(|r| !matches!(r, Row::Separator)))
                 .unwrap_or(0);
             // A long list opens scrolled to the tab of this window.
-            self.scroll.scroll_to_item(self.selected);
+            scroll_when_drawn(&self.scroll, self.selected, window);
         }
         self.selected = self.selected.min(rows.len().saturating_sub(1));
         let items: Vec<_> = rows

@@ -29,6 +29,7 @@ use crate::access_keys::{Entry, Found, OnAccessKey as _, pick};
 use crate::combo_rows::{arrow_row, row_of};
 use crate::input_select::{focus_selecting, input_field};
 use crate::radio_group::{Group, Ring};
+use crate::scroll_row::scroll_when_drawn;
 use crate::support::help::OnHelpKey as _;
 use gpui::{
     App, AppContext as _, Context, Entity, FocusHandle, Focusable, InteractiveElement, IntoElement,
@@ -638,7 +639,7 @@ impl GrepPanel {
     }
 
     /// Opens the history list of a box, or closes it. A box with no history has nothing to open.
-    fn toggle_dropdown(&mut self, field: Field, cx: &mut Context<Self>) {
+    fn toggle_dropdown(&mut self, field: Field, window: &Window, cx: &mut Context<Self>) {
         if self.dropdown == Some(field) {
             self.dropdown = None;
         } else {
@@ -648,7 +649,7 @@ impl GrepPanel {
             });
             self.dropdown = (self.field_enabled(field) && !empty).then_some(field);
             if let Some(row) = at.filter(|_| self.dropdown.is_some()) {
-                self.list_scroll.scroll_to_item(row);
+                scroll_when_drawn(&self.list_scroll, row, window);
             }
         }
         cx.notify();
@@ -727,7 +728,7 @@ impl GrepPanel {
             || (key == "down" && m.alt)
             || (alt_up_closes && self.dropdown == Some(field))
         {
-            self.toggle_dropdown(field, cx);
+            self.toggle_dropdown(field, window, cx);
             return true;
         }
         if self.dropdown.is_none() {
@@ -791,7 +792,7 @@ impl GrepPanel {
                                 // to the box that has it, so give it to this one.
                                 let input = this.field_input(field).clone();
                                 input.update(cx, |state, cx| state.focus(window, cx));
-                                this.toggle_dropdown(field, cx);
+                                this.toggle_dropdown(field, window, cx);
                             })),
                     ),
                 ),

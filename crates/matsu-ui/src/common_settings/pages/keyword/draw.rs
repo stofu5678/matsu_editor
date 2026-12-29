@@ -15,6 +15,7 @@ use matsu_i18n::tr;
 
 use super::entry::{Entry, from_rows, space};
 use super::{CASE, SETS, WORD_SEL, current};
+use crate::check_label::WholeLabel as _;
 use crate::common_settings::dialog::CommonSettingsDialog;
 use crate::common_settings::model::parse_label;
 
@@ -139,7 +140,7 @@ pub(super) fn case_box(
     h_flex()
         .child(
             Checkbox::new("keyword-case")
-                .label(parse_label(tr!("settings-keyword-case")).0)
+                .whole_label(parse_label(tr!("settings-keyword-case")).0)
                 .checked(case)
                 .disabled(current(values).is_none())
                 .on_click(cx.listener(|this, _: &bool, _, cx| {

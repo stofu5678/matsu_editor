@@ -15,6 +15,7 @@ use crate::combo_rows::{arrow_row, row_of};
 use crate::dialog_focus::KeepTabInside as _;
 use crate::input_select::{focus_selecting, input_field};
 use crate::radio_group::{Group, Ring};
+use crate::scroll_row::scroll_when_drawn;
 use crate::support::help::OnHelpKey as _;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
@@ -332,7 +333,7 @@ impl ExecDialog {
             let row = row_of(&self.history_rows(field), current.as_str());
             self.list = Some(field);
             if let Some(row) = row {
-                self.list_scroll.scroll_to_item(row);
+                scroll_when_drawn(&self.list_scroll, row, window);
             }
         }
         let input = self.input(field).clone();

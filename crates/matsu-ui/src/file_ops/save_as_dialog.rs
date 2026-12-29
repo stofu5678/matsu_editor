@@ -36,6 +36,7 @@ use matsu_core::buffer::Eol;
 use matsu_core::encoding::Encoding;
 use matsu_i18n::tr;
 
+use crate::scroll_row::scroll_when_drawn;
 use crate::view::EditorView;
 
 /// The encodings the dialog offers, in the order of the list: Sakura's nine, then the Windows code
@@ -239,6 +240,7 @@ impl SaveAsDialog {
         with_eol: bool,
         view: WeakEntity<EditorView>,
         answer: AnswerSender,
+        window: &Window,
         cx: &mut Context<Self>,
     ) -> Self {
         let dialog = Self {
@@ -253,7 +255,7 @@ impl SaveAsDialog {
             cancel_focus: cx.focus_handle(),
             list_scroll: ScrollHandle::new(),
         };
-        dialog.list_scroll.scroll_to_item(dialog.state.selected);
+        scroll_when_drawn(&dialog.list_scroll, dialog.state.selected, window);
         dialog
     }
 
@@ -592,7 +594,7 @@ async fn ask(
             if view.save_as_dialog.is_some() {
                 return false;
             }
-            let dialog = cx.new(|cx| SaveAsDialog::new(state, with_eol, weak, sender, cx));
+            let dialog = cx.new(|cx| SaveAsDialog::new(state, with_eol, weak, sender, window, cx));
             let first = dialog.read(cx).encoding_focus.clone();
             window.focus(&first, cx);
             view.save_as_dialog = Some(dialog);

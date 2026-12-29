@@ -16,6 +16,7 @@ use gpui::{
 use matsu_i18n::{Key, key, tr};
 
 use crate::dialog_focus::KeepTabInside as _;
+use crate::scroll_row::scroll_when_drawn;
 use crate::view::EditorView;
 
 /// One row of the list.
@@ -42,7 +43,7 @@ pub(crate) struct ConnectionDialog {
     request: PickRequest,
     chosen: usize,
     /// Keeps the chosen row in view when the list is longer than its box.
-    scroll: ScrollHandle,
+    pub(super) scroll: ScrollHandle,
     /// Sends the chosen name once; dropping it unanswered (the window closed) is a cancel.
     answer: Option<async_channel::Sender<Option<String>>>,
     /// The panel: Tab stays inside it (`keep_tab_inside`).
@@ -57,6 +58,7 @@ impl ConnectionDialog {
         request: PickRequest,
         view: WeakEntity<EditorView>,
         answer: async_channel::Sender<Option<String>>,
+        window: &Window,
         cx: &mut Context<Self>,
     ) -> Self {
         let chosen = request
@@ -64,7 +66,7 @@ impl ConnectionDialog {
             .filter(|&i| i < request.choices.len())
             .unwrap_or(0);
         let scroll = ScrollHandle::new();
-        scroll.scroll_to_item(chosen);
+        scroll_when_drawn(&scroll, chosen, window);
         Self {
             view,
             request,
@@ -284,7 +286,7 @@ impl EditorView {
             let _ = sender.try_send(None);
         } else {
             let view = cx.weak_entity();
-            let dialog = cx.new(|cx| ConnectionDialog::new(request, view, sender, cx));
+            let dialog = cx.new(|cx| ConnectionDialog::new(request, view, sender, window, cx));
             let focus = dialog.read(cx).list_focus.clone();
             window.focus(&focus, cx);
             self.connection_dialog = Some(dialog);

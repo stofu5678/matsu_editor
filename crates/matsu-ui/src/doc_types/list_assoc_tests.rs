@@ -448,3 +448,43 @@ fn where_the_default_cannot_be_taken_away_the_box_says_how_and_writes_nothing(
     assert_eq!(registry.lock().unwrap().writes.len(), 1);
     assert!(registry.lock().unwrap().default);
 }
+
+#[gpui::test]
+fn the_list_gives_way_to_the_rows_below_it(cx: &mut TestAppContext) {
+    // more types than the window has room for
+    let mut types = "[Other]\r\nnTypesCount=60\r\n".to_owned();
+    for i in 17..60 {
+        types.push_str(&format!("[Types({i})]\r\nszTypeName=T{i}\r\n"));
+    }
+    let (_ini, handle) = setup(cx, &types);
+    let cx = &mut VisualTestContext::from_window(handle, cx);
+    let (list, registry) = list_with_fake(cx, 1);
+    let mut heights = Vec::new();
+    // a note under the check boxes takes its room from the list too
+    for fail_read in [false, true] {
+        registry.lock().unwrap().fail_read = fail_read;
+        list.update(cx, |l, lcx| {
+            l.read_association(lcx);
+            lcx.notify();
+        });
+        for height in [1000., 700., 640.] {
+            cx.simulate_resize(gpui::size(gpui::px(1000.), gpui::px(height)));
+            cx.run_until_parked();
+            let mut bounds = |name| cx.debug_bounds(name).expect(name);
+            let area = bounds("type-list-overlay");
+            let (middle, side) = (bounds("type-list-middle"), bounds("type-list-side"));
+            let below = bounds("type-list-association");
+            // the margin of the area, and the border and the padding of the panel
+            let bottom = area.bottom() - gpui::px(16. + 1. + 16.);
+            assert!(below.bottom() <= bottom, "{height}: {below:?} {area:?}");
+            assert!(below.top() >= middle.bottom(), "{height}: {below:?}");
+            assert!(side.bottom() <= middle.bottom(), "{height}: {side:?}");
+            heights.push(middle.size.height);
+        }
+    }
+    assert!(
+        heights[0] > heights[1] && heights[1] > heights[2],
+        "{heights:?}"
+    );
+    assert!(heights[4] < heights[1], "{heights:?}");
+}

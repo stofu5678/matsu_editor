@@ -16,6 +16,7 @@ use gpui::{
 };
 use matsu_i18n::{Key, key};
 
+use crate::check_label::WholeLabel as _;
 use crate::common_settings::model::parse_label;
 use crate::menu_label::BEFORE_SHORTCUT;
 
@@ -193,7 +194,7 @@ impl Labelled for gpui_component::checkbox::Checkbox {
     fn labelled(self, label: impl Into<gpui::SharedString>) -> Self {
         let label = label.into();
         let name = label_name(&label);
-        self.label(label).accessibility_label(name)
+        self.whole_label(label).accessibility_label(name)
     }
 }
 

@@ -325,14 +325,17 @@ fn the_unit_choices_are_two_small_radio_buttons_one_above_the_other(cx: &mut Tes
 }
 
 #[gpui::test]
-fn the_line_number_box_is_as_wide_as_sakuras_50_dialog_units(cx: &mut TestAppContext) {
-    // `IDC_EDIT_LINENUM` is 50 dialog units wide, spin button included (`IDD_JUMP`): 75 px at 1.5
-    // px a unit, of which the arrows take `spin::ARROW_WIDTH`
+fn the_line_number_box_has_room_for_eight_digits(cx: &mut TestAppContext) {
+    // the padding, the border and the room after the caret are not for the digits
     let (_f, cx) = wrapped(cx);
     cx.simulate_keystrokes("ctrl-j");
     let field = cx.debug_bounds("jump-line-box").expect("the box");
-    let whole = f32::from(field.size.width) + crate::spin::ARROW_WIDTH;
-    assert!((whole - 75.0).abs() < 0.5, "{whole}");
+    let room = f32::from(field.size.width) - 2. * (10. + 1.) - 10.;
+    assert!(room >= 8. * 9., "{room}");
+    // the arrows are still in the panel
+    let arrow = cx.debug_bounds("jump-line-spin-up").expect("the arrow");
+    let panel = cx.debug_bounds("search-panel").expect("the panel");
+    assert!(arrow.left() >= field.right() && arrow.right() < panel.right());
 }
 
 /// The unit of the panel and the radio button of it that has the focus (0: rows, 1: lines).
