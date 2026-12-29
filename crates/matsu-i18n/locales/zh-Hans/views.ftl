@@ -5,7 +5,6 @@
 ### 48db6c7c25e2d98bdf47baab201826b4da8c7303), sakura_lang/sakura_rc_zh-CN.rc, and were
 ### changed: the access keys are the letters of the Japanese texts, and the punctuation, the blanks and the values have
 ### the form of MATSU Editor (docs/translation.md).
-### A text that is not here yet is shown in English.
 ###
 ### zlib License
 ###
@@ -32,29 +31,30 @@
 # Its access keys are `(X)`
 outline-button-settings = 设置(S)
 outline-button-copy = 复制(C)
+outline-check-ignore-blank = 忽略空行(B)
 outline-button-update = 更新
 outline-button-close = 关闭
-outline-sort = 排序方式
+outline-sort = 顺序
 outline-sort-default = 默认
-outline-sort-default-desc = 默认排序(降序)
+outline-sort-default-desc = 默认(降序)
 outline-sort-alphabetical = 按字母顺序
 outline-sort-alphabetical-desc = 按字母顺序(降序)
 # The columns of a list. The column of the remarks shows no title.
-outline-column-line = 行号
-outline-column-column = 列号
+outline-column-line = 行
+outline-column-column = 列
 outline-column-text = 文本
 outline-column-function = 函数名
 
 ## アウトライン解析: the messages
 
 # The jumps between the functions
-outline-next-not-found = 未找到下一个(↓)函数标记。
-outline-prev-not-found = 未找到上一个(↑)函数标记。
+outline-next-not-found = 正向(↓)未找到函数。
+outline-prev-not-found = 反向(↑)未找到函数。
 # $rule: the line of the rule file, $reason: what the regular expression engine says
 outline-rule-regex-error =
-    正则规则
+    正则表达式规则
     { $rule }
-    错误信息
+    发生错误。
     { $reason }
 
 ## アウトライン解析: the titles
@@ -76,8 +76,12 @@ outline-title-erlang = Erlang 函数列表
 
 ## アウトライン解析: the words in the names of the items
 
-outline-name-unnamed = 未命名
-outline-name-undefined = 未命名
+# The names are split at `::` and `\`, so a word has none of `:`, `\`, `<` and `>` and no blank at its ends (tested in
+# matsu-outline/src/words.rs). The code writes the `::` or the space before a word.
+# What stands for a name: the place where a namespace or a class is defined, and what has no name
+outline-name-def-pos = 定义位置
+outline-name-unnamed = 匿名
+outline-name-undefined = 名称未定
 # After the name of a class of Python
 outline-name-python-class = 类
 outline-name-no-title = (无标题)
@@ -101,6 +105,9 @@ outline-remark-function = 函数
 outline-remark-procedure = 过程
 outline-remark-package-specification = ■包规范
 outline-remark-package-body = ■包体
+outline-remark-label = 标签
+# Visual Basic: $kind is one of the kinds, $access one of the three after them
+outline-vb-remark = { $kind }（{ $access }）
 outline-vb-remark-static = { $kind }（静态 { $access }）
 outline-vb-remark-declaration = { $kind }声明（{ $access }）
 outline-vb-remark-declaration-static = { $kind }声明（静态 { $access }）
@@ -119,52 +126,53 @@ outline-vb-public = 公共
 
 ## DIFF差分表示: the dialog
 
-diff-title = 差异比较
+diff-title = 显示差异
 # $file: the name of the file of the window, with its marks
-diff-own-file = 当前编辑器文件: { $file }
-diff-compare-with = 比较目标
-diff-external-file = 使用外部文件
-diff-other-window = 其他已打开的编辑器文件
-diff-button-browse = 选择(R)...
+diff-own-file = 正在编辑的文件: { $file }
+diff-compare-with = 要比较的文件
+diff-external-file = 指定外部文件
+diff-other-window = 其他正在编辑的文件
+diff-button-browse = 浏览(R)...
 diff-check-case = 不区分大小写(C)
-diff-check-space = 忽略空白字符(W)
-diff-check-space-change = 忽略空白差异(B)
+diff-check-space = 忽略空白(W)
+diff-check-space-change = 忽略空白变化(B)
 diff-check-blank-lines = 忽略空行(L)
-diff-check-tab-space = Tab 与空格视为相同(T)
-diff-own-is = 当前编辑器文件为...
+diff-check-tab-space = 将制表符转换为空格(T)
+diff-own-is = 正在编辑的文件为...
 diff-radio-new = 新文件(N)
 diff-radio-old = 旧文件(D)
-diff-jump = 跳转到上一个/下一个差异
-diff-check-notify = 未找到时显示提示信息(M)
-diff-check-wrap = 循环查找(Z)
-diff-check-notify-none = 无差异时显示提示信息
+diff-jump = 移至下一处差异(上一处差异)时
+diff-check-notify = 未找到时显示提示(M)
+diff-check-wrap = 从开头（末尾）重新查找(Z)
+diff-check-notify-none = 没有差异时显示提示
 
 ## DIFF差分表示: the messages
 
 # $reason: why, one of the texts below or an error
 diff-failed =
-    DIFF 命令执行失败。
+    差异命令执行失败。
 
     { $reason }
-
 diff-file-not-found =
-    DIFF 命令执行失败。
+    差异命令执行失败。
 
-    未找到用于比较的文件。
-
-diff-binary-file = 用于比较的文件似乎是二进制文件。
-diff-no-difference = DIFF 未检测到差异。
-diff-next-not-found = 正向(↓)搜索未找到差异。
-diff-prev-not-found = 反向(↑)搜索未找到差异。
+    未找到要比较的文件。
+diff-binary-file = 要比较差异的文件是二进制文件。
+diff-no-difference = 未找到差异。
+diff-next-not-found = 正向(↓)未找到差异。
+diff-prev-not-found = 反向(↑)未找到差异。
 
 ## ファイル内容比較
 
-diff-compare-title = 文件比较
+diff-compare-title = 文件内容比较
+diff-compare-list = 要比较的文件
+diff-compare-check-tile = 左右排列显示(T)
 diff-compare-no-difference = 未找到差异。
-diff-compare-found-difference = 发现部分差异。
+diff-compare-found-difference = 找到差异。
 
 ## 履歴とお気に入りの管理: the dialog
 
+history-title = 历史记录和收藏管理
 # The tabs
 history-tab-files = 文件
 history-tab-folders = 文件夹
@@ -182,17 +190,17 @@ history-button-add = 添加(I)
 # Before the buttons that delete
 history-delete = 删除:
 history-button-all = 全部(A)
-history-button-non-favorites = 排除收藏项(F)
-history-button-missing = 缺失项(N)
-history-button-selected = 删除选中项(D)
+history-button-non-favorites = 收藏以外(F)
+history-button-missing = 不存在的项目(N)
+history-button-selected = 选中项(D)
 history-button-close = 关闭(C)
 # The menu of a right click
 history-menu-edit = 编辑
 history-menu-add = 新增
 history-menu-add-except = 添加到排除列表
 history-menu-delete-all = 全部删除
-history-menu-delete-non-favorites = 删除非收藏记录
-history-menu-delete-missing = 删除无效路径
+history-menu-delete-non-favorites = 删除收藏以外的项目
+history-menu-delete-missing = 删除不存在的项目
 history-menu-delete-selected = 删除选中项
 # The panel that asks for a text
 history-add-title = 添加
@@ -204,24 +212,26 @@ history-edit-message = 请输入要编辑的字符串。
 
 # $list: the name of a tab.
 history-confirm-all =
-    删除最近的 { $list } 历史记录。
-    确定吗？
+    将删除最近使用的{ $list }的历史记录。
+    是否继续？
     {""}
 history-confirm-non-favorites =
-    删除最近的 { $list } 历史记录（收藏除外）。
-    确定吗？
+    将删除最近使用的{ $list }的历史记录中收藏以外的项目。
+    是否继续？
 history-confirm-missing =
-    删除最近的 { $list } 历史记录（路径不存在）。
-    确定吗？
+    将删除最近使用的{ $list }中不存在的路径。
+    是否继续？
 # $lists: names of tabs, with history-separator between them
-history-refreshed = 历史记录（{ $lists }）已更新，将放弃编辑信息并重新显示。
+history-refreshed = 历史记录({ $lists })已更新，因此已放弃正在编辑的内容并重新显示。
+history-separator = 、
+history-except-full = 排除列表已满，无法添加。
 # Before a file is opened in another encoding than the last time: $new and $old are names of encodings. The buttons are
 # common-box-yes and common-box-no.
 history-code-change-question =
     { $path }
 
-    当前使用 { $new } 打开，但上次打开时使用的编码是 { $old }。
-    是否使用上次的字符编码设置？
+    即将以编码 { $new } 打开此文件，但上次是以另一编码 { $old } 打开的。
+    是否使用与上次相同的编码？
 
     ·[是(Y)]＝{ $old }
     ·[否(N)]＝{ $new }
@@ -232,42 +242,105 @@ history-code-change-question =
 # The access keys are `(&X)`, shown as `(X)`
 filetree-title = 文件树设置
 # Where the items come from; with +ファイル when a project file is given
-filetree-from-common = 设置：通用
-filetree-from-type = 设置：类型
-filetree-from-file = 设置：{ $path }
-filetree-check-load-ini = 从文件夹加载 INI(&I)
-filetree-default-ini = 默认配置文件(&J)
+filetree-from-common = 设置: 通用设置
+filetree-from-common-file = 设置: 通用设置+文件
+filetree-from-type = 设置: 文件类型设置
+filetree-from-type-file = 设置: 文件类型设置+文件
+filetree-from-file = 设置: { $path }
+filetree-check-load-ini = 加载各文件夹的设置(&I)
+filetree-default-ini = 默认设置文件名(&J)
 filetree-button-load = 加载(&V)
 filetree-group-kind = 类型
 filetree-radio-file = 文件(&F)
 filetree-radio-folder = 文件夹(&2)
 filetree-path = 路径(&T)
-filetree-label = 标签(&E)
+# Not 标签, which is a tag here: the text is the name that the tree shows.
+filetree-label = 显示名称(&E)
 filetree-file = 文件(&K)
-filetree-group-hide = 排除文件属性
+filetree-group-hide = 隐藏的属性
 filetree-check-hidden = 隐藏文件(&W)
-filetree-check-read-only = 只读文件(&Z)
+filetree-check-read-only = 只读(&Z)
 filetree-check-system = 系统文件(&S)
 filetree-button-delete = 删除(&4)
-filetree-button-insert-above = 前插(&Q)
-filetree-button-insert-below = 后插(&A)
+filetree-button-insert-above = 上⇒(&Q)
+filetree-button-insert-below = 下⇒(&A)
 filetree-button-update = 更新(&P)
 filetree-button-add-files = 插入文件(&C)...
-filetree-button-replace = 替换路径(&N)...
+filetree-button-replace = 批量替换路径(&N)...
 filetree-button-import = 导入(&M)
 filetree-button-export = 导出(&Y)
 filetree-button-cancel = 取消(&X)
 filetree-button-help = 帮助(&H)
 # The menu ▼: folders that go into the path. Sakura's last one is "Sakura data".
-filetree-menu-root = 配置根目录(I)
+filetree-menu-root = INI 根目录(I)
 filetree-menu-documents = 我的文档(Y)
 filetree-menu-music = 我的音乐(M)
 filetree-menu-videos = 我的视频(V)
 filetree-menu-desktop = 桌面(D)
+filetree-menu-data = matsu 数据(A)
 # A node of the current folder
-filetree-current-folder = <当前目录>
+filetree-current-folder = <当前文件夹>
 
 ## ファイルツリー設定: the messages
 
-filetree-replace-from = 请输入替换源路径
-filetree-replace-to = 请输入替换目标路径
+filetree-delete-question =
+    将删除选中的项目及其下级项目。
+    是否继续？
+# Sakura shows "No Selected Text to Replace" over the boxes that ask for a text.
+filetree-replace-title = 请指定字符串。
+filetree-replace-from = 请指定要替换的路径
+filetree-replace-to = 请指定替换后的字符串
+
+## Texts of MATSU Editor
+
+# アウトライン解析. The first is said by a screen reader for a pane without a title, the next two for the button ■ and for
+# the column of the remarks, and the row for a line of a list ($text: the name of the item).
+outline-pane-name = 大纲
+outline-remember-name = 记住位置和大小
+outline-column-remark-name = 备注
+outline-row-name = { $line } 行 { $column } 列 { $text }
+outline-analyzing = 正在分析...
+outline-huge-file = 文件过大，无法使用大纲分析
+outline-plugin-unavailable = 现在无法使用此大纲插件（已禁用或未注册）
+outline-no-settings-folder = 无法得知设置文件的位置
+# The question before 継承情報を統一
+outline-unify-question =
+    将当前画面的停靠位置信息复制到所有通用设置和文件类型设置中，进行统一。
+    （当前打开的其他画面也将统一。）
+    {""}
+# DIFF差分表示. $what is a side of the comparison: `own-window`, `other-window` or `other-file`.
+diff-still-scanning =
+    { $what ->
+        [own-window] 此窗口的文本
+        [other-window] 要比较的文本
+       *[other-file] 要比较的文件
+    }仍在检查换行位置，无法显示差异。请在检查完毕后重试。
+# $size and $limit: numbers of megabytes
+diff-too-big =
+    { $what ->
+        [own-window] 此窗口的文本
+        [other-window] 要比较的文本
+       *[other-file] 要比较的文件
+    }过大（{ $size } MB，上限为 { $limit } MB），无法显示差异。求差异需要将两个文本全部读入内存。
+# In the status bar
+diff-text-changed = 比较差异期间文档已改变，因此未显示差异
+# ファイル内容比較
+diff-compare-own-file = 源文件: { $file }
+diff-compare-list-name = 要比较的文件
+diff-compare-scanning = 有窗口仍在检查换行位置，无法比较。请在检查完毕后重试。
+diff-compare-failed = 无法比较: { $reason }
+# 履歴とお気に入りの管理. The names are said by a screen reader ($text: the item that the check box belongs to).
+history-tabs-name = 对象
+history-list-name = 列表
+history-favorite-name = 收藏: { $text }
+history-button-add-except = 添加到排除列表(X)
+# ファイルツリー設定. The names are said by a screen reader.
+filetree-default-ini-browse-name = 浏览默认设置文件名
+filetree-path-browse-name = 浏览路径
+filetree-path-menu-name = 填入路径
+filetree-browse-title = 请选择要搜索的文件夹
+filetree-cannot-write =
+    无法写入设置文件。
+
+    { $path }
+filetree-too-many = 已超过最大数量({ $max })，其余已舍弃

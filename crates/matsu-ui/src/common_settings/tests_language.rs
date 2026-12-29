@@ -300,8 +300,7 @@ fn everything_that_is_open_takes_the_language_that_ok_chooses() {
     cx.quit();
 }
 
-/// Simplified Chinese cannot be chosen yet, only be asked for at the start (`MATSU_LANGUAGE`). Everything that is open
-/// takes it from English and goes back to English.
+/// From English to Simplified Chinese and back: everything that is open takes it.
 fn look_at_chinese(
     cx: &mut TestAppContext,
     handle: gpui::AnyWindowHandle,
@@ -312,11 +311,8 @@ fn look_at_chinese(
         cx.update(|app| gpui_component::Theme::global(app).font_family.clone())
     };
     let own_font = font(cx);
-    cx.update(|app| {
-        let old = matsu_i18n::set_language(SimplifiedChinese);
-        crate::display_language::language_changed(app, old);
-    });
-    cx.run_until_parked();
+    choose_language(cx, handle, SimplifiedChinese);
+    assert_eq!(&*gpui_component::locale(), "zh-CN");
     // every font counts as installed in the tests
     assert_ne!(font(cx), own_font);
     let texts = shown(cx, recorder);
@@ -334,19 +330,13 @@ fn look_at_chinese(
         assert!(texts.contains(text), "{text}");
     }
 
-    // the list of the languages does not have it: nothing is chosen, and OK keeps it and does not write it
-    let before = ini.profile();
-    run(cx, handle, "F_OPTION_WINDOW");
-    with_dialog(cx, |d, _, _| assert_eq!(d.values().int("language"), -1));
-    ok(cx);
-    assert_eq!(matsu_i18n::language(), SimplifiedChinese);
-    assert_eq!(
-        ini.profile().get("MATSU", "Language"),
-        before.get("MATSU", "Language")
-    );
+    let profile = ini.profile();
+    assert_eq!(profile.get("MATSU", "Language"), Some("zh-Hans"));
+    assert_eq!(profile.get("Types(1)", "szTypeName"), Some("私のタイプ"));
 
     choose_language(cx, handle, English);
     assert_eq!(font(cx), own_font);
+    assert_eq!(&*gpui_component::locale(), "en");
 }
 
 /// OK that changes something else, and キャンセル after a choice of a language.

@@ -12,6 +12,7 @@
 - 巨大なファイルでも軽快に開く（大きさに上限はなく、とても大きなファイルは範囲ごとに読み込む）
 - サクラエディタと同じ正規表現エンジン（Onigmo）
 - Python や Ruby で書けるマクロとプラグイン
+- 日本語のほか、英語と簡体字中国語の画面（訳は AI が作ったもので、中国語はまだ話者が読んでいません）
 
 ## インストール
 
@@ -89,7 +90,7 @@ $env:MATSU_FONT_DIAGNOSTICS = "1"; .\matsu.exe 2> matsu-font.txt
 - [MATSU Editor ヘルプ](https://stofu5678.github.io/matsu_editor/)（使い方。ブラウザーで読めます。アプリの「ヘルプ目次」も、配布物にヘルプがなければここを開きます）
 - [開発の計画](docs/roadmap.md)
 - [決定事項（ADR）](docs/adr/README.md)
-- [表示の文言と翻訳](docs/translation.md)（言葉の表と、英語の形）
+- [表示の文言と翻訳](docs/translation.md)（言葉の表と、英語と中国語の形）
 
 ## Code signing policy
 

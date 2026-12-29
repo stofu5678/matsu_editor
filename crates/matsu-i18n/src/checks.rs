@@ -179,6 +179,80 @@ fn wrong_form(english: &Written) -> Vec<String> {
     found
 }
 
+/// Characters that Simplified Chinese does not have: those of the Japanese texts that are not in GB 2312. Not every such
+/// character is here; a text in Chinese that has one was not translated, or only turned into other characters.
+const NOT_SIMPLIFIED: &str = "\
+両並個値備優凍処別則効動単問囲圧報場増壊変奨実対専導層帰張強復応態憶戻扱択拡挙挿捨換敗昇時暦書枠査梱\
+棄検業構様標権機欄歴毎気決済減満準無現環異発監確種窓範簡約紙細終組結統絵継続線編縦縮繰義聞補製複見規\
+視覧観計記設許訳証試詰該詳認語誤説読調論負貼転較込連遅過達違適選録鍵長閉開間関階隠隣響頁項順領頭頼題\
+類風駐";
+
+/// What is wrong with the form of the texts in Simplified Chinese (docs/translation.md): what is left of Japanese (kana,
+/// its quotation marks, the forms of its characters), half-width punctuation behind a Chinese character, a blank beside
+/// full-width punctuation, no blank between a Chinese character and a Latin letter or a digit, and two blanks.
+///
+/// A colon and brackets may have either width, because a label has the one of the Japanese text, and a value may stand
+/// beside a Chinese character without a blank, because it may be Chinese too: a reader has to look at both.
+fn wrong_form_of_chinese(chinese: &Written) -> Vec<String> {
+    let is_japanese = |c: char| {
+        matches!(c, '\u{3041}'..='\u{30fa}') || "「」『』".contains(c) || NOT_SIMPLIFIED.contains(c)
+    };
+    let is_han = |c: char| matches!(c, '\u{4e00}'..='\u{9fff}');
+    let is_full_width_mark = |c: char| "，。、：；（）？！“”".contains(c);
+    let is_word = |c: char| is_han(c) || c.is_ascii_alphanumeric();
+    let mut found = Vec::new();
+    for (key, text) in chinese {
+        // the blanks at the ends of a line are those of the file
+        let lines: Vec<&str> = text.lines().map(str::trim).collect();
+        let letters: Vec<char> = lines.join("\n").chars().collect();
+        let pairs = || letters.windows(2).map(|two| (two[0], two[1]));
+        // a full stop, and not the first of the three points
+        let half_width_stop = letters.iter().enumerate().any(|(at, c)| {
+            *c == '.' && at > 0 && is_han(letters[at - 1]) && letters.get(at + 1) != Some(&'.')
+        });
+        for (is_wrong, what) in [
+            (text.contains(is_japanese), "Japanese"),
+            (
+                half_width_stop || pairs().any(|(a, b)| is_han(a) && ",;?!".contains(b)),
+                "half-width punctuation",
+            ),
+            (
+                pairs().any(|(a, b)| {
+                    a == ' ' && is_full_width_mark(b) || is_full_width_mark(a) && b == ' '
+                }),
+                "a blank beside a punctuation mark",
+            ),
+            (
+                pairs().any(|(a, b)| {
+                    is_han(a) && b.is_ascii_alphanumeric() || a.is_ascii_alphanumeric() && is_han(b)
+                }),
+                "no blank between Chinese and Latin",
+            ),
+            (two_blanks(&letters, is_word), "two blanks"),
+        ] {
+            if is_wrong {
+                found.push(format!("{key}: {what}"));
+            }
+        }
+    }
+    found
+}
+
+/// Two blanks or more, and nothing else, between two letters of words.
+fn two_blanks(letters: &[char], is_word: impl Fn(char) -> bool) -> bool {
+    let mut blanks = None;
+    for &c in letters {
+        match (c, blanks) {
+            (' ', Some(count)) => blanks = Some(count + 1),
+            (' ', None) => {}
+            _ if !is_word(c) => blanks = None,
+            (_, Some(2..)) => return true,
+            _ => blanks = Some(0),
+        }
+    }
+    false
+}
+
 /// A text that the code asks for.
 #[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
 struct Use<'a> {
@@ -363,6 +437,14 @@ fn the_english_texts_have_the_form_of_english() {
     assert_eq!(wrong_form(&written(Language::English)), NOTHING);
 }
 
+/// Without the values that Sakura's Chinese version writes into the settings file too: they are as they are there.
+#[test]
+fn the_chinese_texts_have_the_form_of_chinese() {
+    let mut chinese = written(Language::SimplifiedChinese);
+    chinese.retain(|key, _| !key.starts_with("defaults-"));
+    assert_eq!(wrong_form_of_chinese(&chinese), NOTHING);
+}
+
 #[test]
 fn a_complete_language_has_every_text() {
     let japanese = written(Language::Japanese);
@@ -445,6 +527,40 @@ fn a_wrong_form_is_found() {
         "Failed.  \"Retry\" is there.",
     ] {
         assert_eq!(wrong(bad), 1, "{bad}");
+    }
+}
+
+#[test]
+fn a_wrong_form_of_chinese_is_found() {
+    let wrong = |text| wrong_form_of_chinese(&Written::from([("key", text)]));
+    for good in [
+        "打开 PowerShell...",
+        "以 UTF-8 重新打开",
+        "删除 { $name }，是否继续？",
+        "文件名  { $path }",
+        "换行符(&E):",
+        "名称：{ $name }（{ $count } 个）",
+        "(最多 { $max } 个字符)",
+        "左\n    （右）",
+        "半角空格",
+    ] {
+        assert_eq!(wrong(good), NOTHING, "{good}");
+    }
+    for (bad, what) in [
+        ("打开ファイル", "Japanese"),
+        ("「文件」", "Japanese"),
+        ("選択", "Japanese"),
+        ("已保存.", "half-width punctuation"),
+        ("是否保存?", "half-width punctuation"),
+        ("无法打开,请重试", "half-width punctuation"),
+        ("无法打开， 请重试", "a blank beside a punctuation mark"),
+        ("无法打开 。", "a blank beside a punctuation mark"),
+        ("打开PowerShell", "no blank between Chinese and Latin"),
+        ("共3 个", "no blank between Chinese and Latin"),
+        ("打开  文件", "two blanks"),
+        ("打开   PowerShell", "two blanks"),
+    ] {
+        assert_eq!(wrong(bad), [format!("key: {what}")], "{bad}");
     }
 }
 

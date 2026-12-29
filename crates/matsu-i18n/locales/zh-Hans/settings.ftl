@@ -5,7 +5,6 @@
 ### 48db6c7c25e2d98bdf47baab201826b4da8c7303), sakura_lang/sakura_rc_zh-CN.rc, and were
 ### changed: the access keys are the letters of the Japanese texts, and the punctuation, the blanks and the values have
 ### the form of MATSU Editor (docs/translation.md).
-### A text that is not here yet is shown in English.
 ###
 ### zlib License
 ###
@@ -38,7 +37,7 @@ settings-page-general = 常规
 settings-page-window = 窗口
 settings-page-main-menu = 主菜单
 settings-page-toolbar = 工具栏
-settings-page-tab = 标签
+settings-page-tab = 标签栏
 settings-page-status-bar = 状态栏
 settings-page-edit = 编辑
 settings-page-file = 文件
@@ -46,18 +45,19 @@ settings-page-file-name = 文件名显示
 settings-page-backup = 备份
 settings-page-format = 格式
 settings-page-search = 搜索
+settings-page-keys = 按键绑定
 settings-page-custom-menu = 自定义菜单
 settings-page-keyword = 关键字高亮
-settings-page-support = 支持
+settings-page-support = 辅助
 settings-page-macro = 宏
 settings-page-plugin = 插件
 
 ## The buttons beside a list: they move the selected row, or put the texts of the boxes under the list into it
 
-settings-op-top = 置顶(&T)
+settings-op-top = 移至顶部(&T)
 settings-op-up = 上移(&U)
 settings-op-down = 下移(&G)
-settings-op-last = 置底(&B)
+settings-op-last = 移至底部(&B)
 settings-op-insert = 插入(&S)
 settings-op-add = 添加(&A)
 settings-op-update = 更新(&E)
@@ -69,13 +69,36 @@ settings-transfer-cannot-open =
     无法打开文件。
 
     { $path }
-
 settings-transfer-cannot-export =
     导出失败。
 
     { $path }
-
 settings-transfer-exported =
     已成功导出到文件。
 
     { $path }
+
+## Texts of MATSU Editor
+
+settings-page-terminal = Shell
+settings-page-oneliner = 单行命令
+settings-page-ai = 生成式 AI
+
+# In place of a page, and after a control, that MATSU Editor does not have yet
+settings-page-not-available = MATSU Editor 尚不能使用“{ $page }”页面。
+settings-not-available = （不支持）
+
+# Beside the button that chooses a font, while none is chosen
+settings-font-not-set = （默认）
+
+# The buttons of a question
+settings-box-no = 否(&N)
+settings-box-yes = 是(&Y)
+
+# Read aloud by a screen reader, not drawn: the list of the pages, the row with the titles of a list, a row without a
+# text, what stands between the texts of a row, and a cell without a text
+settings-name-pages = 页面
+settings-name-header-row = 标题
+settings-name-row = 第 { $number } 行
+settings-name-separator = 、
+settings-name-empty-cell = { $column }（空）

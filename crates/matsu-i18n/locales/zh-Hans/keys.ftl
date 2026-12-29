@@ -4,7 +4,6 @@
 ### 48db6c7c25e2d98bdf47baab201826b4da8c7303), sakura_lang/sakura_rc_zh-CN.rc, and were
 ### changed: the access keys are the letters of the Japanese texts, and the punctuation, the blanks and the values have
 ### the form of MATSU Editor (docs/translation.md).
-### A text that is not here yet is shown in English.
 ###
 ### zlib License
 ###
@@ -31,23 +30,26 @@
 keys-double-click = 双击
 keys-right-click = 右键点击
 keys-middle-click = 中键点击
-keys-left-side-click = 左侧边键点击
-keys-right-side-click = 右侧边键点击
+keys-left-side-click = 左侧键点击
+keys-right-side-click = 右侧键点击
 keys-triple-click = 三击
 keys-quadruple-click = 四击
-keys-wheel-up = 滚轮上滑
-keys-wheel-down = 滚轮下滑
-keys-wheel-left = 滚轮左滑
-keys-wheel-right = 滚轮右滑
+keys-wheel-up = 滚轮上滚
+keys-wheel-down = 滚轮下滚
+keys-wheel-left = 滚轮左滚
+keys-wheel-right = 滚轮右滚
 
 # The key of a Japanese keyboard, and in brackets the one of an English keyboard. The menus of macOS leave out
 # what is in the brackets.
-keys-caret = ^（英文键盘单引号）
-keys-at = @（英文反引号）
+keys-caret = ^(英文键盘 ')
+keys-at = @(英文键盘 `)
 keys-app-menu = 应用程序键
 
 ## The list of the key bindings that is copied as text: the names of the columns, and a function without a name
 
 keys-list-key = 按键
-keys-list-macro-name = 函数名
+keys-list-function = 功能名称
+keys-list-macro-name = 宏函数
+keys-list-number = 功能编号
+keys-list-recordable = 能否录制为键盘宏
 keys-list-no-name = ---未定义名称-----

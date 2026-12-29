@@ -4,7 +4,6 @@
 ### 48db6c7c25e2d98bdf47baab201826b4da8c7303), sakura_lang/sakura_rc_zh-CN.rc, and were
 ### changed: the access keys are the letters of the Japanese texts, and the punctuation, the blanks and the values have
 ### the form of MATSU Editor (docs/translation.md).
-### A text that is not here yet is shown in English.
 ###
 ### zlib License
 ###
@@ -32,22 +31,52 @@
 bars-status-position = { $line } 行 { $column } 列
 bars-status-charset-bom = { $charset } 带 BOM
 bars-status-insert = 插入
-bars-status-overwrite = 改写
+bars-status-overwrite = 覆盖
 
 # Not shown: the widest text of a part of the bar, which makes its width: the position with five and four
 # digits, the character encoding with a BOM, and the wider one of the two input modes
 # (Sakura has them only in Japanese, in CEditWnd.cpp.)
 bars-status-width-position = 99999 行 9999 列
 bars-status-width-charset = UTF-16 带 BOM
-bars-status-width-mode = 改写
+bars-status-width-mode = 覆盖
 
 # The menu of the line endings, after the ones for CRLF, LF and CR
-bars-status-eol-nel = 行尾类型(&NEL)
-bars-status-eol-ls = 行尾类型(L&S)
-bars-status-eol-ps = 行尾类型(&PS)
+bars-status-eol-nel = 输入换行符(&NEL)
+bars-status-eol-ls = 输入换行符(L&S)
+bars-status-eol-ps = 输入换行符(&PS)
 
 ## Names of the bars and the command list, read aloud by a screen reader
 
 bars-toolbar-name = 工具栏
 bars-status-name = 状态栏
 bars-command-list-name = 命令列表
+
+## Texts of MATSU Editor
+
+# The item of the application menu of macOS
+bars-app-quit = 退出 MATSU Editor
+
+# The number of a line that is only estimated yet, in a huge file
+bars-status-line-about = 约 { $line }
+
+# The rest is read aloud by a screen reader and not drawn.
+bars-funckeys-name = 功能键
+bars-menu-bar-name = 菜单栏
+
+# The arrow beside a button of the toolbar
+bars-toolbar-menu-of = { $function }的菜单
+bars-search-box-name = 搜索框
+bars-search-box-history = 搜索历史
+bars-command-list-groups = 组
+bars-command-list-functions = 功能
+
+# The parts of the status bar, and a part with the text it shows
+bars-status-name-message = 消息
+bars-status-name-position = 光标位置
+bars-status-name-eol = 换行符
+bars-status-name-char-code = 光标处的字符代码
+bars-status-name-charset = 编码
+bars-status-name-rec = 键盘宏录制
+bars-status-name-mode = 输入模式
+bars-status-name-zoom = 缩放比例
+bars-status-part = { $part }: { $text }
