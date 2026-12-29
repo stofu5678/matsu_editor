@@ -10,9 +10,9 @@ use gpui::{
     FocusHandle, Global, IntoElement as _, Render, SharedString, Styled as _, Window, WindowBounds,
     WindowOptions, px, size,
 };
-use gpui_component::Root;
 use gpui_component::button::Button;
 use gpui_component::menu::{DropdownMenu as _, PopupMenuItem};
+use matsu_i18n::Key;
 
 use crate::common_settings::CommonSettingsDialog;
 
@@ -34,7 +34,7 @@ impl Global for OpenChild {}
 /// already open comes to the front and `None` is returned. The window is the one handed back.
 pub(super) fn open<V: Render + 'static>(
     cx: &mut App,
-    title: &'static str,
+    title: Key,
     width: f32,
     height: f32,
     build: impl FnOnce(&mut Window, &mut Context<V>) -> V + 'static,
@@ -51,7 +51,7 @@ pub(super) fn open<V: Render + 'static>(
         window_bounds: Some(WindowBounds::Windowed(bounds)),
         icon: crate::app_icon::window_icon(),
         titlebar: Some(gpui::TitlebarOptions {
-            title: Some(title.into()),
+            title: Some(title.text().into()),
             ..Default::default()
         }),
         ..Default::default()
@@ -64,7 +64,7 @@ pub(super) fn open<V: Render + 'static>(
             let build = build.take().expect("the window is made once");
             let view = cx.new(|cx| build(window, cx));
             *made.borrow_mut() = Some(view.clone());
-            cx.new(|cx| Root::new(view, window, cx))
+            crate::display_language::titled_root(view, move || title.text().into(), window, cx)
         })
         .ok()?;
     cx.set_global(OpenChild(handle.into()));

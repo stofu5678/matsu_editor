@@ -12,8 +12,9 @@
     reason = "calls the Windows API through FFI, which needs unsafe"
 )]
 
-use std::sync::OnceLock;
+use std::sync::Once;
 
+use matsu_i18n::PerLanguage;
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::System::Threading::GetCurrentProcessId;
 use windows_sys::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook};
@@ -24,17 +25,28 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 
 use super::replacement;
 
-/// The title, in UTF-16 with the end NUL.
-static TITLE: OnceLock<(String, Vec<u16>)> = OnceLock::new();
+/// The title, in UTF-16 with the end NUL. The hook lives longer than a language.
+static TITLE: PerLanguage<(String, Vec<u16>)> = PerLanguage::new();
+
+/// The title in the language of the program now, with its UTF-16.
+fn title() -> &'static (String, Vec<u16>) {
+    let language = matsu_i18n::language();
+    TITLE.get_or_init(language, || {
+        let title = super::app_title();
+        let wide = title.encode_utf16().chain(Some(0)).collect();
+        (title, wide)
+    })
+}
 
 /// How long the box has to take the new title (ms).
 const TIMEOUT_MS: u32 = 1000;
 
-pub(super) fn install(title: String) {
-    let wide: Vec<u16> = title.encode_utf16().chain(Some(0)).collect();
-    if TITLE.set((title, wide)).is_err() {
-        return;
-    }
+pub(super) fn install() {
+    static INSTALLED: Once = Once::new();
+    INSTALLED.call_once(hook);
+}
+
+fn hook() {
     // SAFETY: takes no argument.
     let process = unsafe { GetCurrentProcessId() };
     // SAFETY: `on_event` is a function with the signature `WINEVENTPROC` that lives for the whole
@@ -107,9 +119,6 @@ unsafe extern "system" fn on_event(
     if id_object != OBJID_WINDOW || hwnd.is_null() {
         return;
     }
-    let Some((title, wide)) = TITLE.get() else {
-        return;
-    };
     // the class first: only a dialog is asked for its title
     if class_of(hwnd) != super::DIALOG_CLASS {
         return;
@@ -117,6 +126,7 @@ unsafe extern "system" fn on_event(
     let Some(current) = title_of(hwnd) else {
         return;
     };
+    let (title, wide) = title();
     if replacement(super::DIALOG_CLASS, &current, title).is_none() {
         return;
     }

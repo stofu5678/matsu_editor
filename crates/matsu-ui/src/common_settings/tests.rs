@@ -271,7 +271,7 @@ fn the_pages_are_in_sakuras_order() {
 /// The pages that keep their own state (the kind chosen, the row selected) in controls with no key
 /// of their own: the id of such a control starts with the page's prefix. The prefixes of the pages
 /// that are not built yet are here too, so that each page can be built without changing this list.
-const KEYLESS_PREFIXES: [&str; 10] = [
+const KEYLESS_PREFIXES: [&str; 11] = [
     "toolbar_",
     "keybind_",
     "custmenu_",
@@ -282,6 +282,8 @@ const KEYLESS_PREFIXES: [&str; 10] = [
     "plugin_",
     "oneliner_",
     "ai_",
+    // `[MATSU] Language` is written by OK itself (`common_settings/apply.rs`).
+    "language",
 ];
 
 #[test]

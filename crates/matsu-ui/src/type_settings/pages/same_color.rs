@@ -423,7 +423,7 @@ impl CommonSettingsDialog {
         let state = SameColor::new(self.values(), which, color);
         let sheet = cx.entity().downgrade();
         let watched = sheet.clone();
-        child::open(cx, which.caption().text(), 340., 470., move |window, cx| {
+        child::open(cx, which.caption(), 340., 470., move |window, cx| {
             child::close_with_sheet(watched, window, cx);
             SameColorDialog {
                 state,

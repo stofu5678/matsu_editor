@@ -4,7 +4,7 @@
 use matsu_config::settings::ColorSet;
 
 // ---- スクリーン ----
-pub(super) const TYPE_NAME: &str = "type_name";
+pub(crate) const TYPE_NAME: &str = "type_name";
 pub(super) const TYPE_EXTS: &str = "type_exts";
 pub(super) const WRAP_METHOD: &str = "wrap_method";
 pub(super) const MAX_LINE_KETAS: &str = "max_line_ketas";

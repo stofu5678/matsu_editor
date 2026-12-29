@@ -202,6 +202,11 @@ fn convert_one_of(keys: &[Key], text: &str, from: Language, to: Language) -> Opt
     Some(key.text_for(to))
 }
 
+/// The default name of a type in `to` that is `name` in `from`; `None` for a name that is no default.
+pub fn convert_type_name(name: &str, from: Language, to: Language) -> Option<&'static str> {
+    convert_one_of(&TYPE_NAMES, name, from, to)
+}
+
 /// Whether `a` and `b` are the same name of a type: the same text, or the same default in two languages (`基本` and
 /// `Default`). The names `設定N` are not among them.
 pub(super) fn is_same_type_name(a: &str, b: &str) -> bool {
@@ -263,7 +268,7 @@ pub fn convert_defaults(
     for index in 0..types_count(profile) {
         let section = TypeSettings::section_name(index);
         convert(&section, "szTypeName".to_owned(), &|value| {
-            convert_one_of(&TYPE_NAMES, value, from, to).map(str::to_owned)
+            convert_type_name(value, from, to).map(str::to_owned)
         });
     }
     let count = rows(profile, main_menu::SECTION, "nMainMenuNum").unwrap_or(0);

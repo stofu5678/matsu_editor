@@ -24,7 +24,7 @@ use gpui::{
 use gpui_component::button::Button;
 use gpui_component::{Disableable as _, h_flex, v_flex};
 use matsu_config::settings::{ColorSet, DocumentTypes};
-use matsu_i18n::tr;
+use matsu_i18n::{key, tr};
 
 use super::super::ids::{COLOR_SEL, Field, KEYWORD_NAMES, KEYWORD_SETS, item_key};
 use super::super::values::names_value;
@@ -330,7 +330,7 @@ impl CommonSettingsDialog {
         let watched = sheet.clone();
         child::open(
             cx,
-            tr!("types-keyword-title"),
+            key!("types-keyword-title"),
             330.,
             470.,
             move |window, cx| {

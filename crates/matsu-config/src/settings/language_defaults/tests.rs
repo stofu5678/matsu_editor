@@ -240,3 +240,16 @@ fn a_type_is_known_by_its_name_in_any_language() {
     assert!(placeholder("設定20") && placeholder("Set 20"));
     assert!(!placeholder("Set 21") && !placeholder("Mine"));
 }
+
+#[test]
+fn only_a_default_name_of_a_type_is_converted() {
+    assert_eq!(
+        convert_type_name("基本", Japanese, English),
+        Some("Default")
+    );
+    assert_eq!(
+        convert_type_name("Default", English, Japanese),
+        Some("基本")
+    );
+    assert_eq!(convert_type_name("私のタイプ", Japanese, English), None);
+}

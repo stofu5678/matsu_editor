@@ -56,6 +56,13 @@ impl TypeList {
         cx.notify();
     }
 
+    /// The language changed: the names of the types that are the defaults, the note under the check boxes and the
+    /// question of the import, when it is open.
+    pub(super) fn follow_language(&mut self, cx: &mut Context<Self>) {
+        self.reload(self.selected, cx);
+        self.rename_ascertain(cx);
+    }
+
     /// The list was changed from another window: shows the new list, with the same type selected.
     /// `before` are the ids of the types as the list was.
     pub(super) fn follow_the_list(&mut self, before: &[i32], cx: &mut Context<Self>) {

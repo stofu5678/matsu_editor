@@ -136,8 +136,6 @@ settings-window-funckey-place-bottom = 下(&B)
 settings-window-funckey-group-num = グループボタン数(&G)
 
 settings-window-group-language = 言語
-# The language of these texts, by its own name: the only choice so far
-settings-window-language-name = 日本語
 
 settings-window-group-title-bar = タイトルバー
 settings-window-win-caption-active = アクティブ時(&1)

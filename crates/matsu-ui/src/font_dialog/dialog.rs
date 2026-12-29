@@ -14,7 +14,6 @@ use gpui::{
     ScrollHandle, SharedString, StatefulInteractiveElement, Styled, Subscription, Window,
     WindowBounds, WindowOptions, div, prelude::FluentBuilder as _, px, rgb, size,
 };
-use gpui_component::Root;
 use gpui_component::input::{Input, InputEvent, InputState};
 use matsu_config::settings::FontSetting;
 use matsu_i18n::tr;
@@ -384,7 +383,12 @@ pub(crate) fn open(cx: &mut App, base: FontSetting, on_done: Done) -> Option<Ent
     let opened = cx.open_window(options, move |window, cx| {
         let dialog = cx.new(|cx| FontDialog::new(base, families, on_done, window, cx));
         *made.borrow_mut() = Some(dialog.clone());
-        cx.new(|cx| Root::new(dialog, window, cx))
+        crate::display_language::titled_root(
+            dialog,
+            || tr!("windows-font-title").into(),
+            window,
+            cx,
+        )
     });
     let handle = opened.ok()?;
     let dialog = slot.borrow_mut().take()?;

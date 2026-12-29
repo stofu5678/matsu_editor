@@ -39,7 +39,7 @@ pub use exec_history::ExecHistory;
 pub use extra_types::ExtraSet;
 pub use font::{FontSetting, LogFont, ViewFont};
 pub use keywords::{KeywordSet, KeywordSets};
-pub use language_defaults::{TextDefault, convert_defaults};
+pub use language_defaults::{TextDefault, convert_defaults, convert_type_name};
 pub use main_menu::{MainMenu, MenuRow, RowKind};
 pub use search_keys::{KeyList, SearchKeys};
 pub use type_rules::{BlockComment, KeyHelpDict, LineComment, RegexKeyword};

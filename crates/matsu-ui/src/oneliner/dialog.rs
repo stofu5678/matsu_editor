@@ -30,7 +30,7 @@ use super::flow::{Job, can_edit};
 use crate::a11y::Labelled as _;
 use crate::access_keys::{Entry, Found, OnAccessKey as _, pick};
 use crate::dialog_focus::KeepTabInside as _;
-use crate::input_select::{focus_selecting, input_field};
+use crate::input_select::{focus_selecting, hinted_field};
 use crate::radio_group::{Group, GroupRadio, Ring};
 use crate::view::EditorView;
 
@@ -97,10 +97,10 @@ impl OneLinerDialog {
         cx: &mut Context<Self>,
     ) -> Self {
         // the newest line of the history is where the box starts, as in 外部コマンド実行
-        let line = cx.new(|cx| input_field(window, cx).placeholder(tr!("oneliner-line-hint")));
+        let line = cx.new(|cx| hinted_field(window, cx, || tr!("oneliner-line-hint").into()));
         let first = history.first().cloned().unwrap_or_default();
         line.update(cx, |state, cx| state.set_value(first, window, cx));
-        let name = cx.new(|cx| input_field(window, cx).placeholder(tr!("oneliner-name-hint")));
+        let name = cx.new(|cx| hinted_field(window, cx, || tr!("oneliner-name-hint").into()));
         let subscriptions = vec![
             cx.subscribe_in(
                 &line,

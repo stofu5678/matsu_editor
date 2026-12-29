@@ -296,19 +296,19 @@ fn the_line_tells_which_lists_another_window_changed_and_the_next_action_clears_
     cx: &mut TestAppContext,
 ) {
     let (dialog, cx) = setup(cx, sample());
-    assert_eq!(dialog.read_with(cx, |d, _| d.message().to_owned()), "");
+    assert_eq!(dialog.read_with(cx, |d, _| d.message()), "");
     cx.update(|_, app| {
         super::update(app, |h| h.add_file(FileEntry::new("/new/one")));
     });
     dialog.update(cx, |d, cx| d.reload(cx));
     // The file and its folder both changed.
     assert_eq!(
-        dialog.read_with(cx, |d, _| d.message().to_owned()),
+        dialog.read_with(cx, |d, _| d.message()),
         "履歴(ファイル、フォルダー)が更新されたため編集中情報を破棄し再表示しました。"
     );
     // A tab change clears it (`TabSelectChange`).
     dialog.update(cx, |d, cx| d.select_tab(Tab::Search, cx));
-    assert_eq!(dialog.read_with(cx, |d, _| d.message().to_owned()), "");
+    assert_eq!(dialog.read_with(cx, |d, _| d.message()), "");
     // So does a delete.
     cx.update(|_, app| {
         super::update(app, |h| h.add_file(FileEntry::new("/new/two")));
@@ -316,7 +316,7 @@ fn the_line_tells_which_lists_another_window_changed_and_the_next_action_clears_
     dialog.update(cx, |d, cx| d.reload(cx));
     assert!(!dialog.read_with(cx, |d, _| d.message().is_empty()));
     dialog.update(cx, |d, cx| d.delete_selected_rows(cx));
-    assert_eq!(dialog.read_with(cx, |d, _| d.message().to_owned()), "");
+    assert_eq!(dialog.read_with(cx, |d, _| d.message()), "");
 }
 
 #[gpui::test]
@@ -325,7 +325,7 @@ fn a_change_the_dialog_made_itself_is_not_announced(cx: &mut TestAppContext) {
     dialog.update(cx, |d, cx| d.click_row(0, false, false, cx));
     dialog.update(cx, |d, cx| d.delete_selected_rows(cx));
     dialog.update(cx, |d, cx| d.reload(cx));
-    assert_eq!(dialog.read_with(cx, |d, _| d.message().to_owned()), "");
+    assert_eq!(dialog.read_with(cx, |d, _| d.message()), "");
 }
 
 #[gpui::test]
@@ -381,26 +381,26 @@ fn each_item_of_the_menu_does_what_its_button_does(cx: &mut TestAppContext) {
 #[test]
 fn the_notice_follows_the_rules_of_on_activate_in_one_place() {
     let mut n = Notice::None;
-    n.set("m".to_owned());
+    n.set(vec![Tab::Files]);
     // Set while the dialog is in the back: the next activation shows it, the one after clears it.
-    assert_eq!(n, Notice::Unseen("m".to_owned()));
+    assert_eq!(n, Notice::Unseen(vec![Tab::Files]));
     n.activate();
-    assert_eq!(n, Notice::Seen("m".to_owned()));
-    assert_eq!(n.text(), "m");
+    assert_eq!(n, Notice::Seen(vec![Tab::Files]));
+    assert_eq!(n.text(), refreshed_message(&[Tab::Files]));
     n.activate();
     assert_eq!(n, Notice::None);
     // Set while the dialog is in front: it is seen at once, and the next activation clears it.
-    n.set("m".to_owned());
+    n.set(vec![Tab::Files]);
     n.in_front();
-    assert_eq!(n, Notice::Seen("m".to_owned()));
+    assert_eq!(n, Notice::Seen(vec![Tab::Files]));
     n.activate();
     assert_eq!(n.text(), "");
     // A button clears it, and nothing of the unseen state is left for the next activation to skip.
-    n.set("m".to_owned());
+    n.set(vec![Tab::Files]);
     n.clear();
-    n.set("later".to_owned());
+    n.set(vec![Tab::Folders]);
     n.activate();
-    assert_eq!(n, Notice::Seen("later".to_owned()));
+    assert_eq!(n, Notice::Seen(vec![Tab::Folders]));
     n.clear();
     n.activate();
     assert_eq!(n, Notice::None);

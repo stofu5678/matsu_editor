@@ -29,6 +29,7 @@
 //! with all its keys, so that the next read gives the same type.
 
 mod ids;
+pub(crate) use ids::TYPE_NAME;
 mod pages;
 mod plugin_choices;
 mod values;
@@ -48,12 +49,11 @@ use gpui::{
     AnyWindowHandle, App, AppContext as _, Bounds, Context, Entity, Global, WeakEntity,
     WindowBounds, WindowOptions, px, size,
 };
-use gpui_component::Root;
 use matsu_config::Profile;
 use matsu_config::settings::doc_types::is_unused_slot;
 use matsu_config::settings::type_rules::MAX_REGEX_KEYWORDS;
 use matsu_config::settings::{DocumentTypes, TypeSettings};
-use matsu_i18n::{Key, key};
+use matsu_i18n::{Key, key, tr};
 
 use crate::common_settings::CommonSettingsDialog;
 use crate::common_settings::model::{Control, Values};
@@ -225,7 +225,7 @@ pub(crate) fn open(
     crate::plugin_outline::refresh(cx);
     let sheet = sheet(&profile, index)?;
     let id = sheet.target.original.id;
-    let title = matsu_i18n::tr!("settings-dialog-type");
+    let title = tr!("settings-dialog-type");
     let bounds = Bounds::centered(None, size(px(800.), px(620.)), cx);
     let options = WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(bounds)),
@@ -246,7 +246,12 @@ pub(crate) fn open(
             CommonSettingsDialog::for_type(page, sheet, opener, window, cx)
         });
         *made.borrow_mut() = Some(dialog.clone());
-        cx.new(|cx| Root::new(dialog, window, cx))
+        crate::display_language::titled_root(
+            dialog,
+            || tr!("settings-dialog-type").into(),
+            window,
+            cx,
+        )
     });
     let handle = opened.ok()?;
     let dialog = slot.borrow_mut().take()?;

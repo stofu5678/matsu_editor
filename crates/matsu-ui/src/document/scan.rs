@@ -82,13 +82,21 @@ pub(super) struct ScanWatch {
     /// How many bytes the document shows.
     shown: u64,
     /// Why the scan failed, once it has.
-    failure: Option<String>,
+    failure: Option<ScanFailure>,
     /// The window on the file that the document is, if the user moved to a place the scan had not
     /// reached.
     window: Option<ScanWindowInfo>,
     /// The bookmarks of the file while a window is shown: their lines are the file's, not the
     /// window's. They come back with the whole file (the marks set in a window are dropped).
     bookmarks: Option<matsu_core::bookmarks::Bookmarks>,
+}
+
+/// Why a scan is over before its end.
+enum ScanFailure {
+    /// It was stopped, and there is nothing more to say.
+    Stopped,
+    /// The words of the system or of the core.
+    Why(String),
 }
 
 /// What [`SharedDocument::scan_tick`] found.
@@ -180,7 +188,11 @@ impl SharedDocument {
     pub(crate) fn scan_text(&self) -> Option<String> {
         let scan = self.scan.as_ref()?;
         if let Some(why) = &scan.failure {
-            return Some(tr!("files-scan-failed", reason = why.as_str()));
+            let reason = match why {
+                ScanFailure::Stopped => tr!("files-scan-stopped"),
+                ScanFailure::Why(text) => text,
+            };
+            return Some(tr!("files-scan-failed", reason = reason));
         }
         let p = scan.job.progress();
         // The last line has no line ending when the file does not end with one: one more line
@@ -257,16 +269,16 @@ impl SharedDocument {
                     ScanTick::Finished
                 }
                 Err(e) => {
-                    self.scan_failed(e.to_string(), cx);
+                    self.scan_failed(ScanFailure::Why(e.to_string()), cx);
                     ScanTick::Failed
                 }
             },
             ScanState::Cancelled | ScanState::Failed => {
-                let message = scan
+                let why = scan
                     .job
                     .failure()
-                    .map_or_else(|| tr!("files-scan-stopped").to_owned(), |f| f.message);
-                self.scan_failed(message, cx);
+                    .map_or(ScanFailure::Stopped, |f| ScanFailure::Why(f.message));
+                self.scan_failed(why, cx);
                 ScanTick::Failed
             }
         }
@@ -298,11 +310,11 @@ impl SharedDocument {
 
     /// The scan stopped: what was scanned stays on the screen, read-only. The file was probably
     /// changed by another program.
-    fn scan_failed(&mut self, message: String, cx: &mut Context<Self>) {
+    fn scan_failed(&mut self, why: ScanFailure, cx: &mut Context<Self>) {
         let Some(scan) = self.scan.as_mut() else {
             return;
         };
-        scan.failure = Some(message);
+        scan.failure = Some(why);
         // The part that was scanned is shown up to the last block (a window stays).
         if scan.window.is_some() {
             self.forget_tsv_stops();

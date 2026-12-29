@@ -44,6 +44,7 @@ mod dialog_focus;
 #[cfg(test)]
 mod dialog_tab_tests;
 mod diff;
+mod display_language;
 mod doc_types;
 mod doc_window;
 pub mod document;

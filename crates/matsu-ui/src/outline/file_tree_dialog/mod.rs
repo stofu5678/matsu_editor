@@ -25,7 +25,7 @@ mod tests;
 
 use std::path::PathBuf;
 
-use crate::input_select::input_field;
+use crate::input_select::hinted_field;
 use crate::radio_group::Ring;
 use gpui::{
     AppContext as _, Context, Entity, FocusHandle, Focusable, PromptLevel, ScrollHandle,
@@ -33,7 +33,7 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, InputState};
 use matsu_config::settings::file_tree::{FileTreeItem, ItemType, MAX_ITEMS, MAX_PROJECT_ITEMS};
-use matsu_i18n::tr;
+use matsu_i18n::{Key, key, tr};
 
 use super::file_tree::source::{DialogSetting, Inputs, SettingFrom};
 use super::pane::OutlinePane;
@@ -124,14 +124,17 @@ impl FileTreeDialog {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let field = |window: &mut Window, cx: &mut Context<Self>, label: &'static str| {
-            let name = crate::a11y::label_name(label);
-            cx.new(|cx| input_field(window, cx).placeholder(name))
+        let field = |window: &mut Window, cx: &mut Context<Self>, label: Key| {
+            cx.new(|cx| {
+                hinted_field(window, cx, move || {
+                    crate::a11y::label_name(label.text()).into()
+                })
+            })
         };
-        let default_ini = field(window, cx, tr!("filetree-default-ini"));
-        let path = field(window, cx, tr!("filetree-path"));
-        let label = field(window, cx, tr!("filetree-label"));
-        let file = field(window, cx, tr!("filetree-file"));
+        let default_ini = field(window, cx, key!("filetree-default-ini"));
+        let path = field(window, cx, key!("filetree-path"));
+        let label = field(window, cx, key!("filetree-label"));
+        let file = field(window, cx, key!("filetree-file"));
         let mut subscriptions = Vec::new();
         for input in [&default_ini, &path, &label, &file] {
             // Enter in a box is the default button (`DEFPUSHBUTTON` OK)

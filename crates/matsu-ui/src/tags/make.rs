@@ -19,7 +19,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::a11y::Labelled as _;
 use crate::access_keys::{Entry, Found, OnAccessKey as _, pick};
-use crate::input_select::{focus_selecting, input_field};
+use crate::input_select::{focus_selecting, hinted_field};
 use gpui::{
     AppContext as _, Context, Entity, FocusHandle, Focusable, InteractiveElement, IntoElement,
     KeyDownEvent, MouseButton, ParentElement, PathPromptOptions, Render, Styled, Subscription,
@@ -93,13 +93,12 @@ impl TagsMakeDialog {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let folder_input =
-            cx.new(|cx| input_field(window, cx).placeholder(tr!("tags-make-folder")));
+        let folder_input = cx.new(|cx| hinted_field(window, cx, || tr!("tags-make-folder").into()));
         folder_input.update(cx, |state, cx| {
             state.set_value(folder.to_owned(), window, cx)
         });
         let command_line =
-            cx.new(|cx| input_field(window, cx).placeholder(tr!("tags-make-command-line")));
+            cx.new(|cx| hinted_field(window, cx, || tr!("tags-make-command-line").into()));
         command_line.update(cx, |state, cx| {
             state.set_value(options.command_line.clone(), window, cx)
         });

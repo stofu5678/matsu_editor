@@ -19,8 +19,10 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use gpui::{App, Context, Entity, Focusable as _, Global, Keystroke, Window};
+use gpui::{App, Context, Entity, Focusable as _, Global, Keystroke, SharedString, Window};
 use gpui_component::input::InputState;
+
+use crate::display_language::{in_any_window, until_release};
 
 /// Was the last key one that moves through a dialog: Tab, Shift+Tab, or Alt with a letter or a
 /// digit (an access key)? Kept by one keystroke interceptor for the whole application.
@@ -54,9 +56,24 @@ fn watch_navigation_keys(cx: &mut App) {
     .detach();
 }
 
+/// [`input_field`] with a hint (the text of an empty field). The field keeps the hint, so it asks for it again when the
+/// language changes: `cx.new(|cx| hinted_field(window, cx, || tr!("...").into()))`.
+pub(crate) fn hinted_field(
+    window: &mut Window,
+    cx: &mut Context<InputState>,
+    hint: impl Fn() -> SharedString + 'static,
+) -> InputState {
+    let state = input_field(window, cx).placeholder(hint());
+    let renew = in_any_window(cx, move |state, window, cx| {
+        state.set_placeholder(hint(), window, cx);
+    });
+    until_release(cx, renew);
+    state
+}
+
 /// A single-line field that selects all of its text when Tab, Shift+Tab or an access key moves
 /// the focus into it. Use it instead of `InputState::new` for every field of a dialog:
-/// `cx.new(|cx| input_field(window, cx).placeholder("..."))`. The listener goes away with the
+/// `cx.new(|cx| input_field(window, cx))`. The listener goes away with the
 /// field.
 pub(crate) fn input_field(window: &mut Window, cx: &mut Context<InputState>) -> InputState {
     watch_navigation_keys(cx);

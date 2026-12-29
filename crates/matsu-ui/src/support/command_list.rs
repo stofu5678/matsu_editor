@@ -19,12 +19,13 @@ use crate::dialog_focus::KeepTabInside as _;
 use gpui::{
     AppContext as _, ClickEvent, Context, FocusHandle, Focusable, InteractiveElement, IntoElement,
     KeyDownEvent, MouseButton, MouseDownEvent, ParentElement, Render, ScrollHandle,
-    StatefulInteractiveElement, Styled, WeakEntity, Window, div, px, rgb,
+    StatefulInteractiveElement, Styled, Subscription, WeakEntity, Window, div, px, rgb,
 };
 use matsu_commands::keymap::{DisplayStyle, KeyMap};
 use matsu_commands::sakura::{FUNCTION_GROUPS, FUNCTION_LISTS, FUNCTIONS};
 use matsu_i18n::tr;
 
+use crate::display_language::LanguageChange;
 use crate::menu::{Available, Registered};
 use crate::view::EditorView;
 
@@ -35,7 +36,6 @@ const LEFT: f32 = 540.0;
 const LIST_WIDTH: f32 = 400.0;
 
 /// One function of the list.
-/// It keeps the text while the list is open: a change of the language (ADR-0036, stage 3) has to make it again.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Row {
     pub code: u16,
@@ -48,7 +48,6 @@ pub(crate) struct Row {
 }
 
 /// One group, with its functions.
-/// It keeps the text while the list is open: a change of the language (ADR-0036, stage 3) has to make it again.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Group {
     pub name: &'static str,
@@ -88,6 +87,16 @@ pub(crate) fn groups(
                 .collect(),
         })
         .collect()
+}
+
+/// The groups as the list shows them: the shortcuts are written as the menus write them (`app.rs`).
+fn shown_groups(keymap: &KeyMap) -> Vec<Group> {
+    let style = if cfg!(target_os = "macos") {
+        DisplayStyle::Mac
+    } else {
+        DisplayStyle::Sakura
+    };
+    groups(keymap, &Registered, style)
 }
 
 /// Which row is chosen, without the window.
@@ -153,13 +162,7 @@ impl EditorView {
         if self.support.command_list.is_some() {
             return;
         }
-        // The shortcuts are written as the menus write them (`app.rs`).
-        let style = if cfg!(target_os = "macos") {
-            DisplayStyle::Mac
-        } else {
-            DisplayStyle::Sakura
-        };
-        let groups = groups(&self.keymap, &Registered, style);
+        let groups = shown_groups(&self.keymap);
         let size = (self.metrics.view_width, self.metrics.view_height);
         let view = cx.entity().downgrade();
         let list = cx.new(|cx| CommandList::new(view, groups, size, cx));
@@ -181,6 +184,7 @@ pub(crate) struct CommandList {
     view_width: f32,
     /// The height of the view, for the right column.
     view_height: f32,
+    _follow_language: Subscription,
 }
 
 impl CommandList {
@@ -190,6 +194,13 @@ impl CommandList {
         view_size: (f32, f32),
         cx: &mut Context<Self>,
     ) -> Self {
+        // The labels are kept while the list is open.
+        let follow_language = cx.observe_global::<LanguageChange>(|this, cx| {
+            if let Some(view) = this.view.upgrade() {
+                this.groups = shown_groups(&view.read(cx).keymap);
+                cx.notify();
+            }
+        });
         Self {
             view,
             groups,
@@ -198,6 +209,7 @@ impl CommandList {
             scroll: ScrollHandle::new(),
             view_width: view_size.0,
             view_height: view_size.1,
+            _follow_language: follow_language,
         }
     }
 

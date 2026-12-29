@@ -381,6 +381,30 @@ fn the_help_of_the_question_of_the_import_is_alt_h_and_f1_and_the_question_stays
 }
 
 #[gpui::test]
+fn the_new_language_names_the_type_that_the_import_overwrites(cx: &mut TestAppContext) {
+    let (ini, handle) = setup(cx, "");
+    let cx = &mut VisualTestContext::from_window(handle, cx);
+    let view = view_of(cx);
+    let list = open_list(&view, cx);
+    let file = write_sakura_files(&ini);
+    select(&list, cx, 2);
+    list.update_in(cx, |l, window, lcx| l.import_chosen(&file, window, lcx));
+    cx.run_until_parked();
+    let shown = labels(&list, cx);
+    let to_name = |cx: &mut VisualTestContext| {
+        list.read_with(cx, |l, _| l.ascertain.as_ref().unwrap().to_name.clone())
+    };
+    assert_eq!(to_name(cx), shown[2]);
+    // the type is at another place now, as when another process moved the types
+    list.update(cx, |l, lcx| {
+        l.selected = 5;
+        l.follow_language(lcx);
+    });
+    assert_ne!(shown[5], shown[2]);
+    assert_eq!(to_name(cx), shown[2]);
+}
+
+#[gpui::test]
 fn a_type_named_like_the_choice_of_the_file_is_still_a_type(cx: &mut TestAppContext) {
     // what is chosen is the entry of the list, never its text
     let name = "--そのままインポート--";
