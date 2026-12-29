@@ -402,7 +402,7 @@ pub(crate) fn exit_code_text(code: i32, eol: &str) -> String {
     closing_line(&tr!("system-exec-exit-code", code = code), eol)
 }
 
-/// Ends the process without blocking the window (stopping can take a moment).
+/// Ends the process without blocking the window (on Windows stopping starts a program, some milliseconds).
 fn stop_in_background(cx: &mut AsyncWindowContext, stopper: Stopper) {
     cx.background_executor()
         .spawn(async move { stopper.stop() })

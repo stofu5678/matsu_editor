@@ -25,7 +25,7 @@ use matsu_core::oneliner::{
 };
 use matsu_platform::exec::{self, Exit, Program, Spec, StdinSender, Stopper, TrySend};
 
-use crate::shell::{self, ShellError, TextEncoding};
+use crate::shell::{self, ShellError, TextEncoding, TextFor};
 
 /// The least time one [`Run::poll`] spends taking in output, even when it is asked not to wait.
 const WORK_SLICE: Duration = Duration::from_millis(20);
@@ -67,6 +67,8 @@ pub struct Request {
     pub folder: Option<PathBuf>,
     /// The text to send.
     pub input: Input,
+    /// Whom the text is meant for: a one-liner is [`TextFor::Line`].
+    pub text_for: TextFor,
     /// Where the output goes.
     pub output: OutputKind,
     /// The `PATH` for the shell, `None` for the one of this program. macOS started from Finder or
@@ -186,7 +188,7 @@ pub fn start(request: Request) -> Result<Run, StartError> {
         return Err(StartError::EmptyLine);
     }
     let program = shell::program(&request.shell).map_err(StartError::Shell)?;
-    let invocation = shell::invocation(&program, &request.line);
+    let invocation = shell::invocation(&program, &request.line, request.text_for);
     let encoding = invocation.kind.text_encoding();
 
     if encoding == TextEncoding::Oem {
@@ -445,7 +447,8 @@ impl Run {
 
     /// The process is ended and the run is over.
     fn fail(&mut self, error: RunError) -> Event {
-        // stopping can take a moment (Windows starts `taskkill`): not on the thread that polls, which is the window's
+        // stopping starts a program on Windows (`taskkill`, some milliseconds): not on the thread that polls, which is
+        // the window's
         let stopper = self.stopper.clone();
         thread::spawn(move || stopper.stop());
         self.over = true;

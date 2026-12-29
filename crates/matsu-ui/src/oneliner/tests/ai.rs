@@ -58,6 +58,8 @@ fn ai_ini(command: &str, output: AiOutput, ask: bool) -> String {
 pub(super) struct Rec {
     pub(super) name: String,
     pub(super) command_line: String,
+    /// `None` while it runs.
+    pub(super) sending: Option<crate::ai_log::Sending>,
     /// `None` is mode a.
     pub(super) instruction: Option<String>,
     pub(super) input: String,
@@ -86,6 +88,7 @@ pub(super) fn records(w: &Win, cx: &mut TestAppContext) -> Vec<Rec> {
                 command_line: record.command_line.as_str().to_owned(),
                 instruction: record.instruction.as_ref().map(|i| i.as_str().to_owned()),
                 input: record.input.as_str().to_owned(),
+                sending: record.result.as_ref().map(|r| r.sending),
                 end: record.result.as_ref().map(|r| {
                     (
                         r.output.as_str().to_owned(),
@@ -96,6 +99,26 @@ pub(super) fn records(w: &Win, cx: &mut TestAppContext) -> Vec<Rec> {
             })
             .collect()
     })
+}
+
+/// Opens the input dialog of the macros over the view, which keeps the windows of the AI away.
+pub(super) fn open_other_dialog(w: &Win, cx: &mut TestAppContext) {
+    let view = w.view.clone();
+    w.handle
+        .update(cx, |_, window, app| {
+            view.update(app, |view, cx| {
+                let request = crate::input_dialog::InputRequest {
+                    title: String::new(),
+                    message: String::new(),
+                    default: String::new(),
+                    max_len: 10,
+                };
+                drop(view.open_input_dialog(request, window, cx));
+            })
+        })
+        .unwrap();
+    cx.run_until_parked();
+    assert!(w.view.read_with(cx, |view, _| view.input_dialog.is_some()));
 }
 
 fn confirm(w: &Win, cx: &mut TestAppContext) -> Option<Entity<AiConfirmDialog>> {
@@ -192,6 +215,11 @@ fn not_sending_runs_nothing_and_changes_nothing(cx: &mut TestAppContext) {
         let (output, stderr, code) = records[0].end.clone().expect("the record has ended");
         assert_eq!((output.as_str(), code), ("", None));
         assert!(stderr.contains("送りませんでした"), "{stderr}");
+        assert_eq!(
+            records[0].sending,
+            Some(crate::ai_log::Sending::NotSent),
+            "{keys}"
+        );
         // asking stays on
         assert!(ask_before_send(cx));
     }
@@ -322,6 +350,29 @@ fn without_asking_it_runs_at_once_and_records(cx: &mut TestAppContext) {
     assert_eq!(records[0].end.as_ref().unwrap().2, Some(0));
 }
 
+/// The program of a line reads the prompt in every shell; PowerShell has to be told so. (PowerShell is the default
+/// shell on Windows; elsewhere this uses `pwsh` when it is installed.)
+#[gpui::test]
+fn in_powershell_the_program_of_the_command_gets_the_text(cx: &mut TestAppContext) {
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    let (shell, command) = if cfg!(windows) {
+        ("", "findstr x*")
+    } else if matsu_terminal::shell::find_on_path("pwsh", &path).is_some() {
+        ("pwsh", "cat")
+    } else {
+        eprintln!("pwsh is not on the PATH: not tested");
+        return;
+    };
+    let (_dir, w) = open(cx, &ai_ini(command, AiOutput::LogOnly, false), "abc\ndef\n");
+    cx.update(|app| {
+        let terminal = matsu_config::terminal::TerminalSettings::from_values(shell, 1000, false);
+        crate::terminal::settings::set(app, terminal);
+    });
+    run_ai(cx, &w, 0);
+    let (output, stderr, code) = records(&w, cx)[0].end.clone().unwrap();
+    assert_eq!((output.as_str(), code), ("abc\ndef\n", Some(0)), "{stderr}");
+}
+
 #[gpui::test]
 fn the_working_folder_is_a_new_empty_temporary_folder_that_is_removed(cx: &mut TestAppContext) {
     let command = if cfg!(windows) {
@@ -388,6 +439,115 @@ fn a_failing_run_is_recorded_with_its_stderr_and_code(cx: &mut TestAppContext) {
     assert_eq!(output, "");
     assert!(stderr.contains("oops"), "{stderr}");
     assert_eq!(code, Some(3));
+}
+
+/// Claude Code writes why it failed (not logged in) to its standard output.
+#[gpui::test]
+fn the_output_window_shows_what_a_failing_tool_wrote_to_its_standard_output(
+    cx: &mut TestAppContext,
+) {
+    let command = if cfg!(windows) {
+        "'Not logged in'; exit 1"
+    } else {
+        "echo Not logged in; exit 1"
+    };
+    let (_dir, w) = open(cx, &ai_ini(command, AiOutput::Replace, false), "abc\n");
+    run_ai(cx, &w, 0);
+    assert_eq!(w.text(cx), "abc\n");
+    let output = w.output(cx);
+    assert!(output.contains("\nNot logged in\n"), "{output}");
+}
+
+/// A command that makes `file` after three seconds, from a process that the shell started.
+fn late_file(file: &std::path::Path) -> String {
+    let file = file.display();
+    if cfg!(windows) {
+        format!("cmd /c 'ping -n 4 127.0.0.1 >nul & echo x> \"{file}\"'")
+    } else {
+        format!("sh -c 'sleep 3; echo x > \"{file}\"'; true")
+    }
+}
+
+/// How a run is left behind.
+#[derive(Clone, Copy, Debug)]
+enum Leave {
+    CloseWindow,
+    Quit,
+}
+
+#[gpui::test]
+fn closing_the_window_or_quitting_ends_the_tool_and_its_children(cx: &mut TestAppContext) {
+    for leave in [Leave::CloseWindow, Leave::Quit] {
+        let folder = tempfile::tempdir().unwrap();
+        let file = folder.path().join("late");
+        let (_dir, w) = open(
+            cx,
+            &ai_ini(&late_file(&file), AiOutput::NextLine, false),
+            "abc\n",
+        );
+        prompt(&w, cx, 0);
+        wait_until(cx, "the box", |cx| w.running(cx));
+        match leave {
+            Leave::CloseWindow => {
+                let handle = w.handle;
+                drop(w);
+                handle
+                    .update(cx, |_, window, _| window.remove_window())
+                    .unwrap();
+                // the flow is not polled any more: the box has ended the tool
+            }
+            Leave::Quit => cx.quit(),
+        }
+        std::thread::sleep(std::time::Duration::from_secs(5));
+        assert!(!file.exists(), "{leave:?}: the tool went on");
+    }
+}
+
+/// The box stops the run at once, so its end can be there before the flow sees that the document is gone.
+#[gpui::test]
+fn the_log_says_that_the_document_was_closed_and_not_that_the_run_was_cancelled(
+    cx: &mut TestAppContext,
+) {
+    let (_dir, w) = open(cx, &ai_ini(LONG, AiOutput::NextLine, false), "abc\n");
+    prompt(&w, cx, 0);
+    wait_until(cx, "the box", |cx| w.running(cx));
+    let ws = workspace(&w, cx).unwrap();
+    let log = ws.read_with(cx, |ws, _| ws.ai_log_of_window()).unwrap();
+    let Win { handle, view } = w;
+    drop(view);
+    handle
+        .update(cx, |_, window, app| {
+            ws.update(app, |ws, cx| assert!(ws.close_tab_now(0, window, cx)));
+        })
+        .unwrap();
+    // the process has the time to end before the flow looks
+    std::thread::sleep(std::time::Duration::from_secs(1));
+    let mut said = String::new();
+    wait_until(cx, "the end of the record", |cx| {
+        log.read_with(cx, |view, _| {
+            let end = view.log().records().next().unwrap().result.as_ref();
+            said = end.map_or_else(String::new, |r| r.stderr.as_str().to_owned());
+            end.is_some()
+        })
+    });
+    assert_eq!(said, "文書が閉じられたので、中断しました。");
+}
+
+#[gpui::test]
+fn a_second_send_waits_for_the_first(cx: &mut TestAppContext) {
+    let (_dir, w) = open(cx, &ai_ini(LONG, AiOutput::NextLine, false), "abc\n");
+    prompt(&w, cx, 0);
+    wait_until(cx, "the box", |cx| w.running(cx));
+    prompt(&w, cx, 0);
+    wait_until(cx, "the message", |cx| w.prompt(cx).is_some());
+    let message = w.prompt(cx).unwrap();
+    assert!(message.contains("別のコマンドを実行中です"), "{message}");
+    w.cx(cx).simulate_prompt_answer("OK");
+    assert_eq!(records(&w, cx).len(), 1);
+    assert!(w.running(cx), "the first goes on");
+    w.cx(cx).simulate_keystrokes("escape");
+    wait_idle(&w, cx);
+    assert_eq!(w.text(cx), "abc\n");
 }
 
 #[gpui::test]
@@ -465,7 +625,79 @@ fn the_status_bar_says_where_the_run_is_recorded_after_the_result_is_placed(
     // the new text is selected, and the message is still the status
     assert!(w.selection(cx).is_some());
     let notice = w.notice(cx).unwrap_or_default();
-    assert!(notice.contains("AI ログを表示"), "{notice}");
+    assert_eq!(notice, "AI ログに記録しました（「AI ログを表示」）");
+}
+
+#[gpui::test]
+fn the_status_bar_says_when_the_log_left_a_part_out(cx: &mut TestAppContext) {
+    let long = "0123456789abcde\n".repeat(crate::ai_log::records::MAX_TEXT_BYTES / 16 + 1);
+    let (_dir, w) = open(cx, &ai_ini(COPY, AiOutput::LogOnly, false), &long);
+    run_ai(cx, &w, 0);
+    let notice = w.notice(cx).unwrap_or_default();
+    assert!(notice.contains("先頭だけ"), "{notice}");
+}
+
+#[gpui::test]
+fn the_status_bar_says_when_the_standard_error_was_cut(cx: &mut TestAppContext) {
+    // over the limit of the runner and under the one of the log
+    let size = matsu_core::oneliner::ERROR_CAP_BYTES + 1000;
+    let command = if cfg!(windows) {
+        format!("'answer'; [Console]::Error.WriteLine('x' * {size})")
+    } else {
+        format!("echo answer; head -c {size} /dev/zero | tr '\\0' x 1>&2")
+    };
+    let (_dir, w) = open(cx, &ai_ini(&command, AiOutput::LogOnly, false), "abc\n");
+    run_ai(cx, &w, 0);
+    let notice = w.notice(cx).unwrap_or_default();
+    assert!(notice.contains("先頭だけ"), "{notice}");
+}
+
+#[gpui::test]
+fn the_status_bar_does_not_say_recorded_when_the_log_was_closed(cx: &mut TestAppContext) {
+    let command = if cfg!(windows) {
+        "Start-Sleep 2; 'answer'"
+    } else {
+        "sleep 2; echo answer"
+    };
+    let (_dir, w) = open(cx, &ai_ini(command, AiOutput::NextLine, false), "abc\n");
+    prompt(&w, cx, 0);
+    wait_until(cx, "the box", |cx| w.running(cx));
+    let ws = workspace(&w, cx).unwrap();
+    w.handle
+        .update(cx, |_, window, app| {
+            ws.update(app, |ws, cx| {
+                ws.activate_tab(1, window, cx);
+                ws.close_active_own_tab(window, cx);
+            });
+        })
+        .unwrap();
+    wait_idle(&w, cx);
+    assert!(ws.read_with(cx, |ws, _| ws.ai_log_of_window().is_none()));
+    // the answer goes where it goes anyway
+    assert_eq!(w.text(cx), "abc\nanswer\n");
+    assert_eq!(
+        w.notice(cx).as_deref(),
+        Some("AI ログに記録は残っていません。")
+    );
+}
+
+#[gpui::test]
+fn a_question_that_cannot_be_shown_is_not_called_a_refusal(cx: &mut TestAppContext) {
+    let (_dir, w) = open(cx, &ai_ini(UPPER, AiOutput::Replace, true), "abc\n");
+    open_other_dialog(&w, cx);
+    prompt(&w, cx, 0);
+    wait_idle(&w, cx);
+    assert!(confirm(&w, cx).is_none());
+    assert_eq!(w.text(cx), "abc\n");
+    let why = "確認の窓を出せなかったので、送信しませんでした。";
+    assert_eq!(w.notice(cx).as_deref(), Some(why));
+    let records = records(&w, cx);
+    assert_eq!(records.len(), 1);
+    assert_eq!(
+        records[0].end,
+        Some((String::new(), why.to_owned(), None)),
+        "nobody pressed 送らない"
+    );
 }
 
 #[gpui::test]

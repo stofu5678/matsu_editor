@@ -2,11 +2,12 @@
 //! PowerShell 5.1, PowerShell 7 and `cmd` on Windows. Every wait has a limit that says what was
 //! seen.
 
+use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use matsu_oneliner::{
-    Event, Finished, Input, OutputKind, Request, Run, RunError, StartError, start,
+    Event, Finished, Input, OutputKind, Request, Run, RunError, StartError, TextFor, start,
 };
 
 const LIMIT: Duration = Duration::from_secs(120);
@@ -37,6 +38,7 @@ fn request(shell: &str, line: &str, text: &str, output: OutputKind) -> Request {
         line: line.to_owned(),
         folder: None,
         input: input_of(text),
+        text_for: TextFor::Line,
         output,
         path: None,
     }
@@ -481,11 +483,16 @@ mod powershell {
     /// the one-liner. Outside Windows a run that a signal ended (128 and up, not stopped by the test) is tried
     /// once more, and a shell that dies twice is left out of the test with a note.
     fn ps(line: &str, text: &str, output: OutputKind) -> Vec<(String, Finished, String)> {
+        ps_with(|shell| run(shell, line, text, output))
+    }
+
+    /// [`ps`] for a run that `run` makes with the shell it is given.
+    fn ps_with(run: impl Fn(&str) -> (Finished, String)) -> Vec<(String, Finished, String)> {
         powershells()
             .into_iter()
             .filter_map(|shell| {
                 for attempt in 1..=2 {
-                    let (done, out) = run(&shell, line, text, output);
+                    let (done, out) = run(&shell);
                     let died = !cfg!(windows)
                         && !done.exit.stopped
                         && done.exit.code.is_some_and(|code| code >= 128);
@@ -580,6 +587,190 @@ mod powershell {
             assert_eq!(done.exit.code, Some(0), "{shell}");
             assert_eq!(output.trim().len(), 4, "{shell}: {output:?}");
             assert!(done.error.is_empty(), "{shell}: {}", done.error);
+        }
+    }
+
+    /// [`ps`] with the text meant for a program in the line (a send to an AI), in `folder`.
+    fn ps_program(line: &str, text: &str, folder: &Path) -> Vec<(String, Finished, String)> {
+        ps_with(|shell| {
+            let what = format!("{shell}: {line}");
+            let mut r = request(shell, line, text, OutputKind::Window);
+            r.text_for = TextFor::Program;
+            r.folder = Some(folder.to_owned());
+            let run = start(r).unwrap_or_else(|e| panic!("{what}: {e}"));
+            let done = finished(wait(run, &what), &what);
+            let text = done.output.concat();
+            (done, text)
+        })
+    }
+
+    /// This test program as a tool of an AI: [`the_tool`] writes what it gets on its standard input, byte for byte,
+    /// to [`GOT`] in the folder it runs in.
+    const TOOL_ARGS: &str = "powershell::the_tool --exact --ignored --quiet";
+    const GOT: &str = "got.bin";
+
+    #[test]
+    #[ignore = "a helper that the tests below start"]
+    fn the_tool() {
+        let mut bytes = Vec::new();
+        std::io::Read::read_to_end(&mut std::io::stdin(), &mut bytes).unwrap();
+        std::fs::write(GOT, bytes).unwrap();
+    }
+
+    fn tool_path() -> String {
+        std::env::current_exe().unwrap().display().to_string()
+    }
+
+    /// Runs `line` in every PowerShell and gives what [`the_tool`] got.
+    fn bytes_got(line: &str, text: &str) -> Vec<(String, Vec<u8>)> {
+        let folder = tempfile::tempdir().unwrap();
+        // the shims of npm: they look whether there is a pipeline input
+        std::fs::write(
+            folder.path().join("a shim.ps1"),
+            format!(
+                "if ($MyInvocation.ExpectingInput) {{ $input | & '{0}' {TOOL_ARGS} }} else {{ & '{0}' {TOOL_ARGS} }}",
+                tool_path()
+            ),
+        )
+        .unwrap();
+        let got = folder.path().join(GOT);
+        ps_with(|shell| {
+            let _ = std::fs::remove_file(&got);
+            let what = format!("{shell}: {line}");
+            let mut r = request(shell, line, text, OutputKind::Window);
+            r.text_for = TextFor::Program;
+            r.folder = Some(folder.path().to_owned());
+            let run = start(r).unwrap_or_else(|e| panic!("{what}: {e}"));
+            let done = finished(wait(run, &what), &what);
+            if done.exit.code.is_some_and(|code| code < 128) {
+                assert_eq!(done.exit.code, Some(0), "{what}: {}", done.error);
+            }
+            let bytes = std::fs::read(&got).unwrap_or_default();
+            // the bytes travel in the place of the output, one character for each
+            (done, bytes.into_iter().map(char::from).collect())
+        })
+        .into_iter()
+        .map(|(shell, _, got)| (shell, got.chars().map(|c| c as u8).collect()))
+        .collect()
+    }
+
+    #[test]
+    fn a_program_gets_the_bytes_that_were_sent() {
+        let line = format!("& '{}' {TOOL_ARGS}", tool_path());
+        let large = "日本語の行です。\n".repeat(13_000);
+        assert!(large.len() > 300_000);
+        for text in [
+            "a\nあ\n\nb",
+            "a\nあ\n\nb\n",
+            "\n\n",
+            "😀 é",
+            "",
+            large.as_str(),
+        ] {
+            for (shell, got) in bytes_got(&line, text) {
+                assert!(
+                    got == text.as_bytes(),
+                    "{shell}: {} bytes sent, {} got: {:?}",
+                    text.len(),
+                    got.len(),
+                    String::from_utf8_lossy(&got[..got.len().min(80)])
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_program_gets_the_bytes_wherever_it_is_in_the_line() {
+        let text = "a\nあ 😀\n\nb";
+        let tool = format!("& '{}' {TOOL_ARGS}", tool_path());
+        let mut lines = vec![
+            format!("$env:MATSU_TEST_X = \"1\"; {tool}"),
+            format!("{tool} | % {{ $_ }}"),
+            format!("$tool = '{}'; & \"$tool\" {TOOL_ARGS}", tool_path()),
+            format!("{tool} # $inputs is another variable"),
+            // the `$input` of a later block of the pipeline is the output of the tool
+            format!("{tool} | & {{ $input | % {{ $_ }} }}"),
+            format!("{tool} | . {{ if ($true) {{ $input }} }}"),
+        ];
+        // Windows may not run scripts, so it is not tried there
+        if !cfg!(windows) {
+            lines.push("& './a shim.ps1'".to_owned());
+            lines.push("& \"$PWD/a shim.ps1\"".to_owned());
+        }
+        for line in lines {
+            for (shell, got) in bytes_got(&line, text) {
+                assert_eq!(String::from_utf8_lossy(&got), text, "{shell}: {line}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_program_after_input_gets_the_lines_with_the_line_breaks_of_powershell() {
+        let line = format!("$input | & '{}' {TOOL_ARGS}", tool_path());
+        for line in [
+            line.clone(),
+            format!("{line} | & {{ $input }}"),
+            format!("if ($true) {{ {line} }}"),
+        ] {
+            for (shell, got) in bytes_got(&line, "a\nあ\n\nb") {
+                let got = String::from_utf8_lossy(&got).replace("\r\n", "\n");
+                assert_eq!(got, "a\nあ\n\nb\n", "{shell}: {line}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_failing_line_whose_text_is_for_a_program_gets_no_hint_about_the_input() {
+        let folder = tempfile::tempdir().unwrap();
+        let hint = matsu_oneliner::powershell::HINT.text();
+        for (line, code, says) in [
+            (native_exit(4), 4, ""),
+            ("no-such-tool-qzx -p".to_owned(), 1, "no-such-tool-qzx"),
+        ] {
+            for (shell, done, _) in ps_program(&line, "abc", folder.path()) {
+                assert_eq!(done.exit.code, Some(code), "{shell}: {line}");
+                assert!(!done.error.contains(hint), "{shell}: {}", done.error);
+                assert!(done.error.contains(says), "{shell}: {}", done.error);
+            }
+        }
+    }
+
+    #[test]
+    fn a_text_for_a_program_changes_nothing_for_a_line_that_takes_the_text() {
+        let folder = tempfile::tempdir().unwrap();
+        for (line, want) in [
+            // a filter gets it as in a one-liner, and `$input` is the user's own
+            ("Sort-Object", "a\nb"),
+            ("$input | Sort-Object", "a\nb"),
+            // so does a block that takes pipeline input
+            ("process { $_ }", "b\na"),
+            (
+                "param([Parameter(ValueFromPipeline)]$x) process { $x }",
+                "b\na",
+            ),
+            (
+                "begin { 'top' } process { $_ } end { 'end' }",
+                "top\nb\na\nend",
+            ),
+            // a cmdlet does not take the text
+            ("Write-Output own", "own"),
+        ] {
+            for (shell, done, output) in ps_program(line, "b\na", folder.path()) {
+                assert_eq!(output.trim_end(), want, "{shell}: {line}: {}", done.error);
+            }
+        }
+    }
+
+    #[test]
+    fn a_one_liner_that_starts_with_a_program_does_not_get_the_text() {
+        // the rule of the one-liners (ADR-0029, addendum of 2026-11-16)
+        let program = if cfg!(windows) {
+            "findstr \"^\""
+        } else {
+            "cat"
+        };
+        for (shell, _, output) in ps(program, "abc", OutputKind::Replace) {
+            assert_eq!(output, "", "{shell}");
         }
     }
 

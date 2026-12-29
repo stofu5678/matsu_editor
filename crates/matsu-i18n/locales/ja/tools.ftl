@@ -99,8 +99,7 @@ oneliner-truncated = (以降は省略しました)
 oneliner-powershell-hint = 選択範囲は $input で読めます（例: $input | ForEach-Object {"{"} $_.ToUpper() {"}"}）
 oneliner-document-changed = 文書が変わったので、結果を入れませんでした。
 # Why a run has no answer, in the AI log
-oneliner-log-busy = 別のコマンドを実行中だったので、実行しませんでした。
-oneliner-log-closed-before = 文書が閉じられたので、実行しませんでした。
+oneliner-log-busy = 別のコマンドを実行中だったので、中断しました。
 oneliner-log-closed = 文書が閉じられたので、中断しました。
 oneliner-log-canceled = キャンセルで中断しました。
 
@@ -121,11 +120,17 @@ ai-send-no-folder =
     作業用のフォルダを作れませんでした。
     { $reason }
 ai-send-declined = 生成 AI に送らないので、送信しませんでした。
+# Another dialog is open. In the AI log too
+ai-send-not-shown = 確認の窓を出せなかったので、送信しませんでした。
 ai-send-changed = 文書か設定が変わったので、送信しませんでした。
 ai-send-document-changed = 文書が変わったので、送信しませんでした。
 ai-send-no-log = AI ログを開けないので、送信しませんでした。
-# $command: command-f-ai-log-show
-ai-send-recorded = AI に送った内容と答えを、AI ログのタブに記録しました（「{ $command }」で見られます）。
+# $command: command-f-ai-log-show. Short: it stands in the status bar beside the selection.
+ai-send-recorded = AI ログに記録しました（「{ $command }」）
+# A text was longer than the log keeps
+ai-send-recorded-part = AI ログに先頭だけ記録しました（「{ $command }」）
+# The log was closed meanwhile, or its limit dropped the record
+ai-send-not-recorded = AI ログに記録は残っていません。
 # In the AI log. $button: ai-confirm-dont-send
 ai-send-log-declined = 送りませんでした。確認の窓で「{ $button }」が選ばれたか、窓が閉じられました。
 # When the program starts: the 「枠」 of the one-liners that were for an AI move to the section [AI] of matsu.ini
@@ -213,6 +218,9 @@ ai-log-seconds = { $seconds } 秒
 ai-log-minutes = { $minutes } 分 { $seconds } 秒
 ai-log-mode-a = モード: a（選んだ文字列をそのまま送った）
 ai-log-mode-b = モード: b（指示をつけて送った）
+# Nothing was sent: the user declined, or the command did not start
+ai-log-mode-a-not-sent = モード: a（送っていない）
+ai-log-mode-b-not-sent = モード: b（送っていない）
 # The headings of the texts of a record
 ai-log-command-line = コマンド行
 ai-log-instructions = 指示

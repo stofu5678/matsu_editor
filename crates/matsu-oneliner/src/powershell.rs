@@ -3,7 +3,9 @@
 //! The arguments are `-NoProfile -NonInteractive -EncodedCommand <Base64 of UTF-16LE>`.
 //! `-EncodedCommand` needs no quoting of the line, and unlike `-Command -` it leaves the standard
 //! input to the text (`-Command -` reads the script from it). The script is
-//! [`PRELUDE`], the line of the user (as Base64), [`DECIDE`], [`RUN`], [`EPILOGUE`].
+//! [`PRELUDE`], [`READ`], the line of the user (as Base64), [`DECIDE`], [`RUN`], [`EPILOGUE`]. For a text that is
+//! meant for a program ([`TextFor::Program`]) [`READ`] comes after the decision, and only some lines get it (the last
+//! item but one below).
 //!
 //! What it does, as measured on Windows PowerShell 5.1 (docs/poc/oneliner.md):
 //!
@@ -59,13 +61,25 @@
 //!   and the exit code is 1. What the user sees (the log, `#CmdLine`) is the line as it was
 //!   written; only the script block has the `$input | ` in front, inserted where the first
 //!   statement starts (a `trap { }` before it stays in front: it is not in the statement list).
+//! * When the text is meant for a program ([`TextFor::Program`], a send to a generative AI), the script reads the
+//!   standard input only for a line that uses `$input` (other than the one of a later block of a pipeline,
+//!   `tool | & { $input }`), that is piped as a filter, or that is a block which can take
+//!   pipeline input (`param()`, `begin { }`, `process { }`, `dynamicparam { }`) ([`READ_WHEN_USED`]). For every other
+//!   line, a plain list of statements, it is left alone, and the program that reads it gets the bytes as they were
+//!   sent, as in `sh`: a tool (`claude -p`), one after another statement (`$env:X = "1"; claude -p`), one that a
+//!   script starts (the shims of npm). `$input | claude -p` works too, but there PowerShell writes the text: a line
+//!   break of its own (CRLF on Windows) after every line and after the last one. A one-liner ([`TextFor::Line`]) does
+//!   not get this: its script reads everything first, and the user writes `$input | ` (decision of 2026-11-16).
 //! * A line that does not use `$input`, was not piped like that and fails gets one more line on
 //!   the standard error ([`HINT`]) that says the selection is read with `$input`. The standard
-//!   error is shown in the output window and never goes into the document.
+//!   error is shown in the output window and never goes into the document. A text for a program has no such line:
+//!   the program could read the text, and `$input` would not help.
 
 use matsu_i18n::{Key, key};
 
-/// What comes before the line of the user: the settings, and the text read into `$__matsu_lines`.
+use crate::shell::TextFor;
+
+/// What comes before the line of the user: the settings.
 pub const PRELUDE: &str = r#"$ProgressPreference = 'SilentlyContinue'
 try { if ($PSStyle) { $PSStyle.OutputRendering = 'PlainText' } } catch {}
 try { [Console]::InputEncoding = New-Object System.Text.UTF8Encoding $false } catch {}
@@ -74,7 +88,10 @@ $OutputEncoding = New-Object System.Text.UTF8Encoding $false
 $global:LASTEXITCODE = $null
 $global:__matsu_other = $false
 $global:__matsu_hint = $false
-$__matsu_raw = [Console]::In.ReadToEnd().Replace("`r`n", "`n").Replace("`r", "`n")
+"#;
+
+/// Reads the whole standard input into `$__matsu_lines`.
+pub const READ: &str = r#"$__matsu_raw = [Console]::In.ReadToEnd().Replace("`r`n", "`n").Replace("`r", "`n")
 if ($__matsu_raw.Length -eq 0) {
 $__matsu_lines = [string[]]@()
 } else {
@@ -123,10 +140,38 @@ $__matsu_text = $__matsu_line
 if ($__matsu_pipe) { $__matsu_text = $__matsu_line.Insert($__matsu_offset, '$input | ') }
 "#;
 
+/// What comes around [`READ`] after [`DECIDE`] when the text is meant for a program ([`TextFor::Program`]): only a line
+/// that takes the text as its pipeline input has it read; see the module documentation. [`HINT`] is never for it.
+///
+/// A `$input` does not count in a block that is itself a later command of a pipeline (`tool | & { $input }`): there it is
+/// the output of the command before it.
+pub const READ_WHEN_USED: (&str, &str) = (
+    "$global:__matsu_hint = $false
+$__matsu_takes = $false
+foreach ($__matsu_v in $__matsu_ast.FindAll({ param($n) ($n -is [System.Management.Automation.Language.VariableExpressionAst]) -and ($n.VariablePath.UserPath -imatch '^((local|script|global|private):)?input$') }, $true)) {
+$__matsu_free = $true
+for ($__matsu_p = $__matsu_v.Parent; $__matsu_p; $__matsu_p = $__matsu_p.Parent) {
+$__matsu_c = $__matsu_p.Parent
+if (($__matsu_p -is [System.Management.Automation.Language.ScriptBlockExpressionAst]) -and ($__matsu_c -is [System.Management.Automation.Language.CommandAst]) -and [object]::ReferenceEquals($__matsu_c.CommandElements[0], $__matsu_p) -and ($__matsu_c.Parent -is [System.Management.Automation.Language.PipelineAst]) -and (-not [object]::ReferenceEquals($__matsu_c.Parent.PipelineElements[0], $__matsu_c))) { $__matsu_free = $false }
+}
+if ($__matsu_free) { $__matsu_takes = $true }
+}
+$__matsu_reads = $__matsu_takes -or $__matsu_pipe -or ($null -ne $__matsu_ast.ParamBlock) -or ($null -ne $__matsu_ast.BeginBlock) -or ($null -ne $__matsu_ast.ProcessBlock) -or ($null -ne $__matsu_ast.DynamicParamBlock)
+if ($__matsu_reads) {
+",
+    "}\n",
+);
+
 /// Between the decision and the epilogue: the block of the line gets the text as its input.
 pub const RUN: &str = r#"try {
 $__matsu_block = [scriptblock]::Create($__matsu_text)
 $__matsu_lines | & $__matsu_block"#;
+
+/// [`RUN`] when the text is meant for a program: a block without a pipeline input leaves the standard input to the
+/// programs in it.
+pub const RUN_PROGRAM: &str = r#"try {
+$__matsu_block = [scriptblock]::Create($__matsu_text)
+& { if ($__matsu_reads) { $__matsu_lines | & $__matsu_block } else { & $__matsu_block } }"#;
 
 /// What comes after the line of the user. `@@HINT@@` is replaced by [`HINT`].
 pub const EPILOGUE: &str = r#" *>&1 | ForEach-Object { if ($_ -is [System.Management.Automation.ErrorRecord]) { if ($_.FullyQualifiedErrorId -notlike 'NativeCommandError*') { $global:__matsu_other = $true }; [Console]::Error.WriteLine($_.ToString()) } elseif ($_ -is [System.Management.Automation.WarningRecord]) { [Console]::Error.WriteLine('WARNING: ' + $_.Message) } elseif ($_ -is [System.Management.Automation.VerboseRecord]) { [Console]::Error.WriteLine('VERBOSE: ' + $_.Message) } elseif ($_ -is [System.Management.Automation.DebugRecord]) { [Console]::Error.WriteLine('DEBUG: ' + $_.Message) } elseif ($_ -is [System.Management.Automation.InformationRecord]) { [Console]::Error.WriteLine([string]$_.MessageData) } else { $_ } } | Out-Default
@@ -193,12 +238,15 @@ pub const FILTERS: &[&str] = &[
     "convertfrom-csv",
 ];
 
-/// The whole script for `line`. The line is inside it as Base64 of its UTF-8, so it needs no
-/// quoting.
-pub fn script(line: &str) -> String {
+/// The whole script for `line`, whose text is meant for `text_for`. The line is inside it as Base64 of its UTF-8, so
+/// it needs no quoting.
+pub fn script(line: &str, text_for: TextFor) -> String {
     let mut text =
         String::with_capacity(PRELUDE.len() + DECIDE.len() + EPILOGUE.len() + line.len() * 2);
     text.push_str(PRELUDE);
+    if text_for == TextFor::Line {
+        text.push_str(READ);
+    }
     text.push_str("$__matsu_line = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String('");
     text.push_str(&base64(line.as_bytes()));
     text.push_str("'))\n$__matsu_filters = @(");
@@ -212,15 +260,23 @@ pub fn script(line: &str) -> String {
     }
     text.push_str(")\n");
     text.push_str(DECIDE);
-    text.push_str(RUN);
+    match text_for {
+        TextFor::Line => text.push_str(RUN),
+        TextFor::Program => {
+            let (before, after) = READ_WHEN_USED;
+            for part in [before, READ, after, RUN_PROGRAM] {
+                text.push_str(part);
+            }
+        }
+    }
     text.push_str(&EPILOGUE.replace("@@HINT@@", HINT.text()));
     // PowerShell takes either; the line breaks of Windows are what its own files have
     text.replace("\r\n", "\n").replace('\n', "\r\n")
 }
 
 /// The value of `-EncodedCommand` for `line`: the script as UTF-16LE in Base64.
-pub fn encoded_command(line: &str) -> String {
-    let bytes: Vec<u8> = script(line)
+pub fn encoded_command(line: &str, text_for: TextFor) -> String {
+    let bytes: Vec<u8> = script(line, text_for)
         .encode_utf16()
         .flat_map(u16::to_le_bytes)
         .collect();

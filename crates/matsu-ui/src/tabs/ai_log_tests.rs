@@ -32,6 +32,7 @@ fn answer(text: &str) -> Finished {
         stderr: "warning".to_owned(),
         exit_code: Some(0),
         elapsed: Duration::from_millis(500),
+        ..Finished::default()
     }
 }
 
@@ -185,7 +186,11 @@ fn the_end_of_a_run_whose_tab_was_closed_is_dropped(cx: &mut TestAppContext) {
         );
     });
     // No panic, nothing comes back.
-    cx.update(|app| record.finish(answer("late"), app));
+    assert_eq!(
+        cx.update(|app| record.finish(answer("late"), app)),
+        None,
+        "nothing was recorded"
+    );
     // A new record opens a new, empty log.
     let _again = begin(cx, handle, started("b", "two"));
     let view = log_view(cx, &ws);

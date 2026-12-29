@@ -92,6 +92,18 @@ pub(super) fn exit_code(status: ExitStatus) -> Option<i32> {
     status.code().or_else(|| status.signal().map(|s| 128 + s))
 }
 
+/// What [`super::Stopper`] ends a process with. A signal is sent at once, so there is nothing to keep.
+#[derive(Debug, Default)]
+pub(super) struct Killer;
+
+impl Killer {
+    pub(super) fn kill_tree(&mut self, pid: u32) {
+        kill_tree(pid);
+    }
+
+    pub(super) fn wait(self) {}
+}
+
 /// Ends the process group of `pid` (the process leads it, see [`prepare`]).
 pub(crate) fn kill_tree(pid: u32) {
     let Ok(pid) = i32::try_from(pid) else { return };

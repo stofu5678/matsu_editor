@@ -51,7 +51,7 @@ fn the_encoding_is_utf8_but_for_cmd() {
 #[test]
 fn a_posix_shell_gets_dash_c_and_nothing_else() {
     let line = "tr a-z A-Z | sort -u  # \"quoted\" 'text'";
-    let inv = invocation("/bin/zsh", line);
+    let inv = invocation("/bin/zsh", line, TextFor::Line);
     assert_eq!(inv.kind, ShellKind::Posix);
     assert_eq!(inv.program, "/bin/zsh");
     assert_eq!(inv.args, ["-c", line]);
@@ -65,6 +65,7 @@ fn cmd_gets_its_command_line_verbatim() {
     let inv = invocation(
         "C:\\Windows\\System32\\cmd.exe",
         "findstr /n \".\" & echo \"a  b\"",
+        TextFor::Line,
     );
     assert_eq!(inv.kind, ShellKind::Cmd);
     assert!(inv.args.is_empty());
@@ -76,7 +77,7 @@ fn cmd_gets_its_command_line_verbatim() {
 
 #[test]
 fn powershell_gets_an_encoded_script() {
-    let inv = invocation("pwsh", "$input | Sort-Object -Unique");
+    let inv = invocation("pwsh", "$input | Sort-Object -Unique", TextFor::Line);
     assert_eq!(inv.kind, ShellKind::PowerShell);
     assert_eq!(
         inv.args[..3],
@@ -86,7 +87,7 @@ fn powershell_gets_an_encoded_script() {
     assert_eq!(inv.raw_args, None);
     assert_eq!(
         inv.args[3],
-        powershell::encoded_command("$input | Sort-Object -Unique")
+        powershell::encoded_command("$input | Sort-Object -Unique", TextFor::Line)
     );
 }
 

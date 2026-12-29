@@ -22,7 +22,7 @@ use std::future::Future;
 
 use gpui::{
     AppContext as _, ClickEvent, Context, FocusHandle, Focusable, InteractiveElement as _,
-    IntoElement, KeyDownEvent, ParentElement, Render, SharedString,
+    IntoElement, KeyDownEvent, ParentElement, Render, ScrollHandle, SharedString,
     StatefulInteractiveElement as _, Styled, WeakEntity, Window, div, px, rgb, rgba,
 };
 use matsu_core::ai_send::{LARGE_TEXT_BYTES, PreviewLine, SecretKind, TextPreview};
@@ -43,21 +43,18 @@ pub(crate) struct Request {
     pub lead: Option<Key>,
 }
 
-/// The user's answer.
+/// What came of the question. Only [`Answer::Send`] sends.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct Answer {
-    /// 「送る」 was pressed. Esc, 「送らない」 and closing the window are false.
-    pub send: bool,
-    /// The check box 「次から聞かない（この送り先だけ）」 was on when 「送る」 was pressed.
-    /// It is false when nothing is sent: not sending changes no setting.
-    pub dont_ask_again: bool,
-}
-
-impl Answer {
-    const NO: Answer = Answer {
-        send: false,
-        dont_ask_again: false,
-    };
+pub(crate) enum Answer {
+    /// 「送る」 was pressed.
+    Send {
+        /// The check box 「次から聞かない（この送り先だけ）」 was on. (Not sending changes no setting.)
+        dont_ask_again: bool,
+    },
+    /// Esc, 「送らない」, or the window was closed.
+    DontSend,
+    /// The window could not be shown because another dialog is open: nobody was asked.
+    NotShown,
 }
 
 pub(crate) struct AiConfirmDialog {
@@ -69,6 +66,8 @@ pub(crate) struct AiConfirmDialog {
     check_focus: FocusHandle,
     send_focus: FocusHandle,
     dont_send_focus: FocusHandle,
+    /// The contents, which scroll in an area of very little height.
+    scroll: ScrollHandle,
 }
 
 impl AiConfirmDialog {
@@ -86,6 +85,7 @@ impl AiConfirmDialog {
             check_focus: cx.focus_handle(),
             send_focus: cx.focus_handle(),
             dont_send_focus: cx.focus_handle(),
+            scroll: ScrollHandle::new(),
         }
     }
 
@@ -106,9 +106,12 @@ impl AiConfirmDialog {
     /// Ends the window with `send` and gives the focus back to the view.
     fn finish(&mut self, send: bool, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(answer) = self.answer.take() {
-            let _ = answer.try_send(Answer {
-                send,
-                dont_ask_again: send && self.dont_ask_again,
+            let _ = answer.try_send(if send {
+                Answer::Send {
+                    dont_ask_again: self.dont_ask_again,
+                }
+            } else {
+                Answer::DontSend
             });
         }
         let view = self.view.clone();
@@ -139,6 +142,9 @@ impl AiConfirmDialog {
             (None, _) => 0,
         };
         window.focus(&order[next], cx);
+        self.scroll
+            .scroll_to_item(if next == 0 { CHECK_ITEM } else { BUTTONS_ITEM });
+        cx.notify();
     }
 
     fn on_key_down(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
@@ -164,6 +170,10 @@ impl Focusable for AiConfirmDialog {
     }
 }
 
+/// The places of the check box and of the row of the buttons among the children of the contents.
+const CHECK_ITEM: usize = 2;
+const BUTTONS_ITEM: usize = 3;
+
 /// The two buttons of these windows.
 pub(crate) const SEND: Key = key!("ai-confirm-send");
 pub(crate) const DONT_SEND: Key = key!("ai-confirm-dont-send");
@@ -186,6 +196,7 @@ pub(crate) fn button(
     window: &Window,
 ) -> gpui::Stateful<gpui::Div> {
     crate::a11y::button(div().id(id), label)
+        .debug_selector(|| id.to_owned())
         .track_focus(handle)
         .px_4()
         .h(px(28.))
@@ -197,10 +208,46 @@ pub(crate) fn button(
         .child(label)
 }
 
+/// The least height of the part between the title and the buttons, in pixels: three lines of text. So nothing is sent
+/// without a look at what is sent.
+pub(crate) const MIDDLE_MIN_HEIGHT: f32 = 68.;
+
+/// The box of a window of this kind around its [`contents`]. It is never higher than the area (the output panel can take
+/// much of it).
+pub(crate) fn framed(panel: gpui::Stateful<gpui::Div>) -> gpui::Stateful<gpui::Div> {
+    panel
+        .max_w_full()
+        .max_h_full()
+        .flex()
+        .flex_col()
+        .bg(rgb(0xf0f0f0))
+        .border_1()
+        .border_color(rgb(0x888888))
+        .text_color(rgb(PANEL_TEXT))
+        .text_size(px(14.))
+}
+
+/// What is in the box. In an area of little height the part between the title and the buttons gets lower and scrolls,
+/// down to [`MIDDLE_MIN_HEIGHT`]; below that all of the contents scrolls, from the title on. The border is on the box and
+/// not here: GPUI leaves a border out of how far a part can scroll.
+pub(crate) fn contents(id: &'static str, scroll: &ScrollHandle) -> gpui::Stateful<gpui::Div> {
+    div()
+        .id(id)
+        .debug_selector(|| id.to_owned())
+        .min_h_0()
+        .p_4()
+        .flex()
+        .flex_col()
+        .gap_2()
+        .overflow_y_scroll()
+        .track_scroll(scroll)
+}
+
 /// The layer that covers the editor view behind a window of this kind and takes the clicks.
 pub(crate) fn overlay(id: &'static str) -> gpui::Stateful<gpui::Div> {
     div()
         .id(id)
+        .debug_selector(|| id.to_owned())
         .absolute()
         .top_0()
         .left_0()
@@ -312,6 +359,7 @@ pub(crate) fn details(request: &Request) -> gpui::Stateful<gpui::Div> {
 
     let mut body = div()
         .id("ai-confirm-body")
+        .debug_selector(|| "ai-confirm-body".to_owned())
         .flex()
         .flex_col()
         .gap_2()
@@ -403,6 +451,7 @@ impl Render for AiConfirmDialog {
 
         let check = div()
             .id("ai-confirm-dont-ask")
+            .debug_selector(|| "ai-confirm-dont-ask".to_owned())
             .role(gpui::Role::CheckBox)
             .aria_label(tr!("ai-confirm-dont-ask"))
             .aria_toggled(if self.dont_ask_again {
@@ -411,6 +460,7 @@ impl Render for AiConfirmDialog {
                 gpui::Toggled::False
             })
             .track_focus(&self.check_focus)
+            .flex_none()
             .flex()
             .items_center()
             .gap_2()
@@ -435,7 +485,7 @@ impl Render for AiConfirmDialog {
                 window.focus(&this.check_focus, cx);
             }));
 
-        let body = details(&self.request);
+        let body = details(&self.request).min_h(px(MIDDLE_MIN_HEIGHT));
 
         let title: SharedString = tr!("ai-confirm-title").into();
         let panel = crate::a11y::dialog(div().id("ai-confirm-dialog"), &title)
@@ -454,22 +504,20 @@ impl Render for AiConfirmDialog {
                     cx.stop_propagation();
                 }
             }))
-            .w(px(640.))
-            .max_w_full()
-            .p_4()
-            .flex()
-            .flex_col()
-            .gap_2()
-            .bg(rgb(0xf0f0f0))
-            .border_1()
-            .border_color(rgb(0x888888))
-            .text_color(rgb(PANEL_TEXT))
-            .text_size(px(14.))
-            .child(title.clone())
+            .w(px(640.));
+        // the order of the children is what [`CHECK_ITEM`] and [`BUTTONS_ITEM`] say
+        let contents = contents("ai-confirm-contents", &self.scroll)
+            .child(
+                div()
+                    .debug_selector(|| "ai-confirm-title".to_owned())
+                    .flex_none()
+                    .child(title),
+            )
             .child(body)
             .child(check)
             .child(
                 div()
+                    .flex_none()
                     .mt_2()
                     .flex()
                     .justify_end()
@@ -477,15 +525,16 @@ impl Render for AiConfirmDialog {
                     .child(send)
                     .child(dont_send),
             );
+        let panel = framed(panel).child(contents);
         overlay("ai-confirm-overlay").child(panel)
     }
 }
 
 impl EditorView {
     /// Shows the window over the view and returns the answer to wait for. The window is modal to
-    /// the editor window; if another dialog of this kind is open, this one is answered 「送らない」
-    /// at once. Nothing is sent by this call: the caller sends the text only when the answer says
-    /// `send`.
+    /// the editor window; if another dialog of this kind is open, the answer is
+    /// [`Answer::NotShown`] at once. Nothing is sent by this call: the caller sends the text only
+    /// when the answer is [`Answer::Send`].
     pub(crate) fn ask_ai_confirm(
         &mut self,
         request: Request,
@@ -494,7 +543,7 @@ impl EditorView {
     ) -> impl Future<Output = Answer> + use<> {
         let (sender, receiver) = async_channel::bounded(1);
         if self.ai_confirm.is_some() || self.input_dialog.is_some() {
-            let _ = sender.try_send(Answer::NO);
+            let _ = sender.try_send(Answer::NotShown);
         } else {
             let view = cx.weak_entity();
             let dialog = cx.new(|cx| AiConfirmDialog::new(request, view, sender, cx));
@@ -503,9 +552,9 @@ impl EditorView {
             self.ai_confirm = Some(dialog);
             cx.notify();
         }
-        async move { receiver.recv().await.unwrap_or(Answer::NO) }
+        async move { receiver.recv().await.unwrap_or(Answer::DontSend) }
     }
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

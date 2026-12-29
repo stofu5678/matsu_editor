@@ -9,11 +9,11 @@ use matsu_core::ai_send::{LARGE_TEXT_BYTES, PreviewLimits, preview_range};
 use matsu_core::buffer::{Document, Pos};
 use matsu_core::model::DocumentModel;
 
-use super::{Chosen, Destination, Request, initial_destination};
+use super::{Asked, Chosen, Destination, Request, initial_destination};
 use crate::document::SharedDocument;
 use crate::view::EditorView;
 
-type Slot = Rc<RefCell<Option<Option<Chosen>>>>;
+type Slot = Rc<RefCell<Option<Asked>>>;
 
 fn setup(cx: &mut TestAppContext) -> (Entity<EditorView>, &mut VisualTestContext) {
     cx.update(gpui_component::init);
@@ -76,8 +76,8 @@ fn selected(view: &Entity<EditorView>, cx: &mut VisualTestContext) -> usize {
     })
 }
 
-fn chosen(index: usize, instruction: &str) -> Option<Chosen> {
-    Some(Chosen {
+fn chosen(index: usize, instruction: &str) -> Asked {
+    Asked::Send(Chosen {
         index,
         instruction: instruction.to_owned(),
     })
@@ -195,7 +195,7 @@ fn escape_and_the_dont_send_button_send_nothing(cx: &mut TestAppContext) {
     cx.simulate_input("英訳");
     cx.simulate_keystrokes("escape");
     cx.run_until_parked();
-    assert_eq!(*slot.borrow(), Some(None));
+    assert_eq!(*slot.borrow(), Some(Asked::DontSend));
     assert!(!is_open(&view, cx));
 
     let slot = open(&view, cx, request_for("こんにちは", &[]));
@@ -203,7 +203,7 @@ fn escape_and_the_dont_send_button_send_nothing(cx: &mut TestAppContext) {
     // field -> list -> 送る -> 送らない
     cx.simulate_keystrokes("tab tab tab enter");
     cx.run_until_parked();
-    assert_eq!(*slot.borrow(), Some(None));
+    assert_eq!(*slot.borrow(), Some(Asked::DontSend));
 }
 
 #[gpui::test]
@@ -226,15 +226,15 @@ fn closing_the_window_without_an_answer_is_no(cx: &mut TestAppContext) {
         cx.notify();
     });
     cx.run_until_parked();
-    assert_eq!(*slot.borrow(), Some(None));
+    assert_eq!(*slot.borrow(), Some(Asked::DontSend));
 }
 
 #[gpui::test]
-fn a_second_window_is_answered_no_at_once(cx: &mut TestAppContext) {
+fn a_second_window_is_not_shown_and_says_so_at_once(cx: &mut TestAppContext) {
     let (view, cx) = setup(cx);
     let first = open(&view, cx, request_for("一つ目", &[]));
     let second = open(&view, cx, request_for("二つ目", &[]));
-    assert_eq!(*second.borrow(), Some(None));
+    assert_eq!(*second.borrow(), Some(Asked::NotShown));
     assert_eq!(*first.borrow(), None);
     assert!(is_open(&view, cx));
 }
@@ -250,7 +250,7 @@ fn text_over_100_kb_starts_on_dont_send(cx: &mut TestAppContext) {
     // Enter at once must not send: the focus is on 送らない
     cx.simulate_keystrokes("enter");
     cx.run_until_parked();
-    assert_eq!(*slot.borrow(), Some(None));
+    assert_eq!(*slot.borrow(), Some(Asked::DontSend));
 
     // the field is one Shift+Tab step... three (送らない -> 送る -> list -> field)
     let slot = open(&view, cx, request_for(&big, &[]));
@@ -364,4 +364,114 @@ fn a_row_of_the_history_is_its_first_line() {
     assert_eq!(super::row_text("一行目\n二行目"), "一行目…");
     assert!(super::row_text(&"あ".repeat(200)).ends_with('…'));
     assert_eq!(super::row_text(&"あ".repeat(200)).chars().count(), 81);
+}
+
+#[gpui::test]
+fn the_title_and_the_buttons_stay_in_an_area_of_little_height(cx: &mut TestAppContext) {
+    use crate::ai_confirm::tests::{
+        assert_inside, assert_three_rows, language_of_this_process, resize, texts_that_fill,
+        wheel_down,
+    };
+    language_of_this_process();
+    let (view, cx) = setup(cx);
+    let history = ["one", "two", "three", "four", "five", "six"];
+    for text in texts_that_fill() {
+        let mut request = request_for(&text, &history);
+        request.destinations = (0..8).map(|i| destination(i, "name")).collect();
+        let _slot = open(&view, cx, request);
+        // a high area first: every part has its full height there
+        resize(cx, 1200.);
+        let body = cx.debug_bounds("ai-confirm-body").expect("the body");
+        assert_eq!(body.size.height, gpui::px(250.));
+        for height in [460., 300., 200.] {
+            resize(cx, height);
+            assert_inside(
+                cx,
+                "ai-ask-overlay",
+                &["ai-ask-title", "ai-ask-send", "ai-ask-dont-send"],
+            );
+            assert_three_rows(cx, "ai-ask-middle");
+        }
+        // too low for all of it: the contents scroll, from the title and the first row on
+        resize(cx, 80.);
+        assert_inside(cx, "ai-ask-overlay", &["ai-ask-title"]);
+        let first = cx.debug_bounds("ai-ask-middle").unwrap().top() + gpui::px(23.);
+        assert!(first <= cx.debug_bounds("ai-ask-overlay").unwrap().bottom());
+        for _ in 0..4 {
+            wheel_down(cx);
+        }
+        assert_inside(cx, "ai-ask-overlay", &["ai-ask-send", "ai-ask-dont-send"]);
+        cx.simulate_keystrokes("escape");
+        cx.run_until_parked();
+    }
+}
+
+#[gpui::test]
+fn the_keys_bring_what_they_choose_into_view(cx: &mut TestAppContext) {
+    use crate::ai_confirm::tests::{assert_inside, resize};
+    let (view, cx) = setup(cx);
+    let middle = "ai-ask-middle";
+    for history in [&[][..], &["one", "two", "three", "four", "five", "six"]] {
+        for height in [460., 300., 200., 80.] {
+            let mut request = request_for("x\ny\nz\n", history);
+            request.destinations = (0..8).map(|i| destination(i, "name")).collect();
+            // not in view at first: the field has the focus
+            request.initial = 5;
+            resize(cx, height);
+            let _slot = open(&view, cx, request);
+            // the field has its height from the second frame on, which a person never comes before
+            cx.update(|window, _| window.refresh());
+            cx.run_until_parked();
+            cx.simulate_keystrokes("tab");
+            cx.run_until_parked();
+            assert_inside(cx, "ai-ask-destination-rows", &["ai-ask-chosen"]);
+            assert_inside(cx, middle, &["ai-ask-chosen"]);
+            assert_inside(cx, "ai-ask-overlay", &["ai-ask-chosen"]);
+            for (key, expected) in [("down", 7), ("up", 0)] {
+                for _ in 0..8 {
+                    cx.simulate_keystrokes(key);
+                    cx.run_until_parked();
+                    assert_inside(cx, "ai-ask-destination-rows", &["ai-ask-chosen"]);
+                    assert_inside(cx, middle, &["ai-ask-chosen"]);
+                    assert_inside(cx, "ai-ask-overlay", &["ai-ask-chosen"]);
+                }
+                assert_eq!(selected(&view, cx), expected);
+            }
+
+            for button in ["ai-ask-send", "ai-ask-dont-send"] {
+                cx.simulate_keystrokes("tab");
+                cx.run_until_parked();
+                assert_inside(cx, "ai-ask-overlay", &[button]);
+            }
+            cx.simulate_keystrokes("shift-tab shift-tab");
+            cx.run_until_parked();
+            assert_inside(cx, "ai-ask-overlay", &["ai-ask-chosen"]);
+
+            // back to the field: its first line is in view, and the list of the history goes to the row
+            cx.simulate_keystrokes("shift-tab");
+            for _ in history {
+                cx.simulate_keystrokes("up");
+                cx.run_until_parked();
+                assert_inside(cx, "ai-ask-history-rows", &["ai-ask-history-row"]);
+            }
+            cx.run_until_parked();
+            let field = cx.debug_bounds("ai-ask-field").unwrap();
+            let shown = cx.debug_bounds(middle).unwrap();
+            let area = cx.debug_bounds("ai-ask-overlay").unwrap();
+            assert!(field.top() >= area.top() && field.top() < area.bottom());
+            assert!(
+                field.top() >= shown.top() && field.top() < shown.bottom(),
+                "{height}: {field:?} in {shown:?}"
+            );
+            cx.simulate_keystrokes("escape");
+            cx.run_until_parked();
+        }
+    }
+}
+
+#[test]
+fn the_title_and_the_buttons_stay_in_an_area_of_little_height_in_english() {
+    crate::ai_confirm::tests::in_english(
+        "ai_ask::tests::the_title_and_the_buttons_stay_in_an_area_of_little_height",
+    );
 }

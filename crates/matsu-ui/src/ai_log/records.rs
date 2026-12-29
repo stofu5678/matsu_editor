@@ -92,12 +92,25 @@ pub(crate) struct Started {
     pub(crate) started_at: DateTime<Local>,
 }
 
+/// Whether the text of a record went to the command.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum Sending {
+    /// The command was started, however it ended: it may have read the text.
+    #[default]
+    Sent,
+    /// The user declined, or the command was never started.
+    NotSent,
+}
+
 /// What the caller knows when the run ends.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Finished {
+    pub(crate) sending: Sending,
     /// The answer: the command's stdout.
     pub(crate) output: String,
     pub(crate) stderr: String,
+    /// How much of the standard error `stderr` has: the runner keeps only the first part of a long one.
+    pub(crate) stderr_kept: Kept,
     /// `None` when the command did not start, or was ended by a signal.
     pub(crate) exit_code: Option<i32>,
     pub(crate) elapsed: Duration,
@@ -117,9 +130,19 @@ pub(crate) struct Record {
     pub(crate) result: Option<RecordResult>,
 }
 
+/// How much of a run its record has.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum Kept {
+    #[default]
+    Whole,
+    /// A text was over a limit ([`MAX_TEXT_BYTES`], or the one of the runner), and only its head is there.
+    Part,
+}
+
 /// How a run ended.
 #[derive(Clone, Debug)]
 pub(crate) struct RecordResult {
+    pub(crate) sending: Sending,
     pub(crate) output: LogText,
     pub(crate) stderr: LogText,
     pub(crate) exit_code: Option<i32>,
@@ -168,21 +191,33 @@ impl Log {
         id
     }
 
-    /// Ends record `id`. Returns `false` when the record is not there (dropped by the limit) or has ended.
-    pub(crate) fn finish(&mut self, id: RecordId, finished: Finished) -> bool {
-        let Some(record) = self.records.iter_mut().find(|record| record.id == id) else {
-            return false;
-        };
-        if record.result.is_some() {
-            return false;
-        }
-        record.result = Some(RecordResult {
+    /// Ends record `id`. Returns how much of the run the record has, or `None` when the record is not there (dropped by
+    /// the limit) or has ended.
+    pub(crate) fn finish(&mut self, id: RecordId, finished: Finished) -> Option<Kept> {
+        let record = self
+            .records
+            .iter_mut()
+            .find(|record| record.id == id && record.result.is_none())?;
+        let result = record.result.insert(RecordResult {
+            sending: finished.sending,
             output: LogText::new(finished.output),
             stderr: LogText::new(finished.stderr),
             exit_code: finished.exit_code,
             elapsed: finished.elapsed,
         });
-        true
+        let texts = [
+            Some(&record.command_line),
+            record.instruction.as_ref(),
+            Some(&record.input),
+            Some(&result.output),
+            Some(&result.stderr),
+        ];
+        let cut = finished.stderr_kept == Kept::Part
+            || texts
+                .into_iter()
+                .flatten()
+                .any(|text| text.cut_from().is_some());
+        Some(if cut { Kept::Part } else { Kept::Whole })
     }
 
     /// The text of the whole log, as Markdown for the text view.
@@ -229,9 +264,15 @@ fn write_record(out: &mut String, record: &Record, language: Language) {
         }
     };
     write_line(out, &state);
-    let mode = match &record.instruction {
-        None => key!("ai-log-mode-a"),
-        Some(_) => key!("ai-log-mode-b"),
+    let sending = record
+        .result
+        .as_ref()
+        .map_or(Sending::Sent, |result| result.sending);
+    let mode = match (sending, &record.instruction) {
+        (Sending::Sent, None) => key!("ai-log-mode-a"),
+        (Sending::Sent, Some(_)) => key!("ai-log-mode-b"),
+        (Sending::NotSent, None) => key!("ai-log-mode-a-not-sent"),
+        (Sending::NotSent, Some(_)) => key!("ai-log-mode-b-not-sent"),
     };
     write_line(out, mode.text_for(language));
     let mut text = |label: Key, text: &LogText| write_text(out, label, text, language);
@@ -348,6 +389,7 @@ mod tests {
             stderr: String::new(),
             exit_code: Some(0),
             elapsed: Duration::from_millis(1250),
+            ..Finished::default()
         }
     }
 
@@ -364,7 +406,7 @@ mod tests {
         // The answer is not there before the run ends.
         assert!(!running.contains("答え"));
 
-        assert!(log.finish(second, finished("Hello")));
+        assert_eq!(log.finish(second, finished("Hello")), Some(Kept::Whole));
         let order: Vec<&str> = log.records().map(|r| r.name.as_str()).collect();
         assert_eq!(order, ["要約", "翻訳"], "the newest is last");
         let result = log.get(second).unwrap().result.as_ref().unwrap();
@@ -376,7 +418,7 @@ mod tests {
         // The first is still running.
         assert!(text.contains("**実行中**"));
         // A run ends once.
-        assert!(!log.finish(second, finished("again")));
+        assert_eq!(log.finish(second, finished("again")), None);
     }
 
     #[test]
@@ -408,6 +450,39 @@ mod tests {
     }
 
     #[test]
+    fn a_record_that_was_not_sent_does_not_say_that_it_was() {
+        let mut log = Log::default();
+        for instruction in [None, Some("Translate.".to_owned())] {
+            let mut s = started("x");
+            s.instruction = instruction;
+            let id = log.begin(s);
+            let end = Finished {
+                sending: Sending::NotSent,
+                ..Finished::default()
+            };
+            assert_eq!(log.finish(id, end), Some(Kept::Whole));
+        }
+        let text = log.markdown_in(Language::Japanese);
+        assert!(!text.contains("送った"), "{text}");
+        assert_eq!(text.matches("モード: a（送っていない）").count(), 1);
+        assert_eq!(text.matches("モード: b（送っていない）").count(), 1);
+        let text = log.markdown_in(Language::English);
+        assert!(!text.contains("(sent"), "{text}");
+        assert_eq!(text.matches("(not sent)").count(), 2, "{text}");
+    }
+
+    #[test]
+    fn a_standard_error_that_the_runner_cut_is_a_part() {
+        let mut log = Log::default();
+        let id = log.begin(started("x"));
+        let end = Finished {
+            stderr_kept: Kept::Part,
+            ..finished("answer")
+        };
+        assert_eq!(log.finish(id, end), Some(Kept::Part));
+    }
+
+    #[test]
     fn it_keeps_the_last_fifty_records() {
         let mut log = Log::default();
         let ids: Vec<RecordId> = (0..MAX_RECORDS + 3)
@@ -417,7 +492,7 @@ mod tests {
         assert_eq!(log.records().next().unwrap().name, "run3");
         assert_eq!(log.records().last().unwrap().name, "run52");
         // The end of a dropped run is ignored, and the numbers are not reused.
-        assert!(!log.finish(ids[0], finished("late")));
+        assert_eq!(log.finish(ids[0], finished("late")), None);
         let next = log.begin(started("next"));
         assert_eq!(next, RecordId(MAX_RECORDS as u64 + 3));
         assert!(log.get(ids[0]).is_none());
@@ -440,13 +515,14 @@ mod tests {
 
         let mut log = Log::default();
         let id = log.begin(started("長い"));
-        log.finish(
+        let kept = log.finish(
             id,
             Finished {
                 output: text.clone(),
                 ..finished("")
             },
         );
+        assert_eq!(kept, Some(Kept::Part), "a part was left out");
         let shown = log.markdown();
         assert!(shown.contains("長いので、先頭の 256 KiB だけを残しました"));
         assert!(shown.contains(&format!("元は {} バイト", text.len())));
@@ -506,6 +582,7 @@ mod tests {
                 stderr: "spawn failed".to_owned(),
                 exit_code: None,
                 elapsed: Duration::from_secs(75),
+                ..Finished::default()
             },
         );
         let md = log.markdown();
@@ -532,8 +609,19 @@ mod tests {
                 stderr: "x".to_owned(),
                 exit_code: None,
                 elapsed: Duration::from_secs(75),
+                ..Finished::default()
             },
         );
+        for instruction in [None, Some("Translate.".to_owned())] {
+            let mut declined = started("not sent");
+            declined.instruction = instruction;
+            let id = log.begin(declined);
+            let end = Finished {
+                sending: Sending::NotSent,
+                ..Finished::default()
+            };
+            log.finish(id, end);
+        }
         log
     }
 

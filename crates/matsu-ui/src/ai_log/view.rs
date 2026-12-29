@@ -10,7 +10,7 @@ use matsu_commands::keymap::Lookup;
 use matsu_commands::sakura::FUNCTIONS;
 use matsu_i18n::{Key, key};
 
-use super::records::{Finished, Log, RecordId, Started};
+use super::records::{Finished, Kept, Log, RecordId, Started};
 use super::{Close, Copy, SelectAll};
 use crate::app::Workspace;
 
@@ -51,11 +51,16 @@ impl AiLogView {
         id
     }
 
-    /// Ends record `id`. A record that the limit dropped is not there any more, and nothing changes.
-    pub(crate) fn finish(&mut self, id: RecordId, finished: Finished, cx: &mut Context<Self>) {
-        if self.log.finish(id, finished) {
-            self.show(cx);
-        }
+    /// Ends record `id`. A record that the limit dropped is not there any more, and nothing changes (`None`).
+    pub(crate) fn finish(
+        &mut self,
+        id: RecordId,
+        finished: Finished,
+        cx: &mut Context<Self>,
+    ) -> Option<Kept> {
+        let kept = self.log.finish(id, finished)?;
+        self.show(cx);
+        Some(kept)
     }
 
     /// Gives the text view the text of the log again.

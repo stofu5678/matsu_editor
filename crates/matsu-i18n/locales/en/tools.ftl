@@ -100,8 +100,7 @@ oneliner-truncated = (the rest is left out)
 oneliner-powershell-hint = The selection can be read with $input (example: $input | ForEach-Object {"{"} $_.ToUpper() {"}"})
 oneliner-document-changed = The document changed, so the result was not put in.
 # Why a run has no answer, in the AI log
-oneliner-log-busy = Another command was running, so this was not run.
-oneliner-log-closed-before = The document was closed, so this was not run.
+oneliner-log-busy = Another command was running, so the run was stopped.
 oneliner-log-closed = The document was closed, so the run was stopped.
 oneliner-log-canceled = Stopped with Cancel.
 
@@ -122,11 +121,17 @@ ai-send-no-folder =
     Could not create the working folder.
     { $reason }
 ai-send-declined = Not sending to the generative AI, so nothing was sent.
+# Another dialog is open. In the AI log too
+ai-send-not-shown = The window before sending could not be shown, so nothing was sent.
 ai-send-changed = The document or the settings changed, so nothing was sent.
 ai-send-document-changed = The document changed, so nothing was sent.
 ai-send-no-log = The AI log cannot be opened, so nothing was sent.
 # $command: command-f-ai-log-show. Short: it stands in the status bar beside the selection.
 ai-send-recorded = The AI log has what was sent and the answer ("{ $command }")
+# A text was longer than the log keeps
+ai-send-recorded-part = The AI log has only the first part ("{ $command }")
+# The log was closed meanwhile, or its limit dropped the record
+ai-send-not-recorded = There is no record of this in the AI log.
 # In the AI log. $button: ai-confirm-dont-send
 ai-send-log-declined = Not sent. "{ $button }" was chosen in the confirmation window, or the window was closed.
 # When the program starts: the 「枠」 of the one-liners that were for an AI move to the section [AI] of matsu.ini
@@ -222,6 +227,9 @@ ai-log-seconds = { $seconds } s
 ai-log-minutes = { $minutes } min { $seconds } s
 ai-log-mode-a = Mode: a (sent the selected text as it is)
 ai-log-mode-b = Mode: b (sent with instructions)
+# Nothing was sent: the user declined, or the command did not start
+ai-log-mode-a-not-sent = Mode: a (not sent)
+ai-log-mode-b-not-sent = Mode: b (not sent)
 # The headings of the texts of a record
 ai-log-command-line = Command line
 ai-log-instructions = Instructions

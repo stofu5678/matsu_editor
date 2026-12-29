@@ -190,7 +190,9 @@ fn the_templates_carry_no_instruction_and_read_the_prompt_from_stdin() {
     // Claude Code: `-p` with no prompt argument reads the standard input; the tools are off.
     assert!(command(1).starts_with("claude -p "));
     assert!(command(1).ends_with("--permission-mode dontAsk"));
-    assert!(command(1).contains("--tools \"\""));
+    // no built-in tool and none of an MCP server; no empty argument, which Windows PowerShell 5.1 drops
+    assert!(command(1).contains(" --tools= --strict-mcp-config "));
+    assert!(TEMPLATES.iter().all(|t| !t.command.contains(['"', '\''])));
     assert!(command(1).contains("--no-session-persistence"));
     // Codex CLI: `-` is the prompt from the standard input.
     assert!(command(2).starts_with("codex exec "));
