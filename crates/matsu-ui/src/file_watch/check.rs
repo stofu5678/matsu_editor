@@ -14,6 +14,7 @@ use std::time::SystemTime;
 use gpui::{AsyncWindowContext, PromptLevel, WeakEntity};
 
 use super::state::{WatchMode, modified_time};
+use crate::boxes::BoxButton;
 use crate::document::SharedDocument;
 use crate::file_ops::ask::document_title;
 use crate::file_ops::load::reopen;
@@ -201,7 +202,7 @@ pub(crate) async fn run(
                 PromptLevel::Warning,
                 &message,
                 Some(&detail),
-                &LABELS,
+                &LABELS.map(BoxButton::Other),
             )
             .await
             {

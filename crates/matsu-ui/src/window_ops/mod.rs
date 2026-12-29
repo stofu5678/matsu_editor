@@ -22,6 +22,7 @@ use matsu_platform::window::arrange::{
 };
 use matsu_platform::window::{self, Error, RawWindowHandle};
 
+use crate::boxes::BoxButton;
 use crate::file_ops::windows::activate;
 use crate::view::EditorView;
 
@@ -444,8 +445,7 @@ pub(crate) async fn confirm_closing_several(cx: &mut AsyncWindowContext, count: 
             .update(|_, app| crate::common_settings::close_confirm(app).close_all)
             .unwrap_or(false);
     !asks
-        || crate::file_ops::ask::confirm(cx, CLOSE_SEVERAL_MESSAGE, None, ["はい(Y)", "いいえ(N)"])
-            .await
+        || crate::file_ops::ask::confirm(cx, CLOSE_SEVERAL_MESSAGE, None, BoxButton::yes_no()).await
 }
 
 /// Asks about each of the documents with unsaved changes and closes it, one by one. A "cancel"

@@ -4,6 +4,7 @@
 
 use std::path::Path;
 
+use crate::boxes::BoxButton;
 use gpui::{AsyncWindowContext, PromptLevel};
 use matsu_core::encoding::Encoding;
 use matsu_core::file::{FileError, Restore, UnmappableChar};
@@ -22,9 +23,9 @@ pub(crate) async fn ask(
     level: PromptLevel,
     message: &str,
     detail: Option<&str>,
-    labels: [&str; 3],
+    buttons: [BoxButton<'_>; 3],
 ) -> Answer {
-    match crate::boxes::prompt_async(cx, level, message, detail, &labels).await {
+    match crate::boxes::prompt_async(cx, level, message, detail, &buttons).await {
         Ok(0) => Answer::Yes,
         Ok(1) => Answer::No,
         _ => Answer::Cancel,
@@ -36,10 +37,10 @@ pub(crate) async fn confirm(
     cx: &mut AsyncWindowContext,
     message: &str,
     detail: Option<&str>,
-    labels: [&str; 2],
+    buttons: [BoxButton<'_>; 2],
 ) -> bool {
     matches!(
-        crate::boxes::prompt_async(cx, PromptLevel::Warning, message, detail, &labels).await,
+        crate::boxes::prompt_async(cx, PromptLevel::Warning, message, detail, &buttons).await,
         Ok(0)
     )
 }
@@ -51,7 +52,7 @@ pub(crate) async fn tell(
     message: &str,
     detail: Option<&str>,
 ) {
-    let _ = crate::boxes::prompt_async(cx, level, message, detail, &["OK"]).await;
+    let _ = crate::boxes::prompt_async(cx, level, message, detail, &[BoxButton::ok()]).await;
 }
 
 /// The name of a document in a question: its path, or 無題 (`STR_NO_TITLE1`) and the number of

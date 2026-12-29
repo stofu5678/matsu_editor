@@ -33,6 +33,7 @@ use super::ask::{
     Answer, ask, save_error_message, tell, unify_line_endings_message, unmappable_message,
 };
 use super::save_as_dialog::{SaveChoice, ask_options};
+use crate::boxes::BoxButton;
 use crate::file_dialog::save_fields::SaveFields;
 use crate::file_dialog::{self, Ask};
 use crate::plugin_events::{fire_and_wait, fire_and_wait_for};
@@ -640,7 +641,7 @@ async fn confirm_restored_file(
         cx,
         &message,
         Some("前回の未保存の内容で上書きしますか?"),
-        ["上書きする(Y)", "キャンセル"],
+        [BoxButton::Other("上書きする(Y)"), BoxButton::cancel()],
     )
     .await;
     if overwrite {
@@ -754,7 +755,11 @@ async fn confirm_content(
                     PromptLevel::Warning,
                     &message,
                     None,
-                    ["統一する(Y)", "そのまま保存(N)", "キャンセル"],
+                    [
+                        BoxButton::Other("統一する(Y)"),
+                        BoxButton::Other("そのまま保存(N)"),
+                        BoxButton::cancel(),
+                    ],
                 )
                 .await
                 {
@@ -803,7 +808,7 @@ async fn confirm_content(
                 PromptLevel::Warning,
                 &message,
                 Some(&detail),
-                ["続行(Y)", "中断(N)", "該当位置に移動"],
+                ["続行(Y)", "中断(N)", "該当位置に移動"].map(BoxButton::Other),
             )
             .await
             {

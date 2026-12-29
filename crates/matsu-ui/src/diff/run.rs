@@ -26,6 +26,7 @@ use matsu_core::file::no_progress;
 use matsu_i18n::{Key, key, tr};
 
 use super::{Target, find_document};
+use crate::boxes::BoxButton;
 use crate::open::open_text_file;
 use crate::settings::new_document_defaults;
 use crate::view::EditorView;
@@ -156,7 +157,7 @@ impl EditorView {
             PromptLevel::Warning,
             "MATSU Editor",
             Some(message),
-            &["OK"],
+            &[BoxButton::ok()],
             cx,
         );
         crate::macros::keep_box(answer, window, cx);

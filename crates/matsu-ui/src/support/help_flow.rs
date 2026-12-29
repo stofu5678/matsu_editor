@@ -8,10 +8,11 @@
 
 use gpui::{Context, PromptLevel, Window};
 use matsu_config::settings::TypeSettings;
-use matsu_i18n::{Key, tr};
+use matsu_i18n::Key;
 
 use super::help::{self, Opening};
 use super::prefs;
+use crate::boxes::BoxButton;
 use crate::common_settings::{self, Page};
 use crate::file_ops::ask::{self, Answer};
 use crate::view::EditorView;
@@ -131,11 +132,7 @@ impl EditorView {
                 PromptLevel::Warning,
                 message.text(),
                 None,
-                [
-                    tr!("common-box-yes"),
-                    tr!("common-box-no"),
-                    tr!("common-box-cancel"),
-                ],
+                BoxButton::yes_no_cancel(),
             )
             .await;
             if answer == Answer::Yes {

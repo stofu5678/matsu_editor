@@ -3,6 +3,7 @@
 //! `sakura_core/typeprop/CDlgTypeList.cpp`). The work on the settings file is in
 //! `matsu_config::settings::type_list`.
 
+use crate::boxes::BoxButton;
 use gpui::{App, Context, PromptLevel, Window};
 use matsu_config::settings::type_list::{self, ListError};
 use matsu_i18n::tr;
@@ -96,7 +97,7 @@ impl TypeList {
             PromptLevel::Info,
             message,
             None,
-            &[tr!("common-box-yes"), tr!("common-box-no")],
+            &BoxButton::yes_no(),
             cx,
         );
         cx.spawn_in(window, async move |this, cx| {

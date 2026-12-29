@@ -52,6 +52,7 @@ use matsu_i18n::{Language, tr};
 
 use super::texts::{self, TextLists};
 use crate::access_keys::{Entry, Found, OnAccessKey as _, pick};
+use crate::boxes::BoxButton;
 use crate::file_ops::windows::editors;
 use crate::input_select::{focus_selecting, input_field};
 use crate::saved_state::dialog_rect::{
@@ -1021,7 +1022,7 @@ impl FavoriteDialog {
             PromptLevel::Warning,
             message,
             None,
-            &[tr!("common-box-yes"), tr!("common-box-no")],
+            &BoxButton::yes_no(),
             cx,
         );
         cx.spawn_in(window, async move |this, cx| {
@@ -1126,7 +1127,7 @@ impl FavoriteDialog {
                 PromptLevel::Warning,
                 tr!("history-except-full"),
                 None,
-                &["OK"],
+                &[BoxButton::ok()],
                 cx,
             );
             // The dialog keeps the task that waits for the answer: it only has to see the box

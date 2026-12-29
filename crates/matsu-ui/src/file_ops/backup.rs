@@ -30,6 +30,7 @@ use matsu_core::file::FileError;
 
 use super::ask::tell;
 use super::save_job::{self, JobEnd};
+use crate::boxes::BoxButton;
 use crate::view::EditorView;
 
 /// `BKUP_YEAR` .. `BKUP_SEC` (`EBackupOptionFlag`), the bits of `bBackUpType2_Opt1`.
@@ -562,7 +563,6 @@ pub(crate) fn prepare(
 /// The buttons of the questions.
 const YES: &str = "はい(Y)";
 const NO: &str = "いいえ(N)";
-const CANCEL: &str = "キャンセル";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Reply {
@@ -577,12 +577,21 @@ async fn question(
     detail: &str,
     with_cancel: bool,
 ) -> Reply {
-    let labels: &[&str] = if with_cancel {
-        &[YES, NO, CANCEL]
-    } else {
-        &[YES, NO]
-    };
-    match crate::boxes::prompt_async(cx, PromptLevel::Info, message, Some(detail), labels).await {
+    let buttons = [
+        BoxButton::Other(YES),
+        BoxButton::Other(NO),
+        BoxButton::cancel(),
+    ];
+    let shown = if with_cancel { 3 } else { 2 };
+    match crate::boxes::prompt_async(
+        cx,
+        PromptLevel::Info,
+        message,
+        Some(detail),
+        &buttons[..shown],
+    )
+    .await
+    {
         Ok(0) => Reply::Yes,
         Ok(1) => Reply::No,
         _ => Reply::Cancel,

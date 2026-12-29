@@ -27,6 +27,7 @@ use matsu_core::encoding::{CharCodeOptions, Encoding, try_char_code};
 use matsu_i18n::{Key, key};
 
 use crate::app::Workspace;
+use crate::boxes::BoxButton;
 use crate::menu::{Entry, Item, MenuAction};
 use crate::menu_label::MenuLabel;
 use crate::status::{Part, StatusInfo};
@@ -281,7 +282,7 @@ impl EditorView {
             PromptLevel::Info,
             BOX_TITLE,
             Some(&message),
-            &["OK"],
+            &[BoxButton::ok()],
             cx,
         );
         cx.spawn_in(window, async move |_, _| {

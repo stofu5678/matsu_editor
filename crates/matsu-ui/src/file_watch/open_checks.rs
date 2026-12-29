@@ -7,6 +7,7 @@ use std::path::Path;
 
 use gpui::{AsyncWindowContext, PromptLevel};
 
+use crate::boxes::BoxButton;
 use crate::file_ops::ask::{confirm, tell};
 use crate::file_ops::prefs::{FilePrefs, prefs};
 
@@ -68,7 +69,7 @@ pub(crate) async fn allow_size(cx: &mut AsyncWindowContext, path: &Path) -> bool
             cx,
             &big_file_message(path, prefs.alert_file_size),
             None,
-            ["開く(Y)", "開かない(N)"],
+            ["開く(Y)", "開かない(N)"].map(BoxButton::Other),
         )
         .await
     {

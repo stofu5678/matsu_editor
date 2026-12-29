@@ -10,10 +10,10 @@ use gpui::{AsyncWindowContext, PromptLevel, WeakEntity};
 use matsu_core::buffer::Pos;
 use matsu_core::encoding::Encoding;
 use matsu_core::file::{FileError, TextFile};
-use matsu_i18n::tr;
 
 use super::ask::{confirm, document_title, open_error_message, reload_message, tell};
 use super::windows::{self, LoadRequest};
+use crate::boxes::BoxButton;
 use crate::document::SharedDocument;
 use crate::file_dialog::{self, Ask};
 use crate::history::view::{code_change_message, encoding_of, remembered};
@@ -65,7 +65,14 @@ async fn read_file(
             encoding: found,
         }) => {
             let (message, detail) = whole_read_message(path, len, found);
-            if confirm(cx, &message, Some(&detail), ["読み込む(Y)", "キャンセル"]).await {
+            if confirm(
+                cx,
+                &message,
+                Some(&detail),
+                [BoxButton::Other("読み込む(Y)"), BoxButton::cancel()],
+            )
+            .await
+            {
                 read_file_asking(view, cx, path, encoding, saved_type, false).await
             } else {
                 Err(FileError::Cancelled)
@@ -181,7 +188,7 @@ async fn settle_encoding(
             cx,
             &code_change_message(path, file.encoding, old),
             None,
-            [tr!("common-box-yes"), tr!("common-box-no")],
+            BoxButton::yes_no(),
         )
         .await
     } else {
@@ -631,7 +638,7 @@ pub(crate) async fn reopen(
                 cx,
                 &reload_message(&title),
                 None,
-                ["再読み込みする", "キャンセル"],
+                [BoxButton::Other("再読み込みする"), BoxButton::cancel()],
             )
             .await
         {

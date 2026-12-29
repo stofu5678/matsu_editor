@@ -19,6 +19,7 @@ use gpui::{Context, PromptLevel, Window};
 use matsu_commands::command::{Arg, Result};
 
 use super::{int_arg, text_arg};
+use crate::boxes::BoxButton;
 use crate::ui_command::{UiCommand, register_ui_command};
 use crate::view::EditorView;
 
@@ -48,7 +49,7 @@ impl UiCommand for StatusMsg {
                     PromptLevel::Info,
                     crate::boxes::CAPTION,
                     Some(text),
-                    &["OK"],
+                    &[BoxButton::ok()],
                     cx,
                 );
                 // The box is modal for the user, not for the macro: Sakura's `InfoMessage` waits,

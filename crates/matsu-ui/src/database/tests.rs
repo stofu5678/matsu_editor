@@ -1139,24 +1139,3 @@ fn the_default_far_down_a_long_list_starts_chosen_and_keys_reach_the_end(cx: &mu
     assert_eq!(w.chosen(cx).as_deref(), Some("c0"));
     w.keys(cx, "escape");
 }
-
-#[test]
-fn escape_and_the_close_button_are_cancel_in_the_question_about_saving_in_every_language() {
-    use gpui::PromptButton;
-    use matsu_i18n::{Language, key};
-
-    // `boxes::windows_buttons` knows the cancel button by its label
-    for language in Language::ALL {
-        let labels = [
-            key!("database-save-yes"),
-            key!("database-save-no"),
-            key!("common-box-cancel"),
-        ]
-        .map(|label| label.text_for(language));
-        let cancel: Vec<bool> = crate::boxes::windows_buttons(&labels)
-            .iter()
-            .map(|button| matches!(button, PromptButton::Cancel(_)))
-            .collect();
-        assert_eq!(cancel, [false, false, true], "{language:?}");
-    }
-}

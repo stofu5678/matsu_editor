@@ -37,6 +37,7 @@ use matsu_i18n::tr;
 use matsu_terminal::{Options, Rgb, ShellCommand, Terminal, TerminalSize};
 
 use crate::app::Workspace;
+use crate::boxes::BoxButton;
 use crate::panes::PaneSet;
 use crate::status::StatusInfo;
 use crate::tabs::content::{CloseCheck, MenuKind, TabPanel};
@@ -176,13 +177,7 @@ pub(crate) async fn confirm_close(cx: &mut AsyncWindowContext, shells: usize) ->
     } else {
         tr!("terminal-close-one").to_owned()
     };
-    crate::file_ops::ask::confirm(
-        cx,
-        &message,
-        None,
-        [tr!("common-box-yes"), tr!("common-box-no")],
-    )
-    .await
+    crate::file_ops::ask::confirm(cx, &message, None, BoxButton::yes_no()).await
 }
 
 /// The keys of the terminal. Its key context is "Terminal".

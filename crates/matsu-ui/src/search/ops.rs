@@ -26,6 +26,7 @@ use matsu_core::search::{
 use matsu_i18n::tr;
 use matsu_regex::{RegexReplacer, ReplaceAllMode};
 
+use crate::boxes::BoxButton;
 use crate::saved_state::other::JumpUnit;
 
 use super::state::{
@@ -63,7 +64,7 @@ impl EditorView {
             PromptLevel::Info,
             BOX_TITLE,
             Some(message),
-            &["OK"],
+            &[BoxButton::ok()],
             cx,
         );
         crate::macros::keep_box(answer, window, cx);
@@ -82,7 +83,7 @@ impl EditorView {
             PromptLevel::Warning,
             REGEX_ERROR_TITLE.text(),
             Some(&message),
-            &["OK"],
+            &[BoxButton::ok()],
             cx,
         );
         crate::macros::keep_box(answer, window, cx);
@@ -109,7 +110,7 @@ impl EditorView {
                     PromptLevel::Warning,
                     REGEX_ERROR_TITLE.text(),
                     Some(&message),
-                    &["OK"],
+                    &[BoxButton::ok()],
                     cx,
                 );
                 crate::macros::keep_box(answer, window, cx);

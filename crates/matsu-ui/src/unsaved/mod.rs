@@ -30,6 +30,7 @@ pub(crate) use keeper::{
 };
 pub(crate) use restore::restore_all;
 
+use crate::boxes::BoxButton;
 use gpui::App;
 
 /// The user turned the feature off: asks whether to delete what is kept (ADR-0022, section 8). 「消す」 deletes
@@ -54,7 +55,7 @@ pub(crate) fn ask_to_clear(cx: &mut App) {
                     gpui::PromptLevel::Warning,
                     "保存していない文書を残す機能をオフにしました。",
                     Some("今まで残した内容（次の起動で戻すためのコピー）を消しますか。"),
-                    &["消す", "残す"],
+                    &["消す", "残す"].map(BoxButton::Other),
                     cx,
                 )
             })

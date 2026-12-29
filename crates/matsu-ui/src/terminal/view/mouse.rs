@@ -19,6 +19,7 @@ use matsu_terminal::{
 };
 
 use super::TerminalView;
+use crate::boxes::BoxButton;
 use crate::file_ops::ask::{confirm, tell};
 
 /// Where a turn of the wheel goes (see `TerminalView::on_wheel`).
@@ -394,13 +395,7 @@ impl TerminalView {
         let uri = link.uri;
         cx.spawn_in(window, async move |this, cx| {
             if is_openable(&uri) {
-                let yes = confirm(
-                    cx,
-                    &open_message(&uri),
-                    None,
-                    [tr!("common-box-yes"), tr!("common-box-no")],
-                )
-                .await;
+                let yes = confirm(cx, &open_message(&uri), None, BoxButton::yes_no()).await;
                 // The tab may have been closed while the question was open: then nothing is opened. The
                 // address is checked again for what it is about to open.
                 this.update(cx, |this, cx| {

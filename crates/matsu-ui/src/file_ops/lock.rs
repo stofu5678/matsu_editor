@@ -27,6 +27,7 @@ use gpui::{App, AsyncWindowContext, Context, PromptLevel, WeakEntity, Window};
 use matsu_platform::file_lock::{FileLock, ShareMode};
 
 use super::ask::tell;
+use crate::boxes::BoxButton;
 use crate::view::EditorView;
 
 /// `SHAREMODE_NOT_EXCLUSIVE`, `SHAREMODE_DENY_WRITE`, `SHAREMODE_DENY_READWRITE` as the setting
@@ -194,7 +195,7 @@ pub(crate) fn report_failure_in_view(
         PromptLevel::Warning,
         &failure.message(),
         None,
-        &["OK"],
+        &[BoxButton::ok()],
         cx,
     );
     crate::macros::keep_box(answer, window, cx);

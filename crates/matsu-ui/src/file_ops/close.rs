@@ -9,6 +9,7 @@ use gpui::{App, AsyncWindowContext, Entity, PromptLevel, WeakEntity, Window};
 use super::ask::{Answer, ask, charset_change_message, document_title, save_before_close_message};
 use super::load::{choose_files, load_here, open_paths};
 use super::save::{SaveRequest, save};
+use crate::boxes::BoxButton;
 use crate::document::SharedDocument;
 use crate::plugin_events::fire_and_wait;
 use crate::view::EditorView;
@@ -98,7 +99,11 @@ async fn ask_about_changes(view: &WeakEntity<EditorView>, cx: &mut AsyncWindowCo
             save_before_close_message(&title)
         },
         None,
-        ["保存する(Y)", "保存しない(N)", "キャンセル"],
+        [
+            BoxButton::Other("保存する(Y)"),
+            BoxButton::Other("保存しない(N)"),
+            BoxButton::cancel(),
+        ],
     )
     .await
     {
@@ -559,7 +564,7 @@ async fn exit_all_flow(cx: &mut AsyncWindowContext, kind: ExitKind) {
                     cx,
                     "現在開いている編集用のウィンドウをすべて閉じて終了しますか?",
                     None,
-                    ["はい(Y)", "いいえ(N)"],
+                    BoxButton::yes_no(),
                 )
                 .await
             {
