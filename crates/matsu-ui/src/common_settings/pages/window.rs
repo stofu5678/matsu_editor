@@ -13,16 +13,20 @@
 //! Not available yet: the dark mode, the function keys and the language.
 
 use gpui::{App, Global};
+use matsu_i18n::{Key, key};
 
 use super::super::Env;
 use super::super::dialog::CommonSettingsDialog;
-use super::super::label::Choices;
+use super::super::label::{Choices, Label};
 use super::super::model::{Control, Item, Values};
 use crate::file_names::title::{CAPTION_ACTIVE, CAPTION_INACTIVE, TitleFormats};
 use crate::win_size_dialog::{self, WinSize};
 
 /// `IDC_SPIN_nRulerHeight_MIN` and `_MAX` (`sakura_core/_main/global.h`).
 const RULER_HEIGHT: (i32, i32) = (2, 32);
+
+/// The language list has the language of the program only: it is not available yet.
+const LANGUAGES: &[(Key, i32)] = &[(key!("settings-window-language-name"), 0)];
 
 /// What the split panes keep in step (`m_bSplitterWndVScroll`, `m_bSplitterWndHScroll`; both on
 /// by default).
@@ -163,21 +167,26 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
     let (ruler_min, ruler_max) = RULER_HEIGHT;
     vec![
         Item::group(
-            "基本設定",
+            key!("settings-window-group-basic"),
             vec![Item::Columns(vec![
                 vec![
-                    Control::check("disp_toolbar", "ツールバー表示(&T)", "bDispTOOLBAR", true)
-                        .into(),
+                    Control::check(
+                        "disp_toolbar",
+                        key!("settings-window-disp-toolbar"),
+                        "bDispTOOLBAR",
+                        true,
+                    )
+                    .into(),
                     Control::check(
                         "disp_funckey_wnd",
-                        "ファンクションキー表示(&K)",
+                        key!("settings-window-disp-funckey-wnd"),
                         "bDispFUNCKEYWND",
                         false,
                     )
                     .into(),
                     Control::check(
                         "disp_status_bar",
-                        "ステータスバー表示(&S)",
+                        key!("settings-window-disp-status-bar"),
                         "bDispSTATUSBAR",
                         true,
                     )
@@ -186,31 +195,42 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                 vec![
                     Control::check(
                         "scroll_bar_horz",
-                        "水平スクロールバー(&R)",
+                        key!("settings-window-scroll-bar-horz"),
                         "bScrollBarHorz",
                         true,
                     )
                     .into(),
-                    Control::check("dark_mode", "ダークモード(&D)", "bDarkMode", false)
-                        .unavailable()
-                        .into(),
-                    Item::label("タブバー表示は\n[タブバー]タブにあります"),
+                    Control::check(
+                        "dark_mode",
+                        key!("settings-window-dark-mode"),
+                        "bDarkMode",
+                        false,
+                    )
+                    .unavailable()
+                    .into(),
+                    Item::label(key!("settings-window-tab-bar-note")),
                 ],
                 vec![
-                    Control::check("menu_icon", "アイコン付きメニュー(&I)", "bMenuIcon", true)
+                    Control::check(
+                        "menu_icon",
+                        key!("settings-window-menu-icon"),
+                        "bMenuIcon",
+                        true,
+                    )
+                    .into(),
+                    Control::button("win_size", key!("settings-window-win-size"), open_win_size)
                         .into(),
-                    Control::button("win_size", "位置と大きさの設定(&W)...", open_win_size).into(),
                 ],
             ])],
         ),
         Item::Columns(vec![
             vec![
                 Item::group(
-                    "ルーラー / 行番号",
+                    key!("settings-window-group-ruler"),
                     vec![
                         Control::number(
                             "ruler_height",
-                            "ルーラーの高さ(&E)",
+                            key!("settings-window-ruler-height"),
                             "nRulerHeight",
                             13,
                             ruler_min,
@@ -220,7 +240,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                         .into(),
                         Control::number(
                             "ruler_bottom_space",
-                            "ルーラーとテキストの隙間(&P)",
+                            key!("settings-window-ruler-bottom-space"),
                             "nRulerBottomSpace",
                             0,
                             0,
@@ -230,7 +250,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                         .into(),
                         Control::number(
                             "line_number_right_space",
-                            "行番号とテキストの隙間(&L)",
+                            key!("settings-window-line-number-right-space"),
                             "nLineNumberRightSpace",
                             0,
                             0,
@@ -241,18 +261,18 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                     ],
                 ),
                 Item::group(
-                    "分割ウィンドウ",
+                    key!("settings-window-group-splitter"),
                     vec![
                         Control::check(
                             "splitter_v_scroll",
-                            "垂直スクロールの同期をとる(&V)",
+                            key!("settings-window-splitter-v-scroll"),
                             "bSplitterWndVScroll",
                             true,
                         )
                         .into(),
                         Control::check(
                             "splitter_h_scroll",
-                            "水平スクロールの同期をとる(&H)",
+                            key!("settings-window-splitter-h-scroll"),
                             "bSplitterWndHScroll",
                             true,
                         )
@@ -262,19 +282,31 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
             ],
             vec![
                 Item::group(
-                    "ファンクションキー",
+                    key!("settings-window-group-funckey"),
                     vec![
                         Item::Row(vec![
-                            Control::radio("funckey_place", "上(&O)", "nFUNCKEYWND_Place", 0, 1)
-                                .when(funckey_bar_is_shown)
-                                .into(),
-                            Control::radio("funckey_place", "下(&B)", "nFUNCKEYWND_Place", 1, 1)
-                                .when(funckey_bar_is_shown)
-                                .into(),
+                            Control::radio(
+                                "funckey_place",
+                                key!("settings-window-funckey-place-top"),
+                                "nFUNCKEYWND_Place",
+                                0,
+                                1,
+                            )
+                            .when(funckey_bar_is_shown)
+                            .into(),
+                            Control::radio(
+                                "funckey_place",
+                                key!("settings-window-funckey-place-bottom"),
+                                "nFUNCKEYWND_Place",
+                                1,
+                                1,
+                            )
+                            .when(funckey_bar_is_shown)
+                            .into(),
                         ]),
                         Control::number(
                             "funckey_group_num",
-                            "グループボタン数(&G)",
+                            key!("settings-window-funckey-group-num"),
                             "nFUNCKEYWND_GroupNum",
                             4,
                             1,
@@ -286,10 +318,10 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                     ],
                 ),
                 Item::group(
-                    "言語",
+                    key!("settings-window-group-language"),
                     vec![
-                        Control::choice("language", "", "", 0, &[("日本語", 0)])
-                            .named("言語")
+                        Control::choice("language", Label::Empty, "", 0, LANGUAGES)
+                            .named(key!("settings-window-group-language"))
                             .unavailable()
                             .into(),
                     ],
@@ -301,22 +333,24 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
         Item::Hidden(
             WIN_SIZE_KEYS
                 .into_iter()
-                .map(|(id, key, default)| Control::choice(id, "", key, default, Choices::NONE))
+                .map(|(id, key, default)| {
+                    Control::choice(id, Label::Empty, key, default, Choices::NONE)
+                })
                 .collect(),
         ),
         Item::group(
-            "タイトルバー",
+            key!("settings-window-group-title-bar"),
             vec![
                 Control::text(
                     "win_caption_active",
-                    "アクティブ時(&1)",
+                    key!("settings-window-win-caption-active"),
                     "szWinCaptionActive",
                     CAPTION_ACTIVE,
                 )
                 .into(),
                 Control::text(
                     "win_caption_inactive",
-                    "非アクティブ時(&2)",
+                    key!("settings-window-win-caption-inactive"),
                     "szWinCaptionInactive",
                     CAPTION_INACTIVE,
                 )

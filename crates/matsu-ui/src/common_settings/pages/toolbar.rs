@@ -29,12 +29,13 @@ use gpui_component::{Disableable as _, h_flex, v_flex};
 use matsu_config::settings::CustomMenus;
 use matsu_config::settings::macros::RegisteredMacros;
 use matsu_config::{Profile, ProfileError};
+use matsu_i18n::{Key, key, tr};
 
 use super::super::Env;
 use super::super::dialog::CommonSettingsDialog;
 use super::super::func_lookup::{codes_of_kind, kind_choices, kind_name, kinds};
-use super::super::label::Choices;
-use super::super::model::{Control, Item, Value, Values};
+use super::super::label::{Choices, Label};
+use super::super::model::{Control, Item, Kind, Value, Values, parse_label};
 use crate::bars::toolbar::{ToolbarButtons, ToolbarFlat};
 use crate::bars::{self, icons};
 
@@ -44,9 +45,9 @@ const MAX_BUTTONS: usize = 512;
 /// `CMenuDrawer::TOOLBAR_BUTTON_F_TOOLBARWRAP`: the number of the button that wraps the line.
 const WRAP: i32 = 384;
 /// `STR_PROPCOMTOOL_ITEM1` to `ITEM3`.
-const ITEM_SEPARATOR: &str = "───────────";
-const ITEM_WRAP: &str = "――ツールバー折返――";
-const ITEM_UNKNOWN: &str = "────不　明────";
+const ITEM_SEPARATOR: Key = key!("settings-toolbar-separator-row");
+const ITEM_WRAP: Key = key!("settings-toolbar-wrap-row");
+const ITEM_UNKNOWN: Key = key!("settings-toolbar-unknown-row");
 
 /// The functions of a kind that have a button, as (button number, function code)
 /// (`FindToolbarNoFromCommandId`: a function with no button is left out).
@@ -70,13 +71,13 @@ pub(super) fn functions_of_kind(kind: i32) -> Vec<(i32, u16)> {
 /// table is a custom menu, so the names of the menus are not needed.
 pub(super) fn row_of(number: i32, macros: &RegisteredMacros) -> (String, Option<usize>) {
     match number {
-        0 => (ITEM_SEPARATOR.to_owned(), None),
-        WRAP => (ITEM_WRAP.to_owned(), None),
+        0 => (ITEM_SEPARATOR.text().to_owned(), None),
+        WRAP => (ITEM_WRAP.text().to_owned(), None),
         // A command that is not loaded is an unknown button (`-1` in Sakura).
         n if u16::try_from(n).is_ok_and(matsu_commands::plugin_commands::is_plugin_code)
             && !u16::try_from(n).is_ok_and(matsu_commands::plugin_commands::is_loaded) =>
         {
-            (ITEM_UNKNOWN.to_owned(), None)
+            (ITEM_UNKNOWN.text().to_owned(), None)
         }
         n if u16::try_from(n).is_ok_and(matsu_commands::plugin_commands::is_plugin_code) => {
             let code = u16::try_from(n).unwrap_or_default();
@@ -94,7 +95,7 @@ pub(super) fn row_of(number: i32, macros: &RegisteredMacros) -> (String, Option<
                         crate::func_name::funccode_to_name(code, &CustomMenus::default(), macros);
                     (name, bars::icon_of_function(code).filter(|&i| i == index))
                 }
-                None => (ITEM_UNKNOWN.to_owned(), None),
+                None => (ITEM_UNKNOWN.text().to_owned(), None),
             }
         }
     }
@@ -249,42 +250,54 @@ fn clear_function_choice(values: &mut Values, _: &'static str) {
 pub(in crate::common_settings) fn items() -> Vec<Item> {
     vec![
         Item::Hidden(vec![
-            Control::dynamic_choice("toolbar_kind", "種別(&K)", "", 0, kind_choices)
-                .on_change(clear_function_choice),
-            Control::choice("toolbar_func_sel", "", "", -1, Choices::NONE),
-            Control::choice("toolbar_res_sel", "", "", 0, Choices::NONE),
+            Control::dynamic_choice(
+                "toolbar_kind",
+                key!("settings-toolbar-kind"),
+                "",
+                0,
+                kind_choices,
+            )
+            .on_change(clear_function_choice),
+            Control::choice("toolbar_func_sel", Label::Empty, "", -1, Choices::NONE),
+            Control::choice("toolbar_res_sel", Label::Empty, "", 0, Choices::NONE),
             Control::numbers("toolbar_buttons", load, store),
-            Control::button("toolbar_delete", "削除(&D)", |d, _, cx| {
-                d.edit_toolbar(cx, Edit::delete)
-            })
+            Control::button(
+                "toolbar_delete",
+                key!("settings-toolbar-delete"),
+                |d, _, cx| d.edit_toolbar(cx, Edit::delete),
+            )
             .when(has_selection),
-            Control::button("toolbar_separator", "---(&S)", |d, _, cx| {
-                d.edit_toolbar(cx, Edit::insert_separator)
-            }),
-            Control::button("toolbar_insert", "→(&A)", |d, _, cx| {
-                d.edit_toolbar_function(cx, Edit::insert_function)
-            })
+            Control::button(
+                "toolbar_separator",
+                key!("settings-toolbar-separator"),
+                |d, _, cx| d.edit_toolbar(cx, Edit::insert_separator),
+            ),
+            Control::button(
+                "toolbar_insert",
+                key!("settings-toolbar-insert"),
+                |d, _, cx| d.edit_toolbar_function(cx, Edit::insert_function),
+            )
             .when(can_insert),
-            Control::button("toolbar_add", ">>(&B)", |d, _, cx| {
+            Control::button("toolbar_add", key!("settings-toolbar-add"), |d, _, cx| {
                 d.edit_toolbar_function(cx, Edit::add_function)
             })
             .when(has_function),
-            Control::button("toolbar_up", "↑(&U)", |d, _, cx| {
+            Control::button("toolbar_up", key!("settings-toolbar-up"), |d, _, cx| {
                 d.edit_toolbar(cx, Edit::up)
             })
             .when(can_move_up),
-            Control::button("toolbar_down", "↓(&O)", |d, _, cx| {
+            Control::button("toolbar_down", key!("settings-toolbar-down"), |d, _, cx| {
                 d.edit_toolbar(cx, Edit::down)
             })
             .when(can_move_down),
-            Control::button("toolbar_wrap", "折返(&W)", |d, _, cx| {
+            Control::button("toolbar_wrap", key!("settings-toolbar-wrap"), |d, _, cx| {
                 d.edit_toolbar(cx, Edit::insert_wrap)
             }),
         ]),
         Item::Row(vec![
             Control::check(
                 "toolbar_flat",
-                "フラットなボタン(&L)",
+                key!("settings-toolbar-flat"),
                 "bToolBarIsFlat",
                 true,
             )
@@ -477,9 +490,9 @@ fn draw(dialog: &CommonSettingsDialog, cx: &mut Context<CommonSettingsDialog>) -
         let Some(control) = controls.iter().find(|c| c.id == id).copied() else {
             return div().into_any_element();
         };
-        let (label, _) = super::super::model::parse_label(control.label.text());
+        let (label, _) = parse_label(control.label.text());
         let usable = dialog.is_usable(&control);
-        let super::super::model::Kind::Button { run } = control.kind else {
+        let Kind::Button { run } = control.kind else {
             return div().into_any_element();
         };
         Button::new(id)
@@ -509,17 +522,17 @@ fn draw(dialog: &CommonSettingsDialog, cx: &mut Context<CommonSettingsDialog>) -
                     h_flex()
                         .gap_1()
                         .items_center()
-                        .child("種別(K)")
+                        .child(parse_label(tr!("settings-toolbar-kind")).0)
                         .child(kind_button),
                 )
-                .child("機能(F)")
+                .child(parse_label(tr!("settings-toolbar-functions")).0)
                 .child(list_box("toolbar-functions", function_rows)),
         )
         .child(buttons)
         .child(
             v_flex()
                 .gap_1()
-                .child("ツールバー(T)")
+                .child(parse_label(tr!("settings-toolbar-buttons")).0)
                 .child(list_box("toolbar-buttons", button_rows)),
         )
         .into_any_element()

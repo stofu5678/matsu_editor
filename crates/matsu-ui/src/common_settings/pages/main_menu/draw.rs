@@ -11,6 +11,7 @@ use gpui_component::checkbox::Checkbox;
 use gpui_component::menu::{DropdownMenu as _, PopupMenu, PopupMenuItem};
 use gpui_component::{Disableable as _, h_flex, v_flex};
 use matsu_config::settings::RowKind;
+use matsu_i18n::tr;
 
 use super::super::super::dialog::CommonSettingsDialog;
 use super::super::super::func_lookup::{kind_name, menu_kinds};
@@ -43,7 +44,7 @@ pub(super) fn choosers(
             })
         });
     let parentheses = Checkbox::new("mainmenu-parentheses")
-        .label("アクセスキーを必ず( )付で表示(P)")
+        .label(parse_label(tr!("settings-main-menu-parentheses")).0)
         .checked(state_of(values).key_parentheses)
         .on_click(cx.listener(|this, on: &bool, _, cx| this.main_menu_set_parentheses(*on, cx)));
     h_flex()
@@ -54,7 +55,7 @@ pub(super) fn choosers(
             h_flex()
                 .gap_1()
                 .items_center()
-                .child("種別(K)")
+                .child(parse_label(tr!("settings-main-menu-kind")).0)
                 .child(kind_button),
         )
         .child(parentheses)
@@ -223,14 +224,14 @@ pub(super) fn lists(
         .child(
             v_flex()
                 .gap_1()
-                .child("機能(F)")
+                .child(parse_label(tr!("settings-main-menu-functions")).0)
                 .child(list_box("mainmenu-functions", function_rows)),
         )
         .child(buttons)
         .child(
             v_flex()
                 .gap_1()
-                .child("メニュー(M)")
+                .child(parse_label(tr!("settings-main-menu-tree")).0)
                 .child(list_box("mainmenu-tree", tree_rows)),
         )
         .into_any_element()

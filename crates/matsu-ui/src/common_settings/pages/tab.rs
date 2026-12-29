@@ -16,6 +16,7 @@
 
 use gpui::AnyWindowHandle;
 use matsu_config::settings::FontSetting;
+use matsu_i18n::{Key, key, tr};
 
 use super::super::CommonSettingsDialog;
 use super::super::Env;
@@ -26,9 +27,16 @@ use crate::tabs::flows;
 use crate::tabs::settings::{self, DispTabClose, TabFont, TabOptions, TabPosition};
 
 /// `DispTabCloseArr` (`CPropComTab.cpp`).
-const DISP_CLOSE: &[(&str, i32)] = &[("なし", 0), ("常に表示", 1), ("自動表示", 2)];
+const DISP_CLOSE: &[(Key, i32)] = &[
+    (key!("settings-tab-disp-close-none"), 0),
+    (key!("settings-tab-disp-close-always"), 1),
+    (key!("settings-tab-disp-close-auto"), 2),
+];
 /// `TabPosArr`: the tab place (`TabPosition_Top`, `TabPosition_Bottom`).
-const POSITION: &[(&str, i32)] = &[("上", 0), ("下", 1)];
+const POSITION: &[(Key, i32)] = &[
+    (key!("settings-tab-position-top"), 0),
+    (key!("settings-tab-position-bottom"), 1),
+];
 
 fn bar_is_shown(values: &Values) -> bool {
     values.bool("tab_bar")
@@ -40,13 +48,13 @@ fn bar_is_grouped(values: &Values) -> bool {
 
 pub(in crate::common_settings) fn items() -> Vec<Item> {
     vec![
-        Control::check("tab_bar", "タブバーを表示する(&D)", "bDispTabWnd", false).into(),
+        Control::check("tab_bar", key!("settings-tab-bar"), "bDispTabWnd", false).into(),
         Item::group(
-            "動作モード",
+            key!("settings-tab-group-mode"),
             vec![
                 Control::check(
                     "tab_grouped",
-                    "ウィンドウをまとめてグループ化する(&B)",
+                    key!("settings-tab-grouped"),
                     "bDispTabWndMultiWin",
                     true,
                 )
@@ -55,7 +63,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                 .into(),
                 Control::check(
                     "tab_retain_empty",
-                    "最後のファイルを閉じたとき(無題)文書を残す(&R)",
+                    key!("settings-tab-retain-empty"),
                     "bTab_RetainEmptyWin",
                     true,
                 )
@@ -63,7 +71,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                 .into(),
                 Control::check(
                     "tab_close_one_win",
-                    "ウィンドウの閉じるボタンは現在のファイルのみ閉じる(&C)",
+                    key!("settings-tab-close-one-win"),
                     "bTab_CloseOneWin",
                     false,
                 )
@@ -71,7 +79,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                 .into(),
                 Control::check(
                     "tab_open_new_win",
-                    "外部から起動するときは新しいウインドウで開く(&O)",
+                    key!("settings-tab-open-new-win"),
                     "bNewWindow",
                     false,
                 )
@@ -80,25 +88,30 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
             ],
         ),
         Item::group(
-            "タブの外観",
+            key!("settings-tab-group-appearance"),
             vec![
                 Item::Row(vec![
-                    Control::check("tab_icon", "アイコン表示(&I)", "bDispTabIcon", false)
+                    Control::check("tab_icon", key!("settings-tab-icon"), "bDispTabIcon", false)
                         .when(bar_is_shown)
                         .into(),
-                    Control::check("tab_same_width", "等幅(&E)", "bSameTabWidth", false)
-                        .when(bar_is_shown)
-                        .into(),
+                    Control::check(
+                        "tab_same_width",
+                        key!("settings-tab-same-width"),
+                        "bSameTabWidth",
+                        false,
+                    )
+                    .when(bar_is_shown)
+                    .into(),
                     Control::choice(
                         "tab_disp_close",
-                        "閉じるボタン(&X)",
+                        key!("settings-tab-disp-close"),
                         "bDispTabClose",
                         0,
                         DISP_CLOSE,
                     )
                     .when(bar_is_shown)
                     .into(),
-                    Control::button("tab_font", "フォント(&F)...", choose_tab_font)
+                    Control::button("tab_font", key!("settings-tab-font"), choose_tab_font)
                         .when(bar_is_shown)
                         .into(),
                     Item::Custom(tab_font_label),
@@ -112,22 +125,33 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                 Item::Row(vec![
                     Control::check(
                         "tab_sort_list",
-                        "タブ一覧をソートする(&S)",
+                        key!("settings-tab-sort-list"),
                         "bSortTabList",
                         true,
                     )
                     .when(bar_is_shown)
                     .into(),
-                    Control::check("tab_multi_line", "多段(&M)", "bTabMultiLine", false)
-                        .when(bar_is_shown)
-                        .into(),
-                    Control::choice("tab_position", "表示位置(&P)", "eTabPosition", 0, POSITION)
-                        .when(bar_is_shown)
-                        .into(),
+                    Control::check(
+                        "tab_multi_line",
+                        key!("settings-tab-multi-line"),
+                        "bTabMultiLine",
+                        false,
+                    )
+                    .when(bar_is_shown)
+                    .into(),
+                    Control::choice(
+                        "tab_position",
+                        key!("settings-tab-position"),
+                        "eTabPosition",
+                        0,
+                        POSITION,
+                    )
+                    .when(bar_is_shown)
+                    .into(),
                 ]),
                 Control::text(
                     "tab_caption",
-                    "タイトル(&T)",
+                    key!("settings-tab-caption"),
                     "szTabWndCaption",
                     caption::DEFAULT,
                 )
@@ -136,11 +160,11 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
             ],
         ),
         Item::group(
-            "その他",
+            key!("settings-tab-group-others"),
             vec![
                 Control::check(
                     "tab_change_by_wheel",
-                    "マウスホイールでタブ切替(&W)",
+                    key!("settings-tab-change-by-wheel"),
                     "bChgWndByWheel",
                     false,
                 )
@@ -224,7 +248,7 @@ pub(in crate::common_settings) fn blocked(
         && crate::file_ops::windows::workspaces(cx)
             .into_iter()
             .any(|(handle, _)| crate::file_ops::windows::has_pending(cx, handle));
-    reading.then_some("ファイルの読み込み中は、タブの表示を切り替えられない")
+    reading.then(|| tr!("settings-tab-blocked"))
 }
 
 /// What OK does to the windows: the bar and the grouping are switched for every window at once,

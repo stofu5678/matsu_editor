@@ -1,4 +1,6 @@
-### The texts of these pages of the common settings: 全般.
+### The texts of these pages of the common settings: 全般, ウィンドウ, メインメニュー, ツールバー, タブバー,
+### ステータスバー, カスタムメニュー.
+### The texts under "Texts of MATSU Editor" are not Sakura's.
 ###
 ### They are from Sakura Editor (https://github.com/sakura-editor/sakura, commit
 ### 48db6c7c25e2d98bdf47baab201826b4da8c7303), sakura_lang/sakura_rc_en-US.rc, and were
@@ -111,3 +113,222 @@ settings-general-clear-mru-folder-question =
 settings-general-clear-mru-folder-done =
     Deleted recent folder history
     {""}
+
+## ウィンドウ (the dialog IDD_PROP_WIN)
+
+settings-window-group-basic = Basic Settings
+settings-window-disp-toolbar = Show Toolbar(&T)
+settings-window-disp-funckey-wnd = Show Function Key(&K)
+settings-window-disp-status-bar = Show Status Bar(&S)
+settings-window-scroll-bar-horz = Horizontal Scrollbar(&R)
+settings-window-dark-mode = Dark Mode(&D)
+# A note: whether the tab bar is shown is chosen on the page タブバー (settings-page-tab)
+# Sakura has "NB: Tab-Bar display is in the tab bar tab", but the page is called "Tabs".
+settings-window-tab-bar-note =
+    Showing the tab bar is
+    on the page [Tabs]
+settings-window-menu-icon = Menu Icon(&I)
+settings-window-win-size = Window pos && size(&W)...
+
+settings-window-group-ruler = Ruler / Line Numbering
+settings-window-ruler-height = Ruler Height(&E)
+settings-window-ruler-bottom-space = Ruler and Text spacing(&P)
+settings-window-line-number-right-space = Line number and Text spacing(&L)
+
+settings-window-group-splitter = Split Window
+settings-window-splitter-v-scroll = Sync'd to vertical scroll(&V)
+settings-window-splitter-h-scroll = Sync'd to horizontal scroll(&H)
+
+settings-window-group-funckey = Function Key
+settings-window-funckey-place-top = Top(&O)
+settings-window-funckey-place-bottom = Bottom(&B)
+settings-window-funckey-group-num = Group Button nr.(&G)
+
+settings-window-group-language = Language
+# The language of these texts, by its own name: the only choice so far
+settings-window-language-name = English
+
+settings-window-group-title-bar = Title Bar
+settings-window-win-caption-active = When Active(&1)
+settings-window-win-caption-inactive = When Inactive(&2)
+
+## メインメニュー (the dialog IDD_PROP_MAINMENU)
+
+# The titles of the kinds of functions, the list of functions and the tree of the menu
+settings-main-menu-kind = Category(&K)
+settings-main-menu-functions = Function(&F)
+settings-main-menu-tree = Menu(&M)
+# Sakura has no "Always", but a key that is a letter of the name is shown in brackets only with this box.
+settings-main-menu-parentheses = Always display Access Key in ( )(&P)
+
+# The buttons between the lists. -node is for a new submenu; -above, -below and -add put the chosen function before
+# the selected row, after it, and at the end; -expand and -collapse are for the whole tree.
+settings-main-menu-delete = Delete(&D)
+settings-main-menu-node = New Node(&N)
+settings-main-menu-separator = ---(&S)
+settings-main-menu-above = Ins Bef.(&Q)
+settings-main-menu-below = Ins Aft.(&A)
+settings-main-menu-add = Ins Bot.(&B)
+settings-main-menu-up = Up(&U)
+settings-main-menu-down = Down(&O)
+settings-main-menu-right = Right(&R)
+settings-main-menu-left = Left(&L)
+# Sakura has "Expand", but the button opens every node.
+settings-main-menu-expand = Expand All(&H)
+# Sakura has "Collapse", but the button closes every node.
+settings-main-menu-collapse = Collapse All(&Z)
+
+settings-main-menu-import = Import(&I)...
+settings-main-menu-export = Export(&X)...
+settings-main-menu-check = Validate(&T)
+settings-main-menu-clear = Erase All(&C)
+settings-main-menu-initialize = Load Default(&E)
+
+# The line that stands for a separator in the tree
+settings-main-menu-separator-row = --------------------
+
+# The questions of the buttons (OK and キャンセル)
+settings-main-menu-clear-question = Are you sure you want to erase menu settings?
+settings-main-menu-initialize-question = Are you sure you want to load default menu settings?
+# Sakura has "delete selected item", but the question comes when there are items under it, which go too.
+settings-main-menu-delete-question =
+    Are you sure you want to delete the selected item
+    and the items under it?
+
+# What 検査 found: one line for each problem, or that there is none
+settings-main-menu-check-ok = No problems detected.
+# Sakura has "Not include [Common Settings]".
+settings-main-menu-check-no-settings = There is no [Common Settings].
+settings-main-menu-check-too-many-tops = Too many top-level items
+settings-main-menu-check-too-many-rows = Too many items
+settings-main-menu-check-duplicate-key = There is access key duplicate.
+settings-main-menu-check-no-key = There is access key not set.
+
+# Sakura has "Is different format main menu setting file"; this is what it has for the custom menus.
+settings-main-menu-wrong-format =
+    Main Menu setting file's format is wrong.
+
+    { $path }
+
+## ツールバー (the dialog IDD_PROP_TOOLBAR)
+
+# The titles of the kinds of functions, the list of functions and the list of the buttons of the toolbar
+settings-toolbar-kind = Category(&K)
+settings-toolbar-functions = Function(&F)
+settings-toolbar-buttons = Toolbar(&T)
+settings-toolbar-flat = Flat Button Style(&L)
+
+# The buttons between the lists. -insert puts the chosen function before the selected row, -add at the end, and -wrap
+# puts in a line break of the toolbar.
+settings-toolbar-delete = Delete(&D)
+settings-toolbar-separator = ---(&S)
+settings-toolbar-insert = Ins(&A)
+settings-toolbar-add = Add(&B)
+settings-toolbar-up = Up(&U)
+settings-toolbar-down = Down(&O)
+settings-toolbar-wrap = New Line(&W)
+
+# The rows of the list of buttons that are not a function: a separator, a line break, and a button that MATSU Editor does
+# not know
+settings-toolbar-separator-row = ---------------------
+settings-toolbar-wrap-row = -- Tool Bar Break --
+# Sakura has "disabled", but the button is one that is not known.
+settings-toolbar-unknown-row = ----- unknown -----
+
+## タブバー (the dialog IDD_PROP_TAB)
+
+settings-tab-bar = Show Tab bar(&D)
+
+# Sakura has "Automatic Mode", but nothing here is automatic.
+settings-tab-group-mode = Operation Mode
+settings-tab-grouped = Tab-Group uses common window(&B)
+settings-tab-retain-empty = After closing last document, open a new blank document(&R)
+settings-tab-close-one-win = Closing main window closes only the active file(&C)
+settings-tab-open-new-win = Open in New Window when start from outside(&O)
+
+settings-tab-group-appearance = Appearance of Tabs
+settings-tab-icon = Display Icons(&I)
+settings-tab-same-width = Fixed Width(&E)
+settings-tab-disp-close = Close Btn(&X)
+settings-tab-disp-close-none = None
+settings-tab-disp-close-always = Always
+settings-tab-disp-close-auto = Auto
+settings-tab-font = Font(&F)...
+settings-tab-sort-list = Sort Tab List(&S)
+settings-tab-multi-line = Multi Line(&M)
+settings-tab-position = Position(&P)
+settings-tab-position-top = Top
+settings-tab-position-bottom = Bottom
+settings-tab-caption = Title(&T)
+
+settings-tab-group-others = Misc
+settings-tab-change-by-wheel = Change tabs using mouse Wheel(&W)
+
+## ステータスバー (the dialog IDD_PROP_STATUSBAR)
+
+settings-status-bar-group-char-code = Character Code
+settings-status-bar-disp-unicode-in-sjis = Display Character Code by Unicode when using SJIS, Latin1(&S)
+settings-status-bar-disp-unicode-in-jis = Display Character Code by Unicode when using JIS(&J)
+settings-status-bar-disp-unicode-in-euc = Display Character Code by Unicode when using EUC(&E)
+settings-status-bar-disp-utf8-codepoint = Display Code Point when using UTF-8, CESU-8(&8)
+settings-status-bar-disp-sp-codepoint = Display Code Point for Surrogate Pair(&P)
+
+settings-status-bar-group-char-count = Character Count
+# Sakura has no "Selected", but it is only the count of the selected text.
+settings-status-bar-disp-sel-count-by-byte = Display Selected Character Count by Bytes(&B)   * HIGH LOAD
+settings-status-bar-disp-col-by-char = Display Column by Character Count(&C)
+
+## カスタムメニュー (the dialog IDD_PROP_CUSTMENU)
+
+# The titles of the kinds of functions, the list of functions, the menu that is edited and the list of its items
+settings-custom-menu-kind = Category(&K)
+settings-custom-menu-functions = Function(&F)
+settings-custom-menu-menu = Select(&C)
+settings-custom-menu-items = Menu(&M)
+settings-custom-menu-name = Menu Name(&N)
+# The button that takes the name from the box
+settings-custom-menu-set-name = Set(&R)
+settings-custom-menu-submenu = Display as Sub Menu(&S)
+
+# The buttons between the lists. -insert puts the chosen function before the selected item, -add at the end.
+settings-custom-menu-delete = Del(&D)
+settings-custom-menu-separator = ---(&S)
+settings-custom-menu-insert = Insert(&A)
+settings-custom-menu-add = Ins. Bot.(&B)
+settings-custom-menu-up = Up(&U)
+settings-custom-menu-down = Down(&O)
+
+settings-custom-menu-import = Import(&I)...
+settings-custom-menu-export = Export(&X)...
+
+# The line that stands for a separator in the list
+settings-custom-menu-separator-row = --------------------------
+
+settings-custom-menu-wrong-format =
+    Custom Menu setting file's format is wrong.
+
+    { $path }
+
+## Texts of MATSU Editor
+
+# Of the page メインメニュー: the box with the name of a node and the box with the access key of a row, each with the
+# button that takes the text from the box
+settings-main-menu-name = Node name(&V)
+settings-main-menu-set-name = Set(&J)
+settings-main-menu-key = Access key(&Y)
+settings-main-menu-set-key = Set(&G)
+# A row with a command that MATSU Editor does not know, and what the file has for it
+settings-main-menu-unknown-row = (unknown) { $text }
+# The dialog that chooses the file to import, and its button
+settings-main-menu-import-title = Import the main menu
+settings-main-menu-import-choose = Import
+
+# Of the page タブバー: why OK does nothing
+settings-tab-blocked = The tab bar cannot be changed while a file is being read
+
+# Of the page カスタムメニュー: as those of the main menu
+settings-custom-menu-key = Access key(&Y)
+settings-custom-menu-set-key = Set(&G)
+settings-custom-menu-unknown-row = (unknown) { $text }
+settings-custom-menu-import-title = Import the custom menus
+settings-custom-menu-import-choose = Import
