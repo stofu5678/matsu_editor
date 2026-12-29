@@ -414,6 +414,16 @@ impl Look<'_> {
             self.faults
                 .push(format!("{name}: the button to cancel is not in sight"));
         }
+        // a part of these scrolls in a window of the usual size
+        if TALL.iter().any(|tall| name.starts_with(tall)) {
+            let width = px(1000.);
+            self.cx
+                .simulate_window_resize(window, size(width, px(1600.)));
+            self.look(&format!("tall: {name}"), window, false);
+            // the next window opens as this one was
+            self.cx
+                .simulate_window_resize(window, size(width, px(700.)));
+        }
     }
 
     /// Gives the texts that are there in their whole height.
@@ -697,6 +707,9 @@ const WITH_CANCEL: [&str; 11] = [
     "F_ONELINER_DIALOG",
 ];
 
+/// The dialogs that are looked at in a high window too, where nothing of them scrolls.
+const TALL: [&str; 3] = ["F_GREP_", "F_PRINT_PAGESETUP", "ai ask"];
+
 /// The panes, which every window has after one opened it: a dialog has less room then.
 const PANES: [&str; 3] = ["F_OUTLINE", "F_BOOKMARK_VIEW", "F_FILETREE"];
 
@@ -739,6 +752,8 @@ fn is_fine(fault: &str) -> bool {
             "F_GREP_",
             "F_PRINT_PAGESETUP",
             "ai ask",
+            // the details of what is sent, which are whole in "ai confirm"
+            "tall: ai ask",
         ];
         scrolls.iter().any(|place| name.starts_with(place))
             || rest

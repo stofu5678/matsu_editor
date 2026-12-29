@@ -1341,12 +1341,14 @@ impl Render for GrepPanel {
                         this.change(|s| s.charset = next_charset(s.charset), cx);
                     })),
             );
-        // Always in sight, also when the part above them scrolls: that ends without a padding for them.
+        // Always in sight, also when the part above them scrolls: that ends with half of the gap.
         let buttons = h_flex()
             .gap_2()
             .flex_wrap()
             .flex_none()
-            .p_2()
+            .px_2()
+            .pt_1()
+            .pb_2()
             .child(
                 Button::new("grep-ok")
                     .labelled(if self.replace_mode {
@@ -1435,6 +1437,8 @@ impl Render for GrepPanel {
                                     .min_h_0()
                                     .px_2()
                                     .pt_2()
+                                    // the letters of the last row reach below it
+                                    .pb_1()
                                     .gap_2()
                                     .flex()
                                     .flex_col()
