@@ -933,7 +933,12 @@ mod tests {
     fn the_icons_of_the_components_are_in_the_assets() {
         use gpui::AssetSource as _;
         use gpui_component::{IconName, IconNamed as _};
-        for icon in [IconName::Check, IconName::ChevronRight, IconName::Close] {
+        for icon in [
+            IconName::Check,
+            IconName::ChevronDown,
+            IconName::ChevronRight,
+            IconName::Close,
+        ] {
             let path = icon.path();
             let svg = gpui_kit_assets::Assets.load(&path).unwrap();
             assert!(svg.is_some_and(|bytes| !bytes.is_empty()), "{path}");

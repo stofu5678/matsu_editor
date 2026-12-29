@@ -7,8 +7,8 @@ use std::time::Duration;
 
 use gpui::{
     AnyElement, AnyWindowHandle, App, AppContext as _, Bounds, Context, ElementId, Entity,
-    FocusHandle, Global, IntoElement as _, Render, SharedString, Styled as _, Window, WindowBounds,
-    WindowOptions, px, size,
+    FocusHandle, Global, InteractiveElement as _, IntoElement as _, ParentElement as _, Render,
+    SharedString, Styled as _, Window, WindowBounds, WindowOptions, div, px, size,
 };
 use gpui_component::button::Button;
 use gpui_component::menu::{DropdownMenu as _, PopupMenuItem};
@@ -138,13 +138,19 @@ pub(super) fn set_dropdown(
         shown.into()
     };
     let pick: Pick = Rc::new(pick);
-    Button::new(id)
+    let id = id.into();
+    let selector = id.to_string();
+    let button = Button::new(id)
+        .debug_selector(move || selector)
         .label(label)
+        .dropdown_caret(true)
         // A screen reader reads the slot and the set (the label alone may be blank).
         .accessibility_label(name)
         // A blank label must not shrink the list to a small square: it keeps the width of the other
         // drop-down lists of the settings.
         .min_w(px(CHOOSER_WIDTH))
+        // where there is no room for the whole name, it ends with "…" before the arrow
+        .max_w_full()
         .dropdown_menu(move |menu, _, _| {
             let blank = {
                 let pick = pick.clone();
@@ -161,6 +167,6 @@ pub(super) fn set_dropdown(
                             .on_click(move |_, window, cx| pick(number, window, cx)),
                     )
                 })
-        })
-        .into_any_element()
+        });
+    div().min_w_0().child(button).into_any_element()
 }

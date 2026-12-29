@@ -203,7 +203,8 @@ settings-keys-assigned = 機能に割り当てられているキー(&G)
 # The keys of the keyboard
 settings-keys-shift = &Shift
 settings-keys-ctrl = &Ctrl
-settings-keys-alt = A&Lt
+# Sakura has `A&Lt`, which is seen as "ALt" (a slip: its English resource has `A&lt`)
+settings-keys-alt = A&lt
 settings-keys-assign = 割当(&B)
 settings-keys-release = 解除(&R)
 settings-keys-import = インポート(&I)...

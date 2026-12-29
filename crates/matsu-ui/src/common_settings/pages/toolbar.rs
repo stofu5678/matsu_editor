@@ -481,6 +481,7 @@ fn draw(dialog: &CommonSettingsDialog, cx: &mut Context<CommonSettingsDialog>) -
         .max_w_full()
         .debug_selector(|| "toolbar-kind".into())
         .label(kind_name(kind))
+        .dropdown_caret(true)
         .dropdown_menu(move |menu, _, _| {
             kinds().fold(menu, |menu, (name, value)| {
                 let weak = weak.clone();

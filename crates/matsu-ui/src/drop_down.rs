@@ -288,7 +288,8 @@ impl DropDown {
             .w(look.width)
             .child(
                 Button::new(id)
-                    .label(format!("{text}  v"))
+                    .label(text.to_owned())
+                    .dropdown_caret(true)
                     .w_full()
                     .disabled(!usable)
                     .on_click(cx.listener(move |this, _, window, cx| toggle(this, window, cx))),

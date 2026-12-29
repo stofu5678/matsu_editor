@@ -953,7 +953,8 @@ impl PrintSettingDialog {
             }))
             .child(
                 Button::new(id)
-                    .label(format!("{text}  v"))
+                    .label(text.to_owned())
+                    .dropdown_caret(true)
                     .w_full()
                     .on_click(
                         cx.listener(move |this, _, window, cx| this.toggle_list(list, window, cx)),
