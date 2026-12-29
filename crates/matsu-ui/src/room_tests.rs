@@ -766,6 +766,14 @@ fn the_dialogs_have_room_for_the_texts_of_every_language_and_for_longer_ones() {
         });
         return;
     };
+    // first of all: the settings take their default names, as those of the file types, when they are read
+    if texts == LONG {
+        matsu_i18n::set_language(Language::English);
+        matsu_i18n::long_texts::turn_on();
+    } else {
+        let language = Language::ALL.into_iter().find(|l| l.tag() == texts);
+        matsu_i18n::set_language(language.expect("the tag of a language"));
+    }
     let letters = Letters::default();
     let mut cx = context(&letters);
     let ini = "[Common]\r\nbDispFUNCKEYWND=1\r\n";
@@ -775,13 +783,6 @@ fn the_dialogs_have_room_for_the_texts_of_every_language_and_for_longer_ones() {
         let prefs = crate::print_setting::PrintPrefs::load(crate::settings::ini_store(app));
         crate::print_setting::install(app, prefs);
     });
-    if texts == LONG {
-        matsu_i18n::set_language(Language::English);
-        matsu_i18n::long_texts::turn_on();
-    } else {
-        let language = Language::ALL.into_iter().find(|l| l.tag() == texts);
-        matsu_i18n::set_language(language.expect("the tag of a language"));
-    }
     let mut look = Look {
         cx: &mut cx,
         letters,
