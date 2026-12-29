@@ -53,7 +53,7 @@
 | 全角、半角 | full-width、half-width | 全角、半角 | 印刷のページ設定だけは、幅が足りないので Fullwidth、Halfwidth |
 | 禁則（行頭、行末） | Cannot start a line、Cannot end a line | 避头、避尾 | |
 | ぶら下げ | hang | 悬挂 | 行の外に出すこと。「折り返さない」ではない |
-| 検索、置換 | find（ボタンと欄）・search（働き）、replace | 查找（ボタンと欄）・搜索（働き）、替换 | |
+| 検索、置換 | find（ボタンと欄）・search（働き）、replace | 查找（ボタンと欄）・搜索（働き）、替换 | 中国語の検索ボックスは 搜索框 |
 | 該当行マーク | bookmark（matching lines） | 书签（匹配行） | |
 | タグジャンプ | Tag Jump | 标签跳转 | 2 語 |
 | タブ、タブバー、TAB（文字） | tab、Tab Bar、tab | 标签页、标签栏、制表符 | 中国語の 标签 だけなら、タグジャンプのタグ |

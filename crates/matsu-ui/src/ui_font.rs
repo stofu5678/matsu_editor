@@ -51,8 +51,8 @@ fn choose(language: Language, os: Os, installed: impl Fn(&str) -> bool) -> Optio
         .find(|family| installed(family))
 }
 
-/// Gives the theme the font of the language of the program, and gpui-component its language. Call it after `gpui_component::init` and after a change of
-/// the language.
+/// Gives the theme the font of the language of the program, and gpui-component its language. Call it after
+/// `gpui_component::init` and after a change of the language.
 pub(crate) fn follow_language(cx: &mut App) {
     gpui_component::set_locale(locale_of_components(matsu_i18n::language()));
     let family = choose(matsu_i18n::language(), Os::current(), |family| {

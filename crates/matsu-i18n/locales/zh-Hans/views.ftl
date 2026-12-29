@@ -145,7 +145,7 @@ diff-radio-new = 新文件(N)
 diff-radio-old = 旧文件(D)
 diff-jump = 移至下一处差异(上一处差异)时
 diff-check-notify = 未找到时显示提示(M)
-diff-check-wrap = 从开头（末尾）重新查找(Z)
+diff-check-wrap = 从开头（末尾）重新搜索(Z)
 diff-check-notify-none = 没有差异时显示提示
 
 ## DIFF差分表示: the messages

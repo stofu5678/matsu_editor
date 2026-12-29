@@ -382,7 +382,7 @@ print-not-saved = (未保存)
 # STR_PREVIEW_ONLY: in the place of the number of the page
 print-preview-only = (仅在打印预览中可用)
 # STR_ERR_DLGPRNPRVW3_1, and a layout that was stopped
-print-no-printable-area = 打印页面设置错误：没有可打印区域
+print-no-printable-area = 页面设置错误：没有可打印区域
 print-layout-stopped = 已停止排版
 
 ## Read aloud by a screen reader, not drawn

@@ -167,7 +167,7 @@ settings-format-group-quote-string = 引用符(&Q)
 
 settings-search-group-search = 搜索/替换/Grep
 settings-search-caret-text-for-search = 将光标处的字符串作为默认查找字符串(&C)
-settings-search-inherit-key-other-view = 查找下一个/上一个时沿用其他视图中更改的查找条件(&I)
+settings-search-inherit-key-other-view = 查找下一个/上一个时沿用其他视图中更改的搜索条件(&I)
 settings-search-regexp-lib = 指定正则表达式库(&L)
 
 settings-search-group-grep = Grep

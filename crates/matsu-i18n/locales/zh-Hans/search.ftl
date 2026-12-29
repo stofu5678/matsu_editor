@@ -36,7 +36,7 @@ search-whole-word = 全词匹配(W)
 search-match-case = 区分大小写(C)
 search-regex = 正则表达式(E)
 search-notify-not-found = 未找到时显示提示(M)
-search-wrap = 从开头（末尾）重新查找(Z)
+search-wrap = 从开头（末尾）重新搜索(Z)
 search-auto-close-find = 自动关闭查找对话框(L)
 search-auto-close-replace = 自动关闭替换对话框(L)
 search-consecutive = “全部替换”重复执行替换(I)
@@ -77,8 +77,8 @@ search-regex-error =
     正则表达式的语法有误。
     详细信息：{ $reason }
 # The status bar: the triangle tells the direction (down, up)
-search-wrapped-next = ▼已从开头重新查找
-search-wrapped-prev = ▲已从末尾重新查找
+search-wrapped-next = ▼已从开头重新搜索
+search-wrapped-prev = ▲已从末尾重新搜索
 search-not-found-next = ▽未找到
 search-not-found-prev = △未找到
 # The box that tells it. $text is what was looked for
@@ -106,7 +106,7 @@ grep-exclude-folder = 排除文件夹(K)
 grep-browse = 浏览(O)
 grep-up = 上级(U)
 grep-current-folder = 当前文件夹(G)
-grep-this-text = 从正在编辑的文本中查找(M)
+grep-this-text = 从正在编辑的文本中搜索(M)
 # In the boxes ファイル and フォルダー while 編集中のテキストから検索 is on
 grep-this-document = (当前文档)
 grep-sub-folder = 同时搜索子文件夹(S)
@@ -256,7 +256,7 @@ search-after-name = 替换为
 search-after-history = “替换为”的历史记录
 search-line-name = 行号
 # The status bar. $reason says why, in the words of another part of the program
-search-failed = 无法查找: { $reason }
+search-failed = 无法搜索: { $reason }
 search-replace-failed = 无法替换: { $reason }
 search-no-start-position = 尚无搜索起始位置
 search-migemo-dictionary-path = MIGEMO 词典的路径中有系统编码无法表示的字符。
@@ -302,8 +302,8 @@ tags-list-title-keyword = 指定关键字进行标签跳转
 tags-list-keyword-hint = 关键字
 # Read aloud by a screen reader, not drawn: the list, a row of it, the box and its list, and the "..." button
 tags-list-name = 标签
-tags-list-row = { $keyword }、{ $line } 行、{ $kind }、{ $file }
-tags-list-row-with-note = { $keyword }、{ $line } 行、{ $kind }、{ $file }、{ $note }
+tags-list-row = { $keyword }、第 { $line } 行、{ $kind }、{ $file }
+tags-list-row-with-note = { $keyword }、第 { $line } 行、{ $kind }、{ $file }、{ $note }
 tags-list-keyword-name = 关键字
 tags-list-keyword-history = 关键字的历史记录
 tags-make-browse = 浏览标签生成文件夹
