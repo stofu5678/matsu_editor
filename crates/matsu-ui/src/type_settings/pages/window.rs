@@ -21,7 +21,7 @@ use super::super::ids::{
     DEFAULT_EOL, IME_STATE, IME_SWITCH, LINE_NUM_MODE, LINE_NUM_WIDTH, LINE_TERM_CHAR,
     LINE_TERM_TYPE, PRIOR_CESU8, USE_DOC_ICON,
 };
-use crate::common_settings::label::Choices;
+use crate::common_settings::label::{Choices, Label};
 use crate::common_settings::model::{Control, Item, Value, Values};
 
 /// `aszEolStr` and `aeEolType`: the line endings of a new document.
@@ -334,7 +334,7 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
                 key!("types-window-group-bg"),
                 vec![
                     Item::Row(vec![
-                        Control::text(BG_PATH, "", "", "")
+                        Control::text(BG_PATH, Label::Empty, "", "")
                             .named(key!("types-window-bg-path-name"))
                             .into(),
                         Control::button(

@@ -4,6 +4,7 @@
 
 use matsu_config::Profile;
 
+use super::label::Label;
 use super::model::{Control, Item, Kind};
 use super::{Page, all_controls};
 
@@ -62,12 +63,15 @@ fn every_input_of_the_type_settings_has_a_name() {
 
 #[test]
 fn a_name_given_by_the_page_wins_over_the_label() {
-    let plain = Control::text("a", "名前(&N)", "k", "");
+    let plain = Control::text("a", Label::Name("名前(&N)"), "k", "");
     assert_eq!(plain.accessible_name(), "名前");
-    let empty = Control::text("b", "", "k", "");
+    let empty = Control::text("b", Label::Empty, "k", "");
     assert_eq!(empty.accessible_name(), "");
-    assert_eq!(empty.named("見出し記号").accessible_name(), "見出し記号");
-    assert_eq!(plain.named("別名").accessible_name(), "別名");
+    assert_eq!(
+        empty.named(Label::Name("見出し記号")).accessible_name(),
+        "見出し記号"
+    );
+    assert_eq!(plain.named(Label::Name("別名")).accessible_name(), "別名");
 }
 
 use crate::a11y::says_nothing;
@@ -108,10 +112,11 @@ fn every_button_and_table_of_the_type_settings_says_what_it_is() {
 
 #[test]
 fn a_browse_button_is_named_for_what_it_browses() {
-    let browse = Control::button("b", "...", |_, _, _| {}).named("マクロフォルダーを参照");
+    let browse = Control::button("b", Label::Name("..."), |_, _, _| {})
+        .named(Label::Name("マクロフォルダーを参照"));
     assert_eq!(browse.accessible_name(), "マクロフォルダーを参照");
     assert!(says_nothing(
-        &Control::button("b", "...", |_, _, _| {}).accessible_name()
+        &Control::button("b", Label::Name("..."), |_, _, _| {}).accessible_name()
     ));
 }
 
