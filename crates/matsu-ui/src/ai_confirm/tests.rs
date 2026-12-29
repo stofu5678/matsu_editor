@@ -339,7 +339,7 @@ fn the_title_and_the_buttons_stay_in_an_area_of_little_height(cx: &mut TestAppCo
     let (view, cx) = setup(cx);
     for text in texts_that_fill() {
         let mut request = request_for(&text);
-        request.lead = Some(crate::ai_send::PLAIN_NOTICE);
+        request.lead = Some(crate::ai_send::Target::Selection.plain_notice());
         let _slot = open(&view, cx, request);
         // a high area first: the text between the title and the buttons has its full height there
         resize(cx, 1200.);

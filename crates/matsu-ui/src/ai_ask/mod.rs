@@ -46,12 +46,25 @@ use crate::ai_confirm::{
     DONT_SEND, FOCUS_RING, MIDDLE_MIN_HEIGHT, MUTED_TEXT, Request as ConfirmRequest, SEND, button,
     contents, details, framed, overlay, ring_color,
 };
+use crate::ai_send::Target;
 use crate::view::EditorView;
 
 /// The line at the top of the details while there is an instruction.
-const LEAD: Key = key!("ai-ask-lead");
+fn lead(target: Target) -> Key {
+    match target {
+        Target::Selection => key!("ai-ask-lead"),
+        Target::Document => key!("ai-ask-lead-document"),
+    }
+}
+
 /// The line at the top of the details while the instruction is empty.
-const LEAD_EMPTY: Key = key!("ai-ask-lead-empty");
+fn lead_empty(target: Target) -> Key {
+    match target {
+        Target::Selection => key!("ai-ask-lead-empty"),
+        Target::Document => key!("ai-ask-lead-empty-document"),
+    }
+}
+
 /// How many rows of the history are shown at once (the rest is reached with the scroll or the keys).
 const HISTORY_ROWS: usize = 4;
 /// The least height of a list, in pixels: one row and the border.
@@ -83,6 +96,8 @@ pub(crate) struct Destination {
 pub(crate) struct Request {
     /// What the target text looks like (the same range as the standard input is read from).
     pub material: TextPreview,
+    /// Which text it is.
+    pub target: Target,
     /// The destinations to choose from; at least one.
     pub destinations: Vec<Destination>,
     /// The instructions of this run, the newest first.
@@ -245,9 +260,12 @@ impl AiAskDialog {
         let (preview, lead) = match instruction_head(&self.value(cx)) {
             Ok(head) => (
                 preview_with_head(&head, &self.request.material, &PreviewLimits::default()),
-                LEAD,
+                lead(self.request.target),
             ),
-            Err(_) => (self.request.material.clone(), LEAD_EMPTY),
+            Err(_) => (
+                self.request.material.clone(),
+                lead_empty(self.request.target),
+            ),
         };
         ConfirmRequest {
             name: destination.name.clone(),
