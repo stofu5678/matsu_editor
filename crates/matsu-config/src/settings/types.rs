@@ -693,7 +693,7 @@ impl TypeSettings {
         self.key_help = (0..MAX_KEYHELP_FILES)
             .map_while(|i| {
                 profile
-                    .get(s, &key_help_key(i))
+                    .get(s, &format!("KDct[{i:02}]"))
                     .and_then(KeyHelpDict::parse)
                     .filter(|dict| !dict.path.is_empty())
             })
@@ -705,7 +705,7 @@ impl TypeSettings {
     fn write_key_help(&self, profile: &mut Profile, s: &str) -> Result<(), ProfileError> {
         profile.remove(s, "szKeyWordHelpFile");
         for i in 0..MAX_KEYHELP_FILES {
-            let key = key_help_key(i);
+            let key = format!("KDct[{i:02}]");
             match self.key_help.get(i) {
                 Some(dict) => profile.set(s, &key, &dict.format())?,
                 None => {
@@ -1025,11 +1025,6 @@ pub const SAKURA_TYPES_COUNT: i32 = 30;
 /// How many types MATSU Editor has by default: Sakura's 17, MATSU Editor's own (ADR-0017, ADR-0023: 16 of
 /// them), and 3 free numbers, as Sakura's 30 left 3 after its 17 and the 10 first types of MATSU Editor.
 pub const DEFAULT_TYPES_COUNT: i32 = 36;
-
-/// The key of the keyword help dictionary `index` of a type.
-pub(super) fn key_help_key(index: usize) -> String {
-    format!("KDct[{index:02}]")
-}
 
 /// `nTypesCount` in `[Other]`: how many `Types(N)` sections there are; the value is limited to
 /// 1..=`MAX_TYPES` (`ShareData_IO_Types`). A file without it (an old version) has [`DEFAULT_TYPES_COUNT`],

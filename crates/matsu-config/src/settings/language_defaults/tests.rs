@@ -16,8 +16,6 @@ szTabWndCaption=${w?【Grep】$h$:【アウトプット】$:$f$n$}${U?(更新)$}
 nDateFormatType=1\r\n\
 szDateFormat=yyyy'年'M'月'd'日('dddd')'\r\n\
 szTimeFormat=tthh'時'mm'分'ss'秒'\r\n\
-bBackUpPathAdvanced=0\r\n\
-szBackUpPathAdvanced=(ゴミ箱)\\$0_%Y%m%d.*\r\n\
 \r\n\
 [Nickname]\r\n\
 ArrNum=7\r\n\
@@ -34,8 +32,6 @@ PS[00].szSName=印刷設定 1\r\n\
 PS[07].szSName=印刷設定 8\r\n\
 \r\n\
 [Types(0)]\r\nszTypeName=基本\r\n\
-KDct[00]=0,【辞書ファイルが見つかりません】,C:\\a,b.txt\r\n\
-KDct[01]= 1,,c.txt\r\n\
 [Types(1)]\r\nszTypeName=テキスト\r\n\
 [Types(7)]\r\nszTypeName=アセンブラ\r\n\
 [Types(9)]\r\nszTypeName=MS-DOSバッチファイル\r\n\
@@ -80,19 +76,9 @@ fn every_default_goes_to_english_and_back_to_the_same_bytes() {
     for (section, key, value) in [
         ("Common", "szDateFormat", "M'/'d'/'yyyy dddd"),
         ("Common", "szTimeFormat", "hh':'mm':'ss' 'tt"),
-        (
-            "Common",
-            "szBackUpPathAdvanced",
-            "(Recycle Folder)\\$0_%Y%m%d.*",
-        ),
         ("Nickname", "To02", "IE Cache\\"),
         ("Print", "PS[07].szSName", "Print settings 8"),
         ("Types(0)", "szTypeName", "Default"),
-        (
-            "Types(0)",
-            "KDct[00]",
-            "0,<Could not find dict file>,C:\\a,b.txt",
-        ),
         ("Types(19)", "szTypeName", "Shell script"),
         ("MainMenu", "MM[000]", "1,0,0,O,One-liner"),
         ("MainMenu", "MM[002]", "2,0,0,,Send as it is"),
@@ -125,16 +111,17 @@ fn the_titles_are_the_ones_of_sakura() {
 
 #[test]
 fn a_value_of_the_user_and_a_missing_key_stay() {
+    // so do the backup and the dictionary, whose texts Sakura does not convert either
     let text = "\
 [Common]\r\n\
 szTabWndCaption=${w?【Grep】$h$:【アウトプット】$:$f$n$}!\r\n\
 szDateFormat=yyyy'年'\r\n\
-bBackUpPathAdvanced=1\r\n\
+bBackUpPathAdvanced=0\r\n\
 szBackUpPathAdvanced=(ゴミ箱)\\$0.bak\r\n\
 szSomething=基本\r\n\
 [Nickname]\r\nTo00=デスクトップ\r\nFrom01=デスクトップ\\\r\n\
 [Print]\r\nPS[00].szSName=印刷設定 2\r\nPS[1].x=印刷設定 2\r\nPS[18446744073709551615].szSName=x\r\n\
-[Types(0)]\r\nszTypeName=基本2\r\nszTypeExts=基本\r\nKDct[00]=1,私の辞書,a.txt\r\nKDct[01]=だめ\r\n\
+[Types(0)]\r\nszTypeName=基本2\r\nszTypeExts=基本\r\nKDct[00]=0,【辞書ファイルが見つかりません】,a.txt\r\n\
 [Types(20)]\r\nszTypeName=設定20\r\n[Types(21)]\r\nszTypeName=設定22\r\n\
 [MainMenu]\r\nMM[000]=0,0,0,X,私のメニュー\r\nMM[001]=1,1,0,X,生成 AI\r\nMM[002]=1,0,30101,X,生成 AI\r\nMM[003]=1\r\n\
 [Other]\r\nszTypeName=基本\r\n";
@@ -175,6 +162,12 @@ fn a_row_of_the_folders_is_a_default_only_as_a_pair() {
 }
 
 #[test]
+fn the_key_of_a_folder_has_two_digits() {
+    assert_eq!(file_name_key(FILE_NAME_FROM, 3), "From03");
+    assert_eq!(file_name_key(FILE_NAME_TO, 12), "To12");
+}
+
+#[test]
 fn the_folders_without_their_number_are_as_many_as_the_defaults() {
     let mut p = profile(
         "[Nickname]\r\nFrom06=%TEMP%\\\r\nTo06=TEMP\\\r\nFrom05=%DeskTop%\\\r\nTo05=デスクトップ\\\r\n\
@@ -188,11 +181,8 @@ fn the_folders_without_their_number_are_as_many_as_the_defaults() {
 #[test]
 fn only_what_a_reader_reads_and_the_program_writes_is_converted() {
     for text in [
-        // the label is not followed by a backslash
-        "[Common]\r\nszBackUpPathAdvanced=(ゴミ箱)Archive\\custom.bak\r\n",
         // other spellings of the keys
         "[Print]\r\nPS[0].szSName=印刷設定 1\r\nPS[000].szSName=印刷設定 1\r\nPS[+0].szSName=印刷設定 1\r\n",
-        "[Types(0)]\r\nKDct[0]=0,【辞書ファイルが見つかりません】,a.txt\r\n",
         "[Types(00)]\r\nszTypeName=基本\r\n[Types(-1)]\r\nszTypeName=基本\r\n",
         "[MainMenu]\r\nnMainMenuNum=5\r\nMM[1]=1,0,0,G,生成 AI\r\nMM[0002]=1,0,0,G,生成 AI\r\n",
         // more than are read
@@ -201,9 +191,7 @@ fn only_what_a_reader_reads_and_the_program_writes_is_converted() {
         "[MainMenu]\r\nnMainMenuNum=1\r\nMM[001]=1,0,0,G,生成 AI\r\n",
         "[MainMenu]\r\nMM[000]=1,0,0,G,生成 AI\r\n",
         "[Nickname]\r\nArrNum=0\r\nFrom00=%DeskTop%\\\r\nTo00=デスクトップ\\\r\n",
-        // values that the program does not write
-        "[Types(0)]\r\nKDct[00]= 1,【辞書ファイルが見つかりません】,a.txt\r\n",
-        "[Types(0)]\r\nKDct[00]=0,【辞書ファイルが見つかりません】,\r\n",
+        // a value that the program does not write
         "[MainMenu]\r\nnMainMenuNum=1\r\nMM[000]= 1,0,0,G,生成 AI\r\n",
     ] {
         let mut p = profile(text);

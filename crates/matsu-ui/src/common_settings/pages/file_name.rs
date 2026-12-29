@@ -8,7 +8,8 @@
 //! ([`crate::file_names`]).
 
 use matsu_config::settings::language_defaults::{
-    FILE_NAME_COUNT, FILE_NAME_DIGITS, FILE_NAME_MAX_ROWS, FILE_NAME_SECTION, file_name_rows,
+    FILE_NAME_COUNT, FILE_NAME_FROM, FILE_NAME_MAX_ROWS, FILE_NAME_SECTION, FILE_NAME_TO,
+    file_name_key, file_name_rows,
 };
 use matsu_i18n::key;
 
@@ -26,14 +27,14 @@ static LIST: TableSpec = TableSpec {
         Column {
             title: Label::Key(key!("settings-file-name-list-from-title")),
             edit_label: Label::Key(key!("settings-file-name-list-from")),
-            key: "From",
+            key: FILE_NAME_FROM,
             width: 60,
             max_chars: 259,
         },
         Column {
             title: Label::Key(key!("settings-file-name-list-to-title")),
             edit_label: Label::Key(key!("settings-file-name-list-to")),
-            key: "To",
+            key: FILE_NAME_TO,
             width: 35,
             max_chars: 259,
         },
@@ -49,7 +50,7 @@ static LIST: TableSpec = TableSpec {
     storage: Storage::Numbered {
         section: FILE_NAME_SECTION,
         count_key: FILE_NAME_COUNT,
-        digits: FILE_NAME_DIGITS,
+        key: file_name_key,
     },
     // `STR_PROPCOMFNM_ERR_REG`
     full_message: Label::Key(key!("settings-file-name-list-full")),
