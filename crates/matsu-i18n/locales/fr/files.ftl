@@ -85,7 +85,7 @@ files-save-note-substituted =
     {" "}({ $count ->
         [one] { $count } caractère remplacé
        *[other] { $count } caractères remplacés
-    } par ?)
+    } par « ? »)
 files-save-note-hard-links = {" "}(les autres liens physiques du fichier gardent l'ancien contenu)
 files-save-note = {" "}({ $note })
 files-save-note-attributes = La date de création, les flux nommés et les ACL n'ont pas pu être repris
