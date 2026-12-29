@@ -385,6 +385,7 @@ impl Render for SameColorDialog {
                 h_flex()
                     .gap_2()
                     .justify_end()
+                    .flex_wrap()
                     .child(
                         Button::new("same-color-ok")
                             .label(tr!("common-button-ok"))

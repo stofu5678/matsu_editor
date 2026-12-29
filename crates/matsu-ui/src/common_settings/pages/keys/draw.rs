@@ -27,6 +27,7 @@ const LIST_BORDER: u32 = 0xaaaaaa;
 const MUTED: u32 = 0x888888;
 const ROW_HEIGHT: f32 = 20.0;
 const LIST_WIDTH: f32 = 240.0;
+const MIN_LIST_WIDTH: f32 = 160.0;
 
 /// The scroll position of the key list, kept so that a click in the list of assigned keys can
 /// bring that key into view (the list box of Sakura does this by selecting it).
@@ -77,6 +78,7 @@ fn list_box(id: &'static str, height: f32, rows: Vec<AnyElement>) -> gpui::State
         .id(id)
         .debug_selector(|| id.into())
         .w(px(LIST_WIDTH))
+        .max_w_full()
         .h(px(height))
         .border_1()
         .border_color(rgb(LIST_BORDER))
@@ -210,8 +212,9 @@ pub(super) fn draw(
             .into_any_element()
     };
 
-    let left = v_flex()
-        .gap_1()
+    // The lists get narrower when the buttons between them are wider than in Japanese.
+    let column = || v_flex().gap_1().min_w(px(MIN_LIST_WIDTH));
+    let left = column()
         .child(
             h_flex()
                 .gap_1()
@@ -224,6 +227,7 @@ pub(super) fn draw(
         .child(caption(key!("settings-keys-assigned")))
         .child(list_box("keybind-assigned", 96., shown_rows));
     let middle = v_flex()
+        .flex_none()
         .gap_2()
         .pt(px(40.))
         .child(check(SHIFT_ID, cx))
@@ -232,11 +236,11 @@ pub(super) fn draw(
         .child(div().h(px(60.)))
         .child(button("keybind_assign", cx))
         .child(button("keybind_release", cx));
-    let right = v_flex()
-        .gap_1()
+    let right = column()
         .child(
             h_flex()
                 .gap_2()
+                .flex_wrap()
                 .child(button("keybind_import", cx))
                 .child(button("keybind_export", cx)),
         )
@@ -248,19 +252,21 @@ pub(super) fn draw(
                 .id("keybind-key-function")
                 .debug_selector(|| "keybind-key-function".into())
                 .w(px(LIST_WIDTH))
+                .max_w_full()
                 .h(px(24.))
                 .px_1()
                 .flex()
                 .items_center()
                 .border_1()
                 .border_color(rgb(LIST_BORDER))
-                .child(key_function),
+                .child(div().min_w_0().truncate().child(key_function)),
         )
         .children(unusable.map(|why| {
             div()
                 .id("keybind-unusable")
                 .debug_selector(|| "keybind-unusable".into())
                 .w(px(LIST_WIDTH))
+                .max_w_full()
                 .text_size(px(11.))
                 .text_color(rgb(MUTED))
                 .child(why.text())

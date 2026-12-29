@@ -67,6 +67,8 @@ const EXCLUDE_FILE_LABEL: Key = key!("grep-exclude-file");
 const EXCLUDE_FOLDER_LABEL: Key = key!("grep-exclude-folder");
 const BROWSE: Key = key!("grep-browse");
 const UP: Key = key!("grep-up");
+/// The least width of the box of the folder with its arrow.
+const MIN_FOLDER_WIDTH: f32 = 150.0;
 const CURRENT_FOLDER: Key = key!("grep-current-folder");
 const THIS_TEXT: Key = key!("grep-this-text");
 const SUB_FOLDER: Key = key!("grep-sub-folder");
@@ -1153,7 +1155,12 @@ impl Render for GrepPanel {
         let this_text = s.from_this_text;
         let folder_buttons = h_flex()
             .gap_2()
-            .child(self.combo_box(Field::Folder, cx))
+            // the buttons go to a second row rather than leave no room for the folder
+            .flex_wrap()
+            .child(
+                self.combo_box(Field::Folder, cx)
+                    .min_w(px(MIN_FOLDER_WIDTH)),
+            )
             .child(
                 Button::new("grep-browse")
                     .labelled(BROWSE.text())
@@ -1334,8 +1341,12 @@ impl Render for GrepPanel {
                         this.change(|s| s.charset = next_charset(s.charset), cx);
                     })),
             );
+        // Always in sight, also when the part above them scrolls: that ends without a padding for them.
         let buttons = h_flex()
             .gap_2()
+            .flex_wrap()
+            .flex_none()
+            .p_2()
             .child(
                 Button::new("grep-ok")
                     .labelled(if self.replace_mode {
@@ -1365,7 +1376,7 @@ impl Render for GrepPanel {
         // taller one scrolls. The wrapper has that definite height (top and bottom), the frame
         // limits itself to it, and the scroll bar is a sibling of the scrolling body, not its
         // child (the same as the settings pages: inside it, the bar's overlay made a body that
-        // fits overflow by its padding).
+        // fits overflow by its padding). The buttons are below the scrolling part.
         div()
             .absolute()
             .top(px(8.))
@@ -1412,52 +1423,61 @@ impl Render for GrepPanel {
                     }))
                     .child(
                         div()
-                            .id("grep-body")
-                            .debug_selector(|| "grep-body".to_owned())
-                            .flex_shrink(1.)
+                            .relative()
                             .min_h_0()
-                            .p_2()
-                            .gap_2()
                             .flex()
                             .flex_col()
-                            .overflow_y_scroll()
-                            .track_scroll(&self.body_scroll)
-                            .child(div().font_weight(gpui::FontWeight::BOLD).child(title))
-                            .child(Self::row(
-                                if self.replace_mode {
-                                    REPLACE_KEY_LABEL
-                                } else {
-                                    KEY_LABEL
-                                },
-                                self.combo_box(Field::Key, cx),
-                            ))
-                            .children(self.replace_mode.then(|| {
-                                // The box is not used while the text of the clipboard replaces
-                                // (`DlgItem_Enable(IDC_COMBO_TEXT2, ...)`).
-                                Self::row(REPLACEMENT_LABEL, self.combo_box(Field::Replacement, cx))
-                            }))
-                            .child(Self::row(FILE_LABEL, self.combo_box(Field::File, cx)))
-                            .child(Self::row(FOLDER_LABEL, folder_buttons))
-                            .child(Self::row(
-                                EXCLUDE_FILE_LABEL,
-                                self.combo_box(Field::ExcludeFile, cx),
-                            ))
-                            .child(Self::row(
-                                EXCLUDE_FOLDER_LABEL,
-                                self.combo_box(Field::ExcludeFolder, cx),
-                            ))
-                            .child(options)
-                            .child(charset)
-                            .child(output)
-                            .child(buttons),
+                            .child(
+                                div()
+                                    .id("grep-body")
+                                    .debug_selector(|| "grep-body".to_owned())
+                                    .flex_shrink(1.)
+                                    .min_h_0()
+                                    .px_2()
+                                    .pt_2()
+                                    .gap_2()
+                                    .flex()
+                                    .flex_col()
+                                    .overflow_y_scroll()
+                                    .track_scroll(&self.body_scroll)
+                                    .child(div().font_weight(gpui::FontWeight::BOLD).child(title))
+                                    .child(Self::row(
+                                        if self.replace_mode {
+                                            REPLACE_KEY_LABEL
+                                        } else {
+                                            KEY_LABEL
+                                        },
+                                        self.combo_box(Field::Key, cx),
+                                    ))
+                                    .children(self.replace_mode.then(|| {
+                                        // The box is not used while the text of the clipboard replaces
+                                        // (`DlgItem_Enable(IDC_COMBO_TEXT2, ...)`).
+                                        Self::row(
+                                            REPLACEMENT_LABEL,
+                                            self.combo_box(Field::Replacement, cx),
+                                        )
+                                    }))
+                                    .child(Self::row(FILE_LABEL, self.combo_box(Field::File, cx)))
+                                    .child(Self::row(FOLDER_LABEL, folder_buttons))
+                                    .child(Self::row(
+                                        EXCLUDE_FILE_LABEL,
+                                        self.combo_box(Field::ExcludeFile, cx),
+                                    ))
+                                    .child(Self::row(
+                                        EXCLUDE_FOLDER_LABEL,
+                                        self.combo_box(Field::ExcludeFolder, cx),
+                                    ))
+                                    .child(options)
+                                    .child(charset)
+                                    .child(output),
+                            )
+                            // A dialog taller than the window scrolls; the bar shows that more is below. It
+                            // is always drawn while the body overflows: the default fades out when idle.
+                            .child(div().absolute().inset_0().child(
+                                Scrollbar::vertical(&self.body_scroll).mode(ScrollbarMode::Always),
+                            )),
                     )
-                    // A dialog taller than the window scrolls; the bar shows that more is below. It
-                    // is always drawn while the body overflows: the default fades out when idle.
-                    .child(
-                        div().absolute().inset_0().child(
-                            Scrollbar::vertical(&self.body_scroll).mode(ScrollbarMode::Always),
-                        ),
-                    ),
+                    .child(buttons),
             )
     }
 }

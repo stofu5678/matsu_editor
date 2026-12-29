@@ -1587,8 +1587,7 @@ impl CommonSettingsDialog {
                             )
                             .w(gpui::relative(c.width as f32 / 100.))
                             .px_2()
-                            .overflow_hidden()
-                            .whitespace_nowrap()
+                            .truncate()
                             .child(text.to_owned())
                         },
                     ))
@@ -1914,6 +1913,7 @@ impl Render for CommonSettingsDialog {
                     .gap_2()
                     .p_3()
                     .justify_end()
+                    .flex_wrap()
                     .border_t_1()
                     .border_color(rgb(BORDER))
                     .child(

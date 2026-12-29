@@ -615,3 +615,8 @@ fn the_selected_row_stays_in_view_when_its_note_makes_the_list_shorter(cx: &mut 
     let after = cx.debug_bounds("type-list-middle").unwrap().size.height;
     assert!(after < before - gpui::px(22.), "{after:?} {before:?}");
 }
+
+/// The list as Windows shows it, with the check boxes of the association.
+pub(crate) fn open_with_association(cx: &mut TestAppContext, window: gpui::AnyWindowHandle) {
+    list_with_fake(&mut VisualTestContext::from_window(window, cx), 1);
+}

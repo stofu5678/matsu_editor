@@ -335,6 +335,7 @@ impl Render for InputDialog {
                     .mt_2()
                     .flex()
                     .justify_end()
+                    .flex_wrap()
                     .gap_2()
                     .child(ok)
                     .child(cancel),

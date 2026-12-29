@@ -23,6 +23,8 @@
 #[cfg(test)]
 mod checks;
 mod language;
+#[cfg(feature = "test-util")]
+pub mod long_texts;
 #[cfg(test)]
 mod tests;
 mod texts;
@@ -69,7 +71,10 @@ impl Key {
     /// The text in another language than the one of the program, for what stays in one language (a file) and for
     /// tests.
     pub fn text_for(self, language: Language) -> &'static str {
-        self.text_in(language.texts())
+        let text = self.text_in(language.texts());
+        #[cfg(feature = "test-util")]
+        let text = long_texts::text(self.0, text);
+        text
     }
 
     /// The text with `values` in it. Written as `tr!("key", name = value)`, and with `; language` at the end for
@@ -80,7 +85,10 @@ impl Key {
         language: Language,
         values: impl IntoIterator<Item = (&'static str, Value<'a>)>,
     ) -> String {
-        self.text_with_in(language.texts(), values)
+        let text = self.text_with_in(language.texts(), values);
+        #[cfg(feature = "test-util")]
+        let text = long_texts::text_with(self.0, text);
+        text
     }
 
     /// The text in `texts`; if they do not have it, in English (ADR-0036, the user's decision 4). The checks make

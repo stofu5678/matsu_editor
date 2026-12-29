@@ -471,19 +471,43 @@ pub(crate) fn add_to_except(history: &mut History, paths: Vec<String>) -> bool {
     all
 }
 
+// Each of the messages names the tab, and is a text of its own for each: in French or German the words around the name
+// go with it.
+
 /// The message before "すべて" (`STR_DLGFAV_CONF_DEL_FAV`).
-fn confirm_all(tab: Tab) -> String {
-    tr!("history-confirm-all", list = tab.caption())
+pub(super) fn confirm_all(tab: Tab) -> &'static str {
+    match tab {
+        Tab::Files => tr!("history-confirm-all-files"),
+        Tab::Folders => tr!("history-confirm-all-folders"),
+        Tab::Except => tr!("history-confirm-all-except"),
+        Tab::Search => tr!("history-confirm-all-search"),
+        Tab::Replace => tr!("history-confirm-all-replace"),
+        Tab::GrepFile => tr!("history-confirm-all-grep-file"),
+        Tab::GrepFolder => tr!("history-confirm-all-grep-folder"),
+        Tab::Command => tr!("history-confirm-all-command"),
+        Tab::CurDir => tr!("history-confirm-all-cur-dir"),
+    }
 }
 
-/// The message before "お気に入り以外" (`STR_DLGFAV_CONF_DEL_NOTFAV`).
-fn confirm_non_favorites(tab: Tab) -> String {
-    tr!("history-confirm-non-favorites", list = tab.caption())
+/// The message before "お気に入り以外" (`STR_DLGFAV_CONF_DEL_NOTFAV`), for a tab that has favorites
+/// ([`Tab::has_favorites`]).
+pub(super) fn confirm_non_favorites(tab: Tab) -> Option<&'static str> {
+    Some(match tab {
+        Tab::Files => tr!("history-confirm-non-favorites-files"),
+        Tab::Folders => tr!("history-confirm-non-favorites-folders"),
+        _ => return None,
+    })
 }
 
-/// The message before "存在しない項目" (`STR_DLGFAV_CONF_DEL_PATH`).
-fn confirm_missing(tab: Tab) -> String {
-    tr!("history-confirm-missing", list = tab.caption())
+/// The message before "存在しない項目" (`STR_DLGFAV_CONF_DEL_PATH`), for a list of paths ([`Tab::is_path_list`]).
+pub(super) fn confirm_missing(tab: Tab) -> Option<&'static str> {
+    Some(match tab {
+        Tab::Files => tr!("history-confirm-missing-files"),
+        Tab::Folders => tr!("history-confirm-missing-folders"),
+        Tab::GrepFolder => tr!("history-confirm-missing-grep-folder"),
+        Tab::CurDir => tr!("history-confirm-missing-cur-dir"),
+        _ => return None,
+    })
 }
 
 /// The labels of the buttons that show an access key (`IDD_FAVORITE`: `sakura_core/sakura_rc.rc`,
@@ -1040,25 +1064,27 @@ impl FavoriteDialog {
     pub(crate) fn ask_delete_all(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.notice.clear();
         if !self.rows().is_empty() {
-            self.confirm_then(&confirm_all(self.tab), window, cx, Op::DeleteAll);
+            self.confirm_then(confirm_all(self.tab), window, cx, Op::DeleteAll);
         }
     }
 
     /// "お気に入り以外".
     pub(crate) fn ask_delete_non_favorites(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.notice.clear();
-        if self.tab.has_favorites() && !self.rows().is_empty() {
-            let message = confirm_non_favorites(self.tab);
-            self.confirm_then(&message, window, cx, Op::DeleteNonFavorites);
+        if let Some(message) = confirm_non_favorites(self.tab)
+            && !self.rows().is_empty()
+        {
+            self.confirm_then(message, window, cx, Op::DeleteNonFavorites);
         }
     }
 
     /// "存在しない項目".
     pub(crate) fn ask_delete_missing(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.notice.clear();
-        if self.tab.is_path_list() && !self.rows().is_empty() {
-            let message = confirm_missing(self.tab);
-            self.confirm_then(&message, window, cx, Op::DeleteMissing);
+        if let Some(message) = confirm_missing(self.tab)
+            && !self.rows().is_empty()
+        {
+            self.confirm_then(message, window, cx, Op::DeleteMissing);
         }
     }
 
@@ -1911,6 +1937,7 @@ impl FavoriteDialog {
                     .mt_2()
                     .flex()
                     .justify_end()
+                    .flex_wrap()
                     .gap_2()
                     .child(
                         button("favorite-edit-ok", tr!("common-button-ok"), &panel.ok_focus)

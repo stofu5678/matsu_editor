@@ -170,12 +170,7 @@ pub(super) fn draw(
                             } else {
                                 text.clone()
                             };
-                            div()
-                                .w(width(c.width))
-                                .px_1()
-                                .overflow_hidden()
-                                .whitespace_nowrap()
-                                .child(text)
+                            div().w(width(c.width)).px_1().truncate().child(text)
                         }),
                 )
                 .on_click(cx.listener(move |this, event: &ClickEvent, window, cx| {
@@ -195,7 +190,13 @@ pub(super) fn draw(
             .unwrap_or_default();
         h_flex()
             .h(px(ROW_HEIGHT))
-            .child(div().w(px(LABEL_WIDTH)).child(label.text()))
+            .child(
+                div()
+                    .flex_none()
+                    .min_w(px(LABEL_WIDTH))
+                    .pr_1()
+                    .child(label.text()),
+            )
             .child(
                 div()
                     .flex_1()

@@ -13,9 +13,15 @@
 //! The language is changed while the program runs ([`super::super::apply`], [`crate::display_language`]).
 //! Not available yet: the dark mode and the function keys.
 
-use gpui::{App, Global};
+use gpui::{
+    AnyElement, App, Context, Global, InteractiveElement as _, IntoElement as _,
+    ParentElement as _, Styled as _, div,
+};
+use gpui_component::button::Button;
+use gpui_component::h_flex;
+use gpui_component::menu::{DropdownMenu as _, PopupMenuItem};
 use matsu_config::settings::TextDefault;
-use matsu_i18n::{Language, key};
+use matsu_i18n::{Language, key, tr};
 
 use super::super::Env;
 use super::super::dialog::CommonSettingsDialog;
@@ -27,20 +33,9 @@ use crate::win_size_dialog::{self, WinSize};
 /// `IDC_SPIN_nRulerHeight_MIN` and `_MAX` (`sakura_core/_main/global.h`).
 const RULER_HEIGHT: (i32, i32) = (2, 32);
 
-/// The languages of the list, by their own names; the number of one is its place in [`Language::COMPLETE`]
-/// (`IDC_COMBO_LANGUAGE`: Sakura lists the names that the language files have).
-static LANGUAGES: [(&str, i32); Language::COMPLETE.len()] = {
-    let mut table = [("", 0); Language::COMPLETE.len()];
-    let mut index = 0;
-    while index < table.len() {
-        table[index] = (Language::COMPLETE[index].name(), index as i32);
-        index += 1;
-    }
-    table
-};
-
 /// The control of the language. It has no key: `[MATSU] Language` is written only when the user chose another one
-/// ([`super::super::apply`]), so that a file without it stays without it.
+/// ([`super::super::apply`]), so that a file without it stays without it. Its value is the place of the language in
+/// [`Language::COMPLETE`]; [`language_list`] draws it.
 const LANGUAGE: &str = "language";
 
 const NOT_IN_THE_LIST: i32 = -1;
@@ -57,10 +52,50 @@ pub(in crate::common_settings) fn chosen_language(values: &Values) -> Language {
 /// is not finished, has [`NOT_IN_THE_LIST`]: nothing is chosen, and OK keeps the language.
 fn language_now() -> i32 {
     let now = matsu_i18n::language();
-    LANGUAGES
-        .iter()
-        .find(|(name, _)| *name == now.name())
-        .map_or(NOT_IN_THE_LIST, |(_, index)| *index)
+    languages()
+        .find(|(language, _)| *language == now)
+        .map_or(NOT_IN_THE_LIST, |(_, number)| number)
+}
+
+/// The languages of the list and the number of each.
+fn languages() -> impl Iterator<Item = (Language, i32)> {
+    Language::COMPLETE.iter().copied().zip(0..)
+}
+
+/// `IDC_COMBO_LANGUAGE`: the button shows the chosen language, and the menu lists all of them, each by its own name
+/// (Sakura lists the names that the language files have).
+fn language_list(
+    dialog: &CommonSettingsDialog,
+    cx: &mut Context<CommonSettingsDialog>,
+) -> AnyElement {
+    let chosen = chosen_language(dialog.values());
+    let weak = cx.entity().downgrade();
+    let button = Button::new("window-language")
+        .debug_selector(|| "window-language".into())
+        .max_w_full()
+        .label(chosen.name())
+        .accessibility_label(tr!(
+            "settings-name-chosen",
+            list = tr!("settings-window-group-language"),
+            chosen = chosen.name()
+        ))
+        .dropdown_menu(move |menu, _, _| {
+            languages().fold(menu, |menu, (language, number)| {
+                let weak = weak.clone();
+                menu.item(
+                    PopupMenuItem::new(language.name())
+                        .checked(language == chosen)
+                        .on_click(move |_, _, cx| {
+                            weak.update(cx, |this, cx| this.set_int(LANGUAGE, number, cx))
+                                .ok();
+                        }),
+                )
+            })
+        });
+    // the button is as wide as its text
+    h_flex()
+        .child(div().min_w_0().child(button))
+        .into_any_element()
 }
 
 /// What the split panes keep in step (`m_bSplitterWndVScroll`, `m_bSplitterWndHScroll`; both on
@@ -119,7 +154,7 @@ fn win_size_of(values: &Values) -> WinSize {
 fn open_win_size(
     dialog: &mut CommonSettingsDialog,
     _: &mut gpui::Window,
-    cx: &mut gpui::Context<CommonSettingsDialog>,
+    cx: &mut Context<CommonSettingsDialog>,
 ) {
     let start = win_size_of(dialog.values());
     let this = cx.entity().downgrade();
@@ -177,7 +212,7 @@ pub(in crate::common_settings) fn keep_current_geometry(
 /// and what it holds is taken, as if 閉じる had been pressed first.
 pub(in crate::common_settings) fn absorb_win_size_dialog(
     dialog: &mut CommonSettingsDialog,
-    cx: &mut gpui::Context<CommonSettingsDialog>,
+    cx: &mut Context<CommonSettingsDialog>,
 ) {
     if let Some(now) = win_size_dialog::take_open(cx) {
         for (id, value) in [
@@ -355,15 +390,14 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                 Item::group(
                     key!("settings-window-group-language"),
                     vec![
-                        Control::choice(
+                        Item::Custom(language_list),
+                        Item::Hidden(vec![Control::choice(
                             LANGUAGE,
                             Label::Empty,
                             "",
                             language_now(),
-                            Choices::Names(&LANGUAGES),
-                        )
-                        .named(key!("settings-window-group-language"))
-                        .into(),
+                            Choices::NONE,
+                        )]),
                     ],
                 ),
             ],

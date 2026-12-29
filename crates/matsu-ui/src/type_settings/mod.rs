@@ -43,7 +43,7 @@ pub(crate) fn smart_indent_types(cx: &gpui::App, now: i32) -> Vec<(String, i32)>
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 use gpui::{
     AnyWindowHandle, App, AppContext as _, Bounds, Context, Entity, Global, WeakEntity,

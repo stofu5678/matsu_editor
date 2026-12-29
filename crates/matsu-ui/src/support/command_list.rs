@@ -305,7 +305,7 @@ impl Render for CommandList {
                 .justify_between()
                 .gap_4()
                 .whitespace_nowrap()
-                .child(row.label.clone())
+                .child(div().min_w_0().truncate().child(row.label.clone()))
                 .child(row.shortcut.clone().unwrap_or_default())
                 .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                     if enabled {
@@ -349,6 +349,10 @@ impl Render for CommandList {
                 MouseButton::Left,
                 cx.listener(|this, _: &MouseDownEvent, window, cx| this.finish(None, window, cx)),
             )
+            .flex()
+            .items_start()
+            // gives way when the labels are so long that the list would leave the view on the right
+            .child(div().w(px(left)).min_w_0())
             .child(
                 crate::a11y::dialog(div().id("command-list"), tr!("bars-command-list-name"))
                     .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
@@ -356,9 +360,8 @@ impl Render for CommandList {
                     .keep_tab_inside(&self.focus)
                     .key_context("CommandList")
                     .on_key_down(cx.listener(Self::on_key_down))
-                    .absolute()
-                    .top_0()
-                    .left(px(left))
+                    .flex_none()
+                    .max_w_full()
                     .flex()
                     .items_start()
                     .text_color(rgb(TEXT))
@@ -368,7 +371,8 @@ impl Render for CommandList {
                             .id("group-list")
                             .role(gpui::Role::ListBox)
                             .aria_label(tr!("bars-command-list-groups"))
-                            .w(px(150.))
+                            .flex_none()
+                            .min_w(px(150.))
                             .children(group_rows),
                     )
                     .child(functions),

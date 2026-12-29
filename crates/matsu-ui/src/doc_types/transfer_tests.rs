@@ -441,3 +441,13 @@ fn a_type_named_like_the_choice_of_the_file_is_still_a_type(cx: &mut TestAppCont
         cx.run_until_parked();
     }
 }
+
+/// The question of the import of a type.
+pub(crate) fn open_import_question(cx: &mut TestAppContext, window: gpui::AnyWindowHandle) {
+    let cx = &mut VisualTestContext::from_window(window, cx);
+    let list = open_list(&view_of(cx), cx);
+    let folder = tempfile::tempdir().unwrap();
+    let file = folder.path().join("jp.ini");
+    std::fs::write(&file, utf8(SAKURA_FILE)).unwrap();
+    assert!(list.update_in(cx, |l, window, lcx| l.import_chosen(&file, window, lcx)));
+}

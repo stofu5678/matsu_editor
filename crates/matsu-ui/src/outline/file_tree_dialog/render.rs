@@ -345,7 +345,8 @@ impl FileTreeDialog {
         let update = self.can_update();
         v_flex()
             .gap_1()
-            .w(px(150.))
+            .flex_none()
+            .min_w(px(150.))
             .child(self.button(
                 "ft-delete",
                 tr!("filetree-button-delete"),
@@ -447,6 +448,7 @@ impl FileTreeDialog {
             .track_focus(&self.tree_focus)
             .track_scroll(&self.tree_scroll)
             .w(px(260.))
+            .min_w_0()
             .h(px(380.))
             .overflow_y_scroll()
             .bg(rgb(0xffffff))
@@ -491,7 +493,7 @@ impl FileTreeDialog {
                         )
                         .child(mark),
                 )
-                .child(row.label);
+                .child(div().min_w_0().truncate().child(row.label));
             if row.has_children {
                 node = node.aria_expanded(row.expanded);
             }
@@ -504,6 +506,7 @@ impl FileTreeDialog {
         h_flex()
             .justify_between()
             .gap_2()
+            .flex_wrap()
             .child(
                 h_flex()
                     .gap_1()

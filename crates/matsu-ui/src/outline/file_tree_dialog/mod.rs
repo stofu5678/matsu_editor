@@ -21,7 +21,7 @@ pub(crate) mod model;
 mod render;
 pub(crate) mod store;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 use std::path::PathBuf;
 

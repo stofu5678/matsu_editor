@@ -119,7 +119,7 @@ fn is_open(cx: &mut TestAppContext, handle: AnyWindowHandle) -> bool {
 }
 
 /// Opens the dialog the way the button does.
-fn open_dialog(cx: &mut TestAppContext, handle: AnyWindowHandle) {
+pub(crate) fn open_dialog(cx: &mut TestAppContext, handle: AnyWindowHandle) {
     let p = pane(cx, handle);
     handle
         .update(cx, |_, window, app| {

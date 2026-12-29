@@ -540,6 +540,7 @@ impl Render for WinSizeDialog {
                 div()
                     .flex()
                     .justify_end()
+                    .flex_wrap()
                     .gap_2()
                     .child(
                         crate::a11y::button(
@@ -694,4 +695,4 @@ pub(crate) fn open(cx: &mut App, start: WinSize, on_done: Done) -> Option<Entity
 #[cfg(test)]
 mod kind_tests;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

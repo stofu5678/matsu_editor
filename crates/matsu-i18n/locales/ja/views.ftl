@@ -107,23 +107,32 @@ outline-remark-procedure = プロシージャ
 outline-remark-package-specification = ■パッケージ仕様部
 outline-remark-package-body = ■パッケージ本体部
 outline-remark-label = ラベル
-# Visual Basic: $kind is one of the kinds, $access one of the three after them
+# Visual Basic: $kind is one of the kinds, $access one of the accesses after them
 outline-vb-remark = { $kind }（{ $access }）
-outline-vb-remark-static = { $kind }（静的 { $access }）
-outline-vb-remark-declaration = { $kind }宣言（{ $access }）
-outline-vb-remark-declaration-static = { $kind }宣言（静的 { $access }）
 outline-vb-function = 関数
+outline-vb-function-declaration = 関数宣言
 outline-vb-procedure = プロシージャ
+outline-vb-procedure-declaration = プロシージャ宣言
 outline-vb-property-get = プロパティ 取得
+outline-vb-property-get-declaration = プロパティ 取得宣言
 outline-vb-property-let = プロパティ 設定
+outline-vb-property-let-declaration = プロパティ 設定宣言
 outline-vb-property-set = プロパティ 参照
+outline-vb-property-set-declaration = プロパティ 参照宣言
 outline-vb-constant = 定数
+outline-vb-constant-declaration = 定数宣言
 outline-vb-enum = 列挙型
+outline-vb-enum-declaration = 列挙型宣言
 outline-vb-type = ユーザ定義型
+outline-vb-type-declaration = ユーザ定義型宣言
 outline-vb-event = イベント
+outline-vb-event-declaration = イベント宣言
 outline-vb-private = プライベート
+outline-vb-private-static = 静的 プライベート
 outline-vb-friend = フレンド
+outline-vb-friend-static = 静的 フレンド
 outline-vb-public = パブリック
+outline-vb-public-static = 静的 パブリック
 
 ## DIFF差分表示: the dialog
 
@@ -211,16 +220,60 @@ history-edit-message = 編集する文字列を入力してください。
 
 ## 履歴とお気に入りの管理: the messages
 
-# $list: the name of a tab
-history-confirm-all =
-    最近使った{ $list }の履歴を削除します。
+# One sentence for each tab that has the button, with the name of the tab
+history-confirm-all-files =
+    最近使ったファイルの履歴を削除します。
     よろしいですか？
     {""}
-history-confirm-non-favorites =
-    最近使った{ $list }の履歴のお気に入り以外を削除します。
+history-confirm-all-folders =
+    最近使ったフォルダーの履歴を削除します。
     よろしいですか？
-history-confirm-missing =
-    最近使った{ $list }の存在しないパスを削除します。
+    {""}
+history-confirm-all-except =
+    最近使ったファイル・フォルダー除外の履歴を削除します。
+    よろしいですか？
+    {""}
+history-confirm-all-search =
+    最近使った検索の履歴を削除します。
+    よろしいですか？
+    {""}
+history-confirm-all-replace =
+    最近使った置換の履歴を削除します。
+    よろしいですか？
+    {""}
+history-confirm-all-grep-file =
+    最近使ったGREPファイルの履歴を削除します。
+    よろしいですか？
+    {""}
+history-confirm-all-grep-folder =
+    最近使ったGREPフォルダーの履歴を削除します。
+    よろしいですか？
+    {""}
+history-confirm-all-command =
+    最近使ったコマンドの履歴を削除します。
+    よろしいですか？
+    {""}
+history-confirm-all-cur-dir =
+    最近使ったカレントディレクトリの履歴を削除します。
+    よろしいですか？
+    {""}
+history-confirm-non-favorites-files =
+    最近使ったファイルの履歴のお気に入り以外を削除します。
+    よろしいですか？
+history-confirm-non-favorites-folders =
+    最近使ったフォルダーの履歴のお気に入り以外を削除します。
+    よろしいですか？
+history-confirm-missing-files =
+    最近使ったファイルの存在しないパスを削除します。
+    よろしいですか？
+history-confirm-missing-folders =
+    最近使ったフォルダーの存在しないパスを削除します。
+    よろしいですか？
+history-confirm-missing-grep-folder =
+    最近使ったGREPフォルダーの存在しないパスを削除します。
+    よろしいですか？
+history-confirm-missing-cur-dir =
+    最近使ったカレントディレクトリの存在しないパスを削除します。
     よろしいですか？
 # $lists: names of tabs, with history-separator between them
 history-refreshed = 履歴({ $lists })が更新されたため編集中情報を破棄し再表示しました。

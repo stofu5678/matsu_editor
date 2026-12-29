@@ -1297,7 +1297,7 @@ fn a_type_page_taller_than_the_window_has_a_scroll_bar(cx: &mut TestAppContext) 
     cancel(cx);
 }
 
-mod dialogs;
+pub(crate) mod dialogs;
 mod keyword_numbers;
 
 #[gpui::test]

@@ -107,4 +107,6 @@ settings-name-pages = Pages
 settings-name-header-row = Header
 settings-name-row = Row { $number }
 settings-name-separator = {", "}
+# A drop-down list and what is chosen in it
+settings-name-chosen = { $list }: { $chosen }
 settings-name-empty-cell = { $column } (empty)

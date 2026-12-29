@@ -276,6 +276,7 @@ impl Render for AboutDialog {
                     .mt_2()
                     .flex()
                     .justify_end()
+                    .flex_wrap()
                     .gap_2()
                     .child(
                         button("about-copy", tr!("windows-about-copy"))

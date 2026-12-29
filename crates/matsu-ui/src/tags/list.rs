@@ -640,8 +640,7 @@ impl Render for TagList {
             div()
                 .w(relative(share))
                 .px_1()
-                .overflow_hidden()
-                .whitespace_nowrap()
+                .truncate()
                 .when(index == 1, |d| d.text_center())
                 .when(index == 2, |d| d.flex().justify_end())
                 .child(text)
@@ -830,6 +829,7 @@ impl Render for TagList {
                                 .child(
                                     h_flex()
                                         .gap_3()
+                                        .flex_wrap()
                                         .child(
                                             Checkbox::new("tag-icase")
                                                 .labelled(labels::IGNORE_CASE.text())
@@ -861,6 +861,7 @@ impl Render for TagList {
                                 d.child(
                                     h_flex()
                                         .gap_2()
+                                        .flex_wrap()
                                         .child(
                                             Button::new("tag-prev")
                                                 .labelled(labels::PREVIOUS.text())
@@ -884,6 +885,7 @@ impl Render for TagList {
                             .child(
                                 h_flex()
                                     .gap_2()
+                                    .flex_wrap()
                                     .child(
                                         Button::new("tag-jump")
                                             .labelled(labels::JUMP.text())

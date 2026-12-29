@@ -269,6 +269,7 @@ impl Render for KeywordSelectDialog {
                 h_flex()
                     .gap_2()
                     .justify_end()
+                    .flex_wrap()
                     .child(
                         Button::new("keyword-select-ok")
                             .label(tr!("common-button-ok"))

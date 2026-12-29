@@ -437,6 +437,7 @@ impl Render for WindowList {
                         .mt_4()
                         .flex()
                         .justify_end()
+                        .flex_wrap()
                         .gap_2()
                         .child(
                             button("window-list-save", tr!("menus-windows-save")).on_click(

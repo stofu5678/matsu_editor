@@ -104,4 +104,6 @@ settings-name-pages = ページ
 settings-name-header-row = 見出し
 settings-name-row = 行 { $number }
 settings-name-separator = 、
+# A drop-down list and what is chosen in it
+settings-name-chosen = { $list }: { $chosen }
 settings-name-empty-cell = { $column }（空）

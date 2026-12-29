@@ -70,7 +70,7 @@ pub(super) fn serial() -> std::sync::MutexGuard<'static, ()> {
 }
 
 /// The settings file of a test, and the application as `app::run` starts it.
-pub(super) struct Ini {
+pub(crate) struct Ini {
     pub(super) dir: TempDir,
     pub(super) path: PathBuf,
     _serial: std::sync::MutexGuard<'static, ()>,
@@ -97,7 +97,7 @@ pub(super) fn with_bom(text: &str) -> Vec<u8> {
 }
 
 /// A settings file with `text`, read as `app::run` reads it, and one editor window.
-pub(super) fn setup(cx: &mut TestAppContext, text: &str) -> (Ini, AnyWindowHandle) {
+pub(crate) fn setup(cx: &mut TestAppContext, text: &str) -> (Ini, AnyWindowHandle) {
     let serial = serial();
     cx.update(gpui_component::init);
     let dir = TempDir::new();
@@ -122,7 +122,7 @@ pub(super) fn setup(cx: &mut TestAppContext, text: &str) -> (Ini, AnyWindowHandl
     )
 }
 
-pub(super) fn open_window(cx: &mut TestAppContext) -> AnyWindowHandle {
+pub(crate) fn open_window(cx: &mut TestAppContext) -> AnyWindowHandle {
     let handle = cx
         .update(|cx| open_editor_window(cx, SharedDocument::empty(), None))
         .unwrap();
@@ -131,7 +131,7 @@ pub(super) fn open_window(cx: &mut TestAppContext) -> AnyWindowHandle {
 }
 
 /// Runs a function of Sakura in the window, as a key does.
-pub(super) fn run(cx: &mut TestAppContext, handle: AnyWindowHandle, function: &str) {
+pub(crate) fn run(cx: &mut TestAppContext, handle: AnyWindowHandle, function: &str) {
     let code = code_of(function);
     let view = cx
         .update(|app| crate::file_ops::windows::workspace_of(app, handle))
@@ -192,7 +192,7 @@ pub(super) fn type_in(cx: &mut TestAppContext, id: &'static str, text: &str) {
     with_dialog(cx, |d, window, dcx| d.set_input(id, text, window, dcx));
 }
 
-pub(super) fn visual(cx: &mut TestAppContext, handle: AnyWindowHandle) -> &mut VisualTestContext {
+pub(crate) fn visual(cx: &mut TestAppContext, handle: AnyWindowHandle) -> &mut VisualTestContext {
     VisualTestContext::from_window(handle, cx).into_mut()
 }
 

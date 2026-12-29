@@ -63,8 +63,7 @@ pub(super) fn draw(
                     div()
                         .w(width(c.width))
                         .px_1()
-                        .overflow_hidden()
-                        .whitespace_nowrap()
+                        .truncate()
                         .child(text.clone())
                 }))
                 .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {

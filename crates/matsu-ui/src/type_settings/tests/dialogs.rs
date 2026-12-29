@@ -414,3 +414,10 @@ fn a_choice_made_on_the_sheet_while_a_dialog_is_open_stays(cx: &mut TestAppConte
     assert_eq!(sets, [3, 1, 2, 1, -1, -1, -1, -1, -1, -1]);
     cancel(cx);
 }
+
+/// Opens the dialogs of the color page.
+pub(crate) const OPEN_EACH: [fn(&mut TestAppContext); 3] = [
+    |cx| drop(with_dialog(cx, |d, _, dcx| d.same_color(Which::Text, dcx))),
+    |cx| drop(with_dialog(cx, |d, _, dcx| d.same_color(Which::Back, dcx))),
+    |cx| drop(with_dialog(cx, |d, _, dcx| d.keyword_select(dcx))),
+];

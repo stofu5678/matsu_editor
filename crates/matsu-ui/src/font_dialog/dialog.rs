@@ -288,7 +288,8 @@ impl Render for FontDialog {
                         div()
                             .flex()
                             .flex_col()
-                            .w(px(110.))
+                            .flex_none()
+                            .min_w(px(110.))
                             .child(heading(tr!("windows-font-style")))
                             .child(
                                 list("font-styles", tr!("windows-font-name-style"))
@@ -320,6 +321,7 @@ impl Render for FontDialog {
                 div()
                     .flex()
                     .justify_end()
+                    .flex_wrap()
                     .gap_2()
                     .child(button("font-ok", tr!("common-button-ok")).on_click(
                         cx.listener(|this, _: &ClickEvent, window, cx| this.ok(window, cx)),
