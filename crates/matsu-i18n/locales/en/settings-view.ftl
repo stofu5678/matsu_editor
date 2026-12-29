@@ -227,7 +227,7 @@ settings-toolbar-insert = Ins(&A)
 settings-toolbar-add = Add(&B)
 settings-toolbar-up = Up(&U)
 settings-toolbar-down = Down(&O)
-settings-toolbar-wrap = New Line(&W)
+settings-toolbar-wrap = Break(&W)
 
 # The rows of the list of buttons that are not a function: a separator, a line break, and a button that MATSU Editor does
 # not know

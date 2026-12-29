@@ -139,7 +139,7 @@ grep-charset-auto = Auto-Detect
 grep-find = Find(F)
 grep-replace = Replace(R)
 # The title of the system's dialog that 参照 opens
-grep-browse-title = Please select the folder to search.
+grep-browse-title = Please select the folder to search
 # The bar over the window while a Grep runs
 grep-real-time = Real Time View
 
@@ -150,8 +150,8 @@ grep-error-no-clipboard = There is no valid data in the clipboard!
 grep-error-quotes = Enclose patterns in Filters, Exclude file and Exclude folder correctly in double quotes.
 grep-error-no-folder = Please define the target search folder.
 grep-error-folder = Target folder is not correct.
-grep-error-wildcard = Wildcards cannot be used in the folder part of Filters.
-grep-error-full-path = A full path cannot be used in Filters.
+grep-error-wildcard = Wildcards cannot be used in the folder part of Filters
+grep-error-full-path = A full path cannot be used in Filters
 # $reason comes from the library of the regular expressions
 grep-error-exclude-regex =
     The regex in Exclude file is invalid.

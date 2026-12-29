@@ -327,7 +327,7 @@ command-f-font = Font Settings...
 command-f-setfontsize = Font Size Settings
 command-f-setfontsizeup = Increase Font Size
 command-f-setfontsizedown = Decrease Font Size
-command-f-wrapwindowwidth = Line Wrap Width
+command-f-wrapwindowwidth = Wrap Width
 command-f-tmpwrapnowrap = Don't Wrap
 # Sakura has "Wrap at set line", but the number is a column.
 command-f-tmpwrapsetting = Wrap at Set Column
@@ -458,7 +458,7 @@ command-f-edit-topmenu = Edit
 command-f-convert-topmenu = Convert
 command-f-search-topmenu = Search
 command-f-tool-topmenu = Tool
-command-f-option-topmenu = Settings
+command-f-option-topmenu = Options
 command-f-window-topmenu = Window
 command-f-help-topmenu = Help
 command-f-window-list-submenu = Window List
