@@ -139,41 +139,117 @@ fn differences(japanese: &Written, other: &Written) -> Vec<String> {
     found
 }
 
-/// What is wrong with the form of the English texts (docs/translation.md): the punctuation of Japanese, a blank before
-/// a colon or the end of a sentence, and two blanks between words.
-fn wrong_form(english: &Written) -> Vec<String> {
-    let japanese = |c: char| "「」『』、。（）：？！".contains(c);
-    let ends_a_word = |c: char| c.is_alphanumeric() || ")]}\"'".contains(c);
-    let ends_a_sentence = |c: char| ".,:;?!".contains(c);
-    let mut found = Vec::new();
-    for (key, text) in english {
-        if text.contains(japanese) {
-            found.push(format!("{key}: the punctuation of Japanese"));
-        }
-        // The signs that a text is about: the table of the backup page, and the character that is saved for others.
-        let text = ["$x :", "{\"*\"} :", "%d :", "with ?)"]
+/// A rule for the form of the texts of a language (docs/translation.md).
+struct Rule {
+    /// What a text that breaks the rule has.
+    what: &'static str,
+    /// Whether a text, as it is written in the file, breaks the rule.
+    breaks: fn(&str) -> bool,
+}
+
+/// The rules of a language. Each list stands by itself, so that two branches that each add rules to a language do not
+/// conflict.
+fn rules(language: Language) -> &'static [Rule] {
+    match language {
+        // the others are translated from it
+        Language::Japanese => &[],
+        Language::English => ENGLISH,
+        Language::SimplifiedChinese => CHINESE,
+        Language::French => FRENCH,
+        Language::Spanish => SPANISH,
+        Language::Korean => KOREAN,
+        Language::Portuguese => PORTUGUESE,
+        Language::German => GERMAN,
+    }
+}
+
+const ENGLISH: &[Rule] = &[JAPANESE_MARKS, BLANK_BEFORE_A_MARK, TWO_BLANKS];
+
+/// Without a rule for the width of a colon and of brackets, because a label has the one of the Japanese text, nor for a
+/// value beside a Chinese character without a blank, because it may be Chinese too: a reader has to look at both.
+const CHINESE: &[Rule] = &[
+    JAPANESE,
+    HALF_WIDTH_MARK,
+    BLANK_BESIDE_A_MARK,
+    CHINESE_BESIDE_LATIN,
+    TWO_BLANKS_IN_CHINESE,
+];
+
+/// `docs/translation/fr.md`
+const FRENCH: &[Rule] = &[JAPANESE_OR_CHINESE, TWO_BLANKS];
+
+/// `docs/translation/es-ES.md`
+const SPANISH: &[Rule] = &[JAPANESE_OR_CHINESE, TWO_BLANKS];
+
+/// `docs/translation/ko.md`
+const KOREAN: &[Rule] = &[JAPANESE_OR_CHINESE, TWO_BLANKS];
+
+/// `docs/translation/pt-BR.md`
+const PORTUGUESE: &[Rule] = &[JAPANESE_OR_CHINESE, TWO_BLANKS];
+
+/// `docs/translation/de.md`
+const GERMAN: &[Rule] = &[JAPANESE_OR_CHINESE, TWO_BLANKS];
+
+const JAPANESE_MARKS: Rule = Rule {
+    what: "the punctuation of Japanese",
+    breaks: |text| text.contains(|c: char| "「」『』、。（）：？！".contains(c)),
+};
+
+/// Kana and Chinese characters (also the ones of compatibility), their punctuation, and the full-width forms.
+const JAPANESE_OR_CHINESE: Rule = Rule {
+    what: "Japanese or Chinese",
+    breaks: |text| {
+        text.contains(|c: char| {
+            matches!(c,
+                '\u{2e80}'..='\u{312f}' | '\u{31a0}'..='\u{9fff}' | '\u{f900}'..='\u{faff}'
+                    | '\u{ff00}'..='\u{ff9f}' | '\u{ffe0}'..='\u{ffef}' | '\u{20000}'..='\u{3ffff}')
+        })
+    },
+};
+
+/// Before a colon or the end of a sentence.
+const BLANK_BEFORE_A_MARK: Rule = Rule {
+    what: "a blank before a punctuation mark",
+    breaks: |text| {
+        blanks(text)
             .iter()
-            .fold((*text).to_owned(), |text, sign| text.replace(sign, ""));
-        let (mut blank_before, mut two_blanks) = (false, false);
-        for (at, _) in text.match_indices(' ') {
-            let Some(before) = text[..at].chars().next_back().filter(|c| *c != ' ') else {
-                continue;
-            };
-            let rest = text[at..].trim_start_matches(' ');
-            let blanks = text.len() - at - rest.len();
-            let Some(after) = rest.chars().next() else {
-                continue;
-            };
-            blank_before |= ends_a_word(before) && ":;?!".contains(after);
-            two_blanks |= blanks > 1
+            .any(|(before, _, after)| ends_a_word(*before) && ":;?!".contains(*after))
+    },
+};
+
+/// Between words, and after a sentence.
+const TWO_BLANKS: Rule = Rule {
+    what: "two blanks",
+    breaks: |text| {
+        blanks(text).iter().any(|&(before, count, after)| {
+            count > 1
                 && (before.is_alphanumeric() && after.is_alphanumeric()
-                    || ends_a_sentence(before) && (after.is_alphanumeric() || after == '"'));
-        }
-        if blank_before {
-            found.push(format!("{key}: a blank before a punctuation mark"));
-        }
-        if two_blanks {
-            found.push(format!("{key}: two blanks"));
+                    || ".,:;?!".contains(before) && (after.is_alphanumeric() || after == '"'))
+        })
+    },
+};
+
+fn ends_a_word(c: char) -> bool {
+    c.is_alphanumeric() || ")]}\"'".contains(c)
+}
+
+/// The blanks of a text: the character before them, how many they are, and the character behind them. Not the ones that
+/// belong to the signs that a text is about: the table of the backup page, and the character that is saved for others.
+fn blanks(text: &str) -> Vec<(char, usize, char)> {
+    let text = ["$x :", "{\"*\"} :", "%d :", "with ?)"]
+        .iter()
+        .fold(text.to_owned(), |text, sign| text.replace(sign, ""));
+    let mut found = Vec::new();
+    let mut run = None;
+    let mut last = None;
+    for c in text.chars() {
+        if c == ' ' {
+            run = last.map(|before| (before, run.map_or(0, |(_, count)| count) + 1));
+        } else {
+            if let Some((before, count)) = run.take() {
+                found.push((before, count, c));
+            }
+            last = Some(c);
         }
     }
     found
@@ -187,55 +263,67 @@ const NOT_SIMPLIFIED: &str = "\
 視覧観計記設許訳証試詰該詳認語誤説読調論負貼転較込連遅過達違適選録鍵長閉開間関階隠隣響頁項順領頭頼題\
 類風駐";
 
-/// What is wrong with the form of the texts in Simplified Chinese (docs/translation.md): what is left of Japanese (kana,
-/// its quotation marks, the forms of its characters), half-width punctuation behind a Chinese character, a blank beside
-/// full-width punctuation, no blank between a Chinese character and a Latin letter or a digit, and two blanks.
-///
-/// A colon and brackets may have either width, because a label has the one of the Japanese text, and a value may stand
-/// beside a Chinese character without a blank, because it may be Chinese too: a reader has to look at both.
-fn wrong_form_of_chinese(chinese: &Written) -> Vec<String> {
-    let is_japanese = |c: char| {
-        matches!(c, '\u{3041}'..='\u{30fa}') || "「」『』".contains(c) || NOT_SIMPLIFIED.contains(c)
-    };
-    let is_han = |c: char| matches!(c, '\u{4e00}'..='\u{9fff}');
-    let is_full_width_mark = |c: char| "，。、：；（）？！“”".contains(c);
-    let is_word = |c: char| is_han(c) || c.is_ascii_alphanumeric();
-    let mut found = Vec::new();
-    for (key, text) in chinese {
-        // the blanks at the ends of a line are those of the file
-        let lines: Vec<&str> = text.lines().map(str::trim).collect();
-        let letters: Vec<char> = lines.join("\n").chars().collect();
-        let pairs = || letters.windows(2).map(|two| (two[0], two[1]));
-        // a full stop, and not the first of the three points
+/// What is left of Japanese: kana, its quotation marks, the forms of its characters.
+const JAPANESE: Rule = Rule {
+    what: "Japanese",
+    breaks: |text| {
+        text.contains(|c: char| {
+            matches!(c, '\u{3041}'..='\u{30fa}')
+                || "「」『』".contains(c)
+                || NOT_SIMPLIFIED.contains(c)
+        })
+    },
+};
+
+/// Behind a Chinese character. A full stop counts, and not the first of the three points.
+const HALF_WIDTH_MARK: Rule = Rule {
+    what: "half-width punctuation",
+    breaks: |text| {
+        let letters = letters(text);
         let half_width_stop = letters.iter().enumerate().any(|(at, c)| {
             *c == '.' && at > 0 && is_han(letters[at - 1]) && letters.get(at + 1) != Some(&'.')
         });
-        for (is_wrong, what) in [
-            (text.contains(is_japanese), "Japanese"),
-            (
-                half_width_stop || pairs().any(|(a, b)| is_han(a) && ",;?!".contains(b)),
-                "half-width punctuation",
-            ),
-            (
-                pairs().any(|(a, b)| {
-                    a == ' ' && is_full_width_mark(b) || is_full_width_mark(a) && b == ' '
-                }),
-                "a blank beside a punctuation mark",
-            ),
-            (
-                pairs().any(|(a, b)| {
-                    is_han(a) && b.is_ascii_alphanumeric() || a.is_ascii_alphanumeric() && is_han(b)
-                }),
-                "no blank between Chinese and Latin",
-            ),
-            (two_blanks(&letters, is_word), "two blanks"),
-        ] {
-            if is_wrong {
-                found.push(format!("{key}: {what}"));
-            }
-        }
-    }
-    found
+        half_width_stop || any_pair(text, |a, b| is_han(a) && ",;?!".contains(b))
+    },
+};
+
+const BLANK_BESIDE_A_MARK: Rule = Rule {
+    what: "a blank beside a punctuation mark",
+    breaks: |text| {
+        let is_full_width_mark = |c: char| "，。、：；（）？！“”".contains(c);
+        any_pair(text, |a, b| {
+            a == ' ' && is_full_width_mark(b) || is_full_width_mark(a) && b == ' '
+        })
+    },
+};
+
+const CHINESE_BESIDE_LATIN: Rule = Rule {
+    what: "no blank between Chinese and Latin",
+    breaks: |text| {
+        any_pair(text, |a, b| {
+            is_han(a) && b.is_ascii_alphanumeric() || a.is_ascii_alphanumeric() && is_han(b)
+        })
+    },
+};
+
+const TWO_BLANKS_IN_CHINESE: Rule = Rule {
+    what: "two blanks",
+    breaks: |text| two_blanks(&letters(text), |c| is_han(c) || c.is_ascii_alphanumeric()),
+};
+
+fn is_han(c: char) -> bool {
+    matches!(c, '\u{4e00}'..='\u{9fff}')
+}
+
+/// The characters of a text without the blanks at the ends of a line, which are those of the file.
+fn letters(text: &str) -> Vec<char> {
+    let lines: Vec<&str> = text.lines().map(str::trim).collect();
+    lines.join("\n").chars().collect()
+}
+
+/// Whether two characters that stand side by side are what `is_wrong` looks for.
+fn any_pair(text: &str, is_wrong: impl Fn(char, char) -> bool) -> bool {
+    letters(text).windows(2).any(|two| is_wrong(two[0], two[1]))
 }
 
 /// Two blanks or more, and nothing else, between two letters of words.
@@ -251,6 +339,19 @@ fn two_blanks(letters: &[char], is_word: impl Fn(char) -> bool) -> bool {
         }
     }
     false
+}
+
+/// What is wrong with the form of the texts of a language.
+fn wrong_form(language: Language, texts: &Written) -> Vec<String> {
+    let mut found = Vec::new();
+    for (key, text) in texts {
+        for rule in rules(language) {
+            if (rule.breaks)(text) {
+                found.push(format!("{key}: {}", rule.what));
+            }
+        }
+    }
+    found
 }
 
 /// A text that the code asks for.
@@ -432,17 +533,17 @@ fn every_language_agrees_with_japanese() {
     }
 }
 
+/// In Chinese without the values that Sakura's Chinese version writes into the settings file too: they are as they are
+/// there.
 #[test]
-fn the_english_texts_have_the_form_of_english() {
-    assert_eq!(wrong_form(&written(Language::English)), NOTHING);
-}
-
-/// Without the values that Sakura's Chinese version writes into the settings file too: they are as they are there.
-#[test]
-fn the_chinese_texts_have_the_form_of_chinese() {
-    let mut chinese = written(Language::SimplifiedChinese);
-    chinese.retain(|key, _| !key.starts_with("defaults-"));
-    assert_eq!(wrong_form_of_chinese(&chinese), NOTHING);
+fn the_texts_have_the_form_of_their_language() {
+    for language in Language::ALL {
+        let mut texts = written(language);
+        if language == Language::SimplifiedChinese {
+            texts.retain(|key, _| !key.starts_with("defaults-"));
+        }
+        assert_eq!(wrong_form(language, &texts), NOTHING, "{language:?}");
+    }
 }
 
 #[test]
@@ -507,7 +608,7 @@ fn a_text_that_differs_from_the_japanese_one_is_found() {
 
 #[test]
 fn a_wrong_form_is_found() {
-    let wrong = |text| wrong_form(&Written::from([("key", text)])).len();
+    let wrong = |text| wrong_form(Language::English, &Written::from([("key", text)])).len();
     for good in [
         "Find: { $text }",
         "The characters \\ / : * ? are not allowed.",
@@ -532,7 +633,7 @@ fn a_wrong_form_is_found() {
 
 #[test]
 fn a_wrong_form_of_chinese_is_found() {
-    let wrong = |text| wrong_form_of_chinese(&Written::from([("key", text)]));
+    let wrong = |text| wrong_form(Language::SimplifiedChinese, &Written::from([("key", text)]));
     for good in [
         "打开 PowerShell...",
         "以 UTF-8 重新打开",
@@ -561,6 +662,32 @@ fn a_wrong_form_of_chinese_is_found() {
         ("打开   PowerShell", "two blanks"),
     ] {
         assert_eq!(wrong(bad), [format!("key: {what}")], "{bad}");
+    }
+}
+
+#[test]
+fn a_wrong_form_of_the_five_languages_is_found() {
+    for (language, good) in [
+        (Language::French, "Où est « É » ?\n    Ici."),
+        (Language::Spanish, "¿Eliminar { $name }?  [No(N)]"),
+        (Language::Korean, "파일을 저장하시겠습니까? { $name }"),
+        (Language::Portuguese, "Não foi possível abrir: ★ ↓ •"),
+        (Language::German, "Größe  { $size } MB..."),
+    ] {
+        let wrong = |text| wrong_form(language, &Written::from([("key", text)]));
+        assert_eq!(wrong(good), NOTHING, "{language:?}: {good}");
+        for (bad, what) in [
+            ("Menu ファイル", "Japanese or Chinese"),
+            ("保存", "Japanese or Chinese"),
+            ("Menu。", "Japanese or Chinese"),
+            ("Menu（1）", "Japanese or Chinese"),
+            ("ﾒﾆｭｰ", "Japanese or Chinese"),
+            ("Le  menu", "two blanks"),
+            ("Été.  Été", "two blanks"),
+            ("파일  열기", "two blanks"),
+        ] {
+            assert_eq!(wrong(bad), [format!("key: {what}")], "{language:?}: {bad}");
+        }
     }
 }
 

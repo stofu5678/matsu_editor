@@ -2,12 +2,14 @@
 //! the program (ADR-0036, stage 4).
 //!
 //! What is drawn with the font of the theme (`Theme::font_family`) has the font that gpui-component chose, which is the
-//! one of the OS. For Japanese and English that is all: the theme is not touched. The font of the OS may have no
-//! Chinese characters, or draw them in the shapes of another language, so a Chinese display names a font for them,
-//! when one of the known ones is installed; without one it is drawn as the others.
+//! one of the OS. For Japanese and the languages in Latin letters that is all: the theme is not touched. The fonts that
+//! an OS has for its windows have the letters of all of them, also the Japanese ones (Yu Gothic UI, Meiryo UI). They may
+//! have no Chinese characters or no Hangul, or draw the characters in the shapes of another language, so a Chinese and a
+//! Korean display name a font for them, when one of the known ones is installed; without one it is drawn as the others.
 //!
 //! Of the texts of gpui-component, MATSU Editor shows the menu of a right click in a field (Cut, Copy, Paste, Select All)
-//! and the words in the box that chooses a color. It has them in English and Chinese, and not in Japanese.
+//! and the words in the box that chooses a color. It has them in English and Chinese, and in no other language
+//! of MATSU Editor.
 //!
 //! The text of a document (`view::text_font`) and the font of printing are settings of the user and do not change here.
 
@@ -24,7 +26,15 @@ impl Global for ThemeFont {}
 /// The fonts for the language, the best one first. None: the font of the theme is right.
 fn families(language: Language, os: Os) -> &'static [&'static str] {
     match (language, os) {
-        (Language::Japanese | Language::English, _) => &[],
+        (
+            Language::Japanese
+            | Language::English
+            | Language::French
+            | Language::Spanish
+            | Language::Portuguese
+            | Language::German,
+            _,
+        ) => &[],
         (Language::SimplifiedChinese, Os::Windows) => &["Microsoft YaHei UI"],
         (Language::SimplifiedChinese, Os::MacOs) => &["PingFang SC"],
         (Language::SimplifiedChinese, Os::Linux) => &[
@@ -33,14 +43,23 @@ fn families(language: Language, os: Os) -> &'static [&'static str] {
             "Source Han Sans SC",
             "WenQuanYi Micro Hei",
         ],
+        (Language::Korean, Os::Windows) => &["Malgun Gothic"],
+        (Language::Korean, Os::MacOs) => &["Apple SD Gothic Neo"],
+        (Language::Korean, Os::Linux) => &["Noto Sans CJK KR", "Noto Sans KR", "NanumGothic"],
     }
 }
 
 /// The name that gpui-component has for the language; English for one that it does not have.
 fn locale_of_components(language: Language) -> &'static str {
     match language {
-        Language::Japanese | Language::English => "en",
         Language::SimplifiedChinese => "zh-CN",
+        Language::Japanese
+        | Language::English
+        | Language::French
+        | Language::Spanish
+        | Language::Korean
+        | Language::Portuguese
+        | Language::German => "en",
     }
 }
 
@@ -80,28 +99,48 @@ fn set(cx: &mut App, family: Option<&'static str>) {
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
-    use matsu_i18n::Language::{English, Japanese, SimplifiedChinese};
+    use matsu_i18n::Language::{Korean, SimplifiedChinese};
 
     use super::*;
 
     const SYSTEMS: [Os; 3] = [Os::Windows, Os::MacOs, Os::Linux];
 
     #[test]
-    fn only_chinese_names_a_font_and_only_one_that_is_installed() {
+    fn only_chinese_and_korean_name_a_font_and_only_one_that_is_installed() {
         for os in SYSTEMS {
-            for language in [Japanese, English] {
-                assert_eq!(choose(language, os, |_| true), None);
+            for language in Language::ALL {
+                let names_one = [SimplifiedChinese, Korean].contains(&language);
+                assert_eq!(choose(language, os, |_| true).is_some(), names_one);
+                assert_eq!(choose(language, os, |_| false), None);
             }
-            assert_eq!(choose(SimplifiedChinese, os, |_| false), None);
         }
-        let first = |os| choose(SimplifiedChinese, os, |_| true);
-        assert_eq!(first(Os::Windows), Some("Microsoft YaHei UI"));
-        assert_eq!(first(Os::MacOs), Some("PingFang SC"));
-        assert_eq!(first(Os::Linux), Some("Noto Sans CJK SC"));
-        let only =
-            |name: &'static str| choose(SimplifiedChinese, Os::Linux, move |family| family == name);
-        for name in ["Noto Sans SC", "Source Han Sans SC", "WenQuanYi Micro Hei"] {
-            assert_eq!(only(name), Some(name));
+        for (language, windows, macos, linux) in [
+            (
+                SimplifiedChinese,
+                "Microsoft YaHei UI",
+                "PingFang SC",
+                &[
+                    "Noto Sans CJK SC",
+                    "Noto Sans SC",
+                    "Source Han Sans SC",
+                    "WenQuanYi Micro Hei",
+                ][..],
+            ),
+            (
+                Korean,
+                "Malgun Gothic",
+                "Apple SD Gothic Neo",
+                &["Noto Sans CJK KR", "Noto Sans KR", "NanumGothic"],
+            ),
+        ] {
+            let first = |os| choose(language, os, |_| true);
+            assert_eq!(first(Os::Windows), Some(windows));
+            assert_eq!(first(Os::MacOs), Some(macos));
+            assert_eq!(first(Os::Linux), Some(linux[0]));
+            for &name in linux {
+                let only = choose(language, Os::Linux, |family| family == name);
+                assert_eq!(only, Some(name));
+            }
         }
     }
 

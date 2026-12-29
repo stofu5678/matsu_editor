@@ -339,6 +339,33 @@ fn look_at_chinese(
     assert_eq!(&*gpui_component::locale(), "en");
 }
 
+/// The names are in their own languages, so the test finds them by their place in the list.
+#[gpui::test]
+fn the_list_of_the_languages_takes_the_one_that_is_chosen(cx: &mut TestAppContext) {
+    let (_ini, handle) = setup(cx, "");
+    run(cx, handle, "F_OPTION_WINDOW");
+    let dialog = cx.update(|app| super::dialog_window(app)).unwrap();
+    let chosen = |cx: &mut TestAppContext| {
+        with_dialog(cx, |d, _, _| {
+            super::pages::window::chosen_language(d.values())
+        })
+    };
+    assert_eq!(chosen(cx), Japanese);
+    for (at, language) in matsu_i18n::Language::COMPLETE.iter().enumerate() {
+        let cx = visual(cx, dialog);
+        let button = cx.debug_bounds("window-language").expect("the list");
+        cx.simulate_click(button.center(), gpui::Modifiers::none());
+        for _ in 0..=at {
+            cx.simulate_keystrokes("down");
+        }
+        cx.simulate_keystrokes("enter");
+        assert_eq!(chosen(cx), *language);
+    }
+    // nothing changes before OK
+    assert_eq!(matsu_i18n::language(), Japanese);
+    cancel(cx);
+}
+
 /// OK that changes something else, and キャンセル after a choice of a language.
 #[gpui::test]
 fn a_file_without_a_language_stays_without_one(cx: &mut TestAppContext) {

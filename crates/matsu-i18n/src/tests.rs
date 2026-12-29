@@ -77,6 +77,27 @@ fn a_number_chooses_the_form_of_the_language() {
     assert_eq!(texts.get("next"), Some("Next"));
 }
 
+/// The rules are those of `intl_pluralrules`, which the tags of the languages have to lead to.
+#[test]
+fn a_number_chooses_the_form_in_each_of_the_five_languages() {
+    const FILE: &str = "n = { $n ->\n    [one] one\n   *[other] other\n}\n";
+    for (language, ones) in [
+        (Language::French, &[0, 1][..]),
+        (Language::Spanish, &[1]),
+        (Language::Korean, &[]),
+        (Language::Portuguese, &[0, 1]),
+        (Language::German, &[1]),
+    ] {
+        let texts = texts(language.tag(), FILE);
+        // French, Spanish and Portuguese have a form of their own for a million, `many`: without it, it is `other`
+        for n in [0_u64, 1, 2, 11, 21, 101, 1_000_000] {
+            let form = key!("n").text_with_in(&texts, [("n", n.into())]);
+            let wanted = if ones.contains(&n) { "one" } else { "other" };
+            assert_eq!(form, wanted, "{language:?}: {n}");
+        }
+    }
+}
+
 #[test]
 fn the_macro_with_values_gives_the_text_of_the_program() {
     // The pilot has no text with values yet: the values are not used.
@@ -93,6 +114,8 @@ fn a_language_is_found_by_its_tag() {
     }
     assert_eq!(Language::at(200), Language::default());
     assert_eq!(Language::from_tag("EN"), Some(Language::English));
+    assert_eq!(Language::from_tag("pt-br"), Some(Language::Portuguese));
+    assert_eq!(Language::from_tag("pt"), None);
     assert_eq!(Language::from_tag("english"), None);
     assert_eq!(Language::from_tag(""), None);
 }
@@ -107,7 +130,31 @@ fn a_locale_gives_its_language_whatever_the_region_is() {
         ("en_US", Some(Language::English)),
         // Jamaican Creole
         ("jam-JM", None),
-        ("fr-FR", None),
+        ("fr-FR", Some(Language::French)),
+        ("fr_CA.UTF-8", Some(Language::French)),
+        ("fr-Latn-CH", Some(Language::French)),
+        ("fr_FR@euro", Some(Language::French)),
+        // Friulian and Filipino
+        ("fur-IT", None),
+        ("fil-PH", None),
+        ("es", Some(Language::Spanish)),
+        ("es-ES", Some(Language::Spanish)),
+        // Windows has two ways of sorting for Spain
+        ("es-ES_tradnl", Some(Language::Spanish)),
+        ("es_MX.UTF-8", Some(Language::Spanish)),
+        ("es-419", Some(Language::Spanish)),
+        ("ko-KR", Some(Language::Korean)),
+        ("ko_KR.UTF-8", Some(Language::Korean)),
+        ("ko-Kore-KR", Some(Language::Korean)),
+        // Konkani
+        ("kok-IN", None),
+        ("pt", Some(Language::Portuguese)),
+        ("pt-BR", Some(Language::Portuguese)),
+        ("pt_PT.UTF-8", Some(Language::Portuguese)),
+        ("de-AT", Some(Language::German)),
+        ("de_CH.UTF-8", Some(Language::German)),
+        ("DE", Some(Language::German)),
+        ("it-IT", None),
         ("ja_JP.UTF-8", Some(Language::Japanese)),
         ("zh", Some(Language::SimplifiedChinese)),
         ("zh-CN", Some(Language::SimplifiedChinese)),

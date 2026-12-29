@@ -13,6 +13,11 @@ pub enum Language {
     /// Shown also for a text that the chosen language does not have yet.
     English,
     SimplifiedChinese,
+    French,
+    Spanish,
+    Korean,
+    Portuguese,
+    German,
 }
 
 /// What is built into the program for a language.
@@ -62,12 +67,33 @@ macro_rules! locale {
 
 impl Language {
     /// Every language, in the order of the enum.
-    pub const ALL: [Self; 3] = [Self::Japanese, Self::English, Self::SimplifiedChinese];
+    pub const ALL: [Self; 8] = [
+        Self::Japanese,
+        Self::English,
+        Self::SimplifiedChinese,
+        Self::French,
+        Self::Spanish,
+        Self::Korean,
+        Self::Portuguese,
+        Self::German,
+    ];
 
     /// The languages that have every text, which are the ones that the user can choose: Japanese, which the others are
     /// translated from, English, which stands in for a text that another language does not have, and each language
     /// whose translation is finished. The checks of this crate make sure that nothing is missing in them.
-    pub const COMPLETE: &[Self] = &[Self::Japanese, Self::English, Self::SimplifiedChinese];
+    ///
+    /// A language goes under the line with its tag. The lines keep the places apart, so that two branches that each
+    /// finish a language do not conflict.
+    pub const COMPLETE: &[Self] = &[
+        Self::Japanese,
+        Self::English,
+        Self::SimplifiedChinese,
+        // fr
+        // es-ES
+        // ko
+        // pt-BR
+        // de
+    ];
 
     /// The language at `index` of [`Self::ALL`]; the default one when there is none.
     pub(crate) fn at(index: u8) -> Self {
@@ -88,6 +114,11 @@ impl Language {
             Self::Japanese => "日本語",
             Self::English => "English",
             Self::SimplifiedChinese => "简体中文",
+            Self::French => "Français",
+            Self::Spanish => "Español",
+            Self::Korean => "한국어",
+            Self::Portuguese => "Português (Brasil)",
+            Self::German => "Deutsch",
         }
     }
 
@@ -96,28 +127,40 @@ impl Language {
             Self::Japanese => locale!("ja"),
             Self::English => locale!("en"),
             Self::SimplifiedChinese => locale!("zh-Hans"),
+            Self::French => locale!("fr"),
+            Self::Spanish => locale!("es-ES"),
+            Self::Korean => locale!("ko"),
+            Self::Portuguese => locale!("pt-BR"),
+            Self::German => locale!("de"),
         }
     }
 
-    /// The language of a language tag (`ja`, `en`, `zh-Hans`), in upper or lower case.
+    /// The language of a language tag (`ja`, `en`, `pt-BR`), in upper or lower case. The whole tag counts.
     pub fn from_tag(tag: &str) -> Option<Self> {
         Self::ALL
             .into_iter()
             .find(|language| language.tag().eq_ignore_ascii_case(tag))
     }
 
-    /// The language of a locale (`ja-JP`, `en_US.UTF-8`), whatever its region is. Chinese has two scripts: the one that
-    /// the locale names counts, and without one the script that is usual in the region.
+    /// The language of a locale (`ja-JP`, `en_US.UTF-8`), whatever its region is: a Mexican reads the Spanish of Spain
+    /// more easily than English. Chinese has two scripts: the one that the locale names counts, and without one the
+    /// script that is usual in the region.
     pub fn from_locale(locale: &str) -> Option<Self> {
         // what stands behind is the encoding and the variant of a POSIX locale
         let name = locale.split(['.', '@']).next()?;
         // and what stands behind a single letter (`-x-`, `-u-`) is an extension, which names no script and no region
         let mut parts = name.split(['-', '_']).take_while(|part| part.len() > 1);
-        let language = parts.next()?;
-        if language.eq_ignore_ascii_case("zh") {
-            return Self::of_chinese(&parts.collect::<Vec<_>>());
+        match parts.next()?.to_ascii_lowercase().as_str() {
+            "ja" => Some(Self::Japanese),
+            "en" => Some(Self::English),
+            "zh" => Self::of_chinese(&parts.collect::<Vec<_>>()),
+            "fr" => Some(Self::French),
+            "es" => Some(Self::Spanish),
+            "ko" => Some(Self::Korean),
+            "pt" => Some(Self::Portuguese),
+            "de" => Some(Self::German),
+            _ => None,
         }
-        Self::from_tag(language)
     }
 
     /// The language of a Chinese locale, from its parts after `zh`. MATSU Editor has no Traditional Chinese.
