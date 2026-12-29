@@ -4,15 +4,12 @@
 //! The tree is the flat list of rows of the menu in depth-first order, with `level` as the depth. A row
 //! belongs to the closest row before it that is one level up.
 
+use matsu_config::settings::language_defaults::MENU_NEW_NODE;
 use matsu_config::settings::main_menu::{
     F_NODE, F_OPTION, F_SEPARATOR, MAX_MAIN_MENU_NAME_LEN, MAX_MAINMENU, MAX_MAINMENU_TOP,
 };
 use matsu_config::settings::{MenuRow, RowKind};
 use matsu_i18n::key;
-
-/// `STR_PROPCOMMAINMENU_EDIT`: the name of a new node. OK writes it into the settings file, so it is in Japanese in every
-/// language for now (stage 3 of ADR-0036).
-pub(super) const NEW_NODE_NAME: &str = "編集してください";
 
 /// A row of the tree with what only the page knows (`SMainMenuWork`).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -209,7 +206,7 @@ impl Tree {
                 kind: RowKind::Node,
                 function: F_NODE,
                 key: None,
-                name: NEW_NODE_NAME.to_owned(),
+                name: MENU_NEW_NODE.text().to_owned(),
                 text: None,
             },
         );
@@ -334,7 +331,7 @@ impl Tree {
             return;
         };
         let name: String = if name.is_empty() {
-            NEW_NODE_NAME.to_owned()
+            MENU_NEW_NODE.text().to_owned()
         } else {
             let mut units = 0;
             name.chars()

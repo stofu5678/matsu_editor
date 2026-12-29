@@ -15,16 +15,12 @@
 //! neither.
 
 use gpui::{App, Global};
+use matsu_config::settings::TextDefault;
 use matsu_print::{HeaderContext, WindowKind, WriteState};
 
 use super::FileNames;
 
-/// Sakura's default format of the active window (`CShareData::InitShareData`).
-pub(crate) const CAPTION_ACTIVE: &str = "${w?$h$:アウトプット$:${I?$f$n$:$N$n$}$}${U?(更新)$} - $A $V ${R?(ビューモード)$:(上書き禁止)$}${M?  【キーマクロの記録中】$} $<profile>";
-/// Sakura's default format of an inactive window.
-pub(crate) const CAPTION_INACTIVE: &str = "${w?$h$:アウトプット$:$f$n$}${U?(更新)$} - $A $V ${R?(ビューモード)$:(上書き禁止)$}${M?  【キーマクロの記録中】$} $<profile>";
-
-/// The two formats of the 「ウィンドウ」 page.
+/// The two formats of the 「ウィンドウ」 page. Without them, the ones of [`TextDefault`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct TitleFormats {
     pub active: String,
@@ -34,8 +30,8 @@ pub(crate) struct TitleFormats {
 impl Default for TitleFormats {
     fn default() -> Self {
         Self {
-            active: CAPTION_ACTIVE.to_owned(),
-            inactive: CAPTION_INACTIVE.to_owned(),
+            active: TextDefault::ActiveTitle.text(),
+            inactive: TextDefault::InactiveTitle.text(),
         }
     }
 }

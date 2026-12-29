@@ -7,6 +7,7 @@
 //! list ([`crate::common_settings::table`]); OK writes it and the windows show their paths with it
 //! ([`crate::file_names`]).
 
+use matsu_config::settings::language_defaults::file_name_rows;
 use matsu_i18n::key;
 
 use super::super::Env;
@@ -44,15 +45,11 @@ static LIST: TableSpec = TableSpec {
     max_rows: MAX_ROWS,
     ops: &Op::ALL,
     // `CShareData::InitShareData`, 「ファイル名表示」.
-    defaults: &[
-        &["%DeskTop%\\", "デスクトップ\\"],
-        &["%Personal%\\", "マイドキュメント\\"],
-        &["%Cache%\\Content.IE5\\", "IEキャッシュ\\"],
-        &["%TEMP%\\", "TEMP\\"],
-        &["%Common DeskTop%\\", "共有デスクトップ\\"],
-        &["%Common Documents%\\", "共有ドキュメント\\"],
-        &["%AppData%\\", "アプリデータ\\"],
-    ],
+    defaults: || {
+        file_name_rows()
+            .map(|(from, to)| vec![from.to_owned(), to.to_owned()])
+            .collect()
+    },
     storage: Storage::Numbered {
         section: SECTION,
         count_key: "ArrNum",

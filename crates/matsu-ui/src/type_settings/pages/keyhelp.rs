@@ -87,7 +87,7 @@ pub(in crate::type_settings) static LIST: TableSpec = TableSpec {
         Op::Update,
         Op::Delete,
     ],
-    defaults: &[],
+    defaults: Vec::new,
     storage: Storage::Custom {
         load: |_: &Profile| None,
         store: |_, _| Ok(false),

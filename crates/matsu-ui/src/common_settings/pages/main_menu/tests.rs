@@ -4,12 +4,13 @@ use matsu_config::Profile;
 use matsu_config::settings::main_menu::{F_OPTION, F_SEPARATOR};
 use matsu_config::settings::{MainMenu, MenuRow, RowKind};
 
-use super::tree::{NEW_NODE_NAME, is_special};
+use super::tree::is_special;
 use super::*;
 use crate::common_settings::model::{Kind, controls};
 use crate::common_settings::tests::{Ini, cancel, ok, setup, with_bom, with_dialog};
 use crate::common_settings::{self, Page};
 use crate::settings::UserSettings;
+use matsu_config::settings::language_defaults::MENU_NEW_NODE;
 
 /// The names of the functions with no custom menus and no registered macros.
 fn table_names(code: u16) -> String {
@@ -77,7 +78,7 @@ fn a_new_node_goes_to_the_end_of_the_top_level_into_a_node_or_after_a_function()
     t.insert_node();
     assert_eq!(t.sel, Some(5));
     assert_eq!(shape(&t)[5], (0, 0));
-    assert_eq!(t.rows[5].row.name, NEW_NODE_NAME);
+    assert_eq!(t.rows[5].row.name, MENU_NEW_NODE.text());
     // Into the selected node, as its first row (the node opens).
     let mut t = selected(&TWO_MENUS, 3);
     t.rows[3].collapsed = true;
@@ -247,8 +248,8 @@ fn the_name_of_a_node_is_cut_empty_means_the_new_name_and_a_changed_name_is_its_
     t.set_name("File", "n0");
     assert_eq!(t.rows[0].row.name, "File");
     t.set_name("", "File");
-    assert_eq!(t.rows[0].row.name, NEW_NODE_NAME);
-    t.set_name(&"あ".repeat(60), NEW_NODE_NAME);
+    assert_eq!(t.rows[0].row.name, MENU_NEW_NODE.text());
+    t.set_name(&"あ".repeat(60), MENU_NEW_NODE.text());
     assert_eq!(t.rows[0].row.name.chars().count(), 40);
     // A node that takes its name from its function keeps it while the name shown stays.
     let mut t = selected(&TWO_MENUS, 0);
@@ -573,7 +574,7 @@ fn the_buttons_change_the_tree_and_the_boxes_set_names_and_keys(cx: &mut TestApp
     assert_eq!(t.sel, Some(rows_before));
     assert_eq!(
         with_dialog(cx, |d, _, dcx| d.input_text(NAME, dcx)).unwrap(),
-        NEW_NODE_NAME
+        MENU_NEW_NODE.text()
     );
     // 設定 takes the box as the name and the key box as the key.
     with_dialog(cx, |d, window, dcx| {

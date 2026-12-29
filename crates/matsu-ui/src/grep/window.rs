@@ -26,6 +26,7 @@ use gpui_component::button::Button;
 use gpui_component::checkbox::Checkbox;
 use matsu_commands::clipboard::{ClipKind, Clipboard};
 use matsu_commands::command::CommandError;
+use matsu_config::settings::language_defaults::grep_mark;
 use matsu_core::buffer::{Eol, Pos};
 use matsu_core::search::AppliedEdit;
 use matsu_i18n::{Key, key, tr};
@@ -325,7 +326,7 @@ impl EditorView {
         self.grep
             .key
             .as_deref()
-            .map(|key| format!("【Grep】{}", title_key(key)))
+            .map(|key| format!("{}{}", grep_mark(matsu_i18n::language()), title_key(key)))
     }
 
     /// For tests of what a running search changes in the window: a search that never ends.

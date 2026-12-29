@@ -4,11 +4,12 @@
 use std::collections::HashMap;
 
 use matsu_config::dialog_dir::MetaSource;
+use matsu_config::settings::TextDefault;
 use matsu_core::tag_jump::find_target;
 use matsu_i18n::Language;
 
 use super::short_path::short_path;
-use super::title::{CAPTION_ACTIVE, CAPTION_INACTIVE, Subject, expand};
+use super::title::{Subject, expand};
 use super::{FileNames, NO_TITLE, untitled_name_in};
 
 /// The meta folders of a test machine (a Windows user `u`).
@@ -361,12 +362,12 @@ fn version() -> &'static str {
 fn the_active_title_shows_the_short_path_and_the_inactive_one_the_name() {
     let names = windows_names(true, 100, &sakura_rows());
     let path = Some("C:\\Users\\u\\Desktop\\メモ.txt");
-    let active = expand(CAPTION_ACTIVE, &subject(path), &names);
+    let active = expand(&TextDefault::ActiveTitle.text(), &subject(path), &names);
     assert_eq!(
         active,
         format!("デスクトップ\\メモ.txt - MATSU Editor {} ", version()) + " "
     );
-    let inactive = expand(CAPTION_INACTIVE, &subject(path), &names);
+    let inactive = expand(&TextDefault::InactiveTitle.text(), &subject(path), &names);
     assert_eq!(
         inactive,
         format!("メモ.txt - MATSU Editor {} ", version()) + " "
@@ -387,7 +388,7 @@ fn the_title_has_the_marks_of_the_document_and_the_window() {
         untitled_number: None,
     };
     assert_eq!(
-        expand(CAPTION_ACTIVE, &marked, &names),
+        expand(&TextDefault::ActiveTitle.text(), &marked, &names),
         format!(
             "/a/b.txt(更新) - MATSU Editor {} (ビューモード)  【キーマクロの記録中】 ",
             version()
@@ -395,7 +396,7 @@ fn the_title_has_the_marks_of_the_document_and_the_window() {
     );
     // A document with no file is 無題.
     assert_eq!(
-        expand(CAPTION_INACTIVE, &subject(None), &names),
+        expand(&TextDefault::InactiveTitle.text(), &subject(None), &names),
         format!("(無題) - MATSU Editor {}  ", version())
     );
 }
@@ -410,7 +411,7 @@ fn an_untitled_document_shows_its_number() {
         ..Subject::default()
     };
     assert_eq!(
-        expand(CAPTION_INACTIVE, &third, &names),
+        expand(&TextDefault::InactiveTitle.text(), &third, &names),
         format!("(無題)3 - MATSU Editor {}  ", version())
     );
     // No number yet (`m_nId == -1`), or the number of a window that shows a file: nothing.
@@ -466,7 +467,7 @@ fn a_grep_window_shows_its_key() {
         ..Subject::default()
     };
     assert_eq!(
-        expand(CAPTION_ACTIVE, &grep, &names),
+        expand(&TextDefault::ActiveTitle.text(), &grep, &names),
         format!("検索語 - MATSU Editor {}  ", version())
     );
     // The key is cut at 32 units, with `...`.
@@ -476,7 +477,8 @@ fn a_grep_window_shows_its_key() {
         ..Subject::default()
     };
     assert!(
-        expand(CAPTION_ACTIVE, &grep, &names).starts_with(&format!("{}... - ", "a".repeat(32)))
+        expand(&TextDefault::ActiveTitle.text(), &grep, &names)
+            .starts_with(&format!("{}... - ", "a".repeat(32)))
     );
 }
 
@@ -517,7 +519,7 @@ fn an_unwritable_document_is_marked_and_the_view_mode_comes_first() {
         ..Subject::default()
     };
     assert_eq!(
-        expand(CAPTION_ACTIVE, &unwritable, &names),
+        expand(&TextDefault::ActiveTitle.text(), &unwritable, &names),
         format!("/a/b.txt - MATSU Editor {} (上書き禁止) ", version())
     );
     // `_ExParam_Evaluate`: the view mode wins over a file that cannot be written.
@@ -526,7 +528,7 @@ fn an_unwritable_document_is_marked_and_the_view_mode_comes_first() {
         ..unwritable
     };
     assert_eq!(
-        expand(CAPTION_ACTIVE, &both, &names),
+        expand(&TextDefault::ActiveTitle.text(), &both, &names),
         format!("/a/b.txt - MATSU Editor {} (ビューモード) ", version())
     );
 }

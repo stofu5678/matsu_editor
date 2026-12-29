@@ -42,6 +42,7 @@
 use std::path::Path;
 
 use matsu_config::settings::KeyHelpDict;
+use matsu_config::settings::language_defaults::DICTIONARY_NOT_FOUND;
 use matsu_config::settings::type_rules::{DICT_ABOUT_LEN, MAX_KEYHELP_FILES};
 use matsu_i18n::tr;
 
@@ -49,9 +50,6 @@ use matsu_i18n::tr;
 const HEAD: &str = "// キーワード辞書設定 Ver1";
 /// `_MAX_PATH`: the buffer of the path of a dictionary.
 const PATH_BUFFER: usize = 260;
-/// `STR_IMPEXP_DIC_NOTFOUND`: the description of a dictionary that is not there. It goes into `matsu.ini` and into
-/// exported files with the row, so it stays Japanese until stage 3 of ADR-0036 (the user's decision 7).
-pub(super) const NOT_FOUND: &str = "【辞書ファイルが見つかりません】";
 
 /// What a file gave.
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -123,7 +121,7 @@ pub(super) fn import(lines: &[String], exists: impl Fn(&str) -> bool) -> Importe
         let mut about = about.to_owned();
         if !exists(path) {
             // A dictionary that is not there is taken, with a note, and not used.
-            about = NOT_FOUND.to_owned();
+            about = DICTIONARY_NOT_FOUND.text().to_owned();
             used = false;
         }
         // Sakura makes a message of its own for these two (`STR_IMPEXP_DIC_LENGTH`), which nobody sees: the count of
@@ -236,7 +234,7 @@ mod tests {
     #[test]
     fn a_dictionary_that_is_missing_is_taken_unused_with_a_note() {
         let got = import(&lines("KDct[00]=1,Memo,gone.txt"), |_| false);
-        assert_eq!(got.dicts[0].about, NOT_FOUND);
+        assert_eq!(got.dicts[0].about, DICTIONARY_NOT_FOUND.text());
         assert!(!got.dicts[0].used);
         assert_eq!(got.message, "");
     }

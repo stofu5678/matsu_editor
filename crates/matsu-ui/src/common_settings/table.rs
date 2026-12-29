@@ -113,9 +113,9 @@ pub(crate) struct TableSpec {
     pub max_rows: usize,
     /// The buttons the page has.
     pub ops: &'static [Op],
-    /// The rows when the file has none (`CShareData::InitShareData`). They go into the file, so they are not
-    /// [`Label`]s: they stay Japanese until stage 3 of ADR-0036 (the user's decision 7).
-    pub defaults: &'static [&'static [&'static str]],
+    /// The rows when the file has none (`CShareData::InitShareData`). They go into the file, so they are made when they are
+    /// asked for, in the language of the program.
+    pub defaults: fn() -> Vec<Row>,
     pub storage: Storage,
     /// What is said when a row cannot be added (`STR_PROPCOMFNM_ERR_REG`).
     pub full_message: Label,
@@ -153,10 +153,7 @@ pub(crate) enum Refused {
 impl TableSpec {
     /// The rows the page starts with.
     pub(crate) fn default_rows(&self) -> Vec<Row> {
-        self.defaults
-            .iter()
-            .map(|row| row.iter().map(|t| (*t).to_owned()).collect())
-            .collect()
+        (self.defaults)()
     }
 
     /// The rows of the file (`ShareData_IO_Nickname` in reading mode, `SetData`): a row whose first
@@ -392,7 +389,11 @@ mod tests {
         columns: COLUMNS,
         max_rows: 4,
         ops: &Op::ALL,
-        defaults: &[&["%A%\\", "a"], &["%B%\\", "b"]],
+        defaults: || {
+            [["%A%\\", "a"], ["%B%\\", "b"]]
+                .map(|row| row.map(str::to_owned).to_vec())
+                .to_vec()
+        },
         storage: Storage::Numbered {
             section: "Nickname",
             count_key: "ArrNum",
