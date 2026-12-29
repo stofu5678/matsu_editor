@@ -45,7 +45,7 @@ fn the_outlines_of_the_plugins_that_run_come_after_the_standard_ones_with_the_co
     assert!(
         list.iter()
             .zip(OUTLINES)
-            .all(|(a, b)| a.0 == b.0 && a.1 == b.1)
+            .all(|(a, b)| a.0 == b.0.text() && a.1 == b.1)
     );
     // the number is the function code of the plug, the text its label
     assert_eq!(list.last(), Some(&("Test outline".to_owned(), code)));

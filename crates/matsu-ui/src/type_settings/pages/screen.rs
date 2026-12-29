@@ -9,6 +9,7 @@
 
 use matsu_config::settings::type_rules::outline_type;
 use matsu_config::settings::types::{COLUMN_SPACE_MAX, LINE_SPACE_MAX};
+use matsu_i18n::{Key, key, tr};
 
 use super::super::ids::{
     AUTO_INDENT, AUTO_INDENT_ZENSPACE, COLUMN_SPACE, INDENT_CHARS, INDENT_LAYOUT, INS_SPACE,
@@ -18,6 +19,7 @@ use super::super::ids::{
     TAB_VIEW_STRING, TSV_MODE, TYPE_EXTS, TYPE_FONT, TYPE_FONT_BUTTON, TYPE_INDEX, TYPE_NAME,
     USE_TYPE_FONT, WORD_WRAP, WRAP_METHOD,
 };
+use super::super::plugin_choices::{list_unusable, smart_indent_plugs};
 use crate::common_settings::CommonSettingsDialog;
 use crate::common_settings::model::{Control, Item, Value, Values};
 
@@ -27,45 +29,57 @@ pub(in crate::type_settings) const TAB_SPACE_RANGE: (i32, i32) = (1, 64);
 pub(in crate::type_settings) const WRAP_COLUMN_RANGE: (i32, i32) = (10, 10240);
 
 /// `WrapMethodArr`: `WRAP_NO_TEXT_WRAP`, `WRAP_SETTING_WIDTH`, `WRAP_WINDOW_WIDTH`.
-pub(in crate::type_settings) const WRAP_METHODS: &[(&str, i32)] = &[
-    ("折り返さない", 0),
-    ("指定桁で折り返す", 1),
-    ("右端で折り返す", 2),
+pub(in crate::type_settings) const WRAP_METHODS: &[(Key, i32)] = &[
+    (key!("types-screen-wrap-method-none"), 0),
+    (key!("types-screen-wrap-method-column"), 1),
+    (key!("types-screen-wrap-method-window"), 2),
 ];
 
 /// `TabArrowArr`.
-pub(in crate::type_settings) const TAB_ARROWS: &[(&str, i32)] =
-    &[("文字指定", 0), ("短い矢印", 1), ("長い矢印", 2)];
+pub(in crate::type_settings) const TAB_ARROWS: &[(Key, i32)] = &[
+    (key!("types-screen-tab-arrow-character"), 0),
+    (key!("types-screen-tab-arrow-short"), 1),
+    (key!("types-screen-tab-arrow-long"), 2),
+];
 
 /// `TsvModeArr`.
-pub(in crate::type_settings) const TSV_MODES: &[(&str, i32)] =
-    &[("通常", 0), ("TSV", 1), ("CSV", 2)];
+pub(in crate::type_settings) const TSV_MODES: &[(Key, i32)] = &[
+    (key!("types-screen-tsv-mode-none"), 0),
+    (key!("types-screen-tsv-mode-tsv"), 1),
+    (key!("types-screen-tsv-mode-csv"), 2),
+];
 
 /// `SmartIndentArr`.
-pub(in crate::type_settings) const SMART_INDENTS: &[(&str, i32)] = &[("なし", 0), ("C/C++", 1)];
+pub(in crate::type_settings) const SMART_INDENTS: &[(Key, i32)] = &[
+    (key!("types-screen-smart-indent-none"), 0),
+    (key!("types-screen-smart-indent-c-cpp"), 1),
+];
 
 /// `IndentTypeArr`.
-pub(in crate::type_settings) const INDENT_LAYOUTS: &[(&str, i32)] =
-    &[("なし", 0), ("tx2x", 1), ("論理行先頭", 2)];
+pub(in crate::type_settings) const INDENT_LAYOUTS: &[(Key, i32)] = &[
+    (key!("types-screen-indent-layout-none"), 0),
+    (key!("types-screen-indent-layout-tx2x"), 1),
+    (key!("types-screen-indent-layout-line-start"), 2),
+];
 
 /// `OlmArr`: the standard rules of the outline, in Sakura's order.
-pub(in crate::type_settings) const OUTLINES: &[(&str, i32)] = &[
-    ("C/C++", outline_type::C_CPP),
-    ("C", outline_type::C),
-    ("C++", outline_type::CPP),
-    ("PL/SQL", outline_type::PLSQL),
-    ("Java", outline_type::JAVA),
-    ("COBOL", outline_type::COBOL),
-    ("Perl", outline_type::PERL),
-    ("アセンブラ", outline_type::ASM),
-    ("Visual Basic", outline_type::VB),
-    ("Python", outline_type::PYTHON),
-    ("Erlang", outline_type::ERLANG),
-    ("WZ階層付テキスト", outline_type::WZTXT),
-    ("HTML", outline_type::HTML),
-    ("XML", outline_type::XML),
-    ("TeX", outline_type::TEX),
-    ("テキスト", outline_type::TEXT),
+pub(in crate::type_settings) const OUTLINES: &[(Key, i32)] = &[
+    (key!("types-screen-outline-c-cpp"), outline_type::C_CPP),
+    (key!("types-screen-outline-c"), outline_type::C),
+    (key!("types-screen-outline-cpp"), outline_type::CPP),
+    (key!("types-screen-outline-plsql"), outline_type::PLSQL),
+    (key!("types-screen-outline-java"), outline_type::JAVA),
+    (key!("types-screen-outline-cobol"), outline_type::COBOL),
+    (key!("types-screen-outline-perl"), outline_type::PERL),
+    (key!("types-screen-outline-asm"), outline_type::ASM),
+    (key!("types-screen-outline-vb"), outline_type::VB),
+    (key!("types-screen-outline-python"), outline_type::PYTHON),
+    (key!("types-screen-outline-erlang"), outline_type::ERLANG),
+    (key!("types-screen-outline-wztxt"), outline_type::WZTXT),
+    (key!("types-screen-outline-html"), outline_type::HTML),
+    (key!("types-screen-outline-xml"), outline_type::XML),
+    (key!("types-screen-outline-tex"), outline_type::TEX),
+    (key!("types-screen-outline-text"), outline_type::TEXT),
 ];
 
 /// `SMART_INDENTS` and, after them, the plugs of the `SmartIndent` jack of the plugins that may run
@@ -77,12 +91,10 @@ pub(in crate::type_settings) const OUTLINES: &[(&str, i32)] = &[
 pub(in crate::type_settings) fn smart_indent_types(cx: &gpui::App, now: i32) -> Vec<(String, i32)> {
     let mut list: Vec<(String, i32)> = SMART_INDENTS
         .iter()
-        .map(|(label, value)| ((*label).to_owned(), *value))
+        .map(|(label, value)| (label.text().to_owned(), *value))
         .collect();
-    list.extend(super::super::plugin_choices::smart_indent_plugs(cx));
-    if !list.iter().any(|(_, value)| *value == now) {
-        list.push((format!("（使えないプラグイン {now}）"), now));
-    }
+    list.extend(smart_indent_plugs(cx));
+    list_unusable(&mut list, now);
     list
 }
 
@@ -94,12 +106,10 @@ pub(in crate::type_settings) fn smart_indent_types(cx: &gpui::App, now: i32) -> 
 pub(in crate::type_settings) fn outline_types(_: &gpui::App, now: i32) -> Vec<(String, i32)> {
     let mut list: Vec<(String, i32)> = OUTLINES
         .iter()
-        .map(|(label, value)| ((*label).to_owned(), *value))
+        .map(|(label, value)| (label.text().to_owned(), *value))
         .collect();
     list.extend(crate::plugin_outline::choices());
-    if !list.iter().any(|(_, value)| *value == now) {
-        list.push((format!("（使えないプラグイン {now}）"), now));
-    }
+    list_unusable(&mut list, now);
     list
 }
 
@@ -182,7 +192,7 @@ fn browse_rule_file(
         window,
         cx,
         OUTLINE_RULE_FILE,
-        "アウトライン解析ルールファイルの選択",
+        tr!("types-screen-outline-rule-title"),
     );
 }
 
@@ -201,23 +211,29 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
     let (tab_min, tab_max) = TAB_SPACE_RANGE;
     vec![
         Item::Row(vec![
-            Control::text(TYPE_NAME, "設定の名前(&N)", "", "")
+            Control::text(TYPE_NAME, key!("types-screen-type-name"), "", "")
                 .when(not_basic_type)
                 .into(),
-            Control::text(TYPE_EXTS, "ファイル拡張子(&X)", "", "")
+            Control::text(TYPE_EXTS, key!("types-screen-type-exts"), "", "")
                 .when(not_basic_type)
                 .into(),
         ]),
         Item::Columns(vec![
             vec![
                 Item::group(
-                    "レイアウト",
+                    key!("types-screen-group-layout"),
                     vec![
-                        Control::choice(WRAP_METHOD, "折り返し方法(&<)", "", 0, WRAP_METHODS)
-                            .into(),
+                        Control::choice(
+                            WRAP_METHOD,
+                            key!("types-screen-wrap-method"),
+                            "",
+                            0,
+                            WRAP_METHODS,
+                        )
+                        .into(),
                         Control::number(
                             MAX_LINE_KETAS,
-                            "折り返し桁数(&R)",
+                            key!("types-screen-max-line-ketas"),
                             "",
                             wrap_max,
                             wrap_min,
@@ -228,7 +244,7 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
                         Item::Row(vec![
                             Control::number(
                                 COLUMN_SPACE,
-                                "文字の間隔(&C)",
+                                key!("types-screen-column-space"),
                                 "",
                                 0,
                                 0,
@@ -236,12 +252,12 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
                             )
                             .spin()
                             .into(),
-                            Item::label("ドット"),
+                            Item::label(key!("types-screen-column-space-after")),
                         ]),
                         Item::Row(vec![
                             Control::number(
                                 LINE_SPACE,
-                                "行の間隔(&L)",
+                                key!("types-screen-line-space"),
                                 "",
                                 1,
                                 -LINE_SPACE_MAX,
@@ -249,61 +265,87 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
                             )
                             .spin()
                             .into(),
-                            Item::label("ドット"),
+                            Item::label(key!("types-screen-line-space-after")),
                         ]),
-                        Control::number(TAB_SPACE, "TAB幅(&T)", "", 4, tab_min, tab_max)
-                            .spin()
-                            .into(),
+                        Control::number(
+                            TAB_SPACE,
+                            key!("types-screen-tab-space"),
+                            "",
+                            4,
+                            tab_min,
+                            tab_max,
+                        )
+                        .spin()
+                        .into(),
                         Item::Row(vec![
-                            Control::choice(TAB_ARROW, "T&AB表示", "", 0, TAB_ARROWS).into(),
+                            Control::choice(
+                                TAB_ARROW,
+                                key!("types-screen-tab-arrow"),
+                                "",
+                                0,
+                                TAB_ARROWS,
+                            )
+                            .into(),
                             Control::text(TAB_VIEW_STRING, "", "", "^       ")
-                                .named("TAB表示の文字列")
+                                .named(key!("types-screen-tab-view-string-name"))
                                 .when(tab_is_a_string)
                                 .into(),
                         ]),
-                        Control::check(INS_SPACE, "S&PACEの挿入", "", false).into(),
+                        Control::check(INS_SPACE, key!("types-screen-ins-space"), "", false).into(),
                         Control::choice(TSV_MODE, "", "", 0, TSV_MODES)
-                            .named("TSVモード")
+                            .named(key!("types-screen-tsv-mode-name"))
                             .into(),
                     ],
                 ),
                 Item::group(
-                    "インデント",
+                    key!("types-screen-group-indent"),
                     vec![
                         Item::Row(vec![
-                            Control::check(AUTO_INDENT, "自動インデント(&U)", "", true).into(),
-                            Control::check(AUTO_INDENT_ZENSPACE, "全角空白も(&Z)", "", true).into(),
+                            Control::check(AUTO_INDENT, key!("types-screen-auto-indent"), "", true)
+                                .into(),
+                            Control::check(
+                                AUTO_INDENT_ZENSPACE,
+                                key!("types-screen-auto-indent-zenspace"),
+                                "",
+                                true,
+                            )
+                            .into(),
                         ]),
                         Control::dynamic_choice(
                             SMART_INDENT,
-                            "スマートインデント(&S)",
+                            key!("types-screen-smart-indent"),
                             "",
                             0,
                             smart_indent_types,
                         )
                         .into(),
-                        Control::text(INDENT_CHARS, "その他のインデント対象文字(&I)", "", "")
+                        Control::text(INDENT_CHARS, key!("types-screen-indent-chars"), "", "")
                             .into(),
                         Control::choice(
                             INDENT_LAYOUT,
-                            "折り返し行インデント(&2)",
+                            key!("types-screen-indent-layout"),
                             "",
                             0,
                             INDENT_LAYOUTS,
                         )
                         .into(),
-                        Control::check(RTRIM_PREV_LINE, "改行時に末尾の空白を削除(&E)", "", false)
-                            .into(),
+                        Control::check(
+                            RTRIM_PREV_LINE,
+                            key!("types-screen-rtrim-prev-line"),
+                            "",
+                            false,
+                        )
+                        .into(),
                     ],
                 ),
             ],
             vec![
                 Item::group(
-                    "アウトライン解析方法",
+                    key!("types-screen-group-outline"),
                     vec![
                         Control::radio(
                             OUTLINE_MODE,
-                            "標準ルール(&B)",
+                            key!("types-screen-outline-standard"),
                             "",
                             OUTLINE_STANDARD,
                             OUTLINE_STANDARD,
@@ -311,12 +353,12 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
                         .on_change(outline_mode_changed)
                         .into(),
                         Control::dynamic_choice(OUTLINE, "", "", OUTLINES[0].1, outline_types)
-                            .named("標準ルールの種類")
+                            .named(key!("types-screen-outline-name"))
                             .when(outline_is_standard)
                             .into(),
                         Control::radio(
                             OUTLINE_MODE,
-                            "ルールファイル(&D)",
+                            key!("types-screen-outline-file"),
                             "",
                             OUTLINE_FILE,
                             OUTLINE_STANDARD,
@@ -325,25 +367,38 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
                         .into(),
                         Item::Row(vec![
                             Control::text(OUTLINE_RULE_FILE, "", "", "")
-                                .named("ルールファイル")
+                                .named(key!("types-screen-outline-rule-file-name"))
                                 .when(outline_is_file)
                                 .into(),
-                            Control::button(OUTLINE_RULE_BROWSE, "(&1)...", browse_rule_file)
-                                .named("ルールファイルを参照")
-                                .when(outline_is_file)
-                                .into(),
+                            Control::button(
+                                OUTLINE_RULE_BROWSE,
+                                key!("types-screen-outline-rule-browse"),
+                                browse_rule_file,
+                            )
+                            .named(key!("types-screen-outline-rule-browse-name"))
+                            .when(outline_is_file)
+                            .into(),
                         ]),
                     ],
                 ),
                 Item::group(
-                    "タイプ別フォント",
+                    key!("types-screen-group-font"),
                     vec![
                         Item::Row(vec![
-                            Control::check(USE_TYPE_FONT, "使用する(&G)", "", false)
-                                .when(type_font_is_used)
-                                .into(),
-                            Control::button(TYPE_FONT_BUTTON, "フォント(&F)...", choose_type_font)
-                                .into(),
+                            Control::check(
+                                USE_TYPE_FONT,
+                                key!("types-screen-use-type-font"),
+                                "",
+                                false,
+                            )
+                            .when(type_font_is_used)
+                            .into(),
+                            Control::button(
+                                TYPE_FONT_BUTTON,
+                                key!("types-screen-type-font-button"),
+                                choose_type_font,
+                            )
+                            .into(),
                             Item::Custom(type_font_label),
                         ]),
                         Item::Hidden(vec![
@@ -352,29 +407,48 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
                     ],
                 ),
                 Item::group(
-                    "禁則処理",
+                    key!("types-screen-group-kinsoku"),
                     vec![
-                        Control::check(WORD_WRAP, "英文ワードラップ(&W)", "", false).into(),
-                        Control::check(KINSOKU_RET, "改行ぶら下げ(&^)", "", false).into(),
-                        Control::check(KINSOKU_HIDE, "ぶら下げを隠す(&-)", "", false)
+                        Control::check(WORD_WRAP, key!("types-screen-word-wrap"), "", false).into(),
+                        Control::check(KINSOKU_RET, key!("types-screen-kinsoku-ret"), "", false)
+                            .into(),
+                        Control::check(KINSOKU_HIDE, key!("types-screen-kinsoku-hide"), "", false)
                             .when(something_hangs)
                             .into(),
                         Item::Row(vec![
-                            Control::check(KINSOKU_KUTO, "句読点ぶら下げ(&\\)", "", false).into(),
+                            Control::check(
+                                KINSOKU_KUTO,
+                                key!("types-screen-kinsoku-kuto"),
+                                "",
+                                false,
+                            )
+                            .into(),
                             Control::text(KINSOKU_KUTO_CHARS, "", "", "、。，．､｡,.")
-                                .named("句読点ぶら下げの文字")
+                                .named(key!("types-screen-kinsoku-kuto-chars-name"))
                                 .into(),
                         ]),
                         Item::Row(vec![
-                            Control::check(KINSOKU_HEAD, "行頭禁則(&[)", "", false).into(),
+                            Control::check(
+                                KINSOKU_HEAD,
+                                key!("types-screen-kinsoku-head"),
+                                "",
+                                false,
+                            )
+                            .into(),
                             Control::text(KINSOKU_HEAD_CHARS, "", "", "")
-                                .named("行頭禁則の文字")
+                                .named(key!("types-screen-kinsoku-head-chars-name"))
                                 .into(),
                         ]),
                         Item::Row(vec![
-                            Control::check(KINSOKU_TAIL, "行末禁則(&])", "", false).into(),
+                            Control::check(
+                                KINSOKU_TAIL,
+                                key!("types-screen-kinsoku-tail"),
+                                "",
+                                false,
+                            )
+                            .into(),
                             Control::text(KINSOKU_TAIL_CHARS, "", "", "")
-                                .named("行末禁則の文字")
+                                .named(key!("types-screen-kinsoku-tail-chars-name"))
                                 .into(),
                         ]),
                     ],

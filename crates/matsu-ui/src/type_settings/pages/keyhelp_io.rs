@@ -43,12 +43,14 @@ use std::path::Path;
 
 use matsu_config::settings::KeyHelpDict;
 use matsu_config::settings::type_rules::{DICT_ABOUT_LEN, MAX_KEYHELP_FILES};
+use matsu_i18n::tr;
 
-/// `WSTR_KEYHELP_HEAD`: the first line of an exported file.
+/// `WSTR_KEYHELP_HEAD`: the first line of an exported file. A part of the format, so it is not translated.
 const HEAD: &str = "// キーワード辞書設定 Ver1";
 /// `_MAX_PATH`: the buffer of the path of a dictionary.
 const PATH_BUFFER: usize = 260;
-/// `STR_IMPEXP_DIC_NOTFOUND`: the description of a dictionary that is not there.
+/// `STR_IMPEXP_DIC_NOTFOUND`: the description of a dictionary that is not there. It goes into `matsu.ini` and into
+/// exported files with the row, so it stays Japanese until stage 3 of ADR-0036 (the user's decision 7).
 pub(super) const NOT_FOUND: &str = "【辞書ファイルが見つかりません】";
 
 /// What a file gave.
@@ -84,7 +86,6 @@ pub(super) fn lines_of(bytes: &[u8]) -> Vec<String> {
 /// dictionary is counted and skipped; the reading stops at `MAX_KEYHELP_FILE` dictionaries.
 pub(super) fn import(lines: &[String], exists: impl Fn(&str) -> bool) -> Imported {
     let mut dicts: Vec<KeyHelpDict> = Vec::new();
-    let mut message = String::new();
     let mut invalid = 0usize;
     for line in lines {
         if dicts.len() >= MAX_KEYHELP_FILES {
@@ -125,17 +126,9 @@ pub(super) fn import(lines: &[String], exists: impl Fn(&str) -> bool) -> Importe
             about = NOT_FOUND.to_owned();
             used = false;
         }
-        if about_len >= DICT_ABOUT_LEN {
-            // `STR_IMPEXP_DIC_LENGTH`
-            message = format!(
-                "辞書の説明は{}文字以内にしてください。\n",
-                DICT_ABOUT_LEN - 1
-            );
-            invalid += 1;
-            continue;
-        }
-        if path.chars().count() >= PATH_BUFFER {
-            message = format!("辞書の説明は{}文字以内にしてください。\n", PATH_BUFFER - 1);
+        // Sakura makes a message of its own for these two (`STR_IMPEXP_DIC_LENGTH`), which nobody sees: the count of
+        // the lines takes its place below.
+        if about_len >= DICT_ABOUT_LEN || path.chars().count() >= PATH_BUFFER {
             invalid += 1;
             continue;
         }
@@ -145,10 +138,12 @@ pub(super) fn import(lines: &[String], exists: impl Fn(&str) -> bool) -> Importe
             path: path.to_owned(),
         });
     }
-    if invalid > 0 {
+    let message = if invalid > 0 {
         // `STR_IMPEXP_DIC_RECORD`
-        message = format!("一部のデータが読み込めませんでした\n不正な行数: {invalid}");
-    }
+        tr!("types-keyhelp-import-invalid-lines", count = invalid)
+    } else {
+        String::new()
+    };
     Imported { dicts, message }
 }
 
