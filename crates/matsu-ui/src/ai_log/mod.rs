@@ -21,6 +21,7 @@ pub(crate) mod records;
 mod view;
 
 use gpui::{App, Context, Entity, FocusHandle, WeakEntity, Window, actions};
+use matsu_i18n::tr;
 
 use crate::app::Workspace;
 use crate::panes::PaneSet;
@@ -50,8 +51,10 @@ pub(crate) fn bind_keys(cx: &mut App) {
     ]);
 }
 
-/// The tab's caption.
-const CAPTION: &str = "AI ログ";
+/// The tab's caption, and the title of the window while the tab is active.
+pub(crate) fn caption() -> &'static str {
+    tr!("ai-log-caption")
+}
 
 /// The AI log tab.
 pub(crate) struct AiLogTab {
@@ -80,11 +83,11 @@ impl AiLogTab {
 
 impl TabPanel for AiLogTab {
     fn caption(&self, _: &App) -> String {
-        CAPTION.to_owned()
+        caption().to_owned()
     }
 
     fn tooltip(&self, _: &App) -> String {
-        format!("{CAPTION}: 生成 AI に送った文と答え（メモリだけに持ち、閉じると消えます）")
+        tr!("ai-log-tooltip").to_owned()
     }
 
     fn icon(&self, _: &App) -> crate::tabs::icon::TabIcon {

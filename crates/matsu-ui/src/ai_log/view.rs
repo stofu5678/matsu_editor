@@ -8,13 +8,14 @@ use gpui::{
 use gpui_component::text::TextViewState;
 use matsu_commands::keymap::Lookup;
 use matsu_commands::sakura::FUNCTIONS;
+use matsu_i18n::{Key, key};
 
 use super::records::{Finished, Log, RecordId, Started};
 use super::{Close, Copy, SelectAll};
 use crate::app::Workspace;
 
 /// The line above the records: what the tab is, and that it is not kept.
-const HEADER: &str = "AI ログ: 生成 AI に送った文と、その答え（メモリだけに持ち、ファイルには書きません。閉じると消えます）";
+const HEADER: Key = key!("ai-log-header");
 
 /// The log of one window.
 pub(crate) struct AiLogView {
@@ -141,7 +142,7 @@ impl Render for AiLogView {
             .selectable(true)
             // A log has no links or pictures of its own; a link in an answer is text.
             .on_link_click(|_, _, _, _| {});
-        crate::a11y::preview_region(div().id("ai-log"), HEADER)
+        crate::a11y::preview_region(div().id("ai-log"), HEADER.text())
             .key_context("AiLog")
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::on_key_down))
@@ -165,7 +166,7 @@ impl Render for AiLogView {
                     .border_color(rgb(0xd0d0d0))
                     .bg(rgb(0xf3f3f3))
                     .text_size(px(12.))
-                    .child(HEADER),
+                    .child(HEADER.text()),
             )
             .child(div().flex_1().min_h_0().p_2().child(body))
     }

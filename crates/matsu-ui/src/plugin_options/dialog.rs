@@ -23,6 +23,7 @@ use gpui_component::input::{Input, InputEvent, InputState};
 use gpui_component::{Root, h_flex, v_flex};
 use matsu_config::plugins::PluginDef;
 use matsu_config::plugins::def::OptionType;
+use matsu_i18n::{Key, key, tr};
 
 use super::model::{self, Form};
 use crate::a11y::Labelled as _;
@@ -36,16 +37,13 @@ const SELECTED_BG: u32 = 0x2f6fd0;
 const HEADING_BG: u32 = 0xe6e6e6;
 const ROW_HEIGHT: f32 = 22.0;
 
-/// `STR_DLGPLUGINOPT_OPTION`: the dialog of a plugin that has no options.
-const NO_OPTIONS: &str = "指定できるオプションがありません";
-
 /// The labels with an access key (`IDD_PLUGIN_OPTION` in `sakura_core/sakura_rc.rc`).
-const README_LABEL: &str = "ReadMe(M)";
-const HELP_LABEL: &str = crate::support::help::BUTTON_LABEL;
+const README_LABEL: Key = key!("plugin-option-readme");
+const HELP_LABEL: Key = key!("common-button-help");
 /// `STR_PROPCOMPLG_ERR2`
-const README_CANNOT_OPEN: &str = "ReadMeファイルが開けません";
+const README_CANNOT_OPEN: Key = key!("settings-plugin-cannot-open-readme");
 /// `STR_PROPCOMPLG_ERR3`
-const README_NOT_FOUND: &str = "ReadMeファイルが見つかりません ";
+const README_NOT_FOUND: Key = key!("settings-plugin-no-readme");
 
 /// The page that `IDC_BUTTON_HELP` opens (`HLP000153`, 『プラグイン設定』): the page of the plugins
 /// of the common settings.
@@ -114,12 +112,12 @@ impl OptionDialog {
     pub(crate) fn open_readme(&mut self, cx: &mut Context<Self>) {
         let Some(file) = self.readme.as_deref() else {
             // the button is grey without a file; Sakura words this case, too
-            self.message = Some(README_NOT_FOUND.to_owned());
+            self.message = Some(README_NOT_FOUND.text().to_owned());
             cx.notify();
             return;
         };
         if super::open_readme_window(cx, file).is_err() {
-            self.message = Some(README_CANNOT_OPEN.to_owned());
+            self.message = Some(README_CANNOT_OPEN.text().to_owned());
             cx.notify();
         }
     }
@@ -133,8 +131,8 @@ impl OptionDialog {
     /// Returns whether the letter was one of the dialog's.
     pub(crate) fn use_access_key(&mut self, letter: char, cx: &mut Context<Self>) -> bool {
         let entries = [
-            Entry::labelled(README_LABEL, self.readme.is_some(), Use::Readme),
-            Entry::labelled(HELP_LABEL, true, Use::Help),
+            Entry::labelled(README_LABEL.text(), self.readme.is_some(), Use::Readme),
+            Entry::labelled(HELP_LABEL.text(), true, Use::Help),
         ];
         match pick(letter, &entries) {
             Found::Nothing => return false,
@@ -287,7 +285,10 @@ impl OptionDialog {
             return;
         };
         // `STR_DLGPLUGINOPT_SELECT`
-        let title = format!("{}の選択", entry.def.label);
+        let title = tr!(
+            "plugin-option-select-folder",
+            label = entry.def.label.as_str(),
+        );
         let chosen = cx.prompt_for_paths(PathPromptOptions {
             files: false,
             directories: true,
@@ -317,7 +318,7 @@ impl OptionDialog {
         match self.form.save() {
             Ok(()) => window.remove_window(),
             Err(error) => {
-                self.message = Some(format!("オプションを保存できませんでした\n理由：{error}"));
+                self.message = Some(tr!("plugin-option-cannot-save", reason = error.to_string()));
                 cx.notify();
             }
         }
@@ -470,7 +471,7 @@ impl OptionDialog {
                     // A real button: it takes the focus with Tab and works with the keyboard.
                     Button::new("plugin-option-browse")
                         .label("…")
-                        .accessibility_label("フォルダーの選択")
+                        .accessibility_label(tr!("plugin-option-browse-name"))
                         .on_click(cx.listener(|this, _, window, cx| this.browse(window, cx))),
                 )
                 .into_any_element(),
@@ -481,12 +482,16 @@ impl OptionDialog {
                         .w(px(150.))
                         .child(Input::new(&self.input).aria_label(entry.def.label.clone())),
                 )
-                .child(button("plugin-option-up", "▲", "増やす").on_click(
-                    cx.listener(|this, _: &ClickEvent, window, cx| this.spin(1, window, cx)),
-                ))
-                .child(button("plugin-option-down", "▼", "減らす").on_click(
-                    cx.listener(|this, _: &ClickEvent, window, cx| this.spin(-1, window, cx)),
-                ))
+                .child(
+                    button("plugin-option-up", "▲", tr!("plugin-option-up-name")).on_click(
+                        cx.listener(|this, _: &ClickEvent, window, cx| this.spin(1, window, cx)),
+                    ),
+                )
+                .child(
+                    button("plugin-option-down", "▼", tr!("plugin-option-down-name")).on_click(
+                        cx.listener(|this, _: &ClickEvent, window, cx| this.spin(-1, window, cx)),
+                    ),
+                )
                 .into_any_element(),
             OptionType::Str => Input::new(&self.input)
                 .aria_label(entry.def.label.clone())
@@ -558,12 +563,22 @@ impl Render for OptionDialog {
             .bg(rgb(HEADING_BG))
             .border_b_1()
             .border_color(rgb(BORDER))
-            .child(div().w(gpui::relative(0.4)).px_1().child("項目"))
-            .child(div().w(gpui::relative(0.55)).px_1().child("値"));
+            .child(
+                div()
+                    .w(gpui::relative(0.4))
+                    .px_1()
+                    .child(tr!("plugin-option-item")),
+            )
+            .child(
+                div()
+                    .w(gpui::relative(0.55))
+                    .px_1()
+                    .child(tr!("plugin-option-value")),
+            );
         let list = v_flex()
             .id("plugin-option-list")
             .role(gpui::Role::ListBox)
-            .aria_label("オプション")
+            .aria_label(tr!("plugin-option-list-name"))
             .flex_1()
             .min_h(px(0.))
             .bg(rgb(0xffffff))
@@ -599,11 +614,11 @@ impl Render for OptionDialog {
             .text_color(rgb(TEXT))
             .text_size(px(14.))
             .font_family(ui_font)
-            // `IDC_STATIC_MSG`
+            // `IDC_STATIC_MSG`, or `STR_DLGPLUGINOPT_OPTION` for a plugin that has no options
             .child(div().child(if has_options {
-                "プラグインのオプションを設定してください"
+                tr!("plugin-option-note")
             } else {
-                NO_OPTIONS
+                tr!("plugin-option-none")
             }))
             .child(list)
             .when(self.selected.is_some(), |d| {
@@ -611,7 +626,13 @@ impl Render for OptionDialog {
                     h_flex()
                         .gap_2()
                         .items_start()
-                        .child(div().h(px(ROW_HEIGHT)).flex().items_center().child("値："))
+                        .child(
+                            div()
+                                .h(px(ROW_HEIGHT))
+                                .flex()
+                                .items_center()
+                                .child(tr!("plugin-option-value-label")),
+                        )
                         .child(div().flex_1().child(self.editor(cx))),
                 )
             })
@@ -625,7 +646,7 @@ impl Render for OptionDialog {
                     .justify_end()
                     .gap_2()
                     .child(
-                        button("plugin-option-readme", README_LABEL)
+                        button("plugin-option-readme", README_LABEL.text())
                             .when(!has_readme, |b| b.opacity(0.5))
                             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                                 // grey without a file (`EnableWindow( IDC_PLUGIN_README, ... )`)
@@ -635,17 +656,19 @@ impl Render for OptionDialog {
                             })),
                     )
                     .child(
-                        button("plugin-option-ok", "OK")
+                        button("plugin-option-ok", tr!("common-button-ok"))
                             .when(!has_options, |b| b.opacity(0.5))
                             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                                 this.ok(window, cx);
                             })),
                     )
-                    .child(button("plugin-option-cancel", "キャンセル").on_click(
-                        cx.listener(|this, _: &ClickEvent, window, _| this.cancel(window)),
-                    ))
                     .child(
-                        button("plugin-option-help", HELP_LABEL).on_click(cx.listener(
+                        button("plugin-option-cancel", tr!("common-box-cancel")).on_click(
+                            cx.listener(|this, _: &ClickEvent, window, _| this.cancel(window)),
+                        ),
+                    )
+                    .child(
+                        button("plugin-option-help", HELP_LABEL.text()).on_click(cx.listener(
                             |this, _: &ClickEvent, _, cx| {
                                 this.open_help(cx);
                             },
@@ -657,7 +680,7 @@ impl Render for OptionDialog {
 
 /// The name of a row for a screen reader: the label, then the value that is shown.
 fn row_name(label: &str, shown: &str) -> String {
-    format!("{label}、{shown}")
+    tr!("plugin-option-row-name", label = label, value = shown)
 }
 
 /// A row of the list with its role, name (label and value) and selected state.
@@ -739,4 +762,14 @@ pub(crate) fn open(
         dialog: dialog.downgrade(),
     });
     Some(dialog)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_access_keys_are_the_same_in_every_language() {
+        crate::access_keys::assert_letters_in_every_language(&[README_LABEL, HELP_LABEL]);
+    }
 }

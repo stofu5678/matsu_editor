@@ -26,6 +26,7 @@ use gpui::{
     StatefulInteractiveElement as _, Styled, WeakEntity, Window, div, px, rgb, rgba,
 };
 use matsu_core::ai_send::{LARGE_TEXT_BYTES, PreviewLine, TextPreview};
+use matsu_i18n::{Key, key, tr};
 
 use crate::view::EditorView;
 
@@ -39,7 +40,7 @@ pub(crate) struct Request {
     /// The text, as far as the window shows it.
     pub preview: TextPreview,
     /// A line at the top of the window that says what is sent (mode a: the selected text goes as the prompt).
-    pub lead: Option<&'static str>,
+    pub lead: Option<Key>,
 }
 
 /// The user's answer.
@@ -163,6 +164,10 @@ impl Focusable for AiConfirmDialog {
     }
 }
 
+/// The two buttons of these windows.
+pub(crate) const SEND: Key = key!("ai-confirm-send");
+pub(crate) const DONT_SEND: Key = key!("ai-confirm-dont-send");
+
 pub(crate) const PANEL_TEXT: u32 = 0x222222;
 pub(crate) const FOCUS_RING: u32 = 0x2f6fd0;
 pub(crate) const WARNING_TEXT: u32 = 0xa02020;
@@ -231,13 +236,23 @@ fn count_text(n: usize) -> String {
 
 /// The line with the counts: `12,345 文字 / 678 行 / 24 KB`. A lower bound has 「以上」.
 fn counts_text(preview: &TextPreview) -> String {
-    let more = if preview.chars_exact { "" } else { " 以上" };
-    format!(
-        "{}{more} 文字 / {} 行 / {}",
-        count_text(preview.chars),
-        count_text(preview.lines),
-        size_text(preview.bytes),
-    )
+    let (chars, lines) = (count_text(preview.chars), count_text(preview.lines));
+    let size = size_text(preview.bytes);
+    if preview.chars_exact {
+        tr!(
+            "ai-confirm-counts",
+            chars = chars,
+            lines = lines,
+            size = size
+        )
+    } else {
+        tr!(
+            "ai-confirm-counts-at-least",
+            chars = chars,
+            lines = lines,
+            size = size
+        )
+    }
 }
 
 fn numbered(line: &PreviewLine) -> String {
@@ -251,7 +266,7 @@ pub(crate) fn details(request: &Request) -> gpui::Stateful<gpui::Div> {
     let mut text_block = div()
         .id("ai-confirm-text")
         .role(gpui::Role::Group)
-        .aria_label("送る文字")
+        .aria_label(tr!("ai-confirm-text-name"))
         .p_2()
         .bg(rgb(0xffffff))
         .border_1()
@@ -260,15 +275,18 @@ pub(crate) fn details(request: &Request) -> gpui::Stateful<gpui::Div> {
         .flex_col()
         .overflow_x_hidden();
     if preview.lines == 0 {
-        text_block = text_block.child("（空）");
+        text_block = text_block.child(tr!("ai-confirm-empty"));
     }
     for line in &preview.head {
         text_block = text_block.child(numbered(line));
     }
     if preview.omitted_lines > 0 {
         text_block = text_block.child(div().text_color(rgb(MUTED_TEXT)).child(format!(
-            "      （{} 行を省略）",
-            count_text(preview.omitted_lines)
+            "      {}",
+            tr!(
+                "ai-confirm-omitted",
+                count = count_text(preview.omitted_lines)
+            )
         )));
     }
     for line in &preview.tail {
@@ -282,66 +300,70 @@ pub(crate) fn details(request: &Request) -> gpui::Stateful<gpui::Div> {
         .gap_2()
         .max_h(px(430.))
         .overflow_y_scroll()
-        .children(request.lead.map(|lead| div().child(lead)))
-        .child(format!("送り先: {}", request.name))
-        .child(div().child(format!("コマンド: {}", request.command_line)))
+        .children(request.lead.map(|lead| div().child(lead.text())))
+        .child(tr!("ai-confirm-destination", name = request.name.as_str()))
+        .child(div().child(tr!(
+            "ai-confirm-command",
+            command = request.command_line.as_str()
+        )))
         .child(counts_text(preview));
     if preview.large {
-        body = body.child(div().text_color(rgb(WARNING_TEXT)).child(format!(
-            "テキストが大きい（{} を超えています）。本当に全部を送るか確かめてください。\
-                         初めに選ばれているのは「送らない」です。",
-            size_text(LARGE_TEXT_BYTES)
+        body = body.child(div().text_color(rgb(WARNING_TEXT)).child(tr!(
+            "ai-confirm-large",
+            size = size_text(LARGE_TEXT_BYTES),
+            button = DONT_SEND.text(),
         )));
     }
     if preview.secret_lines_total > 0 {
         let mut warning = div()
             .id("ai-confirm-secrets")
             .role(gpui::Role::Group)
-            .aria_label("秘密に見える行")
+            .aria_label(tr!("ai-confirm-secrets-name"))
             .p_2()
             .border_1()
             .border_color(rgb(WARNING_TEXT))
             .text_color(rgb(WARNING_TEXT))
             .flex()
             .flex_col()
-            .child(format!(
-                "警告: 秘密（API キー、トークン、秘密鍵など）に見える行が {} 行あります。\
-                     一部を伏せて表示しています。",
-                count_text(preview.secret_lines_total)
+            .child(tr!(
+                "ai-confirm-secrets",
+                count = count_text(preview.secret_lines_total),
             ));
         for line in &preview.secrets {
             let kinds: Vec<&str> = line.kinds.iter().map(|k| k.label()).collect();
-            warning = warning.child(format!(
-                "{} 行目 ({}): {}",
-                line.number,
-                kinds.join("、"),
-                line.text
+            warning = warning.child(tr!(
+                "ai-confirm-secret-line",
+                line = line.number,
+                kinds = kinds.join(tr!("ai-confirm-secret-separator")),
+                text = line.text.as_str(),
             ));
         }
         if preview.secret_lines_total > preview.secrets.len() {
-            warning = warning.child(format!(
-                "ほか {} 行",
-                count_text(preview.secret_lines_total - preview.secrets.len())
+            warning = warning.child(tr!(
+                "ai-confirm-more-secrets",
+                count = count_text(preview.secret_lines_total - preview.secrets.len()),
             ));
         }
         body = body.child(warning);
     }
-    body = body
-        .child("送る文字（最初と最後。秘密に見える部分は伏せています）")
-        .child(text_block);
+    body = body.child(tr!("ai-confirm-text")).child(text_block);
     if !preview.secrets_complete {
-        body = body.child(div().text_color(rgb(MUTED_TEXT)).child(
-            "大きいので、秘密に見える行の検査は先頭の一部だけです。文字数は少なく数えています。",
-        ));
+        body = body.child(
+            div()
+                .text_color(rgb(MUTED_TEXT))
+                .child(tr!("ai-confirm-partly-checked")),
+        );
     }
     body = body
-        .child(div().text_color(rgb(MUTED_TEXT)).child(
-            "MATSU は、このコマンドのフラグが AI のツールを本当に切るかを確かめられません。",
-        ))
         .child(
             div()
                 .text_color(rgb(MUTED_TEXT))
-                .child("秘密に見える行の検査は形によるものです。見つけられない秘密もあります。"),
+                .child(tr!("ai-confirm-tools-note")),
+        )
+        .child(
+            div()
+                .text_color(rgb(MUTED_TEXT))
+                .child(tr!("ai-confirm-secrets-note")),
         );
     body
 }
@@ -352,17 +374,20 @@ impl Render for AiConfirmDialog {
         let button = |id: &'static str, label: &'static str, handle: &FocusHandle| {
             button(id, label, handle, window)
         };
-        let send = button("ai-confirm-send", "送る", &self.send_focus).on_click(
+        let send = button("ai-confirm-send", SEND.text(), &self.send_focus).on_click(
             cx.listener(|this, _: &ClickEvent, window, cx| this.finish(true, window, cx)),
         );
-        let dont_send = button("ai-confirm-dont-send", "送らない", &self.dont_send_focus).on_click(
-            cx.listener(|this, _: &ClickEvent, window, cx| this.finish(false, window, cx)),
-        );
+        let dont_send = button(
+            "ai-confirm-dont-send",
+            DONT_SEND.text(),
+            &self.dont_send_focus,
+        )
+        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| this.finish(false, window, cx)));
 
         let check = div()
             .id("ai-confirm-dont-ask")
             .role(gpui::Role::CheckBox)
-            .aria_label("次から聞かない（この送り先だけ）")
+            .aria_label(tr!("ai-confirm-dont-ask"))
             .aria_toggled(if self.dont_ask_again {
                 gpui::Toggled::True
             } else {
@@ -387,7 +412,7 @@ impl Render for AiConfirmDialog {
                     .justify_center()
                     .child(if self.dont_ask_again { "✓" } else { "" }),
             )
-            .child("次から聞かない（この送り先だけ）")
+            .child(tr!("ai-confirm-dont-ask"))
             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                 this.toggle_check(cx);
                 window.focus(&this.check_focus, cx);
@@ -395,7 +420,7 @@ impl Render for AiConfirmDialog {
 
         let body = details(&self.request);
 
-        let title: SharedString = "AI に送る前の確認".into();
+        let title: SharedString = tr!("ai-confirm-title").into();
         let panel = crate::a11y::dialog(div().id("ai-confirm-dialog"), &title)
             .key_context("AiConfirmDialog")
             .on_key_down(cx.listener(Self::on_key_down))

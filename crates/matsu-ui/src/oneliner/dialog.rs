@@ -24,6 +24,7 @@ use gpui_component::button::Button;
 use gpui_component::input::{Input, InputEvent, InputState};
 use gpui_component::{h_flex, v_flex};
 use matsu_config::settings::oneliner::OutputTo;
+use matsu_i18n::{Key, key, tr};
 
 use super::flow::{Job, can_edit};
 use crate::a11y::Labelled as _;
@@ -34,12 +35,12 @@ use crate::radio_group::{Group, GroupRadio, Ring};
 use crate::view::EditorView;
 
 /// The labels with their access keys (Alt+letter, [`OneLinerDialog::use_access_key`]).
-const RUN: &str = "実行(E)";
-const REGISTER: &str = "登録...(T)";
-const CANCEL: &str = "キャンセル(X)";
-const REPLACE: &str = "置き換える(R)";
-const NEXT_LINE: &str = "次の行に入れる(N)";
-const OUTPUT: &str = "アウトプットに出す(O)";
+const RUN: Key = key!("oneliner-run");
+const REGISTER: Key = key!("oneliner-register");
+const CANCEL: Key = key!("common-button-cancel");
+const REPLACE: Key = key!("oneliner-replace");
+const NEXT_LINE: Key = key!("oneliner-next-line");
+const OUTPUT: Key = key!("oneliner-output");
 
 /// What an access key does.
 #[derive(Clone, Copy)]
@@ -96,10 +97,10 @@ impl OneLinerDialog {
         cx: &mut Context<Self>,
     ) -> Self {
         // the newest line of the history is where the box starts, as in 外部コマンド実行
-        let line = cx.new(|cx| input_field(window, cx).placeholder("ワンライナー (例: sort -u)"));
+        let line = cx.new(|cx| input_field(window, cx).placeholder(tr!("oneliner-line-hint")));
         let first = history.first().cloned().unwrap_or_default();
         line.update(cx, |state, cx| state.set_value(first, window, cx));
-        let name = cx.new(|cx| input_field(window, cx).placeholder("名前"));
+        let name = cx.new(|cx| input_field(window, cx).placeholder(tr!("oneliner-name-hint")));
         let subscriptions = vec![
             cx.subscribe_in(
                 &line,
@@ -157,7 +158,7 @@ impl OneLinerDialog {
     pub(crate) fn ok(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let choice = self.choice(cx);
         if choice.line.trim().is_empty() {
-            self.message = Some("ワンライナーを入力してください。".to_owned());
+            self.message = Some(tr!("oneliner-no-line").to_owned());
             cx.notify();
             return;
         }
@@ -178,7 +179,7 @@ impl OneLinerDialog {
     /// 「登録...」(R): shows the box for the name.
     pub(crate) fn start_registering(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.line.read(cx).value().trim().is_empty() {
-            self.message = Some("登録するワンライナーを入力してください。".to_owned());
+            self.message = Some(tr!("oneliner-no-line-to-register").to_owned());
             cx.notify();
             return;
         }
@@ -197,7 +198,7 @@ impl OneLinerDialog {
             match super::store::register(cx, &name, &choice.line, choice.output) {
                 Ok(index) => {
                     self.registering = false;
-                    format!("ワンライナー {index} に登録しました。")
+                    tr!("oneliner-registered", number = index)
                 }
                 Err(error) => error.to_string(),
             },
@@ -227,12 +228,16 @@ impl OneLinerDialog {
         // 実行 and 「登録...」 are not there while the box of the name is.
         let buttons = !self.registering;
         let entries = [
-            Entry::labelled(RUN, buttons, Use::Run),
-            Entry::labelled(REGISTER, buttons, Use::Register),
-            Entry::labelled(CANCEL, buttons, Use::Cancel),
-            Entry::labelled(REPLACE, self.editable, Use::Place(OutputTo::Replace)),
-            Entry::labelled(NEXT_LINE, self.editable, Use::Place(OutputTo::NextLine)),
-            Entry::labelled(OUTPUT, true, Use::Place(OutputTo::OutputWindow)),
+            Entry::labelled(RUN.text(), buttons, Use::Run),
+            Entry::labelled(REGISTER.text(), buttons, Use::Register),
+            Entry::labelled(CANCEL.text(), buttons, Use::Cancel),
+            Entry::labelled(REPLACE.text(), self.editable, Use::Place(OutputTo::Replace)),
+            Entry::labelled(
+                NEXT_LINE.text(),
+                self.editable,
+                Use::Place(OutputTo::NextLine),
+            ),
+            Entry::labelled(OUTPUT.text(), true, Use::Place(OutputTo::OutputWindow)),
         ];
         match pick(letter, &entries) {
             Found::Nothing => return false,
@@ -288,14 +293,20 @@ impl OneLinerDialog {
     }
 
     fn history_list(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let mut list = crate::a11y::list_box(v_flex().id("oneliner-history"), "履歴")
-            .max_h(px(140.))
-            .overflow_y_scroll()
-            .border_1()
-            .border_color(rgb(0xaaaaaa))
-            .bg(rgb(0xffffff));
+        let mut list =
+            crate::a11y::list_box(v_flex().id("oneliner-history"), tr!("oneliner-history"))
+                .max_h(px(140.))
+                .overflow_y_scroll()
+                .border_1()
+                .border_color(rgb(0xaaaaaa))
+                .bg(rgb(0xffffff));
         if self.history.is_empty() {
-            list = list.child(div().p_1().text_color(rgb(0x888888)).child("(履歴なし)"));
+            list = list.child(
+                div()
+                    .p_1()
+                    .text_color(rgb(0x888888))
+                    .child(tr!("oneliner-no-history")),
+            );
         }
         for (i, text) in self.history.iter().cloned().enumerate() {
             let pick = text.clone();
@@ -325,12 +336,12 @@ impl OneLinerDialog {
         group: &Group,
         index: usize,
         id: &'static str,
-        label: &'static str,
+        label: Key,
         enabled: bool,
     ) -> GroupRadio {
         let to = PLACES[index];
         group.radio(index, id, enabled, |radio| {
-            radio.labelled(label).checked(self.output == to)
+            radio.labelled(label.text()).checked(self.output == to)
         })
     }
 }
@@ -350,7 +361,7 @@ impl Render for OneLinerDialog {
             .child(div().flex_1().child(Input::new(&self.line)))
             .child(
                 Button::new("oneliner-history-button")
-                    .labelled("履歴")
+                    .labelled(tr!("oneliner-history"))
                     .on_click(cx.listener(|this, _, _, cx| this.toggle_list(cx))),
             );
         let group = Group::new(
@@ -366,7 +377,7 @@ impl Render for OneLinerDialog {
             .p_1()
             .border_1()
             .border_color(rgb(0xcccccc))
-            .child("結果の置き場所")
+            .child(tr!("oneliner-place"))
             .child(
                 h_flex()
                     .gap_3()
@@ -380,12 +391,12 @@ impl Render for OneLinerDialog {
                 .child(div().flex_1().child(Input::new(&self.name)))
                 .child(
                     Button::new("oneliner-register-ok")
-                        .labelled("登録")
+                        .labelled(tr!("oneliner-register-ok"))
                         .on_click(cx.listener(|this, _, _, cx| this.register(cx))),
                 )
                 .child(
                     Button::new("oneliner-register-back")
-                        .labelled("戻る")
+                        .labelled(tr!("oneliner-register-back"))
                         .on_click(cx.listener(|this, _, window, cx| {
                             this.registering = false;
                             focus_selecting(&this.line, window, cx);
@@ -397,65 +408,64 @@ impl Render for OneLinerDialog {
                 .gap_2()
                 .child(
                     Button::new("oneliner-ok")
-                        .labelled(RUN)
+                        .labelled(RUN.text())
                         .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx))),
                 )
                 .child(
                     Button::new("oneliner-register")
-                        .labelled(REGISTER)
+                        .labelled(REGISTER.text())
                         .on_click(
                             cx.listener(|this, _, window, cx| this.start_registering(window, cx)),
                         ),
                 )
                 .child(
                     Button::new("oneliner-cancel")
-                        .labelled(CANCEL)
+                        .labelled(CANCEL.text())
                         .on_click(cx.listener(|this, _, window, cx| this.cancel(window, cx))),
                 )
         };
-        let panel =
-            crate::a11y::dialog(v_flex().id("oneliner-dialog"), "ワンライナーを入力して実行")
-                .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                .track_focus(&self.focus)
-                .keep_tab_inside(&self.focus)
-                // Alt+letter works from the box of the line too, and does not type the letter
-                .on_access_key(move |letter, window, cx| {
-                    this.update(cx, |dialog, cx| dialog.use_access_key(letter, window, cx))
-                })
-                .key_context("OneLinerDialog")
-                .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
-                    this.on_key_down(event, window, cx)
-                }))
-                .w(px(520.))
-                .max_w_full()
-                .max_h_full()
-                .overflow_y_scroll()
-                .p_3()
-                .gap_2()
-                .bg(rgb(0xf7f7f7))
-                .text_color(rgb(0x222222))
-                .text_size(px(13.))
-                .border_1()
-                .border_color(rgb(0x888888))
-                .rounded_md()
-                .shadow_md()
-                .child(
-                    div()
-                        .font_weight(gpui::FontWeight::BOLD)
-                        .child("ワンライナーを入力して実行"),
-                )
-                .child(line_row)
-                .when(self.list, |this| this.child(self.history_list(cx)))
-                .child(
-                    div()
-                        .text_color(rgb(0x666666))
-                        .child("選んだ文字列 (なければ文書全体) が標準入力に渡されます。"),
-                )
-                .child(places)
-                .when_some(self.message.clone(), |this, message| {
-                    this.child(div().text_color(rgb(0x994400)).child(message))
-                })
-                .child(buttons);
+        let panel = crate::a11y::dialog(v_flex().id("oneliner-dialog"), tr!("oneliner-title"))
+            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+            .track_focus(&self.focus)
+            .keep_tab_inside(&self.focus)
+            // Alt+letter works from the box of the line too, and does not type the letter
+            .on_access_key(move |letter, window, cx| {
+                this.update(cx, |dialog, cx| dialog.use_access_key(letter, window, cx))
+            })
+            .key_context("OneLinerDialog")
+            .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
+                this.on_key_down(event, window, cx)
+            }))
+            .w(px(520.))
+            .max_w_full()
+            .max_h_full()
+            .overflow_y_scroll()
+            .p_3()
+            .gap_2()
+            .bg(rgb(0xf7f7f7))
+            .text_color(rgb(0x222222))
+            .text_size(px(13.))
+            .border_1()
+            .border_color(rgb(0x888888))
+            .rounded_md()
+            .shadow_md()
+            .child(
+                div()
+                    .font_weight(gpui::FontWeight::BOLD)
+                    .child(tr!("oneliner-title")),
+            )
+            .child(line_row)
+            .when(self.list, |this| this.child(self.history_list(cx)))
+            .child(
+                div()
+                    .text_color(rgb(0x666666))
+                    .child(tr!("oneliner-input-note")),
+            )
+            .child(places)
+            .when_some(self.message.clone(), |this, message| {
+                this.child(div().text_color(rgb(0x994400)).child(message))
+            })
+            .child(buttons);
         div()
             .id("oneliner-dialog-overlay")
             .absolute()
@@ -522,4 +532,16 @@ pub(crate) async fn run_dialog(view: &WeakEntity<EditorView>, cx: &mut AsyncWind
         },
     )
     .await;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_access_keys_are_the_same_in_every_language() {
+        crate::access_keys::assert_letters_in_every_language(&[
+            RUN, REGISTER, CANCEL, REPLACE, NEXT_LINE, OUTPUT,
+        ]);
+    }
 }

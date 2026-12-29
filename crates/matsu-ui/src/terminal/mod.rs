@@ -33,6 +33,7 @@ use gpui::{
     App, AppContext as _, AsyncWindowContext, Context, Entity, FocusHandle, WeakEntity, Window,
     actions,
 };
+use matsu_i18n::tr;
 use matsu_terminal::{Options, Rgb, ShellCommand, Terminal, TerminalSize};
 
 use crate::app::Workspace;
@@ -135,7 +136,6 @@ pub(crate) fn start(
         other => other?,
     };
     let program = program_name(shell.as_ref());
-    let tooltip = view::tooltip_text(&program, directory.as_ref());
     let look = Look {
         // The grid has equal cells: a proportional editor font is replaced by a monospaced one.
         font: crate::view::text_font::for_shell(start.font, cx),
@@ -143,7 +143,7 @@ pub(crate) fn start(
         palette: Palette::new(start.foreground, start.background),
     };
     let view =
-        cx.new(|cx| TerminalView::new(terminal, START_SIZE, look, (program, tooltip), host, cx));
+        cx.new(|cx| TerminalView::new(terminal, START_SIZE, look, (program, directory), host, cx));
     view.update(cx, |view, cx| view.start_events(events, window, cx));
     Ok(view)
 }
@@ -172,14 +172,17 @@ pub(crate) fn shutdown_all(cx: &mut App) {
 /// all of them. `true` means close.
 pub(crate) async fn confirm_close(cx: &mut AsyncWindowContext, shells: usize) -> bool {
     let message = if shells > 1 {
-        format!(
-            "シェルが {shells} 個動いています。閉じると、シェルとその中で動いているプログラムが終わります。閉じますか?"
-        )
+        tr!("terminal-close-many", count = shells)
     } else {
-        "シェルが動いています。閉じると、シェルとその中で動いているプログラムが終わります。閉じますか?"
-            .to_owned()
+        tr!("terminal-close-one").to_owned()
     };
-    crate::file_ops::ask::confirm(cx, &message, None, ["はい(Y)", "いいえ(N)"]).await
+    crate::file_ops::ask::confirm(
+        cx,
+        &message,
+        None,
+        [tr!("common-box-yes"), tr!("common-box-no")],
+    )
+    .await
 }
 
 /// The keys of the terminal. Its key context is "Terminal".
@@ -228,7 +231,7 @@ impl TabPanel for TerminalTab {
         let view = self.view.read(cx);
         let name = view.title_text();
         let caption = match view.ended() {
-            Some(_) => format!("{name} (終了)"),
+            Some(_) => tr!("terminal-caption-ended", title = name),
             None => name.to_owned(),
         };
         if view.bell_marked() {
@@ -247,7 +250,7 @@ impl TabPanel for TerminalTab {
     }
 
     fn accessible_name(&self, cx: &App) -> String {
-        format!("シェル: {}", self.caption(cx))
+        title_with_name(&self.caption(cx))
     }
 
     fn focus_handle(&self, cx: &App) -> FocusHandle {
@@ -299,10 +302,15 @@ pub(crate) fn program_name(shell: Option<&ShellCommand>) -> String {
         _ => file,
     };
     if name.is_empty() {
-        "シェル".to_owned()
+        tr!("terminal-no-name").to_owned()
     } else {
         name.to_owned()
     }
+}
+
+/// `シェル: pwsh`: the title of the window and what a screen reader says for a shell with the title `title`.
+pub(crate) fn title_with_name(title: &str) -> String {
+    tr!("terminal-title", title = title)
 }
 
 /// The home folder, where a shell starts when the document has no folder.

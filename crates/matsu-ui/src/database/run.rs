@@ -21,6 +21,7 @@ use gpui::{AsyncWindowContext, PromptLevel, WeakEntity};
 use matsu_config::databases::{self, Connection, Databases, Encoding, Kind, Problem};
 use matsu_core::exec::ExecFlags;
 use matsu_core::sql_error::ErrorStyle;
+use matsu_i18n::tr;
 
 use super::command::{self, Shell};
 use super::pick::{Choice, PickRequest};
@@ -29,9 +30,6 @@ use crate::file_ops::ask::{Answer, ask, confirm, tell};
 use crate::file_ops::save::{SaveRequest, save};
 use crate::macros::JumpContext;
 use crate::view::EditorView;
-
-/// The shown name of a document without a file (`STR_NO_TITLE1`).
-const NO_TITLE: &str = "(無題)";
 
 /// The option bits for `connection`: the output is taken (into the output panel), in the encoding of
 /// the connection (`auto`: line by line, UTF-8 or Shift_JIS), and the text is sent to the input when the template has no file.
@@ -60,17 +58,19 @@ pub(crate) fn flags(connection: &Connection) -> ExecFlags {
 /// What a word of the message says about the problem with a connection.
 fn describe(problem: &Problem) -> String {
     match problem {
-        Problem::BadName(name) => format!("接続の名前 {name:?} は使えません。"),
-        Problem::UnknownKind { connection, value } => {
-            format!("接続 {connection} の Kind={value} は知らない種類です。")
-        }
-        Problem::UnknownEncoding { connection, value } => {
-            format!("接続 {connection} の文字コード {value} は知らない名前です。")
-        }
-        Problem::NoCommand(name) => format!("接続 {name} に Command= がありません。"),
-        Problem::NoSuchDefault(name) => {
-            format!("Default={name} の接続が、ファイルにありません。")
-        }
+        Problem::BadName(name) => tr!("database-problem-name", name = format!("{name:?}")),
+        Problem::UnknownKind { connection, value } => tr!(
+            "database-problem-kind",
+            name = connection.as_str(),
+            value = value.as_str(),
+        ),
+        Problem::UnknownEncoding { connection, value } => tr!(
+            "database-problem-encoding",
+            name = connection.as_str(),
+            value = value.as_str(),
+        ),
+        Problem::NoCommand(name) => tr!("database-problem-no-command", name = name.as_str()),
+        Problem::NoSuchDefault(name) => tr!("database-problem-no-default", name = name.as_str()),
     }
 }
 
@@ -79,13 +79,7 @@ fn describe(problem: &Problem) -> String {
 async fn load(cx: &mut AsyncWindowContext) -> Option<(Databases, String)> {
     let path = cx.update(|_, app| super::file_path(app)).ok().flatten();
     let Some(path) = path else {
-        tell(
-            cx,
-            PromptLevel::Warning,
-            "データベースの接続の設定ファイル（databases.ini）の場所が決められません。",
-            None,
-        )
-        .await;
+        tell(cx, PromptLevel::Warning, tr!("database-no-place"), None).await;
         return None;
     };
     let shown = path.display().to_string();
@@ -96,20 +90,24 @@ async fn load(cx: &mut AsyncWindowContext) -> Option<(Databases, String)> {
             None
         }
         Err(error) => {
-            let message = format!("接続の設定ファイルを読めません。\n\n{shown}\n\n{error}");
+            let message = tr!(
+                "database-cannot-read",
+                path = shown.as_str(),
+                reason = error.to_string(),
+            );
             tell(cx, PromptLevel::Warning, &message, None).await;
             None
         }
     }
 }
 
-/// The label of the command that chooses a connection (`F_PLSQL_COMPILE_ON_DATABASE_CHOICE`).
-const CHOICE_LABEL: &str = "接続を選んでデータベースで実行...";
-
-/// The message that says there is no default connection and what to do about it.
+/// The message that says there is no default connection and what to do about it: it names the command that chooses a
+/// connection (`F_PLSQL_COMPILE_ON_DATABASE_CHOICE`).
 pub(crate) fn no_default_message(shown: &str) -> String {
-    format!(
-        "使うデータベースの接続が決まっていません。\n\n{shown}\nの [Database] の Default= に、[Connection.名前] の名前を書いてください。\n\n接続を選んで実行するだけなら、ツールメニューの「{CHOICE_LABEL}」を使えます。"
+    tr!(
+        "database-no-default",
+        path = shown,
+        command = tr!("command-f-plsql-compile-on-database-choice"),
     )
 }
 
@@ -126,7 +124,11 @@ async fn connection(cx: &mut AsyncWindowContext) -> Option<Connection> {
             // the problem of the default, else the plain "not in the file"
             let reason = problem_of(&databases, &default)
                 .unwrap_or_else(|| describe(&Problem::NoSuchDefault(default.clone())));
-            let message = format!("接続を使えません。\n\n{shown}\n\n{reason}");
+            let message = tr!(
+                "database-cannot-use",
+                path = shown.as_str(),
+                reason = reason,
+            );
             tell(cx, PromptLevel::Warning, &message, None).await;
             None
         }
@@ -159,7 +161,7 @@ pub(crate) fn pick_request(databases: &Databases) -> PickRequest {
             // a password is never shown, not even in the list (the run refuses it, `run_on`)
             command: match databases::password_in_command(c.kind, &c.command) {
                 Some(word) => {
-                    format!("（パスワードが書かれているようです: {word}。実行できません）")
+                    tr!("database-choose-password", word = word)
                 }
                 None => c.command.clone(),
             },
@@ -176,8 +178,8 @@ pub(crate) fn pick_request(databases: &Databases) -> PickRequest {
         .filter(|p| !matches!(p, Problem::NoSuchDefault(_)))
         .map(describe)
         .collect();
-    let note =
-        (!skipped.is_empty()).then(|| format!("使えない接続があります。{}", skipped.join(" ")));
+    let note = (!skipped.is_empty())
+        .then(|| tr!("database-choose-problems", problems = skipped.join(" ")));
     PickRequest {
         choices,
         initial,
@@ -188,21 +190,31 @@ pub(crate) fn pick_request(databases: &Databases) -> PickRequest {
 /// There is no `databases.ini`: offers to make one with the examples, and says where it is.
 async fn offer_example(cx: &mut AsyncWindowContext, path: &std::path::Path) {
     let shown = path.display().to_string();
-    let message = format!(
-        "データベースの接続の設定ファイルがありません。\n\n{shown}\n\n例の入ったファイルを作りますか？"
-    );
-    if !confirm(cx, &message, None, ["作る", "作らない"]).await {
+    let message = tr!("database-example-question", path = shown.as_str(),);
+    if !confirm(
+        cx,
+        &message,
+        None,
+        [
+            tr!("database-example-create"),
+            tr!("database-example-dont-create"),
+        ],
+    )
+    .await
+    {
         return;
     }
     match databases::create_example_file(path) {
         Ok(_) => {
-            let message = format!(
-                "作りました。\n\n{shown}\n\n使う接続を選んで、[Database] の Default= にその名前を書いてください。例は実物のクライアントで確かめていないので、ホスト名やデータベース名を直してください。パスワードは書かないでください。"
-            );
+            let message = tr!("database-example-made", path = shown.as_str(),);
             tell(cx, PromptLevel::Info, &message, None).await;
         }
         Err(error) => {
-            let message = format!("ファイルを作れません。\n\n{shown}\n\n{error}");
+            let message = tr!(
+                "database-example-failed",
+                path = shown.as_str(),
+                reason = error.to_string(),
+            );
             tell(cx, PromptLevel::Warning, &message, None).await;
         }
     }
@@ -224,8 +236,7 @@ pub(crate) async fn run_chosen(view: &WeakEntity<EditorView>, cx: &mut AsyncWind
     };
     let request = pick_request(&databases);
     if request.choices.is_empty() {
-        let mut message =
-            format!("選べる接続がありません。\n\n{shown}\nに [Connection.名前] を書いてください。");
+        let mut message = tr!("database-choose-none", path = shown.as_str(),);
         if let Some(note) = &request.note {
             message = format!("{message}\n\n{note}");
         }
@@ -253,9 +264,10 @@ async fn run_on(
     connection: Connection,
 ) {
     if let Some(word) = databases::password_in_command(connection.kind, &connection.command) {
-        let message = format!(
-            "接続 {} のコマンドにパスワードが書かれているようです（{word}）。\n\nパスワードはコマンドに書かず、クライアントの仕組み（~/.pgpass、mysql_config_editor、Oracle Wallet、gcloud auth、Windows の統合認証など）に任せてください。実行しません。",
-            connection.name
+        let message = tr!(
+            "database-password",
+            name = connection.name.as_str(),
+            word = word,
         );
         tell(cx, PromptLevel::Warning, &message, None).await;
         return;
@@ -273,7 +285,11 @@ async fn run_on(
     let line = match command::build(Shell::current(), &connection, file.as_deref()) {
         Ok(line) => line,
         Err(error) => {
-            let message = format!("接続 {} を実行できません。\n\n{error}", connection.name);
+            let message = tr!(
+                "database-cannot-run",
+                name = connection.name.as_str(),
+                reason = error.to_string(),
+            );
             tell(cx, PromptLevel::Warning, &message, None).await;
             return;
         }
@@ -370,17 +386,21 @@ async fn prepare_file(
     };
     let (path, modified) = state(view, cx)?;
     if modified {
-        let title = path
-            .as_ref()
-            .map_or_else(|| NO_TITLE.to_owned(), |p| p.display().to_string());
-        let message =
-            format!("{title}\nは変更されています。 データベースで実行する前に保存しますか？");
+        let title = path.as_ref().map_or_else(
+            || crate::file_names::NO_TITLE.to_owned(),
+            |p| p.display().to_string(),
+        );
+        let message = tr!("database-save-question", title = title);
         match ask(
             cx,
             PromptLevel::Warning,
             &message,
             None,
-            ["はい", "いいえ", "キャンセル"],
+            [
+                tr!("database-save-yes"),
+                tr!("database-save-no"),
+                tr!("common-box-cancel"),
+            ],
         )
         .await
         {
@@ -400,7 +420,7 @@ async fn prepare_file(
                 tell(
                     cx,
                     PromptLevel::Warning,
-                    "ファイルの名前が文字として読めないので、実行できません。",
+                    tr!("database-file-name-unreadable"),
                     None,
                 )
                 .await;
@@ -409,13 +429,7 @@ async fn prepare_file(
         },
         _ => {
             // STR_ERR_CEDITVIEW_CMD21
-            tell(
-                cx,
-                PromptLevel::Warning,
-                "SQLをファイルに保存しないとデータベースで実行できません。",
-                None,
-            )
-            .await;
+            tell(cx, PromptLevel::Warning, tr!("database-not-saved"), None).await;
             None
         }
     }

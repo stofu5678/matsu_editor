@@ -12,6 +12,7 @@ use gpui::{App, BorrowAppContext as _};
 use matsu_config::settings::oneliner::{
     MAX_ONELINER, OneLiner, OneLinerError, OneLiners, OutputTo,
 };
+use matsu_i18n::tr;
 
 use crate::settings::UserSettings;
 
@@ -29,22 +30,22 @@ pub(crate) enum RegisterError {
 impl fmt::Display for RegisterError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Full => write!(
-                f,
-                "登録できるワンライナー ({MAX_ONELINER} 個) がすべて使われています。設定で空きを作ってください。"
-            ),
-            Self::EmptyCommand => f.write_str("ワンライナーが空です。"),
+            Self::Full => f.write_str(&tr!("oneliner-error-full", max = MAX_ONELINER)),
+            Self::EmptyCommand => f.write_str(tr!("oneliner-error-empty")),
             Self::Invalid(OneLinerError::LineBreak { .. }) => {
-                f.write_str("名前とワンライナーは 1 行で書いてください。")
+                f.write_str(tr!("oneliner-error-line-break"))
             }
             Self::Invalid(OneLinerError::TooLong { key }) => {
                 if key.starts_with("Name") {
-                    f.write_str("名前が長すぎます。")
+                    f.write_str(tr!("oneliner-error-name-too-long"))
                 } else {
-                    f.write_str("ワンライナーが長すぎます。")
+                    f.write_str(tr!("oneliner-error-line-too-long"))
                 }
             }
-            Self::Invalid(OneLinerError::Profile(e)) => write!(f, "登録できません: {e}"),
+            Self::Invalid(OneLinerError::Profile(e)) => f.write_str(&tr!(
+                "oneliner-error-cannot-register",
+                reason = e.to_string(),
+            )),
         }
     }
 }

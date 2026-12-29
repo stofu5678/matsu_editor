@@ -32,6 +32,7 @@ macro_rules! locale {
             "common",
             "exec",
             "keys",
+            "tools",
             "menus",
             "search",
             "settings",

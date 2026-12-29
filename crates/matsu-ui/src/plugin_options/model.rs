@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use matsu_config::plugins::PluginDef;
 use matsu_config::plugins::def::{OptionDef, OptionType};
 use matsu_config::plugins::options::PluginOptions;
+use matsu_i18n::tr;
 
 /// `BOOL_DISP_TRUE` and `BOOL_DISP_FALSE`.
 pub(crate) const BOOL_TRUE: &str = "\u{2611}";
@@ -52,9 +53,9 @@ impl Entry {
     pub(crate) fn spoken(&self) -> String {
         match self.def.kind {
             OptionType::Bool => (if is_on(&self.value) {
-                "オン"
+                tr!("plugin-option-on")
             } else {
-                "オフ"
+                tr!("plugin-option-off")
             })
             .to_owned(),
             _ => self.shown(),
@@ -141,7 +142,7 @@ impl Form {
 
     /// The title of the dialog (`STR_DLGPLUGINOPT_TITLE`).
     pub(crate) fn title(&self) -> String {
-        format!("{} プラグインの設定", self.name)
+        tr!("plugin-option-title", name = self.name.as_str())
     }
 
     /// Sets the value of the entry `index` (`SetFromEdit`). For a bool, `value` is `0` or `1`;

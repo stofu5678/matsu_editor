@@ -17,6 +17,7 @@
 
 use gpui::App;
 use matsu_config::settings::oneliner::OneLiners;
+use matsu_i18n::{Key, key};
 
 use crate::settings::UserSettings;
 
@@ -31,7 +32,7 @@ mod workdir;
 pub(crate) use list::OneLinerList;
 
 /// The name of the submenu in the right-click menu and the main menu.
-pub(crate) const SUBMENU_NAME: &str = "ワンライナー";
+pub(crate) const SUBMENU_NAME: Key = key!("command-group-oneliner");
 
 /// The registered one-liners and the history now.
 pub(crate) fn table(cx: &App) -> OneLiners {

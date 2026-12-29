@@ -754,9 +754,9 @@ impl Render for Workspace {
         window.set_window_title(&if preview.is_some() {
             format!("プレビュー: {title}")
         } else if let Some(shell) = &terminal {
-            format!("シェル: {}", shell.read(cx).title_text())
+            crate::terminal::title_with_name(shell.read(cx).title_text())
         } else if ai_log.is_some() {
-            "AI ログ".to_owned()
+            crate::ai_log::caption().to_owned()
         } else {
             title
         });

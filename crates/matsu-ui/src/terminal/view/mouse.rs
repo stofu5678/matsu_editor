@@ -12,6 +12,7 @@ use gpui::{
     Context, Modifiers, ModifiersChangedEvent, MouseButton, MouseDownEvent, MouseMoveEvent,
     MouseUpEvent, Pixels, Point, PromptLevel, ScrollWheelEvent, Window, px,
 };
+use matsu_i18n::tr;
 use matsu_terminal::{
     Link, Modes, MouseAction, WheelDirection, display_uri, encode_mouse, encode_wheel_as_arrows,
     is_openable,
@@ -69,19 +70,13 @@ pub(super) fn link_modifier(modifiers: Modifiers) -> bool {
 
 /// The question before a link is opened: the address is shown in full (cut when it is very long).
 fn open_message(uri: &str) -> String {
-    format!(
-        "次のリンクをブラウザーで開きますか?\n{}",
-        display_uri(uri, 300)
-    )
+    tr!("terminal-link-question", address = display_uri(uri, 300))
 }
 
 /// What is said about a link that is not opened: only `http` and `https` are, and not with a user name in the
 /// address (`is_openable`).
 fn refuse_message(uri: &str) -> String {
-    format!(
-        "このリンクは開けません。開けるのは http と https のリンクだけです（ユーザー名つきのアドレスも開きません）。\n{}",
-        display_uri(uri, 300)
-    )
+    tr!("terminal-link-refused", address = display_uri(uri, 300))
 }
 
 impl TerminalView {
@@ -399,7 +394,13 @@ impl TerminalView {
         let uri = link.uri;
         cx.spawn_in(window, async move |this, cx| {
             if is_openable(&uri) {
-                let yes = confirm(cx, &open_message(&uri), None, ["はい(Y)", "いいえ(N)"]).await;
+                let yes = confirm(
+                    cx,
+                    &open_message(&uri),
+                    None,
+                    [tr!("common-box-yes"), tr!("common-box-no")],
+                )
+                .await;
                 // The tab may have been closed while the question was open: then nothing is opened. The
                 // address is checked again for what it is about to open.
                 this.update(cx, |this, cx| {
