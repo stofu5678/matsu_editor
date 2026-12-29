@@ -73,10 +73,15 @@ fn the_prelude_sets_utf8_without_a_bom_and_reads_with_the_console() {
         "$ProgressPreference = 'SilentlyContinue'",
         "$PSStyle.OutputRendering = 'PlainText'",
     ] {
-        assert!(PRELUDE.contains(needed), "{needed}");
+        assert!(
+            PRELUDE.contains(needed) || READ.contains(needed),
+            "{needed}"
+        );
     }
     // `$input` reads in the code page of the start: the script must not read it itself
-    assert!(!PRELUDE.contains("$input"));
+    assert!(!PRELUDE.contains("$input") && !READ.contains("$input"));
+    // a text for a program must still be there after the settings
+    assert!(!PRELUDE.contains("[Console]::In."));
 }
 
 #[test]
@@ -154,29 +159,22 @@ fn the_decision_is_made_by_the_parser_of_powershell() {
 }
 
 #[test]
-fn only_a_text_for_a_program_adds_the_rule_for_programs() {
-    let part = DECIDE_PROGRAM.replace('\n', "\r\n");
+fn a_one_liner_reads_the_text_first_and_a_text_for_a_program_only_when_the_line_takes_it() {
+    let lf = |line, text_for| script(line, text_for).replace("\r\n", "\n");
     for line in ["claude -p", "Sort-Object", "$input | jq ."] {
-        let plain = script(line, TextFor::Line);
-        let program = script(line, TextFor::Program);
-        assert!(!plain.contains(&part), "{line}");
-        assert_eq!(program.replacen(&part, "", 1), plain, "{line}");
-        // the rule comes after the one of the filters and before the block is made
-        let at = program.find(&part).unwrap();
-        assert!(program.find("$__matsu_filters -contains").unwrap() < at);
-        assert!(at < program.find("[scriptblock]::Create(").unwrap());
-    }
-}
+        let plain = lf(line, TextFor::Line);
+        assert!(plain.starts_with(&format!("{PRELUDE}{READ}$__matsu_line = ")));
+        assert!(plain.contains(&format!("{DECIDE}{RUN} *>&1")), "{line}");
+        assert!(!plain.contains("__matsu_reads"), "{line}");
 
-#[test]
-fn the_rule_for_programs_lets_powershell_say_what_the_command_is() {
-    for needed in [
-        "@('Unknown', 'Ampersand') -contains $__matsu_cmd.InvocationOperator",
-        "InvokeCommand.GetCommand($__matsu_name, 'All')",
-        "@('Application', 'ExternalScript') -contains $__matsu_found.CommandType",
-        "$__matsu_found.ResolvedCommand",
-    ] {
-        assert!(DECIDE_PROGRAM.contains(needed), "{needed}");
+        let program = lf(line, TextFor::Program);
+        let (before, after) = READ_WHEN_USED;
+        assert!(program.starts_with(&format!("{PRELUDE}$__matsu_line = ")));
+        assert!(
+            program.contains(&format!("{DECIDE}{before}{READ}{after}{RUN_PROGRAM} *>&1")),
+            "{line}"
+        );
+        assert_eq!(program.matches("ReadToEnd").count(), 1, "{line}");
     }
 }
 

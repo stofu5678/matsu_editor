@@ -3,7 +3,9 @@
 //! The arguments are `-NoProfile -NonInteractive -EncodedCommand <Base64 of UTF-16LE>`.
 //! `-EncodedCommand` needs no quoting of the line, and unlike `-Command -` it leaves the standard
 //! input to the text (`-Command -` reads the script from it). The script is
-//! [`PRELUDE`], the line of the user (as Base64), [`DECIDE`], [`RUN`], [`EPILOGUE`].
+//! [`PRELUDE`], [`READ`], the line of the user (as Base64), [`DECIDE`], [`RUN`], [`EPILOGUE`]. For a text that is
+//! meant for a program ([`TextFor::Program`]) [`READ`] comes after the decision, and only some lines get it (the last
+//! item but one below).
 //!
 //! What it does, as measured on Windows PowerShell 5.1 (docs/poc/oneliner.md):
 //!
@@ -59,20 +61,23 @@
 //!   and the exit code is 1. What the user sees (the log, `#CmdLine`) is the line as it was
 //!   written; only the script block has the `$input | ` in front, inserted where the first
 //!   statement starts (a `trap { }` before it stays in front: it is not in the statement list).
-//! * When the text is meant for a program ([`TextFor::Program`], a send to a generative AI), a line is also piped when
-//!   its first command is an external program or a script (`claude -p`, `& "C:\\Tools\\claude.exe" -p`, an alias of
-//!   one), under the same conditions for the statement and for `$input` ([`DECIDE_PROGRAM`]). This script has read
-//!   the whole standard input, so without it the program would find an empty one. A one-liner does not get this: there
-//!   the user writes `$input | ` (decision of 2026-11-16), and its script is the same as without this rule.
+//! * When the text is meant for a program ([`TextFor::Program`], a send to a generative AI), the script reads the
+//!   standard input only for a line that uses `$input` or that is piped as a filter ([`READ_WHEN_USED`]). For every
+//!   other line it is left alone, and the program that reads it gets the bytes as they were sent, as in `sh`: a tool
+//!   (`claude -p`), one after another statement (`$env:X = "1"; claude -p`), one that a script starts (the shims of
+//!   npm). `$input | claude -p` works too, but there PowerShell writes the text: a line break of its own (CRLF on
+//!   Windows) after every line and after the last one. A one-liner ([`TextFor::Line`]) does not get this: its script
+//!   reads everything first, and the user writes `$input | ` (decision of 2026-11-16).
 //! * A line that does not use `$input`, was not piped like that and fails gets one more line on
 //!   the standard error ([`HINT`]) that says the selection is read with `$input`. The standard
-//!   error is shown in the output window and never goes into the document.
+//!   error is shown in the output window and never goes into the document. A text for a program has no such line:
+//!   the program could read the text, and `$input` would not help.
 
 use matsu_i18n::{Key, key};
 
 use crate::shell::TextFor;
 
-/// What comes before the line of the user: the settings, and the text read into `$__matsu_lines`.
+/// What comes before the line of the user: the settings.
 pub const PRELUDE: &str = r#"$ProgressPreference = 'SilentlyContinue'
 try { if ($PSStyle) { $PSStyle.OutputRendering = 'PlainText' } } catch {}
 try { [Console]::InputEncoding = New-Object System.Text.UTF8Encoding $false } catch {}
@@ -81,7 +86,10 @@ $OutputEncoding = New-Object System.Text.UTF8Encoding $false
 $global:LASTEXITCODE = $null
 $global:__matsu_other = $false
 $global:__matsu_hint = $false
-$__matsu_raw = [Console]::In.ReadToEnd().Replace("`r`n", "`n").Replace("`r", "`n")
+"#;
+
+/// Reads the whole standard input into `$__matsu_lines`.
+pub const READ: &str = r#"$__matsu_raw = [Console]::In.ReadToEnd().Replace("`r`n", "`n").Replace("`r", "`n")
 if ($__matsu_raw.Length -eq 0) {
 $__matsu_lines = [string[]]@()
 } else {
@@ -130,39 +138,23 @@ $__matsu_text = $__matsu_line
 if ($__matsu_pipe) { $__matsu_text = $__matsu_line.Insert($__matsu_offset, '$input | ') }
 "#;
 
-/// After [`DECIDE`], only when the text is meant for the program that the line starts with ([`TextFor::Program`]): the
-/// text is piped into it too. See the module documentation. PowerShell itself says what a name is
-/// (`InvokeCommand.GetCommand` takes no wildcards, unlike `Get-Command`), and a path in double quotes is expanded only
-/// when nothing but variables is in it, so that finding out what the command is runs nothing. [`HINT`] is not for a
-/// command that got the text, nor for one that is not there.
-pub const DECIDE_PROGRAM: &str = r#"if ((-not $__matsu_uses) -and (-not $__matsu_pipe) -and $__matsu_end -and $__matsu_end.Unnamed -and ($null -eq $__matsu_ast.ParamBlock) -and ($null -eq $__matsu_ast.BeginBlock) -and ($null -eq $__matsu_ast.ProcessBlock) -and ($null -eq $__matsu_ast.DynamicParamBlock) -and ($__matsu_end.Statements.Count -gt 0)) {
-$__matsu_first = $__matsu_end.Statements[0]
-if ($__matsu_first -is [System.Management.Automation.Language.PipelineAst]) {
-$__matsu_cmd = $__matsu_first.PipelineElements[0]
-if (($__matsu_cmd -is [System.Management.Automation.Language.CommandAst]) -and (@('Unknown', 'Ampersand') -contains $__matsu_cmd.InvocationOperator)) {
-$__matsu_name = $__matsu_cmd.GetCommandName()
-$__matsu_word = $__matsu_cmd.CommandElements[0]
-if (($__matsu_word -is [System.Management.Automation.Language.ExpandableStringExpressionAst]) -and (-not $__matsu_word.Extent.Text.Contains('`')) -and (@($__matsu_word.NestedExpressions | Where-Object { $_ -isnot [System.Management.Automation.Language.VariableExpressionAst] }).Count -eq 0)) { $__matsu_name = $ExecutionContext.InvokeCommand.ExpandString($__matsu_word.Value) }
-if ($__matsu_name) {
-$__matsu_found = $ExecutionContext.InvokeCommand.GetCommand($__matsu_name, 'All')
-if ($null -eq $__matsu_found) { $global:__matsu_hint = $false }
-if ($__matsu_found -is [System.Management.Automation.AliasInfo]) { $__matsu_found = $__matsu_found.ResolvedCommand }
-if ($__matsu_found -and (@('Application', 'ExternalScript') -contains $__matsu_found.CommandType)) {
-$__matsu_pipe = $true
-$__matsu_offset = $__matsu_first.Extent.StartOffset
-$global:__matsu_hint = $false
-$__matsu_text = $__matsu_line.Insert($__matsu_offset, '$input | ')
-}
-}
-}
-}
-}
-"#;
+/// What comes around [`READ`] after [`DECIDE`] when the text is meant for a program ([`TextFor::Program`]): only a line
+/// that takes the text as its pipeline input has it read; see the module documentation. [`HINT`] is never for it.
+pub const READ_WHEN_USED: (&str, &str) = (
+    "$global:__matsu_hint = $false\n$__matsu_reads = $__matsu_uses -or $__matsu_pipe\nif ($__matsu_reads) {\n",
+    "}\n",
+);
 
 /// Between the decision and the epilogue: the block of the line gets the text as its input.
 pub const RUN: &str = r#"try {
 $__matsu_block = [scriptblock]::Create($__matsu_text)
 $__matsu_lines | & $__matsu_block"#;
+
+/// [`RUN`] when the text is meant for a program: a block without a pipeline input leaves the standard input to the
+/// programs in it.
+pub const RUN_PROGRAM: &str = r#"try {
+$__matsu_block = [scriptblock]::Create($__matsu_text)
+& { if ($__matsu_reads) { $__matsu_lines | & $__matsu_block } else { & $__matsu_block } }"#;
 
 /// What comes after the line of the user. `@@HINT@@` is replaced by [`HINT`].
 pub const EPILOGUE: &str = r#" *>&1 | ForEach-Object { if ($_ -is [System.Management.Automation.ErrorRecord]) { if ($_.FullyQualifiedErrorId -notlike 'NativeCommandError*') { $global:__matsu_other = $true }; [Console]::Error.WriteLine($_.ToString()) } elseif ($_ -is [System.Management.Automation.WarningRecord]) { [Console]::Error.WriteLine('WARNING: ' + $_.Message) } elseif ($_ -is [System.Management.Automation.VerboseRecord]) { [Console]::Error.WriteLine('VERBOSE: ' + $_.Message) } elseif ($_ -is [System.Management.Automation.DebugRecord]) { [Console]::Error.WriteLine('DEBUG: ' + $_.Message) } elseif ($_ -is [System.Management.Automation.InformationRecord]) { [Console]::Error.WriteLine([string]$_.MessageData) } else { $_ } } | Out-Default
@@ -235,6 +227,9 @@ pub fn script(line: &str, text_for: TextFor) -> String {
     let mut text =
         String::with_capacity(PRELUDE.len() + DECIDE.len() + EPILOGUE.len() + line.len() * 2);
     text.push_str(PRELUDE);
+    if text_for == TextFor::Line {
+        text.push_str(READ);
+    }
     text.push_str("$__matsu_line = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String('");
     text.push_str(&base64(line.as_bytes()));
     text.push_str("'))\n$__matsu_filters = @(");
@@ -248,10 +243,15 @@ pub fn script(line: &str, text_for: TextFor) -> String {
     }
     text.push_str(")\n");
     text.push_str(DECIDE);
-    if text_for == TextFor::Program {
-        text.push_str(DECIDE_PROGRAM);
+    match text_for {
+        TextFor::Line => text.push_str(RUN),
+        TextFor::Program => {
+            let (before, after) = READ_WHEN_USED;
+            for part in [before, READ, after, RUN_PROGRAM] {
+                text.push_str(part);
+            }
+        }
     }
-    text.push_str(RUN);
     text.push_str(&EPILOGUE.replace("@@HINT@@", HINT.text()));
     // PowerShell takes either; the line breaks of Windows are what its own files have
     text.replace("\r\n", "\n").replace('\n', "\r\n")
