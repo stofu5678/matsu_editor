@@ -127,11 +127,15 @@ jobs:
           .github/scripts/apt-install.sh build-essential clang cmake \
             libasound2-dev libfontconfig-dev libfreetype-dev libwayland-dev libx11-xcb-dev \
             libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev libzstd-dev
-      # The VM has its own SDK and tools, and what it builds is not trusted as much as what GitHub's runner builds, so
-      # its cache must not mix with the one of GitHub's runners (ADR-0027).
-      - uses: Swatinem/rust-cache@v2
+      # Only the VM has a cache here, because all runs share that one machine; the others have none, to stay below
+      # GitHub's 10 GB (see the comment at the cache of the test jobs in ci.yml). The VM has its own SDK and tools, and what
+      # it builds is not trusted as much as what GitHub's runner builds, so its cache must not mix with the one of GitHub's
+      # runners (ADR-0027).
+      - if: matrix.name == 'macos-arm64' && needs.mac-runner.outputs.mac_kind == 'self-hosted'
+        uses: Swatinem/rust-cache@v2
         with:
-          shared-key: ${{ matrix.name == 'macos-arm64' && needs.mac-runner.outputs.mac_kind == 'self-hosted' && 'release-vm' || 'release' }}
+          shared-key: release-vm
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       # `matsu-script` runs the macros of the bundled engines (Lua, QuickJS, mruby, MicroPython);
       # the editor looks for it next to its own executable (crates/matsu-plugin/src/session.rs).
       - run: cargo build --release --locked -p matsu -p matsu-script

@@ -172,8 +172,11 @@ jobs:
           .github/scripts/apt-install.sh build-essential clang cmake \
             libasound2-dev libfontconfig-dev libfreetype-dev libwayland-dev libx11-xcb-dev \
             libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev libzstd-dev
+      # Saved on main only, see the comment at the cache of the test jobs below.
       - uses: Swatinem/rust-cache@v2
         if: success() || failure()
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: doc
         if: success() || failure()
         run: cargo doc --workspace --no-deps --locked
@@ -285,11 +288,22 @@ jobs:
             libasound2-dev libfontconfig-dev libfreetype-dev libwayland-dev libx11-xcb-dev \
             libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev libzstd-dev \
             emacs-nox
+      # GitHub keeps 10 GB of caches for the repository and deletes the ones that were not used for the longest time. One
+      # set of every job's cache was 16 GB (2026-12-29), so they pushed each other out, and the macOS test, which has one
+      # machine for all runs, often built everything again (5 minutes, most of it the upload of a new cache). So, in all
+      # workflows:
+      # - Only runs on main save a cache (`save-if`). A pull request reads main's.
+      # - The jobs that gain little from a cache have none: the Linux tests (3 minutes of 17, and the Windows tests take
+      #   longer anyway), the build with GCC 15, and the packages built on GitHub's runners (no pull request waits for them
+      #   but the one of a release).
+      # That leaves about 9 GB. Look at the sum before you add a cache.
+      #
       # The VM has its own SDK and tools, so its cache must not mix with GitHub's macOS runner (ADR-0027). An empty
       # key adds nothing to the cache name (rust-cache config.ts: `if (inputKey)`), so every other job keeps its name.
-      - if: needs.changes.outputs.code == 'true'
+      - if: needs.changes.outputs.code == 'true' && runner.os != 'Linux'
         uses: Swatinem/rust-cache@v2
         with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
           key: ${{ matrix.name == 'macos-arm64' && needs.changes.outputs.mac_kind == 'self-hosted' && 'vm' || '' }}
       - if: needs.changes.outputs.code == 'true'
         run: cargo clippy --workspace --all-targets --locked
@@ -346,7 +360,6 @@ jobs:
           .github/scripts/apt-install.sh build-essential clang cmake \
             libasound2-dev libfontconfig-dev libfreetype-dev libwayland-dev libx11-xcb-dev \
             libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev libzstd-dev
-      - if: needs.changes.outputs.code == 'true'
-        uses: Swatinem/rust-cache@v2
+      # No cache: see the comment at the cache of the test jobs.
       - if: needs.changes.outputs.code == 'true'
         run: cargo build --workspace --locked

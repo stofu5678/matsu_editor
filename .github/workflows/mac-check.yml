@@ -56,9 +56,11 @@ jobs:
           esac
           test -f "$SCRIPT" || { echo "no such file: $SCRIPT" >&2; exit 1; }
       - uses: dtolnay/rust-toolchain@1.99.0
+      # Saved on main only, see the comment at the cache of the test jobs in ci.yml.
       - uses: Swatinem/rust-cache@v2
         with:
           shared-key: release
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - if: inputs.build
         run: cargo build --release --locked -p matsu -p matsu-script
       - run: mkdir -p "$MATSU_E2E_SCREENS_DIR"

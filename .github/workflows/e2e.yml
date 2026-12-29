@@ -80,9 +80,11 @@ jobs:
             libasound2-dev libfontconfig-dev libfreetype-dev libwayland-dev libx11-xcb-dev \
             libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev libzstd-dev \
             xvfb mesa-vulkan-drivers libvulkan1
+      # Saved on main only, see the comment at the cache of the test jobs in ci.yml.
       - uses: Swatinem/rust-cache@v2
         with:
           shared-key: release
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       # `matsu-script` runs the macros of the bundled engines; the editor looks for it next to its own
       # executable (crates/matsu-plugin/src/session.rs), so both are built in the same profile.
       - run: cargo build --release --locked -p matsu -p matsu-script
@@ -125,9 +127,11 @@ jobs:
             libasound2-dev libfontconfig-dev libfreetype-dev libwayland-dev libx11-xcb-dev \
             libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev libzstd-dev \
             xvfb mesa-vulkan-drivers libvulkan1 imagemagick fonts-noto-cjk
+      # Saved on main only, see the comment at the cache of the test jobs in ci.yml.
       - uses: Swatinem/rust-cache@v2
         with:
           shared-key: release
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo build --release --locked -p matsu -p matsu-script
       - run: mkdir -p "$MATSU_E2E_SCREENS_DIR"
       # The windows-11-arm runners show the "Choose privacy settings" screen of Windows over the

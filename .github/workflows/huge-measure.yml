@@ -118,6 +118,8 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           shared-key: huge-measure
+          # Saved on main only, see the comment at the cache of the test jobs in ci.yml.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Build the program
         if: steps.plan.outputs.kinds != ''
