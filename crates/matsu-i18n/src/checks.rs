@@ -232,9 +232,12 @@ const NO_BLANK_BEFORE_A_FRENCH_MARK: Rule = Rule {
         let mut letters = letters(text);
         letters.push('\n');
         letters.windows(3).any(|three| {
+            let mark = |c: char| ":;?!".contains(c);
             (ends_a_word(three[0]) || three[0] == '»')
-                && ":;?!".contains(three[1])
+                && mark(three[1])
                 && (three[2].is_whitespace() || three[2] == ')')
+                // behind a letter it is `BLANK_BEFORE_A_MARK`
+                || three[0] == '»' && three[1] == ' ' && mark(three[2])
         })
     },
 };
@@ -722,6 +725,7 @@ fn a_wrong_form_of_french_is_found() {
         "Continuer?",
         "(vide\u{a0}: { $list }!)",
         "«\u{a0}Grep\u{a0}»: { $reason }",
+        "«\u{a0}Grep\u{a0}» : { $reason }",
         "« Grep\u{a0}»",
         "«\u{a0}Grep»",
         "Continuer\u{202f}?",
