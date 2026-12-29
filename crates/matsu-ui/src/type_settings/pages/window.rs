@@ -182,76 +182,76 @@ fn separator_is_a_character(values: &Values) -> bool {
 pub(in crate::type_settings) fn items() -> Vec<Item> {
     let (width_min, width_max) = LINE_NUM_WIDTH_RANGE;
     vec![
-        Item::Columns(vec![
-            vec![Item::group(
-                key!("types-window-group-default-code"),
-                vec![
-                    Item::Row(vec![
-                        Control::choice(
-                            DEFAULT_EOL,
-                            key!("types-window-default-eol"),
-                            "",
-                            1,
-                            Choices::Names(EOLS),
-                        )
-                        .into(),
-                        Control::check(DEFAULT_BOM, key!("types-window-default-bom"), "", false)
-                            .when(bom_is_possible)
-                            .into(),
-                    ]),
-                    Item::Row(vec![
-                        Control::choice(
-                            DEFAULT_CODE,
-                            key!("types-window-default-code"),
-                            "",
-                            4,
-                            Choices::Names(CODES),
-                        )
-                        .on_change(code_changed)
-                        .into(),
-                        Control::check(CODE_PAGE, key!("types-window-code-page"), "", false)
-                            .when(code_page_not_chosen_yet)
-                            .into(),
-                    ]),
+        Item::group(
+            key!("types-window-group-default-code"),
+            vec![
+                Item::Row(vec![
                     Control::choice(
-                        CODE_PAGE_NUMBER,
-                        key!("types-window-code-page-number"),
+                        DEFAULT_EOL,
+                        key!("types-window-default-eol"),
+                        "",
+                        1,
+                        Choices::Names(EOLS),
+                    )
+                    .into(),
+                    Control::check(DEFAULT_BOM, key!("types-window-default-bom"), "", false)
+                        .when(bom_is_possible)
+                        .into(),
+                ]),
+                Item::Row(vec![
+                    Control::choice(
+                        DEFAULT_CODE,
+                        key!("types-window-default-code"),
                         "",
                         4,
-                        Choices::Names(code_page_options()),
+                        Choices::Names(CODES),
                     )
                     .on_change(code_changed)
-                    .when(code_page_chosen)
                     .into(),
-                    Item::label(key!("types-window-code-page-note")),
-                    Control::check(PRIOR_CESU8, key!("types-window-prior-cesu8"), "", false).into(),
-                ],
-            )],
-            vec![Item::group(
-                key!("types-window-group-ime"),
-                vec![
-                    windows_only(Control::choice(
-                        IME_SWITCH,
-                        key!("types-window-ime-switch"),
-                        "",
-                        0,
-                        IME_SWITCHES,
-                    ))
-                    .into(),
-                    windows_only(Control::choice(
-                        IME_STATE,
-                        key!("types-window-ime-state"),
-                        "",
-                        0,
-                        IME_STATES,
-                    ))
-                    .into(),
-                ]
-                .into_iter()
-                .chain((!cfg!(windows)).then_some(Item::label(key!("types-window-ime-note"))))
-                .collect(),
-            )],
-        ]),
+                    Control::check(CODE_PAGE, key!("types-window-code-page"), "", false)
+                        .when(code_page_not_chosen_yet)
+                        .into(),
+                ]),
+                Control::choice(
+                    CODE_PAGE_NUMBER,
+                    key!("types-window-code-page-number"),
+                    "",
+                    4,
+                    Choices::Names(code_page_options()),
+                )
+                .on_change(code_changed)
+                .when(code_page_chosen)
+                .into(),
+                Item::label(key!("types-window-code-page-note")),
+                Control::check(PRIOR_CESU8, key!("types-window-prior-cesu8"), "", false).into(),
+            ],
+        ),
+        // Under the group of the code pages and not beside it: the names of the code pages are buttons here
+        // (a drop-down list in Sakura), and the long ones are wider than half of the page.
+        Item::group(
+            key!("types-window-group-ime"),
+            vec![
+                windows_only(Control::choice(
+                    IME_SWITCH,
+                    key!("types-window-ime-switch"),
+                    "",
+                    0,
+                    IME_SWITCHES,
+                ))
+                .into(),
+                windows_only(Control::choice(
+                    IME_STATE,
+                    key!("types-window-ime-state"),
+                    "",
+                    0,
+                    IME_STATES,
+                ))
+                .into(),
+            ]
+            .into_iter()
+            .chain((!cfg!(windows)).then_some(Item::label(key!("types-window-ime-note"))))
+            .collect(),
+        ),
         Item::group(
             key!("types-window-group-window"),
             vec![Item::from(windows_only(Control::check(

@@ -433,3 +433,5 @@ mod tests_small;
 mod tests_spin;
 #[cfg(test)]
 mod tests_table;
+#[cfg(test)]
+mod tests_wrap;

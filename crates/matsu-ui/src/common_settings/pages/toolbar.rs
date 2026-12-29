@@ -36,6 +36,7 @@ use super::super::dialog::CommonSettingsDialog;
 use super::super::func_lookup::{codes_of_kind, kind_choices, kind_name, kinds};
 use super::super::label::{Choices, Label};
 use super::super::model::{Control, Item, Kind, Value, Values, parse_label};
+use super::{LIST_MIN_WIDTH, list_text};
 use crate::bars::toolbar::{ToolbarButtons, ToolbarFlat};
 use crate::bars::{self, icons};
 
@@ -394,7 +395,8 @@ fn row_element(
     let picture = icon.and_then(|i| icons::icon(i, icons::pixel_factor(scale)));
     h_flex()
         .id(id)
-        .h(px(ROW_HEIGHT))
+        // a long text wraps, and the row is then higher
+        .flex_basis(px(ROW_HEIGHT))
         .px_1()
         .gap_1()
         .items_center()
@@ -415,7 +417,7 @@ fn row_element(
                     )
                 }),
         )
-        .child(name)
+        .child(list_text(name, number == 0))
         .into_any_element()
 }
 
@@ -424,6 +426,7 @@ fn list_box(id: &'static str, rows: Vec<AnyElement>) -> AnyElement {
         .id(id)
         .debug_selector(|| id.into())
         .w(px(250.))
+        .max_w_full()
         .h(px(380.))
         .border_1()
         .border_color(rgb(LIST_BORDER))
@@ -474,6 +477,9 @@ fn draw(dialog: &CommonSettingsDialog, cx: &mut Context<CommonSettingsDialog>) -
 
     let weak = cx.entity().downgrade();
     let kind_button = Button::new("toolbar-kind")
+        // where the column is narrower than the button, its name ends with "…"
+        .max_w_full()
+        .debug_selector(|| "toolbar-kind".into())
         .label(kind_name(kind))
         .dropdown_menu(move |menu, _, _| {
             kinds().fold(menu, |menu, (name, value)| {
@@ -512,18 +518,22 @@ fn draw(dialog: &CommonSettingsDialog, cx: &mut Context<CommonSettingsDialog>) -
         .child(button("toolbar_down", cx))
         .child(button("toolbar_wrap", cx));
 
+    // The lists are narrower than their 250 pixels where the page has no room for them, down to `LIST_MIN_WIDTH`.
     h_flex()
         .gap_2()
         .items_start()
         .child(
             v_flex()
+                .min_w(LIST_MIN_WIDTH)
                 .gap_1()
                 .child(
+                    // the button is under its label where the column has no room for both
                     h_flex()
+                        .flex_wrap()
                         .gap_1()
                         .items_center()
                         .child(parse_label(tr!("settings-toolbar-kind")).0)
-                        .child(kind_button),
+                        .child(div().min_w_0().child(kind_button)),
                 )
                 .child(parse_label(tr!("settings-toolbar-functions")).0)
                 .child(list_box("toolbar-functions", function_rows)),
@@ -531,6 +541,7 @@ fn draw(dialog: &CommonSettingsDialog, cx: &mut Context<CommonSettingsDialog>) -
         .child(buttons)
         .child(
             v_flex()
+                .min_w(LIST_MIN_WIDTH)
                 .gap_1()
                 .child(parse_label(tr!("settings-toolbar-buttons")).0)
                 .child(list_box("toolbar-buttons", button_rows)),

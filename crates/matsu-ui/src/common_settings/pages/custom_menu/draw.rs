@@ -16,6 +16,7 @@ use matsu_i18n::tr;
 use super::super::super::dialog::CommonSettingsDialog;
 use super::super::super::func_lookup::{kind_name, menu_kinds};
 use super::super::super::model::{Kind, parse_label};
+use super::super::{LIST_MIN_WIDTH, list_text};
 use super::{KIND, current_menu, edit_of, function_name, functions_of_kind, menus_of, row_text};
 
 const SELECTED_BG: u32 = 0x2f6fd0;
@@ -36,6 +37,8 @@ pub(super) fn choosers(
     let kind_button = {
         let weak = weak.clone();
         Button::new("custmenu-kind")
+            .max_w_full()
+            .debug_selector(|| "custmenu-kind".into())
             .label(kind_name(kind))
             .dropdown_menu(move |menu, _, _| {
                 menu_kinds().fold(menu, |menu, (name, value)| {
@@ -50,44 +53,51 @@ pub(super) fn choosers(
     let names: Vec<String> = (0..MAX_CUSTOM_MENU)
         .map(|i| menus.name(i).unwrap_or_default())
         .collect();
-    let menu_button =
-        Button::new("custmenu-menu")
-            .label(menu_name)
-            .dropdown_menu(move |menu, _, _| {
-                names.iter().enumerate().fold(menu, |menu, (index, name)| {
-                    let weak = weak.clone();
-                    menu.item(
-                        PopupMenuItem::new(name.clone()).on_click(move |_, window, cx| {
-                            weak.update(cx, |this, cx| this.select_menu(index, window, cx))
-                                .ok();
-                        }),
-                    )
-                })
-            });
+    let menu_button = Button::new("custmenu-menu")
+        .max_w_full()
+        .debug_selector(|| "custmenu-menu".into())
+        .label(menu_name)
+        .dropdown_menu(move |menu, _, _| {
+            names.iter().enumerate().fold(menu, |menu, (index, name)| {
+                let weak = weak.clone();
+                menu.item(
+                    PopupMenuItem::new(name.clone()).on_click(move |_, window, cx| {
+                        weak.update(cx, |this, cx| this.select_menu(index, window, cx))
+                            .ok();
+                    }),
+                )
+            })
+        });
     h_flex()
         .gap_2()
         .items_center()
         .justify_between()
+        // what has no room beside the other is under it
+        .flex_wrap()
         .child(
             h_flex()
+                .min_w_0()
+                .flex_wrap()
                 .gap_1()
                 .items_center()
                 .child(parse_label(tr!("settings-custom-menu-kind")).0)
-                .child(kind_button),
+                .child(div().min_w_0().child(kind_button)),
         )
         .child(
             h_flex()
+                .min_w_0()
+                .flex_wrap()
                 .gap_1()
                 .items_center()
                 .child(parse_label(tr!("settings-custom-menu-menu")).0)
-                .child(menu_button),
+                .child(div().min_w_0().child(menu_button)),
         )
         .into_any_element()
 }
 
 fn row_element(
     id: (&'static str, usize),
-    text: String,
+    text: gpui::Div,
     selected: bool,
     cx: &mut Context<CommonSettingsDialog>,
     on_click: impl Fn(&mut CommonSettingsDialog, &mut Window, &mut Context<CommonSettingsDialog>)
@@ -95,7 +105,8 @@ fn row_element(
 ) -> AnyElement {
     h_flex()
         .id(id)
-        .h(px(ROW_HEIGHT))
+        // a long text wraps, and the row is then higher
+        .flex_basis(px(ROW_HEIGHT))
         .px_1()
         .items_center()
         .when(selected, |this| {
@@ -111,6 +122,7 @@ fn list_box(id: &'static str, rows: Vec<AnyElement>) -> AnyElement {
         .id(id)
         .debug_selector(|| id.into())
         .w(px(250.))
+        .max_w_full()
         .h(px(300.))
         .border_1()
         .border_color(rgb(LIST_BORDER))
@@ -167,7 +179,10 @@ pub(super) fn lists(
         .map(|(i, &code)| {
             row_element(
                 ("custmenu-func", i),
-                function_name(code, &menus, &macros, &oneliners, &destinations),
+                list_text(
+                    function_name(code, &menus, &macros, &oneliners, &destinations),
+                    false,
+                ),
                 edit.func_sel == Some(i),
                 cx,
                 move |this, _, cx| this.set_int(super::FUNC_SEL, i as i32, cx),
@@ -181,7 +196,10 @@ pub(super) fn lists(
         .map(|(i, item)| {
             row_element(
                 ("custmenu-res", i),
-                row_text(item, &menus, &macros, &oneliners, &destinations),
+                list_text(
+                    row_text(item, &menus, &macros, &oneliners, &destinations),
+                    item.is_separator() && !item.is_unknown(),
+                ),
                 edit.sel == Some(i),
                 cx,
                 move |this, window, cx| this.select_item(i, window, cx),
@@ -199,11 +217,13 @@ pub(super) fn lists(
         .child(control_button(dialog, "custmenu_up", cx))
         .child(control_button(dialog, "custmenu_down", cx));
 
+    // The lists are narrower than their 250 pixels where the page has no room for them, down to `LIST_MIN_WIDTH`.
     h_flex()
         .gap_2()
         .items_start()
         .child(
             v_flex()
+                .min_w(LIST_MIN_WIDTH)
                 .gap_1()
                 .child(parse_label(tr!("settings-custom-menu-functions")).0)
                 .child(list_box("custmenu-functions", function_rows)),
@@ -211,6 +231,7 @@ pub(super) fn lists(
         .child(buttons)
         .child(
             v_flex()
+                .min_w(LIST_MIN_WIDTH)
                 .gap_1()
                 .child(parse_label(tr!("settings-custom-menu-items")).0)
                 .child(list_box("custmenu-items", item_rows)),
