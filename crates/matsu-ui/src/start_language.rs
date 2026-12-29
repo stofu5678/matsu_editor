@@ -1,7 +1,7 @@
 //! Which language the program starts in (ADR-0036, the user's decisions 1 and 2).
 //!
 //! The first of these that names a language that the user can choose ([`Language::COMPLETE`]; the environment may name
-//! any language that there is, because it is for looking at a translation that is not finished):
+//! any language that there is, because it is also for looking at a translation that is not finished):
 //!
 //! 1. the environment variable `MATSU_LANGUAGE`, for tests and for looking at a translation;
 //! 2. `[MATSU]` `Language` of `matsu.ini`;
@@ -200,7 +200,7 @@ mod tests {
         const OWN_CHINESE: &str = "[MATSU]\nLanguage=zh-Hans\n";
         const OLD: &str = "[Common]\nbDispTabWnd=1\n";
         let both = format!("{OWN_UNKNOWN}{SAKURA}");
-        let unfinished_first = format!("{OWN_CHINESE}{SAKURA}");
+        let chinese_first = format!("{OWN_CHINESE}{SAKURA}");
         let own_first = format!("[MATSU]\nLanguage=ja\n{SAKURA}");
         let known = Start::Known;
         let first = Start::First;
@@ -215,17 +215,22 @@ mod tests {
             (None, read(&both), "ja-JP", known(English)),
             // a file that names no language that there is
             (None, read(OWN_UNKNOWN), "en-US", known(Japanese)),
-            // the translation is not finished: only the environment gives it
-            (None, read(CHINESE), "en-US", known(Japanese)),
-            (None, read(OWN_CHINESE), "zh-CN", known(Japanese)),
-            (None, read(&unfinished_first), "ja-JP", known(English)),
+            (None, read(CHINESE), "en-US", known(SimplifiedChinese)),
+            (None, read(OWN_CHINESE), "ja-JP", known(SimplifiedChinese)),
+            (
+                None,
+                read(&chinese_first),
+                "ja-JP",
+                known(SimplifiedChinese),
+            ),
             (
                 Some(SimplifiedChinese),
                 read(OWN),
                 "ja-JP",
                 known(SimplifiedChinese),
             ),
-            (None, missing(), "zh-CN", first(English)),
+            (None, missing(), "zh-CN", first(SimplifiedChinese)),
+            // Traditional Chinese is another language, which MATSU Editor does not have
             (None, missing(), "zh-TW", first(English)),
             (None, read(OLD), "en-US", known(Japanese)),
             (None, read(""), "en-US", known(Japanese)),
@@ -369,8 +374,9 @@ mod tests {
         for (value, language) in [
             ("sakura_lang_en_US.dll", English),
             ("ja", Japanese),
-            // not finished: the default profile decides
-            ("sakura_lang_zh_CN.dll", Japanese),
+            ("sakura_lang_zh_CN.dll", SimplifiedChinese),
+            // no language that there is: the default profile decides
+            ("xx", Japanese),
         ] {
             write(
                 "matsu_prof.ini",

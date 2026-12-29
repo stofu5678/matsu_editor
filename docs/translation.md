@@ -7,7 +7,7 @@
 - 文言は `crates/matsu-i18n/locales/<言語>/<範囲>.ftl` にある。元は `ja`。`en` は、ほかの言語にない文言の代わりにも使う
 - 足すときは、`ja` と `en` の同じ名前のファイルに同じキーで書き、コードから `tr!("キー")` で引く（使い方は `crates/matsu-i18n/src/lib.rs` の先頭）
 - 英語の画面は、`MATSU_LANGUAGE=en` と `--separate-process` で起動して見る。簡体字中国語は `MATSU_LANGUAGE=zh-Hans`
-- 簡体字中国語は、まだ途中で、設定の画面では選べない。`zh-Hans` のファイルにない文言は、英語で出る
+- 途中の言語は、`Language::COMPLETE` に入れない。設定の画面では選べず、`MATSU_LANGUAGE` でだけ見られる。ない文言は英語で出る
 - `defaults.ftl` の値は、利用者の設定ファイルやサクラの既定と比べるのに使う。言い回しを直すために変えない
 - 色の名前（`types-color-item-*`）は、正規表現キーワードのファイルから、どの言語の名前でも読む。変えると、前に作ったファイルの色が既定に戻るので、下の表に合わなくても変えない
 - サクラにある文言は、サクラの訳を使う（ADR-0036 の決めたこと 9）。正しくて、日本語と同じことを言い、下の表の語を使っていれば、好みで書き換えない。直した理由が分かりにくいときは、`.ftl` のコメントに書く
@@ -19,6 +19,7 @@
 - コード、`ja`、ほかの言語のキーがそろっている。文法の誤りと、キーの重なりがない
 - 埋め込む値（`{ $count }`）とアクセスキー（`(F)`、`(&F)`）が、日本語と同じ
 - 英語に、日本語の約物（`「」、。（）：` など）、コロンや `?` の前の空白、語の間の 2 つの空白がない
+- 簡体字中国語に、仮名、`「」`、日本語の字形（検査が知っている字だけ）、漢字の後ろの半角の約物（コロンと括弧を除く）、全角の約物の隣の空白、漢字とラテン文字・数字がくっついた所、語の間の 2 つの空白がない（`defaults.ftl` を除く）
 
 意味、語の選び方、画面に収まるかは、テストでは分からない。読んで、画面で見る。
 
@@ -44,7 +45,7 @@
 | 改行、改行コード | line break、line ending | 换行、换行符 | 文字としての改行と、CRLF・LF の種類。newline、end of line type にしない |
 | 入力改行コード | Input Line Ending | 输入换行符 | |
 | 文字コード、文字コードセット | encoding | 编码 | カーソル位置の文字の値だけは character code |
-| 選択範囲、矩形選択 | selection、box selection | 选中区域、框选 | |
+| 選択範囲、矩形選択、矩形貼り付け | selection、box selection、box paste | 选中区域、矩形选择、矩形粘贴 | サクラの中国語は 框选 と 矩形选择 が混ざる |
 | カーソル、キャレット | cursor | 光标 | caret は画面に出さない |
 | 単語単位、英大文字と小文字を区別 | Match Whole Word、Case Sensitive | 全词匹配、区分大小写 | |
 | 前方(↓)、後方(↑) | forward、backward | 正向、反向 | next、previous は「次」「前」 |
@@ -52,14 +53,15 @@
 | 全角、半角 | full-width、half-width | 全角、半角 | 印刷のページ設定だけは、幅が足りないので Fullwidth、Halfwidth |
 | 禁則（行頭、行末） | Cannot start a line、Cannot end a line | 避头、避尾 | |
 | ぶら下げ | hang | 悬挂 | 行の外に出すこと。「折り返さない」ではない |
-| 検索、置換 | find（ボタンと欄）・search（働き）、replace | 查找（ボタンと欄）・搜索（働き）、替换 | |
+| 検索、置換 | find（ボタンと欄）・search（働き）、replace | 查找（ボタンと欄）・搜索（働き）、替换 | 中国語の検索ボックスは 搜索框 |
 | 該当行マーク | bookmark（matching lines） | 书签（匹配行） | |
-| タグジャンプ | Tag Jump | 标签跳转 | 2 語。中国語の「タブ」は 标签页 と書いて分ける |
+| タグジャンプ | Tag Jump | 标签跳转 | 2 語 |
+| タブ、タブバー、TAB（文字） | tab、Tab Bar、tab | 标签页、标签栏、制表符 | 中国語の 标签 だけなら、タグジャンプのタグ |
 | 実行 | run | 运行（プログラムとマクロ）、执行（コマンド） | execute、exec にしない |
 | 中断、中止 | stop | 停止 | suspend は「一時停止」になる。Windows の「中止・再試行・無視」だけは Abort。中国語も 暂停 にしない |
 | キャンセル、取り消し | cancel | 取消 | canceled（l は 1 つ） |
 | 削除 | delete | 删除 | プラグインの登録を外すときは remove（中国語は 移除） |
-| 上書き | overwrite | 覆盖 | 上書き保存は Save。中国語の上書き保存は 保存 |
+| 上書き、上書きモード | overwrite | 覆盖 | ステータスバーの「上書」も 覆盖。上書き保存は Save。中国語の上書き保存は 保存 |
 | 開き直す、再読み込み（再ロード） | Re-Open、reload | 重新打开、重新加载 | |
 | 控え、一時の控え | copy、temporary copy | 副本、临时副本 | バックアップの設定で作るものは backup |
 | 参照（ボタン） | Browse | 浏览 | |
@@ -72,10 +74,21 @@
 | 入力補完 | Input Completion | 自动补全 | |
 | 強調キーワード | Keyword Highlight | 关键字高亮 | 1 つのまとまりは keyword set（中国語は 关键字组） |
 | 辞書、単語ファイル | dictionary、lexicon file | 词典、单词文件 | |
+| キーワード | keyword | 关键字 | 中国語は 关键词 にしない |
+| 支援（ページの名前、機能の組） | Support | 辅助 | 支持 は「対応している」と読める |
+| プロファイル | profile | 配置文件 | matsu.ini などの設定ファイルは 设置文件 |
+| コントロールコード | control code | 控制字符 | |
+| 段（印刷） | column | 栏 | 中国語の 列 は桁だけに使う |
+| 印刷ページ設定 | Page Setup | 页面设置 | |
+| 常駐 | resident | 常驻 | |
+| 枠（ワンライナー、生成 AI） | slot | 槽位 | |
+| ジャック（プラグイン） | jack | 事件接口 | 插孔 は物の差し込み口に読める |
 | ファイル名 | file name | 文件名 | 2 語 |
 | フォルダー、カレントディレクトリ | folder、Current Directory | 文件夹、当前目录 | 外部コマンドの作業場所だけ directory |
 | ワンライナー | one-liner | 单行命令 | 題では One-liner |
-| 生成 AI | generative AI | 生成式 AI | |
+| 生成 AI、プロンプト | generative AI、prompt | 生成式 AI、提示词 | |
+| シェル | shell | Shell | 中国語でも訳さない |
+| 秘密、トークン | secret、token | 机密信息、令牌 | |
 | 送り先 | destination | 发送目标 | |
 | 指示、ひな形 | instructions、template | 指令、模板 | |
 | 結果の置き場所 | place of the result | 结果的位置 | |

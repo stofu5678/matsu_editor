@@ -12,7 +12,6 @@ pub enum Language {
     Japanese,
     /// Shown also for a text that the chosen language does not have yet.
     English,
-    /// Not every text is translated yet, so it is not in [`Language::COMPLETE`].
     SimplifiedChinese,
 }
 
@@ -68,7 +67,7 @@ impl Language {
     /// The languages that have every text, which are the ones that the user can choose: Japanese, which the others are
     /// translated from, English, which stands in for a text that another language does not have, and each language
     /// whose translation is finished. The checks of this crate make sure that nothing is missing in them.
-    pub const COMPLETE: &[Self] = &[Self::Japanese, Self::English];
+    pub const COMPLETE: &[Self] = &[Self::Japanese, Self::English, Self::SimplifiedChinese];
 
     /// The language at `index` of [`Self::ALL`]; the default one when there is none.
     pub(crate) fn at(index: u8) -> Self {

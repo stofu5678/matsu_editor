@@ -5,7 +5,8 @@
 ### 48db6c7c25e2d98bdf47baab201826b4da8c7303), sakura_lang/sakura_rc_zh-CN.rc, and were
 ### changed: the access keys are the letters of the Japanese texts, and the punctuation, the blanks and the values have
 ### the form of MATSU Editor (docs/translation.md).
-### A text that is not here yet is shown in English.
+### The texts that Sakura does not have, and those that say something else there than the Japanese ones here, were
+### written for MATSU Editor.
 ###
 ### zlib License
 ###
@@ -29,97 +30,107 @@
 
 ## 全般 (the dialog IDD_PROP_GENERAL)
 
-settings-general-group-cursor = 光标设置
+settings-general-group-cursor = 光标
 settings-general-free-caret = 自由光标(&F)
 settings-general-stops-both-ends-word =
-    在单词间移动时
-    在边界处停止(&B)
+    按单词移动时
+    在单词两端停留(&B)
 settings-general-stops-both-ends-paragraph =
-    在段落间移动时
-    在边界处停止(&P)
+    按段落移动时
+    在段落两端停留(&P)
 settings-general-no-move-activate-by-mouse =
-    点击窗口获取焦点时
-    不移动光标位置(&O)
+    单击鼠标激活窗口时
+    不移动光标(&O)
 
-settings-general-group-caret-type = 光标样式
+settings-general-group-caret-type = 光标形状
 settings-general-caret-type-windows = Windows 风格(&W)
 settings-general-caret-type-dos = MS-DOS 风格(&D)
 
 settings-general-group-tray = 系统托盘
-settings-general-use-tray-icon = 启用托盘图标(&T)
+settings-general-use-tray-icon = 使用系统托盘(&T)
 settings-general-stay-task-tray = 常驻系统托盘(&R)
+settings-general-tray-menu-hot-key = 左键菜单的快捷键(&K)
 settings-general-close-all-confirm =
-    关闭多个编辑器窗口时
-    需要确认(&U)
+    同时关闭多个编辑窗口时
+    确认(&U)
 settings-general-exit-confirm =
-    关闭所有 MATSU Editor 时
-    确认退出(&V)
+    完全退出 MATSU Editor 时，
+    关闭编辑窗口前确认(&V)
 
-settings-general-group-scroll = 滚动设置
+settings-general-group-scroll = 滚动
 # The number of the lines that the text scrolls by while a key is held down
-settings-general-repeated-scroll-lines = 滚动行数(&N)
-settings-general-repeated-scroll-smooth = 平滑滚动(&S)
-settings-general-mem-dc = 显示缓存(&G)
+settings-general-repeated-scroll-lines = 行数(&N)
+settings-general-repeated-scroll-smooth = 稍微平滑(&S)
+settings-general-wheel-page-scroll =
+    按住以下按键滚动滚轮时
+    按页滚动(&J)
+settings-general-wheel-hscroll =
+    按住以下按键滚动滚轮时
+    横向滚动(&H)
+settings-general-mem-dc = 使用屏幕缓存(&G)
 
 # What is held down while the wheel is turned: the choices of the two labels with the wheel
-settings-general-wheel-none = 未使用
-settings-general-wheel-middle-button = 中键
-settings-general-wheel-side-button-1 = 侧边按钮 1
-settings-general-wheel-side-button-2 = 侧边按钮 2
+settings-general-wheel-none = 无组合
+settings-general-wheel-middle-button = 鼠标中键
+settings-general-wheel-side-button-1 = 鼠标侧键 1
+settings-general-wheel-side-button-2 = 鼠标侧键 2
 settings-general-wheel-control-key = Ctrl 键
 settings-general-wheel-shift-key = Shift 键
 
 settings-general-group-history = 历史记录
-settings-general-max-mru-file = 最大文件记录数(&M)
-settings-general-clear-mru-file = 清除记录(&C)...
-settings-general-max-mru-folder = 最大文件夹记录数(&X)
-settings-general-clear-mru-folder = 清除记录(&L)...
+settings-general-max-mru-file = 文件历史记录上限(&M)
+settings-general-clear-mru-file = 清除历史记录(&C)...
+settings-general-max-mru-folder = 文件夹历史记录上限(&X)
+settings-general-clear-mru-folder = 清除历史记录(&L)...
 
 # The questions of the two buttons (OK and キャンセル), and what is said afterwards
 settings-general-clear-mru-file-question =
-    确定要清空最近文件历史记录吗？
+    将删除最近使用的文件的历史记录。
+    是否继续？
     {""}
 settings-general-clear-mru-file-done =
-    已清除最近文件历史记录。
+    已删除最近使用的文件的历史记录。
     {""}
 settings-general-clear-mru-folder-question =
-    确定要清空最近文件夹历史记录吗？
+    将删除最近使用的文件夹的历史记录。
+    是否继续？
     {""}
 settings-general-clear-mru-folder-done =
-    已清除最近文件夹历史记录。
+    已删除最近使用的文件夹的历史记录。
     {""}
 
 ## ウィンドウ (the dialog IDD_PROP_WIN)
 
 settings-window-group-basic = 基本设置
 settings-window-disp-toolbar = 显示工具栏(&T)
-settings-window-disp-funckey-wnd = 显示功能键窗口(&K)
+settings-window-disp-funckey-wnd = 显示功能键(&K)
 settings-window-disp-status-bar = 显示状态栏(&S)
 settings-window-scroll-bar-horz = 水平滚动条(&R)
-settings-window-dark-mode = 暗黑模式(&D)
+settings-window-dark-mode = 深色模式(&D)
 # A note: whether the tab bar is shown is chosen on the page タブバー (settings-page-tab)
 settings-window-tab-bar-note =
-    注意：标签栏显示设置
-    位于标签栏选项卡中
-settings-window-menu-icon = 菜单图标(&I)
+    标签栏的显示设置
+    位于[标签栏]页面
+settings-window-menu-icon = 带图标的菜单(&I)
 settings-window-win-size = 窗口位置和大小(&W)...
 
-settings-window-group-ruler = 标尺/行号设置
+settings-window-group-ruler = 标尺 / 行号
 settings-window-ruler-height = 标尺高度(&E)
 settings-window-ruler-bottom-space = 标尺与文本间距(&P)
 settings-window-line-number-right-space = 行号与文本间距(&L)
 
-settings-window-group-splitter = 窗口分割设置
-settings-window-splitter-v-scroll = 同步垂直滚动条(&V)
-settings-window-splitter-h-scroll = 同步水平滚动条(&H)
+settings-window-group-splitter = 分割窗口
+settings-window-splitter-v-scroll = 同步垂直滚动(&V)
+settings-window-splitter-h-scroll = 同步水平滚动(&H)
 
-settings-window-group-funckey = 功能键设置
+settings-window-group-funckey = 功能键
 settings-window-funckey-place-top = 顶部(&O)
 settings-window-funckey-place-bottom = 底部(&B)
+settings-window-funckey-group-num = 每组按钮数(&G)
 
-settings-window-group-language = 语言设置
+settings-window-group-language = 语言
 
-settings-window-group-title-bar = 标题栏设置
+settings-window-group-title-bar = 标题栏
 settings-window-win-caption-active = 活动时(&1)
 settings-window-win-caption-inactive = 非活动时(&2)
 
@@ -129,44 +140,53 @@ settings-window-win-caption-inactive = 非活动时(&2)
 settings-main-menu-kind = 分类(&K)
 settings-main-menu-functions = 功能(&F)
 settings-main-menu-tree = 菜单(&M)
-settings-main-menu-parentheses = 在括号中显示访问键(&P)
+settings-main-menu-parentheses = 始终将访问键显示在 ( ) 中(&P)
 
 # The buttons between the lists. -node is for a new submenu; -above, -below and -add put the chosen function before
 # the selected row, after it, and at the end; -expand and -collapse are for the whole tree.
 settings-main-menu-delete = 删除(&D)
-settings-main-menu-node = 新建节点(&N)
+settings-main-menu-node = ＋(&N)
 settings-main-menu-separator = 分隔符(&S)
-settings-main-menu-above = 插入前(&Q)
-settings-main-menu-below = 插入后(&A)
+settings-main-menu-above = 上⇒(&Q)
+settings-main-menu-below = 下⇒(&A)
 settings-main-menu-add = 底部插入(&B)
 settings-main-menu-up = 上移(&U)
 settings-main-menu-down = 下移(&O)
 settings-main-menu-right = 右移(&R)
 settings-main-menu-left = 左移(&L)
-settings-main-menu-expand = 展开(&H)
-settings-main-menu-collapse = 折叠(&Z)
+settings-main-menu-expand = 全部展开(&H)
+settings-main-menu-collapse = 全部折叠(&Z)
 
 settings-main-menu-import = 导入(&I)...
 settings-main-menu-export = 导出(&X)...
-settings-main-menu-check = 验证(&T)
-settings-main-menu-clear = 清除全部(&C)
-settings-main-menu-initialize = 加载默认(&E)
+settings-main-menu-check = 检查(&T)
+settings-main-menu-clear = 清除(&C)
+settings-main-menu-initialize = 恢复初始设置(&E)
 
 # The line that stands for a separator in the tree
 settings-main-menu-separator-row = --------------------
 
 # The questions of the buttons (OK and キャンセル)
-settings-main-menu-clear-question = 确认要清除菜单设置吗？
-settings-main-menu-initialize-question = 确认要加载默认菜单设置吗？
+settings-main-menu-clear-question =
+    将清除菜单设置。
+    是否继续？
+settings-main-menu-initialize-question =
+    将菜单设置恢复为初始状态。
+    是否继续？
+settings-main-menu-delete-question =
+    将删除选中的项目及其下级项目。
+    是否继续？
 
 # What 検査 found: one line for each problem, or that there is none
-settings-main-menu-check-ok = 未检测到问题。
-settings-main-menu-check-no-settings = 未包含[通用设置]
-settings-main-menu-check-too-many-tops = 顶层菜单项过多。
-settings-main-menu-check-too-many-rows = 菜单项过多。
+settings-main-menu-check-ok = 没有问题。
+settings-main-menu-check-no-settings = 没有“通用设置”。
+settings-main-menu-check-too-many-tops = 顶层项目过多。
+settings-main-menu-check-too-many-rows = 注册的项目过多。
+settings-main-menu-check-duplicate-key = 存在重复的访问键。
+settings-main-menu-check-no-key = 存在未设置的访问键。
 
 settings-main-menu-wrong-format =
-    主菜单设置文件格式不一致。
+    主菜单设置文件的格式不符。
 
     { $path }
 
@@ -176,7 +196,7 @@ settings-main-menu-wrong-format =
 settings-toolbar-kind = 分类(&K)
 settings-toolbar-functions = 功能(&F)
 settings-toolbar-buttons = 工具栏(&T)
-settings-toolbar-flat = 平面按钮样式(&L)
+settings-toolbar-flat = 平面按钮(&L)
 
 # The buttons between the lists. -insert puts the chosen function before the selected row, -add at the end, and -wrap
 # puts in a line break of the toolbar.
@@ -191,45 +211,49 @@ settings-toolbar-wrap = 换行(&W)
 # The rows of the list of buttons that are not a function: a separator, a line break, and a button that MATSU Editor does
 # not know
 settings-toolbar-separator-row = ---------------------
+settings-toolbar-wrap-row = ――工具栏换行――
+settings-toolbar-unknown-row = ────未　知────
 
 ## タブバー (the dialog IDD_PROP_TAB)
 
 settings-tab-bar = 显示标签栏(&D)
 
-settings-tab-retain-empty = 关闭最后一个文档后打开新空白文档(&R)
-settings-tab-close-one-win = 关闭主窗口时仅关闭活动文件(&C)
-settings-tab-open-new-win = 从外部启动时在新窗口打开(&O)
+settings-tab-group-mode = 运行模式
+settings-tab-grouped = 将窗口合并为一组(&B)
+settings-tab-retain-empty = 关闭最后一个文件时保留(无标题)文档(&R)
+settings-tab-close-one-win = 窗口的关闭按钮仅关闭当前文件(&C)
+settings-tab-open-new-win = 从外部启动时在新窗口中打开(&O)
 
-settings-tab-group-appearance = 标签外观
+settings-tab-group-appearance = 标签页外观
 settings-tab-icon = 显示图标(&I)
-settings-tab-same-width = 固定宽度(&E)
+settings-tab-same-width = 等宽(&E)
 settings-tab-disp-close = 关闭按钮(&X)
 settings-tab-disp-close-none = 无
 settings-tab-disp-close-always = 始终显示
 settings-tab-disp-close-auto = 自动显示
 settings-tab-font = 字体(&F)...
-settings-tab-sort-list = 排序标签列表(&S)
-settings-tab-multi-line = 多行显示(&M)
-settings-tab-position = 位置(&P)
+settings-tab-sort-list = 对标签页列表排序(&S)
+settings-tab-multi-line = 多行(&M)
+settings-tab-position = 显示位置(&P)
 settings-tab-position-top = 顶部
 settings-tab-position-bottom = 底部
 settings-tab-caption = 标题(&T)
 
-settings-tab-group-others = 其他设置
-settings-tab-change-by-wheel = 使用鼠标滚轮切换标签(&W)
+settings-tab-group-others = 其他
+settings-tab-change-by-wheel = 用鼠标滚轮切换标签页(&W)
 
 ## ステータスバー (the dialog IDD_PROP_STATUSBAR)
 
-settings-status-bar-group-char-code = 字符编码
-settings-status-bar-disp-unicode-in-sjis = 使用 SJIS、Latin1 时以 Unicode 显示字符编码(&S)
-settings-status-bar-disp-unicode-in-jis = 使用 JIS 时以 Unicode 显示字符编码(&J)
-settings-status-bar-disp-unicode-in-euc = 使用 EUC 时以 Unicode 显示字符编码(&E)
-settings-status-bar-disp-utf8-codepoint = 使用 UTF-8/CESU-8 时显示代码点(&8)
-settings-status-bar-disp-sp-codepoint = 显示代理对的代码点(&P)
+settings-status-bar-group-char-code = 字符代码的显示
+settings-status-bar-disp-unicode-in-sjis = 在 SJIS, Latin1 等编码中以 Unicode 显示字符代码值(&S)
+settings-status-bar-disp-unicode-in-jis = 在 JIS 中以 Unicode 显示字符代码值(&J)
+settings-status-bar-disp-unicode-in-euc = 在 EUC 中以 Unicode 显示字符代码值(&E)
+settings-status-bar-disp-utf8-codepoint = 以代码点显示 UTF-8 和 CESU-8(&8)
+settings-status-bar-disp-sp-codepoint = 以代码点显示代理对(&P)
 
-settings-status-bar-group-char-count = 字符统计
-settings-status-bar-disp-sel-count-by-byte = 按字节数统计字符（高负载）(&B)
-settings-status-bar-disp-col-by-char = 按字符数显示列位置(&C)
+settings-status-bar-group-char-count = 字符数的显示
+settings-status-bar-disp-sel-count-by-byte = 以字节而非字符为单位显示选中字符数(&B)　※负载较高，不推荐
+settings-status-bar-disp-col-by-char = 以字符而非标尺为单位显示当前列(&C)
 
 ## カスタムメニュー (the dialog IDD_PROP_CUSTMENU)
 
@@ -247,7 +271,7 @@ settings-custom-menu-submenu = 显示为子菜单(&S)
 settings-custom-menu-delete = 删除(&D)
 settings-custom-menu-separator = 分隔符(&S)
 settings-custom-menu-insert = 插入(&A)
-settings-custom-menu-add = 底部添加(&B)
+settings-custom-menu-add = >>(&B)
 settings-custom-menu-up = 上移(&U)
 settings-custom-menu-down = 下移(&O)
 
@@ -258,6 +282,30 @@ settings-custom-menu-export = 导出(&X)...
 settings-custom-menu-separator-row = --------------------------
 
 settings-custom-menu-wrong-format =
-    自定义菜单设置文件格式错误。
+    自定义菜单设置文件的格式不符。
 
     { $path }
+
+## Texts of MATSU Editor
+
+# Of the page メインメニュー: the box with the name of a node and the box with the access key of a row, each with the
+# button that takes the text from the box
+settings-main-menu-name = 节点名称(&V)
+settings-main-menu-set-name = 设置(&J)
+settings-main-menu-key = 访问键(&Y)
+settings-main-menu-set-key = 设置(&G)
+# A row with a command that MATSU Editor does not know, and what the file has for it
+settings-main-menu-unknown-row = （未知）{ $text }
+# The dialog that chooses the file to import, and its button
+settings-main-menu-import-title = 导入主菜单设置
+settings-main-menu-import-choose = 导入
+
+# Of the page タブバー: why OK does nothing. Also in the status bar, when the function that shows the tab bar is refused
+settings-tab-blocked = 正在读取文件，无法切换标签栏的显示
+
+# Of the page カスタムメニュー: as those of the main menu
+settings-custom-menu-key = 访问键(&Y)
+settings-custom-menu-set-key = 设置(&G)
+settings-custom-menu-unknown-row = （未知）{ $text }
+settings-custom-menu-import-title = 导入自定义菜单设置
+settings-custom-menu-import-choose = 导入

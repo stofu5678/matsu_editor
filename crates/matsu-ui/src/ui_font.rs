@@ -1,9 +1,13 @@
-//! The font of the windows and the dialogs, by the language of the program (ADR-0036, stage 4).
+//! The font of the windows and the dialogs, and the language of the texts that gpui-component brings, by the language of
+//! the program (ADR-0036, stage 4).
 //!
 //! What is drawn with the font of the theme (`Theme::font_family`) has the font that gpui-component chose, which is the
 //! one of the OS. For Japanese and English that is all: the theme is not touched. The font of the OS may have no
 //! Chinese characters, or draw them in the shapes of another language, so a Chinese display names a font for them,
 //! when one of the known ones is installed; without one it is drawn as the others.
+//!
+//! Of the texts of gpui-component, MATSU Editor shows the menu of a right click in a field (Cut, Copy, Paste, Select All)
+//! and the words in the box that chooses a color. It has them in English and Chinese, and not in Japanese.
 //!
 //! The text of a document (`view::text_font`) and the font of printing are settings of the user and do not change here.
 
@@ -32,6 +36,14 @@ fn families(language: Language, os: Os) -> &'static [&'static str] {
     }
 }
 
+/// The name that gpui-component has for the language; English for one that it does not have.
+fn locale_of_components(language: Language) -> &'static str {
+    match language {
+        Language::Japanese | Language::English => "en",
+        Language::SimplifiedChinese => "zh-CN",
+    }
+}
+
 fn choose(language: Language, os: Os, installed: impl Fn(&str) -> bool) -> Option<&'static str> {
     families(language, os)
         .iter()
@@ -39,9 +51,10 @@ fn choose(language: Language, os: Os, installed: impl Fn(&str) -> bool) -> Optio
         .find(|family| installed(family))
 }
 
-/// Gives the theme the font of the language of the program. Call it after `gpui_component::init` and after a change of
-/// the language.
+/// Gives the theme the font of the language of the program, and gpui-component its language. Call it after
+/// `gpui_component::init` and after a change of the language.
 pub(crate) fn follow_language(cx: &mut App) {
+    gpui_component::set_locale(locale_of_components(matsu_i18n::language()));
     let family = choose(matsu_i18n::language(), Os::current(), |family| {
         crate::view::text_font::installed(family, cx)
     });
