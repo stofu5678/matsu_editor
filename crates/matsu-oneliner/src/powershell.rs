@@ -62,14 +62,15 @@
 //!   written; only the script block has the `$input | ` in front, inserted where the first
 //!   statement starts (a `trap { }` before it stays in front: it is not in the statement list).
 //! * When the text is meant for a program ([`TextFor::Program`], a send to a generative AI), the script reads the
-//!   standard input only for a line that uses `$input` (other than the one of a later block of a pipeline,
-//!   `tool | & { $input }`), that is piped as a filter, or that is a block which can take
+//!   standard input only for a line that uses its `$input` (a block with an input of its own has another one, see
+//!   [`READ_WHEN_USED`]), that is piped as a filter, or that is a block which can take
 //!   pipeline input (`param()`, `begin { }`, `process { }`, `dynamicparam { }`) ([`READ_WHEN_USED`]). For every other
 //!   line, a plain list of statements, it is left alone, and the program that reads it gets the bytes as they were
 //!   sent, as in `sh`: a tool (`claude -p`), one after another statement (`$env:X = "1"; claude -p`), one that a
 //!   script starts (the shims of npm). `$input | claude -p` works too, but there PowerShell writes the text: a line
-//!   break of its own (CRLF on Windows) after every line and after the last one. A one-liner ([`TextFor::Line`]) does
-//!   not get this: its script reads everything first, and the user writes `$input | ` (decision of 2026-11-16).
+//!   break of its own (CRLF on Windows) after every line and after the last one. `& { $input | claude -p }` gives the
+//!   tool nothing, as PowerShell itself does: that `$input` is the empty one of the block. A one-liner
+//!   ([`TextFor::Line`]) does not get this: its script reads everything first, and the user writes `$input | ` (decision of 2026-11-16).
 //! * A line that does not use `$input`, was not piped like that and fails gets one more line on
 //!   the standard error ([`HINT`]) that says the selection is read with `$input`. The standard
 //!   error is shown in the output window and never goes into the document. A text for a program has no such line:
@@ -143,16 +144,40 @@ if ($__matsu_pipe) { $__matsu_text = $__matsu_line.Insert($__matsu_offset, '$inp
 /// What comes around [`READ`] after [`DECIDE`] when the text is meant for a program ([`TextFor::Program`]): only a line
 /// that takes the text as its pipeline input has it read; see the module documentation. [`HINT`] is never for it.
 ///
-/// A `$input` does not count in a block that is itself a later command of a pipeline (`tool | & { $input }`): there it is
-/// the output of the command before it.
+/// A `$input` counts only when it is the one of the line, which holds the text. It is not when a block between it and
+/// the line has an input of its own: what the command before it wrote, or nothing. As measured on PowerShell 7.6, that
+/// is so for the body of a function or a filter, a block that is called or dot-sourced (`& { $input }`,
+/// `. { $input }`), first in its pipeline or later, and a block that is given to `ForEach-Object`, `Where-Object`,
+/// `Invoke-Command` or `Measure-Command`. A `$input` in any other place is the one of the line, or cannot be told from
+/// the text, and counts:
+///
+/// * the default value of a parameter of a function or of a called block (it is worked out before the block gets its
+///   input), and a method of a class,
+/// * a calculated property (`select @{ n = 'x'; e = { $input } }`, `group { $input }`) and `{ $input }.Invoke()`,
+/// * a block in a variable or given to any other command.
 pub const READ_WHEN_USED: (&str, &str) = (
     "$global:__matsu_hint = $false
 $__matsu_takes = $false
 foreach ($__matsu_v in $__matsu_ast.FindAll({ param($n) ($n -is [System.Management.Automation.Language.VariableExpressionAst]) -and ($n.VariablePath.UserPath -imatch '^((local|script|global|private):)?input$') }, $true)) {
 $__matsu_free = $true
+$__matsu_b = $__matsu_v
 for ($__matsu_p = $__matsu_v.Parent; $__matsu_p; $__matsu_p = $__matsu_p.Parent) {
-$__matsu_c = $__matsu_p.Parent
-if (($__matsu_p -is [System.Management.Automation.Language.ScriptBlockExpressionAst]) -and ($__matsu_c -is [System.Management.Automation.Language.CommandAst]) -and [object]::ReferenceEquals($__matsu_c.CommandElements[0], $__matsu_p) -and ($__matsu_c.Parent -is [System.Management.Automation.Language.PipelineAst]) -and (-not [object]::ReferenceEquals($__matsu_c.Parent.PipelineElements[0], $__matsu_c))) { $__matsu_free = $false }
+$__matsu_o = $__matsu_p.Parent
+if (($__matsu_p -is [System.Management.Automation.Language.ScriptBlockAst]) -and $__matsu_o) {
+$__matsu_default = $__matsu_b -is [System.Management.Automation.Language.ParamBlockAst]
+if ($__matsu_o -is [System.Management.Automation.Language.FunctionDefinitionAst]) {
+if ((-not $__matsu_default) -and ($__matsu_o.Parent.GetType().Name -ne 'FunctionMemberAst')) { $__matsu_free = $false }
+} elseif ($__matsu_o -is [System.Management.Automation.Language.ScriptBlockExpressionAst]) {
+$__matsu_c = $__matsu_o.Parent
+if ($__matsu_c -is [System.Management.Automation.Language.CommandParameterAst]) { $__matsu_c = $__matsu_c.Parent }
+if ($__matsu_c -is [System.Management.Automation.Language.CommandAst]) {
+if ([object]::ReferenceEquals($__matsu_c.CommandElements[0], $__matsu_o)) {
+if (-not $__matsu_default) { $__matsu_free = $false }
+} elseif (@('foreach-object', '%', 'foreach', 'where-object', '?', 'where', 'invoke-command', 'icm', 'measure-command') -contains $__matsu_c.GetCommandName()) { $__matsu_free = $false }
+}
+}
+}
+$__matsu_b = $__matsu_p
 }
 if ($__matsu_free) { $__matsu_takes = $true }
 }
