@@ -98,6 +98,7 @@ pub mod search;
 pub mod segments;
 pub mod settings;
 mod spin;
+mod start_language;
 pub mod status;
 mod status_bar;
 mod status_options;

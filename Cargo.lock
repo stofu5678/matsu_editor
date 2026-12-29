@@ -4167,6 +4167,7 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "raw-window-handle",
  "skrifa 0.50.0",
+ "sys-locale",
  "tempfile",
  "windows 0.62.2",
  "windows-core 0.62.2",

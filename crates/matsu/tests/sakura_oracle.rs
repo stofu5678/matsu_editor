@@ -699,6 +699,8 @@ fn run_matsu(scratch: &Scratch, case: &Case) -> Outcome {
         .arg(format!("-CODE={}", case.code))
         .arg(&input)
         .current_dir(&dir)
+        // whatever the language of the machine is: Sakura runs in Japanese too
+        .env("MATSU_LANGUAGE", "ja")
         .env("HOME", &dir)
         .env("USERPROFILE", &dir)
         .env("APPDATA", dir.join("appdata"))

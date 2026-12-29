@@ -4,7 +4,7 @@ MATSU Editor の設定は、`matsu.ini` というテキストファイルに保�
 
 ## 置き場所 {#location}
 
-MATSU Editor は、次の場所を上から順に探し、最初に見つかったファイルを使います。どれにもないときは、設定を保存するときに、表の最後の場所へ作ります。
+MATSU Editor は、次の場所を上から順に探し、最初に見つかったファイルを使います。どれにもないときは、起動のときに、表の最後の場所へ作ります（[表示の言語](#language)を書きます）。
 
 | OS | 探す場所（上から順） |
 |---|---|
@@ -105,6 +105,7 @@ MATSU Editor は、読んだだけで使わなかった行（コメント、知�
 |---|---|---|
 | `[MATSU]` | `nMacKeyLayout` | macOS でキー割り当てをどう読むか。`0` は標準、`1` はすべて Control、`2` は Cmd を Ctrl として扱う |
 | `[MATSU]` | `KeepUnsaved`、`KeepUnsavedNoAsk`、`KeepUnsavedMaxMB` | 保存していない文書の控え。残すか、終了時に確認しないか、1 つの文書の上限（MB。`0` は上限なし。既定は 64） |
+| `[MATSU]` | `Language` | 表示の言語。`ja` は日本語、`en` は英語。下の「表示の言語」を見てください |
 | `[MainMenu]` | `nMatsuMainMenuVer` | メインメニューに MATSU だけの項目を足すための版 |
 | `[CustMenu]` | `nMatsuCustomMenuVer` | 右クリックのメニューに MATSU だけの項目を足すための版 |
 | `[Terminal]` | `Shell`、`ScrollbackLines`、`OptionAsMeta` | シェルのタブの設定 |
@@ -112,6 +113,19 @@ MATSU Editor は、読んだだけで使わなかった行（コメント、知�
 ツールバーのボタンも同じです。MATSU Editor だけのボタンには、サクラエディタの表の最後（481 番）より後の番号を使います（いまは 482 番が「LF改行でコピー」、483 番が「CR改行でコピー」）。サクラエディタは、表にない番号のボタンを、絵も働きもない灰色のボタンとして並べるだけで、壊れません。
 
 これらは、設定の画面で変えられるものがほとんどです。手で書き換えるときは、MATSU Editor を終えてからにしてください。
+
+### 表示の言語 {#language}
+
+メニューやメッセージの言語は、起動のときに、次の順で決まります。
+
+1. `matsu.ini` の `[MATSU]` の `Language`
+2. それがないときは、サクラエディタの `[Common]` の `szLanguageDll`。`sakura_lang_en_US.dll` なら英語です。このキーは読むだけで、書きません
+3. どちらもなく、`matsu.ini` があるときは、日本語
+4. `matsu.ini` がないとき（最初の起動）は、OS の言語。OS が日本語なら日本語、MATSU Editor にない言語なら英語です
+
+最初の起動で決まった言語は、すぐに `matsu.ini` へ `Language` として書きます。そのあとで OS の言語を変えても、MATSU Editor の言語は変わりません。変えるときは、MATSU Editor を終えてから `Language` を書き換えてください。知らない言語の名前は、ないものとして扱います（書き換えません）。
+
+起動のときに出るプロファイルマネージャは、プロファイルを選ぶ前なので、先に `matsu_prof.ini` の `szDllLanguage`（`ja` か `en`、またはサクラエディタの DLL の名前）を見ます。なければ、既定のプロファイル（既定がなければ、名前のないプロファイル）の `matsu.ini` を、上の順で見ます。
 
 ## 前の名前の設定
 
@@ -135,4 +149,5 @@ MATSU Editor は、読んだだけで使わなかった行（コメント、知�
 - `-PROF=`: `crates/matsu-config/src/location.rs`（`with_profile`）
 - 同じフォルダーのもの: `crates/matsu-config/src/unsaved/store.rs`（`unsaved_dir`）、`crates/matsu-config/src/plugins.rs`、`crates/matsu-config/src/databases.rs`
 - MATSU だけの項目: `crates/matsu-ui/src/settings/mac_key_layout.rs`、`crates/matsu-ui/src/unsaved/prefs.rs`、`crates/matsu-config/src/terminal.rs`、`docs/adr/0010-sakura-compatible-settings.md` の「メニューの MATSU の版」
+- 表示の言語: `crates/matsu-ui/src/start_language.rs`、`crates/matsu-config/src/settings/display_language.rs`、`docs/adr/0036-display-languages.md`
 - 前の名前の引き継ぎ: `crates/matsu-config/src/migrate_old_name.rs`、`docs/adr/0021-rename-to-matsu.md`

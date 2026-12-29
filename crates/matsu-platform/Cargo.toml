@@ -14,6 +14,8 @@ matsu-print = { path = "../matsu-print" }
 matsu-config = { path = "../matsu-config" }
 # The messages, in the language of the program (ADR-0036).
 matsu-i18n = { path = "../matsu-i18n" }
+# The language of the OS (src/locale.rs, ADR-0036). GPUI's text system has it too.
+sys-locale = "0.3.2"
 # The window of the OS under a GPUI window, for the window functions (src/window).
 raw-window-handle = "0.6"
 

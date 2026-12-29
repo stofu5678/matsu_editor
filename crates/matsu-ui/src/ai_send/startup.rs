@@ -24,48 +24,51 @@ use matsu_config::settings::ai::{AiMigration, migrate};
 use matsu_config::settings::oneliner::OneLiners;
 use matsu_i18n::tr;
 
-/// Moves the AI one-liners of the settings file of this process, and keeps the message for the status bar.
-pub(crate) fn move_at_start(store: Option<&IniStore>) {
-    if let Some(notice) = move_at(store) {
-        eprintln!("matsu: {notice}");
-        crate::settings::set_startup_notice(&notice);
+/// What [`move_at_start`] did. The language of the program comes from the file that is read after the move, so the
+/// message is made later, with [`Self::tell`].
+pub(crate) struct Moved(io::Result<AiMigration>);
+
+impl Moved {
+    /// Tells the user, in the language of the program.
+    pub(crate) fn tell(&self) {
+        if let Some(notice) = self.notice() {
+            crate::settings::tell_at_start(&notice);
+        }
+    }
+
+    /// The message for the user, if there is one.
+    fn notice(&self) -> Option<String> {
+        match &self.0 {
+            Err(error) => Some(tr!("ai-send-move-failed", reason = error.to_string())),
+            Ok(AiMigration::NothingToMove) => None,
+            Ok(AiMigration::Moved { count }) => Some(tr!("ai-send-moved", count = *count)),
+            Ok(AiMigration::Blocked { count }) => Some(tr!("ai-send-move-full", count = *count)),
+        }
     }
 }
 
-/// [`move_at_start`] for the settings file of `store`: returns the message for the user, if there is one. A file that
-/// does not exist or cannot be read has nothing to move.
-pub(crate) fn move_at(store: Option<&IniStore>) -> Option<String> {
-    let store = store?;
+/// Moves the AI one-liners of the settings file of `store`. A file that does not exist or cannot be read has nothing to
+/// move.
+pub(crate) fn move_at_start(store: Option<&IniStore>) -> Moved {
     // Look first, without writing: most starts have nothing marked.
-    let profile = store.read().ok()?;
-    if OneLiners::from_profile(&profile).ai_marked().is_empty() {
-        return None;
-    }
-    move_in(store)
+    let marked = store.filter(|store| {
+        store
+            .read()
+            .is_ok_and(|profile| !OneLiners::from_profile(&profile).ai_marked().is_empty())
+    });
+    Moved(marked.map_or(Ok(AiMigration::NothingToMove), move_in))
 }
 
-/// The move in the settings of `store`, which has marked slots when they are read first. `None` when the file turned
-/// out to have none by the time it was locked (another window moved them).
-fn move_in(store: &IniStore) -> Option<String> {
+/// The move in the settings of `store`, which has marked slots when they are read first. Nothing to move when the file
+/// turned out to have none by the time it was locked (another window moved them).
+fn move_in(store: &IniStore) -> io::Result<AiMigration> {
     let mut outcome = AiMigration::NothingToMove;
-    let result = store.update(|profile| {
+    store.update(|profile| {
         outcome = migrate(profile)
             .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e.to_string()))?;
         Ok(outcome.changed())
-    });
-    match result {
-        Err(error) => Some(tr!("ai-send-move-failed", reason = error.to_string())),
-        Ok(()) => notice(outcome),
-    }
-}
-
-/// What the user is told about what the move did.
-fn notice(outcome: AiMigration) -> Option<String> {
-    match outcome {
-        AiMigration::NothingToMove => None,
-        AiMigration::Moved { count } => Some(tr!("ai-send-moved", count = count)),
-        AiMigration::Blocked { count } => Some(tr!("ai-send-move-full", count = count)),
-    }
+    })?;
+    Ok(outcome)
 }
 
 #[cfg(test)]
@@ -103,6 +106,11 @@ mod tests {
         let path = dir.path().join("matsu.ini");
         std::fs::write(&path, text).unwrap();
         (dir, path)
+    }
+
+    /// The message of a start with the settings file of `store`.
+    fn move_at(store: Option<&IniStore>) -> Option<String> {
+        move_at_start(store).notice()
     }
 
     fn on(path: &std::path::Path) -> IniStore {

@@ -48,6 +48,7 @@ use matsu_config::Profile;
 use matsu_config::ini_store::IniStore;
 use matsu_config::location::{Environment, Os, candidate_paths, find_existing};
 use matsu_config::settings::DocumentTypes;
+use matsu_config::{migrate_old_name, portable_copy};
 
 pub use mac_key_layout::MacKeyLayout;
 pub use new_document::NewDocumentDefaults;
@@ -130,24 +131,45 @@ const STARTUP_NOTICE_TIME: std::time::Duration = std::time::Duration::from_secs(
 
 /// Copies the settings of the old name to the places of `matsu.ini` when they are missing there
 /// (`matsu_config::migrate_old_name`; ADR-0021). Call it once at the start, after `-PROF=`, before the
-/// settings file is read. TEMPORARY: delete at version 1.0.
-pub(crate) fn migrate_old_settings() {
+/// settings file is read. The language of the program comes from that file, so what happened is told later, with
+/// [`OldSettings::tell`]. TEMPORARY: delete at version 1.0.
+pub(crate) fn migrate_old_settings() -> OldSettings {
     // With `MultiUser=1` next to the program: the `matsu.ini` there goes to the per-user place first
     // (`matsu_config::portable_copy`), so that it counts as a current file for the migration below.
-    let copied = matsu_config::portable_copy::copy_to_user_place(
-        Os::current(),
-        &Environment::from_process(),
-    );
-    if let Some(notice) = copied.notice() {
-        eprintln!("matsu: {notice}");
-        set_startup_notice(&notice);
+    let copied = portable_copy::copy_to_user_place(Os::current(), &Environment::from_process());
+    let migrated = migrate_old_name::migrate(Os::current(), &Environment::from_process());
+    OldSettings { copied, migrated }
+}
+
+/// What [`migrate_old_settings`] did.
+pub(crate) struct OldSettings {
+    copied: portable_copy::Outcome,
+    migrated: migrate_old_name::Outcome,
+}
+
+impl OldSettings {
+    /// Whether there is a settings file of the user that could not be copied to the place of `matsu.ini`. The next start
+    /// tries it again, as long as there is no `matsu.ini`.
+    pub(crate) fn left_behind(&self) -> bool {
+        matches!(self.copied, portable_copy::Outcome::Failed { .. })
+            || matches!(self.migrated, migrate_old_name::Outcome::Failed { .. })
     }
-    let outcome =
-        matsu_config::migrate_old_name::migrate(Os::current(), &Environment::from_process());
-    if let Some(notice) = outcome.notice() {
-        eprintln!("matsu: {notice}");
-        set_startup_notice(&notice);
+
+    /// Tells the user, in the language of the program.
+    pub(crate) fn tell(&self) {
+        for notice in [self.copied.notice(), self.migrated.notice()]
+            .into_iter()
+            .flatten()
+        {
+            tell_at_start(&notice);
+        }
     }
+}
+
+/// Tells the user of something that the start did: on the standard error, and with [`set_startup_notice`].
+pub(crate) fn tell_at_start(notice: &str) {
+    eprintln!("matsu: {notice}");
+    set_startup_notice(notice);
 }
 
 /// Keeps the message of a migration for [`startup_notice`]. A message that is there already (another migration at
@@ -191,33 +213,46 @@ pub(crate) fn expire_startup_notice() {
     startup_slot::SLOT.with(|slot| *slot.borrow_mut() = None);
 }
 
-impl UserSettings {
-    /// No file: Sakura's defaults.
-    pub fn none() -> Self {
-        Self::default()
-    }
+/// The settings file as the start of the program finds it.
+pub(crate) struct SettingsFile {
+    /// The path of the session's store, if there is one.
+    destination: Option<PathBuf>,
+    content: FileContent,
+}
 
+/// What is in the place of the settings file.
+#[derive(Debug)]
+pub(crate) enum FileContent {
+    /// No file: this is the first start.
+    Missing,
+    Read {
+        path: PathBuf,
+        profile: Profile,
+    },
+    /// There is a file, but it could not be read.
+    Unreadable {
+        path: PathBuf,
+        error: std::io::Error,
+    },
+}
+
+impl SettingsFile {
     /// Reads the file from where `matsu-config` looks for it on this OS, through `store` (the one
     /// read of the session: with writing off it is the session's copy, not the disk). Without a
     /// store (no place for the file) there is nothing to read.
-    pub fn load(store: Option<&IniStore>) -> Self {
-        Self::load_through(
+    pub(crate) fn read(store: Option<&IniStore>) -> Self {
+        Self::read_through(
             &candidate_paths(Os::current(), &Environment::from_process()),
             store,
         )
     }
 
-    /// Reads the first of `candidates` that is a file.
-    pub fn load_from(candidates: &[PathBuf]) -> Self {
-        Self::load_through(candidates, None)
-    }
-
-    fn load_through(candidates: &[PathBuf], store: Option<&IniStore>) -> Self {
+    fn read_through(candidates: &[PathBuf], store: Option<&IniStore>) -> Self {
         let destination = store.map(|store| store.path().to_owned());
         let Some(found) = find_existing(candidates) else {
             return Self {
                 destination,
-                ..Self::none()
+                content: FileContent::Missing,
             };
         };
         // The path is the store's when there is one (it is the file that `find_existing` found).
@@ -226,10 +261,44 @@ impl UserSettings {
             Some(store) => store.read(),
             None => Profile::load(&path),
         };
-        match read {
-            Ok(profile) => Self::from_profile(profile, Some(path)),
-            Err(e) => Self {
-                warnings: vec![format!("{}: {e}", path.display())],
+        let content = match read {
+            Ok(profile) => FileContent::Read { path, profile },
+            Err(error) => FileContent::Unreadable { path, error },
+        };
+        Self {
+            destination,
+            content,
+        }
+    }
+
+    pub(crate) fn content(&self) -> &FileContent {
+        &self.content
+    }
+}
+
+impl UserSettings {
+    /// No file: Sakura's defaults.
+    pub fn none() -> Self {
+        Self::default()
+    }
+
+    /// Reads the first of `candidates` that is a file.
+    pub fn load_from(candidates: &[PathBuf]) -> Self {
+        Self::from_file(SettingsFile::read_through(candidates, None))
+    }
+
+    /// The settings of the file that the start read. The names of the document types are made here, so the language
+    /// of the program is chosen before.
+    pub(crate) fn from_file(file: SettingsFile) -> Self {
+        let destination = file.destination;
+        match file.content {
+            FileContent::Missing => Self {
+                destination,
+                ..Self::none()
+            },
+            FileContent::Read { path, profile } => Self::from_profile(profile, Some(path)),
+            FileContent::Unreadable { path, error } => Self {
+                warnings: vec![format!("{}: {error}", path.display())],
                 path: Some(path),
                 destination,
                 ..Self::none()

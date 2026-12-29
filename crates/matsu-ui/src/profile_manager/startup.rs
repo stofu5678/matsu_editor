@@ -14,6 +14,7 @@ use std::io::Write as _;
 use std::process::{Command, Stdio};
 
 use matsu_config::profile_manager::{self, Startup};
+use matsu_i18n::Language;
 
 use super::{Store, open};
 use crate::command_line::CommandLine;
@@ -138,11 +139,12 @@ fn pick() -> Option<Picked> {
 }
 
 /// The process of [`PICK_ARG`]: shows the dialog alone, writes the answer to the standard output and
-/// returns when the dialog is closed.
-pub(crate) fn run_picker() {
+/// returns when the dialog is closed. `environment` is the language that the environment asks for.
+pub(crate) fn run_picker(environment: Option<Language>) {
     let Some(store) = Store::for_process() else {
         return;
     };
+    crate::start_language::settle_for_picker(environment, &store);
     // The callback of the dialog is `'static` and the answer is read after `run` returns, so the two
     // share it (ownership.md 3: a GPUI callback that cannot go through an `Entity`).
     let answer = std::rc::Rc::new(std::cell::RefCell::new(None));

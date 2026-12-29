@@ -9,6 +9,7 @@ pub mod ai;
 pub mod builtin_types;
 pub mod color;
 pub mod custom_menu;
+pub mod display_language;
 pub mod doc_types;
 pub mod edit_list;
 pub mod exec_history;
