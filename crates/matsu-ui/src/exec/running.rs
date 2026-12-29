@@ -9,7 +9,7 @@ use crate::dialog_focus::KeepTabInside as _;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AppContext as _, Context, FocusHandle, Focusable, InteractiveElement, IntoElement,
-    KeyDownEvent, MouseButton, ParentElement, Render, Styled, Window, div, px, rgb,
+    KeyDownEvent, MouseButton, ParentElement, Render, Styled, Subscription, Window, div, px, rgb,
 };
 use gpui_component::button::Button;
 use gpui_component::{Disableable as _, h_flex, v_flex};
@@ -22,22 +22,49 @@ const CANCEL: &str = "キャンセル(X)";
 
 pub(crate) struct ExecRunning {
     command: String,
-    stopper: Stopper,
+    /// Ends the command. `None` when the flow has taken the box away ([`EditorView::close_exec_running`]): the
+    /// command has ended then, or the flow is ending it.
+    stopper: Option<Stopper>,
     /// The output goes into the document: the box covers the view and takes the keys.
     modal: bool,
     /// 中断 was pressed.
     stopping: bool,
     focus: FocusHandle,
+    /// The end of the program while the command runs (see the `Drop` below).
+    _quit: Subscription,
+}
+
+/// The box is the way to stop the command, so a box that goes away without its flow ends the command: its
+/// window (or tab) was closed, and the program may be gone before the flow sees that. A client of a database
+/// could otherwise go on, or wait for ever at a question that nobody sees. Stopping is not put off to another
+/// thread here for the same reason. This is about a command that has a box; the time between the start of a
+/// command and its box is the flow's.
+impl Drop for ExecRunning {
+    fn drop(&mut self) {
+        self.stop_now();
+    }
 }
 
 impl ExecRunning {
     fn new(command: &str, stopper: Stopper, modal: bool, cx: &mut Context<Self>) -> Self {
         Self {
             command: command.to_owned(),
-            stopper,
+            stopper: Some(stopper),
             modal,
             stopping: false,
             focus: cx.focus_handle(),
+            // `Drop` alone is not enough: the program can end with its windows still there
+            _quit: cx.on_app_quit(|this, _| {
+                this.stop_now();
+                async {}
+            }),
+        }
+    }
+
+    /// Ends the command on this thread, if that is still for the box to do.
+    fn stop_now(&self) {
+        if let Some(stopper) = &self.stopper {
+            stopper.stop();
         }
     }
 
@@ -46,8 +73,10 @@ impl ExecRunning {
         if self.stopping {
             return;
         }
+        let Some(stopper) = self.stopper.clone() else {
+            return;
+        };
         self.stopping = true;
-        let stopper = self.stopper.clone();
         // Stopping can take a moment (Windows starts `taskkill`): not on the window's thread.
         cx.background_executor()
             .spawn(async move { stopper.stop() })
@@ -173,5 +202,13 @@ impl EditorView {
         }
         self.support.exec_running = Some(running);
         cx.notify();
+    }
+
+    /// Takes the box away for the flow of its command, which has ended or is being ended by the flow: the box
+    /// does not stop it (again) on the thread of the window.
+    pub(crate) fn close_exec_running(&mut self, cx: &mut Context<Self>) {
+        if let Some(running) = self.support.exec_running.take() {
+            running.update(cx, |running, _| running.stopper = None);
+        }
     }
 }

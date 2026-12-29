@@ -6,6 +6,7 @@ use gpui::{
     prelude::*, px, rgb,
 };
 
+use std::borrow::Cow;
 use std::path::PathBuf;
 use std::rc::Rc;
 
@@ -17,6 +18,29 @@ use matsu_i18n::tr;
 const MAX_LINES: usize = 5000;
 /// The most lines that the panel draws (the last ones).
 const SHOWN_LINES: usize = 300;
+/// The most characters of a line that the panel draws. The whole line is laid out (it wraps) on the
+/// thread of the window: a value of 1 MB of a database, which `psql` writes as one line, stopped the
+/// window for about 20 s in a debug build.
+const SHOWN_CHARS: usize = 2000;
+
+/// The part of a line that the panel draws and the part that it leaves out.
+fn cut(text: &str) -> (&str, &str) {
+    let end = text.char_indices().nth(SHOWN_CHARS).map(|(end, _)| end);
+    text.split_at(end.unwrap_or(text.len()))
+}
+
+/// `text` as the panel draws it: a long line ends with how many characters were left out.
+fn shown(text: &str) -> Cow<'_, str> {
+    match cut(text) {
+        // an empty line still needs its height
+        ("", _) => Cow::Borrowed("\u{a0}"),
+        (_, "") => Cow::Borrowed(text),
+        (head, rest) => {
+            let rest = tr!("macro-output-line-rest", count = rest.chars().count());
+            Cow::Owned(format!("{head}{rest}"))
+        }
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
@@ -34,6 +58,18 @@ pub struct Line {
     pub text: String,
     /// What a click on this line does: the run that wrote it decides (a later run has its own).
     pub jump: Option<Rc<JumpContext>>,
+}
+
+impl Line {
+    /// Where a click on the line leads: only to a place that the drawn part of the line names, so that a
+    /// line is no link to something that nobody sees.
+    fn place(&self) -> Option<Place> {
+        let jump = self.jump.as_ref()?;
+        let (head, rest) = cut(&self.text);
+        let place = jump.place(head)?;
+        // the cut can go through the number of the line or the name of the file
+        (rest.is_empty() || jump.place(&self.text).as_ref() == Some(&place)).then_some(place)
+    }
 }
 
 /// Where a line of the output that names a place of an SQL file leads (ADR-0023: the output of a
@@ -204,7 +240,7 @@ impl Output {
     pub fn places(&self) -> Vec<(String, Place)> {
         self.lines
             .iter()
-            .filter_map(|l| Some((l.text.clone(), l.jump.as_ref()?.place(&l.text)?)))
+            .filter_map(|l| Some((l.text.clone(), l.place()?)))
             .collect()
     }
 
@@ -250,14 +286,10 @@ impl Output {
                 Kind::Err => rgb(0xb00020),
                 Kind::Note => rgb(0x0b5cad),
             };
-            // An empty line still needs its height.
-            let text = if line.text.is_empty() {
-                "\u{a0}".to_string()
-            } else {
-                line.text.clone()
-            };
-            let place = line.jump.as_ref().and_then(|jump| jump.place(&line.text));
-            let row = crate::a11y::text(div().id(("macro-line", i)), &line.text)
+            let text = shown(&line.text).into_owned();
+            let place = line.place();
+            let name = if line.text.is_empty() { "" } else { &text };
+            let row = crate::a11y::text(div().id(("macro-line", i)), name)
                 .text_color(color)
                 .child(text);
             match place {
@@ -339,6 +371,39 @@ mod tests {
         }
         assert_eq!(output.lines().len(), MAX_LINES);
         assert_eq!(output.lines()[0].text, "10");
+    }
+
+    #[test]
+    fn a_long_line_is_drawn_up_to_a_limit_and_kept_whole() {
+        assert_eq!(shown(""), "\u{a0}");
+        let fits = "松".repeat(SHOWN_CHARS);
+        assert_eq!(shown(&fits), fits);
+        let long = format!("{fits}xyz");
+        assert_eq!(shown(&long), format!("{fits}…（あと 3 文字）"));
+        let mut output = Output::default();
+        output.trace(&long, true);
+        assert_eq!(output.text(), long);
+    }
+
+    #[test]
+    fn a_place_behind_the_cut_of_a_long_line_is_no_link() {
+        let jump = JumpContext {
+            style: ErrorStyle::Sqlite,
+            ..context(0, 0)
+        };
+        let message = "error near line 34 of other.sql: ";
+        // how many characters of the message are drawn
+        let places = |drawn: usize| {
+            let mut output = Output::default();
+            let row = "松".repeat(SHOWN_CHARS - drawn);
+            output.trace_jump(&format!("{row}{message}boom\n"), Some(&jump));
+            output.places().len()
+        };
+        assert_eq!(places(message.len()), 1);
+        // the name of the file, the number and the whole message are cut
+        for drawn in [message.len() - 5, "error near line 3".len(), 0] {
+            assert_eq!(places(drawn), 0, "{drawn}");
+        }
     }
 
     fn context(offset: usize, column_offset: usize) -> JumpContext {

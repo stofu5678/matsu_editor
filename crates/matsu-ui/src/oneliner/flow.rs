@@ -947,7 +947,7 @@ fn finish(
     window: &mut Window,
     cx: &mut Context<EditorView>,
 ) -> Option<String> {
-    view.support.exec_running = None;
+    view.close_exec_running(cx);
     window.focus(&view.focus_handle, cx);
     cx.notify();
     let mut finished = match event {

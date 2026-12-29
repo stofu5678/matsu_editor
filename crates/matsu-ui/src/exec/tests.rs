@@ -526,6 +526,93 @@ fn the_box_over_the_text_takes_the_keys_and_escape_stops(cx: &mut TestAppContext
     assert!(!w.text(cx).contains("zzz"), "{}", w.text(cx));
 }
 
+/// Starts a command that writes the id of its process (`$$` is one dollar sign, `ExpandParameter`) and
+/// goes on for long; the id.
+#[cfg(unix)]
+fn long_process(cx: &mut TestAppContext, w: &Win) -> String {
+    w.exec(cx, "echo pid=$$$$; exec sleep 60", OUT);
+    let mut pid = None;
+    wait_until(cx, "the id of the process", |cx| {
+        pid = w
+            .output(cx)
+            .lines()
+            .find_map(|line| line.strip_prefix("pid=").map(str::to_owned));
+        pid.is_some()
+    });
+    pid.unwrap()
+}
+
+#[cfg(unix)]
+fn is_alive(pid: &str) -> bool {
+    std::process::Command::new("kill")
+        .args(["-0", pid])
+        .stderr(std::process::Stdio::null())
+        .status()
+        .unwrap()
+        .success()
+}
+
+/// Waits for the end of the process without giving the flow of the command a turn.
+#[cfg(unix)]
+fn assert_ends(pid: &str) {
+    let since = std::time::Instant::now();
+    while is_alive(pid) {
+        assert!(
+            since.elapsed() < Duration::from_secs(10),
+            "{pid} still runs"
+        );
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
+#[cfg(unix)]
+#[gpui::test]
+fn closing_the_window_ends_the_command(cx: &mut TestAppContext) {
+    let (_dir, w) = open(cx, "");
+    let pid = long_process(cx, &w);
+    let Win { handle, view } = w;
+    drop(view);
+    handle
+        .update(cx, |_, window, _| window.remove_window())
+        .unwrap();
+    assert_ends(&pid);
+}
+
+#[cfg(unix)]
+#[gpui::test]
+fn a_box_that_its_flow_takes_away_does_not_stop_the_command(cx: &mut TestAppContext) {
+    let (_dir, w) = open(cx, "");
+    let pid = long_process(cx, &w);
+    let running = w
+        .view
+        .update(cx, |view, cx| {
+            let running = view.support.exec_running.as_ref().map(|r| r.downgrade());
+            view.close_exec_running(cx);
+            cx.notify();
+            running
+        })
+        .expect("a box is shown");
+    // the next frame drops the last use of the box
+    cx.run_until_parked();
+    assert!(running.upgrade().is_none());
+    std::thread::sleep(Duration::from_millis(200));
+    let alive = is_alive(&pid);
+    // the command has no box any more: end it here
+    let ended = std::process::Command::new("kill").arg(&pid).status();
+    assert!(alive, "{pid} was stopped");
+    assert!(ended.unwrap().success());
+    assert_ends(&pid);
+}
+
+#[cfg(unix)]
+#[gpui::test]
+fn the_end_of_the_program_ends_the_command(cx: &mut TestAppContext) {
+    let (_dir, w) = open(cx, "");
+    let pid = long_process(cx, &w);
+    cx.update(|app| app.shutdown());
+    assert_ends(&pid);
+}
+
 // ---- the dialog ----
 
 fn file_in(dir: &Path) -> PathBuf {

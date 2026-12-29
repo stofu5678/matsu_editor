@@ -2,16 +2,16 @@
 //!
 //! The database functions run the command line client of the connection and put what it writes in
 //! the output panel. A line of an error that names a line of the SQL can be clicked to jump there.
-//! Each client writes it in its own way. The forms below are the ones the clients' documentation
-//! and sources show; none was run against the real client by the author, so each is listed with
-//! how sure it is:
+//! Each client writes it in its own way. The last column says how sure the form is: psql 16 and 18, mysql
+//! 8.0, mariadb 10.11 and 11.4 and sqlite3 3.36 to 3.54 were run on 2026-12-29 (their output is in the
+//! tests); the other forms are the ones the clients' documentation and sources show:
 //!
 //! | style | form | line counts from | sure? |
 //! |---|---|---|---|
-//! | PostgreSQL (`psql -f`) | `psql:FILE:LINE: ERROR: ...` | the file | the prefix is written by `psql` when it reads a script (its `pg_log_*` calls with the script name and line); not run |
-//! | MySQL, MariaDB | `ERROR 1064 (42000) at line 3: ...`, `... at line 3 in file: 'F'` | the script | the usual form of `mysql < file`; not run |
+//! | PostgreSQL (`psql -f`) | `psql:FILE:LINE: ERROR: ...`, `psql:<stdin>:LINE: ...` (`-f -`) | the file; the line where the statement ends | run. The SQL on the standard input without `-f -` gets no line |
+//! | MySQL, MariaDB | `ERROR 1064 (42000) at line 3: ...`, `ERROR at line 3: ...`, `... at line 3 in file: 'F': ...` (`source`) | the script; the line where the statement starts | run |
 //! | SQL Server (`sqlcmd`) | `Msg 102, Level 15, State 1, Server S, Line 3` | the batch (the text since the last `GO`) | the form of the server's message; the batch start is not known here, so the line is exact only for the first batch; not run |
-//! | SQLite (`sqlite3`) | `Parse error near line 3: ...`, `Runtime error near line 3: ...`, `Error: near line 3: ...` | the script | seen in `sqlite3` output; not run |
+//! | SQLite (`sqlite3`) | `Parse error near line 3: ...`, `Runtime error near line 3: ...`, `Error near line 3: ...`, `Error: near line 3: ...`; `... near line 3 of FILE: ...` (`.read`, `-init`) | the script; the line where the statement starts | run. 3.45 and older do not name the file of `.read` (seen in 3.36 and 3.45, not in 3.54) |
 //! | BigQuery (`bq`) | `... at [3:5]` | the query text | the form of BigQuery's syntax errors; not run |
 //! | Oracle SQL*Plus | `ERROR at line 3:`, the `LINE/COL` rows of `SHOW ERRORS` (`3/5 PLS-00103: ...`) | the statement or the object | SQL*Plus numbers the lines of the statement that failed, not of the file, so the jump is exact only for a script of one statement; not run |
 //! | Oracle SQLcl | `Error starting at line : 3 in command -`, `Error at Command Line : 3 Column : 5` | the script | SQLcl's report; not run |
@@ -118,7 +118,8 @@ fn mysql(text: &str) -> Option<ErrorSpot> {
     let (line, rest) = after(text, " at line ")?;
     let file = rest
         .strip_prefix(" in file: '")
-        .and_then(|r| r.split_once('\'').map(|(f, _)| f.to_owned()));
+        // the name is not escaped (`'it's x.sql'`): the quote that ends it is the one before `: `
+        .and_then(|r| r.split_once("': ").map(|(f, _)| f.to_owned()));
     let mut found = spot(line)?;
     found.file = file;
     Some(found)
@@ -132,12 +133,19 @@ fn sql_server(text: &str) -> Option<ErrorSpot> {
     spot(after(text, ", Line ")?.0)
 }
 
-/// `Parse error near line 3: ...`, `Runtime error near line 3: ...`, `Error: near line 3: ...`
+/// `Parse error near line 3: ...`, `Runtime error near line 3: ...`, `Error near line 3: ...`, `Error:
+/// near line 3: ...`; `Parse error near line 3 of FILE: ...` for a line of a file that the client reads
+/// itself (`.read`, `-init`).
 fn sqlite(text: &str) -> Option<ErrorSpot> {
     if !(text.contains("error") || text.contains("Error")) {
         return None;
     }
-    spot(after(text, " near line ")?.0)
+    let (line, rest) = after(text, " near line ")?;
+    let mut found = spot(line)?;
+    found.file = rest
+        .strip_prefix(" of ")
+        .and_then(|r| r.split_once(": ").map(|(f, _)| f.to_owned()));
+    Some(found)
 }
 
 /// `... at [3:5]`
