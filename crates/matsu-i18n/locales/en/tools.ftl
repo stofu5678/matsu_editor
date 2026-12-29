@@ -123,8 +123,8 @@ ai-send-declined = Not sending to the generative AI, so nothing was sent.
 ai-send-changed = The document or the settings changed, so nothing was sent.
 ai-send-document-changed = The document changed, so nothing was sent.
 ai-send-no-log = The AI log cannot be opened, so nothing was sent.
-# $command: command-f-ai-log-show
-ai-send-recorded = What was sent to the AI and the answer were recorded in the AI log tab (see them with "{ $command }").
+# $command: command-f-ai-log-show. Short: it stands in the status bar beside the selection.
+ai-send-recorded = The AI log has what was sent and the answer ("{ $command }")
 # In the AI log. $button: ai-confirm-dont-send
 ai-send-log-declined = Not sent. "{ $button }" was chosen in the confirmation window, or the window was closed.
 # When the program starts: the 「枠」 of the one-liners that were for an AI move to the section [AI] of matsu.ini
