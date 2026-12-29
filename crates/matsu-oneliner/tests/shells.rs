@@ -2,11 +2,12 @@
 //! PowerShell 5.1, PowerShell 7 and `cmd` on Windows. Every wait has a limit that says what was
 //! seen.
 
+use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use matsu_oneliner::{
-    Event, Finished, Input, OutputKind, Request, Run, RunError, StartError, start,
+    Event, Finished, Input, OutputKind, Request, Run, RunError, StartError, TextFor, start,
 };
 
 const LIMIT: Duration = Duration::from_secs(120);
@@ -37,6 +38,7 @@ fn request(shell: &str, line: &str, text: &str, output: OutputKind) -> Request {
         line: line.to_owned(),
         folder: None,
         input: input_of(text),
+        text_for: TextFor::Line,
         output,
         path: None,
     }
@@ -481,11 +483,16 @@ mod powershell {
     /// the one-liner. Outside Windows a run that a signal ended (128 and up, not stopped by the test) is tried
     /// once more, and a shell that dies twice is left out of the test with a note.
     fn ps(line: &str, text: &str, output: OutputKind) -> Vec<(String, Finished, String)> {
+        ps_with(|shell| run(shell, line, text, output))
+    }
+
+    /// [`ps`] for a run that `run` makes with the shell it is given.
+    fn ps_with(run: impl Fn(&str) -> (Finished, String)) -> Vec<(String, Finished, String)> {
         powershells()
             .into_iter()
             .filter_map(|shell| {
                 for attempt in 1..=2 {
-                    let (done, out) = run(&shell, line, text, output);
+                    let (done, out) = run(&shell);
                     let died = !cfg!(windows)
                         && !done.exit.stopped
                         && done.exit.code.is_some_and(|code| code >= 128);
@@ -580,6 +587,117 @@ mod powershell {
             assert_eq!(done.exit.code, Some(0), "{shell}");
             assert_eq!(output.trim().len(), 4, "{shell}: {output:?}");
             assert!(done.error.is_empty(), "{shell}: {}", done.error);
+        }
+    }
+
+    /// [`ps`] with the text meant for the program that the line starts with (a send to an AI), in `folder`.
+    fn ps_program(line: &str, text: &str, folder: &Path) -> Vec<(String, Finished, String)> {
+        ps_with(|shell| {
+            let what = format!("{shell}: {line}");
+            let mut r = request(shell, line, text, OutputKind::Replace);
+            r.text_for = TextFor::Program;
+            r.folder = Some(folder.to_owned());
+            let run = start(r).unwrap_or_else(|e| panic!("{what}: {e}"));
+            let done = finished(wait(run, &what), &what);
+            let text = done.output.concat();
+            (done, text)
+        })
+    }
+
+    /// A program that copies its standard input to its standard output, as a tool of an AI reads its prompt.
+    const PROGRAM: &str = if cfg!(windows) {
+        "findstr \"^\""
+    } else {
+        "cat"
+    };
+
+    #[test]
+    fn a_program_gets_the_text_that_is_meant_for_it() {
+        let folder = tempfile::tempdir().unwrap();
+        let text = "日本語 😀\n\nabc";
+        let mut lines = vec![
+            PROGRAM.to_owned(),
+            format!("  {PROGRAM} # $inputs is another variable"),
+            format!("{PROGRAM} | % {{ $_ }}"),
+            format!("{PROGRAM}; $null"),
+        ];
+        // the call operator, a path in quotes, a variable in it
+        if cfg!(windows) {
+            lines.push("& \"$env:SystemRoot\\System32\\findstr.exe\" \"^\"".to_owned());
+            lines.push("& 'findstr' \"^\"".to_owned());
+        } else {
+            // a script with a blank in its name that looks for a pipeline input, as the shims of npm do (Windows may
+            // not run scripts, so it is not tried there)
+            std::fs::write(
+                folder.path().join("a tool.ps1"),
+                "if ($MyInvocation.ExpectingInput) { $input | /bin/cat } else { 'no input' }",
+            )
+            .unwrap();
+            lines.extend(
+                [
+                    "/bin/cat",
+                    "& '/bin/cat'",
+                    "& \"$PWD/a tool.ps1\"",
+                    "& './a tool.ps1'",
+                ]
+                .map(str::to_owned),
+            );
+        }
+        for line in lines {
+            for (shell, done, output) in ps_program(&line, text, folder.path()) {
+                assert_eq!(output, text, "{shell}: {line}: {}", done.error);
+                assert_eq!(done.exit.code, Some(0), "{shell}: {line}");
+                assert!(done.error.is_empty(), "{shell}: {line}: {}", done.error);
+            }
+        }
+    }
+
+    #[test]
+    fn a_program_that_got_the_text_and_fails_gets_no_hint_about_the_input() {
+        let folder = tempfile::tempdir().unwrap();
+        let hint = matsu_oneliner::powershell::HINT.text();
+        for (shell, done, _) in ps_program(&native_exit(4), "abc", folder.path()) {
+            assert_eq!(done.exit.code, Some(4), "{shell}");
+            assert!(!done.error.contains(hint), "{shell}: {}", done.error);
+        }
+        // nor does a program that is not there: `$input` would not help
+        for (shell, done, _) in ps_program("no-such-tool-qzx -p", "abc", folder.path()) {
+            assert_eq!(done.exit.code, Some(1), "{shell}");
+            assert!(!done.error.contains(hint), "{shell}: {}", done.error);
+            assert!(
+                done.error.contains("no-such-tool-qzx"),
+                "{shell}: {}",
+                done.error
+            );
+        }
+    }
+
+    #[test]
+    fn a_text_for_a_program_changes_nothing_for_the_other_lines() {
+        let folder = tempfile::tempdir().unwrap();
+        for (line, want) in [
+            // a filter gets it as in a one-liner, and `$input` is the user's own
+            ("Sort-Object".to_owned(), "a\nb"),
+            (format!("$input | Sort-Object | {PROGRAM}"), "a\nb"),
+            // neither a cmdlet nor a function takes the text, and only the first command is looked at
+            ("Write-Output own".to_owned(), "own"),
+            ("Join-Path x y | % { 'one' }".to_owned(), "one"),
+            ("prompt | % { 'one' }".to_owned(), "one"),
+            (format!("'x'; {PROGRAM}"), "x"),
+            // a sub-expression in the name is not run to find out what it is
+            ("& \"$('Write-Output')\" own".to_owned(), "own"),
+        ] {
+            for (shell, _, output) in ps_program(&line, "b\na", folder.path()) {
+                assert_eq!(output.trim_end(), want, "{shell}: {line}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_one_liner_that_starts_with_a_program_does_not_get_the_text() {
+        // the rule of the one-liners (ADR-0029, addendum of 2026-11-16)
+        for (shell, _, output) in ps(PROGRAM, "abc", OutputKind::Replace) {
+            assert_eq!(output, "", "{shell}");
         }
     }
 

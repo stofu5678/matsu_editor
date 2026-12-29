@@ -48,13 +48,17 @@ fn decode(encoded: &str) -> String {
 #[test]
 fn the_encoded_command_is_the_script_in_utf16le() {
     for line in ["$input | Sort-Object", "日本語 😀 'quoted' \"double\"", ""] {
-        assert_eq!(decode(&encoded_command(line)), script(line), "{line:?}");
+        assert_eq!(
+            decode(&encoded_command(line, TextFor::Line)),
+            script(line, TextFor::Line),
+            "{line:?}"
+        );
     }
 }
 
 #[test]
 fn the_script_has_windows_line_breaks_only() {
-    let text = script("a\nb\r\nc");
+    let text = script("a\nb\r\nc", TextFor::Line);
     assert!(!text.replace("\r\n", "").contains('\n'));
     assert!(!text.replace("\r\n", "").contains('\r'));
 }
@@ -93,7 +97,7 @@ fn the_line_is_carried_as_base64_and_never_as_code() {
         "日本語 😀",
         "a\nb",
     ] {
-        let text = script(line).replace("\r\n", "\n");
+        let text = script(line, TextFor::Line).replace("\r\n", "\n");
         assert!(
             text.contains(&format!("FromBase64String('{}')", base64(line.as_bytes()))),
             "{line:?}"
@@ -106,7 +110,7 @@ fn the_line_is_carried_as_base64_and_never_as_code() {
 
 #[test]
 fn the_script_has_the_parts_in_order_and_no_placeholder() {
-    let text = script("Get-Date").replace("\r\n", "\n");
+    let text = script("Get-Date", TextFor::Line).replace("\r\n", "\n");
     let at = |needle: &str| text.find(needle).unwrap_or_else(|| panic!("{needle}"));
     assert!(at(PRELUDE) < at("FromBase64String"));
     assert!(at("FromBase64String") < at(DECIDE));
@@ -127,7 +131,10 @@ fn the_filter_names_are_lower_case_and_listed_once() {
     for name in FILTERS {
         assert_eq!(*name, name.to_lowercase());
         assert!(seen.insert(*name), "{name}");
-        assert!(script("x").contains(&format!("'{name}'")), "{name}");
+        assert!(
+            script("x", TextFor::Line).contains(&format!("'{name}'")),
+            "{name}"
+        );
     }
 }
 
@@ -144,4 +151,38 @@ fn the_decision_is_made_by_the_parser_of_powershell() {
     }
     // the hint flag is set outside the script block of the line
     assert!(!RUN.contains("__matsu_hint"));
+}
+
+#[test]
+fn only_a_text_for_a_program_adds_the_rule_for_programs() {
+    let part = DECIDE_PROGRAM.replace('\n', "\r\n");
+    for line in ["claude -p", "Sort-Object", "$input | jq ."] {
+        let plain = script(line, TextFor::Line);
+        let program = script(line, TextFor::Program);
+        assert!(!plain.contains(&part), "{line}");
+        assert_eq!(program.replacen(&part, "", 1), plain, "{line}");
+        // the rule comes after the one of the filters and before the block is made
+        let at = program.find(&part).unwrap();
+        assert!(program.find("$__matsu_filters -contains").unwrap() < at);
+        assert!(at < program.find("[scriptblock]::Create(").unwrap());
+    }
+}
+
+#[test]
+fn the_rule_for_programs_lets_powershell_say_what_the_command_is() {
+    for needed in [
+        "@('Unknown', 'Ampersand') -contains $__matsu_cmd.InvocationOperator",
+        "InvokeCommand.GetCommand($__matsu_name, 'All')",
+        "@('Application', 'ExternalScript') -contains $__matsu_found.CommandType",
+        "$__matsu_found.ResolvedCommand",
+    ] {
+        assert!(DECIDE_PROGRAM.contains(needed), "{needed}");
+    }
+}
+
+#[test]
+fn the_longest_line_fits_the_command_line_of_windows() {
+    // a command of the settings has less than 1024 UTF-16 units; CreateProcess takes 32,767 characters
+    let line = "あ".repeat(1023);
+    assert!(encoded_command(&line, TextFor::Program).len() < 32_000);
 }

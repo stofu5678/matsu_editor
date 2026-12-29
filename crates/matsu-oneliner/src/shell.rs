@@ -57,6 +57,18 @@ pub enum TextEncoding {
     Oem,
 }
 
+/// Whom the text on the standard input is meant for. It only makes a difference in PowerShell, whose script reads the
+/// standard input itself ([`powershell`]); `cmd` and the POSIX-like shells leave it to the program they start.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TextFor {
+    /// The line as a whole: a one-liner (ADR-0029). It reads the text with `$input`, or gets it when it starts with a
+    /// filter ([`powershell::FILTERS`]).
+    Line,
+    /// The program that the line starts with: a tool that reads its prompt from the standard input (ADR-0035). Such a
+    /// program gets the text too ([`powershell::DECIDE_PROGRAM`]).
+    Program,
+}
+
 /// A shell and the arguments that make it run one line.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Invocation {
@@ -69,14 +81,14 @@ pub struct Invocation {
     pub raw_args: Option<String>,
 }
 
-/// The program and the arguments that run `line`:
+/// The program and the arguments that run `line`, whose text is meant for `text_for`:
 ///
 /// * PowerShell: `-NoProfile -NonInteractive -EncodedCommand <script>` ([`powershell`]).
 /// * `cmd`: `/D /S /C "<line>"`, verbatim. `/D` skips the AutoRun commands of the registry; `/S`
 ///   makes the first and the last quote of the command line the ones that are taken off.
 /// * Otherwise: `-c <line>`. No `-l` and no `-i`: the startup files are not read beyond what the
 ///   shell always reads (zsh reads `.zshenv`).
-pub fn invocation(program: &str, line: &str) -> Invocation {
+pub fn invocation(program: &str, line: &str, text_for: TextFor) -> Invocation {
     let kind = ShellKind::of(program);
     let (args, raw_args) = match kind {
         ShellKind::PowerShell => (
@@ -84,7 +96,7 @@ pub fn invocation(program: &str, line: &str) -> Invocation {
                 "-NoProfile".to_owned(),
                 "-NonInteractive".to_owned(),
                 "-EncodedCommand".to_owned(),
-                powershell::encoded_command(line),
+                powershell::encoded_command(line, text_for),
             ],
             None,
         ),

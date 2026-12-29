@@ -21,3 +21,4 @@ mod run;
 pub mod shell;
 
 pub use run::{Event, Finished, Input, OutputKind, Request, Run, RunError, StartError, start};
+pub use shell::TextFor;

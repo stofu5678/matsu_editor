@@ -14,9 +14,9 @@
 //! # While it runs
 //!
 //! The box 「コマンド実行中・・・」 of 外部コマンド実行 covers the view and has the keys, so nothing is typed into the text
-//! meanwhile. キャンセル (or Escape) stops the process and the processes it started, and nothing changes. What the
-//! window, the document and its version are is looked at again after every wait: a window that is gone ends the
-//! run, and a document that changed in spite of the box, or was replaced, gets nothing and the output window says so.
+//! meanwhile. キャンセル (or Escape) stops the process and the processes it started, and nothing changes; so does the
+//! end of the app. What the window, the document and its version are is looked at again after every wait: a window
+//! that is gone ends the run, and a document that changed in spite of the box, or was replaced, gets nothing and the output window says so.
 //!
 //! # The end
 //!
@@ -24,7 +24,7 @@
 //! |---|---|---|
 //! | exit code 0, 置き換える / 次の行に入れる | the result, one undo step, the new text selected | stderr, if any: the output window |
 //! | exit code 0, アウトプットに出す | as it was | the result and stderr: the output window |
-//! | exit code not 0 | as it was | the code and stderr: the output window |
+//! | exit code not 0 | as it was | the code and stderr (for an AI the standard output too): the output window |
 //! | キャンセル | as it was | the status bar |
 //! | cannot start, cannot be written for `cmd`, too large, cannot be read | as it was | a message box, as 外部コマンド実行 tells a command that cannot start |
 //!
@@ -69,11 +69,15 @@ use matsu_core::encoding::Eol;
 use matsu_core::exec::header_text;
 use matsu_core::oneliner::{OUTPUT_CAP_BYTES, feed_lf, for_next_line, for_replace};
 use matsu_i18n::tr;
-use matsu_oneliner::{Event, Finished, Input, OutputKind, Request, RunError, StartError, start};
+use matsu_oneliner::{
+    Event, Finished, Input, OutputKind, Request, RunError, StartError, TextFor, start,
+};
 use matsu_platform::exec::Stopper;
 
-use crate::ai_confirm::Request as ConfirmRequest;
-use crate::ai_log::{self, RecordHandle};
+use crate::ai_ask::Asked;
+use crate::ai_confirm::{Answer, Request as ConfirmRequest};
+use crate::ai_log::{self, Kept, RecordHandle};
+use crate::ai_send::Target;
 use crate::exec::flow::exit_code_text;
 use crate::file_ops::ask::tell;
 use crate::file_ops::start as spawn_flow;
@@ -124,6 +128,14 @@ struct Prepared {
 }
 
 impl Prepared {
+    /// What the words of the windows and of the log call the text.
+    fn target(&self) -> Target {
+        match &self.source {
+            Source::Whole => Target::Document,
+            Source::Range(..) | Source::Box { .. } => Target::Selection,
+        }
+    }
+
     /// There is nothing to send: the document is empty and nothing is selected, or the box has no text. (A range
     /// selection is never empty.)
     fn target_is_empty(&self) -> bool {
@@ -410,6 +422,7 @@ async fn ask_and_run(view: &WeakEntity<EditorView>, cx: &mut AsyncWindowContext)
     let asked = view.update_in(cx, |view, window, cx| {
         let request = crate::ai_ask::Request {
             material,
+            target: prepared.target(),
             initial: crate::ai_ask::initial_destination(
                 &destinations,
                 crate::ai_ask::history::last_destination(cx),
@@ -419,15 +432,23 @@ async fn ask_and_run(view: &WeakEntity<EditorView>, cx: &mut AsyncWindowContext)
         };
         view.ask_ai_instruction(request, window, cx)
     });
-    let chosen = match asked {
+    let asked = match asked {
         Ok(wait) => wait.await,
         // the window is gone
         Err(_) => return,
     };
-    let Some(chosen) = chosen else {
-        release(view, cx);
-        say(view, cx, tr!("ai-send-declined"));
-        return;
+    let chosen = match asked {
+        Asked::Send(chosen) => chosen,
+        Asked::DontSend => {
+            release(view, cx);
+            say(view, cx, tr!("ai-send-declined"));
+            return;
+        }
+        Asked::NotShown => {
+            release(view, cx);
+            say(view, cx, tr!("ai-send-not-shown"));
+            return;
+        }
     };
     let Some(destination) = table.get(chosen.index).filter(|d| d.is_registered()) else {
         release(view, cx);
@@ -505,6 +526,12 @@ async fn execute(
             None => prepared.folder.clone(),
         },
         input: input_of(&prepared, job.ai.as_ref()),
+        // a tool of an AI reads the prompt from its standard input
+        text_for: if job.ai.is_some() {
+            TextFor::Program
+        } else {
+            TextFor::Line
+        },
         // always the output as it is: `finish` finishes it off for the place of the result
         output: OutputKind::Window,
         path: login_path,
@@ -532,6 +559,17 @@ async fn execute(
         }
     };
     let stopper = run.stopper();
+    // When the last window closes the app quits, and nothing polls this flow any more: the process and the ones it
+    // started are ended by the quit itself. Dropped with this flow, when the run is over.
+    let _stop_at_quit = cx.update({
+        let stopper = stopper.clone();
+        move |_, app| {
+            app.on_app_quit(move |_| {
+                stopper.stop();
+                async {}
+            })
+        }
+    });
 
     // Nothing awaits between the check and the box: the box is the guard against two runs at once, shared with
     // 外部コマンド実行.
@@ -590,9 +628,7 @@ async fn execute(
 
     // The process is over: the log has the end, whatever it was. The answer is the standard output as the command
     // wrote it, whatever the place of the result (the finishing of 置き換える and 次の行に入れる is in `finish`).
-    if log.is_some() {
-        end_log(cx, log.as_ref(), log_end(&event, began));
-    }
+    let recorded = end_log(cx, log.as_ref(), log_end(&event, began));
 
     let stopped = matches!(&event, Event::Finished(f) if f.exit.stopped);
 
@@ -613,11 +649,7 @@ async fn execute(
     // Last of all, so that the status of the new selection does not hide it: where the run was recorded. A run that
     // was cancelled or has a message box to tell has its own words.
     if log.is_some() && !stopped && message.is_none() {
-        say(
-            view,
-            cx,
-            &tr!("ai-send-recorded", command = tr!("command-f-ai-log-show")),
-        );
+        say(view, cx, &recorded_text(recorded));
     }
     if let Some(message) = message {
         tell(cx, PromptLevel::Warning, &message, None).await;
@@ -640,6 +672,7 @@ async fn begin_ai(
         command_line: job.line.clone(),
         // mode a: the text goes as the prompt, with no instruction (ADR-0035, 3); mode b has the instruction
         instruction: ai.instruction.clone(),
+        target: prepared.target(),
         input,
         input_size,
         started_at: Local::now(),
@@ -670,26 +703,34 @@ async fn begin_ai(
         // is the user's own setting, so it is written even when the document changed meanwhile.
         let unchanged = view
             .update_in(cx, |view, _window, cx| {
-                if answer.send && answer.dont_ask_again {
+                if let Answer::Send {
+                    dont_ask_again: true,
+                } = answer
+                {
                     crate::ai_send::store::stop_asking(cx, ai.index, &job.line);
                 }
                 still_the_same(view, prepared, job, cx)
             })
             .ok()?;
-        if !answer.send {
+        // why nothing is sent, for the log and for the status bar
+        let refused = match answer {
+            Answer::Send { .. } => None,
+            Answer::DontSend => Some((
+                tr!("ai-send-log-declined", button = tr!("ai-confirm-dont-send")),
+                tr!("ai-send-declined"),
+            )),
+            Answer::NotShown => Some((
+                tr!("ai-send-not-shown").to_owned(),
+                tr!("ai-send-not-shown"),
+            )),
+        };
+        if let Some((why, notice)) = refused {
             // nothing runs; the log says that nothing was sent
             if let Some(handle) = begin_log(view, cx, started_with(String::new(), None)).await {
-                end_log(
-                    cx,
-                    Some(&handle),
-                    failed_log(
-                        &tr!("ai-send-log-declined", button = tr!("ai-confirm-dont-send")),
-                        began,
-                    ),
-                );
+                end_log(cx, Some(&handle), failed_log(&why, began));
             }
             release(view, cx);
-            say(view, cx, tr!("ai-send-declined"));
+            say(view, cx, notice);
             return None;
         }
         if !unchanged {
@@ -745,7 +786,7 @@ fn confirm_request(prepared: &Prepared, job: &Job, ai: &AiSlot) -> Result<Confir
         name: ai.name.clone(),
         command_line: job.line.clone(),
         preview: material_preview(prepared)?,
-        lead: Some(crate::ai_send::PLAIN_NOTICE),
+        lead: Some(prepared.target().plain_notice()),
     })
 }
 
@@ -817,9 +858,25 @@ async fn begin_log(
     .flatten()
 }
 
-fn end_log(cx: &mut AsyncWindowContext, handle: Option<&RecordHandle>, finished: ai_log::Finished) {
-    if let Some(handle) = handle {
-        cx.update(|_, app| handle.finish(finished, app)).ok();
+/// Ends the record of a run, if it has one; returns how much of the run the log has.
+fn end_log(
+    cx: &mut AsyncWindowContext,
+    handle: Option<&RecordHandle>,
+    finished: ai_log::Finished,
+) -> Option<Kept> {
+    let handle = handle?;
+    cx.update(|_, app| handle.finish(finished, app))
+        .ok()
+        .flatten()
+}
+
+/// What the status bar says about the record of a run that has ended. Short: it stands beside the selection.
+fn recorded_text(recorded: Option<Kept>) -> String {
+    let command = tr!("command-f-ai-log-show");
+    match recorded {
+        Some(Kept::Whole) => tr!("ai-send-recorded", command = command),
+        Some(Kept::Part) => tr!("ai-send-recorded-part", command = command),
+        None => tr!("ai-send-not-recorded").to_owned(),
     }
 }
 
@@ -961,7 +1018,13 @@ fn finish(
     }
     let code = finished.exit.code.unwrap_or(-1);
     if code != 0 {
-        let body = error_section(&finished);
+        // A tool of an AI can write why it failed to its standard output (Claude Code that is not logged in).
+        let mut body = if job.ai.is_some() {
+            output_section(&finished)
+        } else {
+            String::new()
+        };
+        body.push_str(&error_section(&finished));
         write_panel(
             view,
             cx,
@@ -990,10 +1053,7 @@ fn finish(
         // an AI destination that goes to the log tab only: the answer is in the log, not in the output window
         OutputTo::OutputWindow if job.ai.is_some() => {}
         OutputTo::OutputWindow => {
-            let mut body = finished.output.concat();
-            if !body.is_empty() && !body.ends_with('\n') {
-                body.push('\n');
-            }
+            let mut body = output_section(&finished);
             body.push_str(&error_section(&finished));
             write_panel(
                 view,
@@ -1029,6 +1089,15 @@ fn finish(
         }
     }
     None
+}
+
+/// The standard output for the output window. Empty when there is none.
+fn output_section(finished: &Finished) -> String {
+    let mut text = finished.output.concat();
+    if !text.is_empty() && !text.ends_with('\n') {
+        text.push('\n');
+    }
+    text
 }
 
 /// The standard error for the output window, under a line that says what it is. Empty when there is none.

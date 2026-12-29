@@ -18,6 +18,7 @@ fn started(name: &str, command_line: &str) -> Started {
         name: name.to_owned(),
         command_line: command_line.to_owned(),
         instruction: None,
+        target: crate::ai_send::Target::Selection,
         input: "こんにちは\r\n世界".to_owned(),
         input_size: None,
         started_at: chrono::Local
@@ -185,7 +186,11 @@ fn the_end_of_a_run_whose_tab_was_closed_is_dropped(cx: &mut TestAppContext) {
         );
     });
     // No panic, nothing comes back.
-    cx.update(|app| record.finish(answer("late"), app));
+    assert_eq!(
+        cx.update(|app| record.finish(answer("late"), app)),
+        None,
+        "nothing was recorded"
+    );
     // A new record opens a new, empty log.
     let _again = begin(cx, handle, started("b", "two"));
     let view = log_view(cx, &ws);

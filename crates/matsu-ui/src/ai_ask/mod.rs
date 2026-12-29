@@ -46,12 +46,25 @@ use crate::ai_confirm::{
     DONT_SEND, FOCUS_RING, MUTED_TEXT, PANEL_TEXT, Request as ConfirmRequest, SEND, button,
     details, overlay, ring_color,
 };
+use crate::ai_send::Target;
 use crate::view::EditorView;
 
 /// The line at the top of the details while there is an instruction.
-const LEAD: Key = key!("ai-ask-lead");
+fn lead(target: Target) -> Key {
+    match target {
+        Target::Selection => key!("ai-ask-lead"),
+        Target::Document => key!("ai-ask-lead-document"),
+    }
+}
+
 /// The line at the top of the details while the instruction is empty.
-const LEAD_EMPTY: Key = key!("ai-ask-lead-empty");
+fn lead_empty(target: Target) -> Key {
+    match target {
+        Target::Selection => key!("ai-ask-lead-empty"),
+        Target::Document => key!("ai-ask-lead-empty-document"),
+    }
+}
+
 /// How many rows of the history are shown at once (the rest is reached with the scroll or the keys).
 const HISTORY_ROWS: usize = 4;
 
@@ -71,6 +84,8 @@ pub(crate) struct Destination {
 pub(crate) struct Request {
     /// What the target text looks like (the same range as the standard input is read from).
     pub material: TextPreview,
+    /// Which text it is.
+    pub target: Target,
     /// The destinations to choose from; at least one.
     pub destinations: Vec<Destination>,
     /// The instructions of this run, the newest first.
@@ -85,6 +100,17 @@ pub(crate) struct Chosen {
     /// The number of the slot of `[AI]`.
     pub index: usize,
     pub instruction: String,
+}
+
+/// What came of the window. Only [`Asked::Send`] sends.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum Asked {
+    /// 「送る」 was pressed.
+    Send(Chosen),
+    /// Esc, 「送らない」, or the window was closed.
+    DontSend,
+    /// The window could not be shown because another dialog is open: nobody was asked.
+    NotShown,
 }
 
 /// The position in `destinations` of the one to choose first: the one used last when it is offered, else the first.
@@ -102,7 +128,7 @@ pub(crate) struct AiAskDialog {
     /// The row of the history whose instruction the field shows, while it is unchanged.
     browsing: Option<usize>,
     /// Sends the answer once; dropping it unanswered (the window closed) is 「送らない」.
-    answer: Option<async_channel::Sender<Option<Chosen>>>,
+    answer: Option<async_channel::Sender<Asked>>,
     destinations_focus: FocusHandle,
     send_focus: FocusHandle,
     dont_send_focus: FocusHandle,
@@ -113,7 +139,7 @@ impl AiAskDialog {
     fn new(
         request: Request,
         view: WeakEntity<EditorView>,
-        answer: async_channel::Sender<Option<Chosen>>,
+        answer: async_channel::Sender<Asked>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -193,9 +219,12 @@ impl AiAskDialog {
         let (preview, lead) = match instruction_head(&self.value(cx)) {
             Ok(head) => (
                 preview_with_head(&head, &self.request.material, &PreviewLimits::default()),
-                LEAD,
+                lead(self.request.target),
             ),
-            Err(_) => (self.request.material.clone(), LEAD_EMPTY),
+            Err(_) => (
+                self.request.material.clone(),
+                lead_empty(self.request.target),
+            ),
         };
         ConfirmRequest {
             name: destination.name.clone(),
@@ -243,7 +272,7 @@ impl AiAskDialog {
         if let Some(chosen) = &chosen {
             history::remember(cx, &chosen.instruction, chosen.index);
         }
-        let _ = answer.try_send(chosen);
+        let _ = answer.try_send(chosen.map_or(Asked::DontSend, Asked::Send));
         let view = self.view.clone();
         view.update(cx, |view, cx| {
             view.ai_ask = None;
@@ -540,17 +569,17 @@ impl Render for AiAskDialog {
 
 impl EditorView {
     /// Shows the window over the view and returns the answer to wait for: the destination and the instruction, or
-    /// `None` for 「送らない」. The window is modal to the editor window; if another dialog is open, this one is
-    /// answered 「送らない」 at once. Nothing is sent by this call.
+    /// 「送らない」. The window is modal to the editor window; if another dialog is open, the answer is
+    /// [`Asked::NotShown`] at once. Nothing is sent by this call.
     pub(crate) fn ask_ai_instruction(
         &mut self,
         request: Request,
         window: &mut Window,
         cx: &mut Context<Self>,
-    ) -> impl Future<Output = Option<Chosen>> + use<> {
+    ) -> impl Future<Output = Asked> + use<> {
         let (sender, receiver) = async_channel::bounded(1);
         if self.ai_ask.is_some() || self.ai_confirm.is_some() || self.input_dialog.is_some() {
-            let _ = sender.try_send(None);
+            let _ = sender.try_send(Asked::NotShown);
         } else {
             let view = cx.weak_entity();
             let dialog = cx.new(|cx| AiAskDialog::new(request, view, sender, window, cx));
@@ -559,7 +588,7 @@ impl EditorView {
             self.ai_ask = Some(dialog);
             cx.notify();
         }
-        async move { receiver.recv().await.ok().flatten() }
+        async move { receiver.recv().await.unwrap_or(Asked::DontSend) }
     }
 }
 

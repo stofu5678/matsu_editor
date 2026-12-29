@@ -222,12 +222,14 @@ pub(super) const TEMPLATE_OPTIONS: [(Key, i32); 3] = [
 
 /// The templates. They carry no instruction: the text that is sent is the whole prompt, and it goes in through
 /// the standard input, never into an argument (ADR-0035). The flags turn the tools off and keep the tool from
-/// writing a history. They were checked against `--help` of claude 2.1.323 and codex-cli 0.160.0
-/// (`docs/poc/ai-send.md`, 2026-11-13) and against the documents of the tools.
+/// writing a history. They were run with Claude Code 2.1.358 and codex-cli 0.180.0
+/// (2026-12-29).
 ///
-/// * Claude Code: `--tools ""` turns every tool off, `--permission-mode dontAsk` denies what would ask and
-///   `--no-session-persistence` is for `--print` only. With `-p` and no prompt argument, the prompt is the
-///   standard input (the headless document; not tried here, the tool is not run).
+/// * Claude Code: `--tools=` turns every built-in tool off. It is not `--tools ""`: Windows PowerShell 5.1 drops an
+///   empty argument, and `--tools` then takes the next flag as the name of a tool, so that `--permission-mode` is
+///   lost. `--strict-mcp-config` leaves out the tools of the MCP servers of the user, which `--tools` does not touch.
+///   `--permission-mode dontAsk` denies what would ask. `--no-session-persistence` is for `--print` only and is
+///   there since 2.0.63. With `-p` and no prompt argument, the prompt is the standard input.
 /// * Codex CLI: `-` as the prompt reads it from the standard input (`codex exec`). `--sandbox read-only` is the
 ///   default, written out. The working folder is an empty folder that is not a Git repository, hence
 ///   `--skip-git-repo-check`.
@@ -236,7 +238,7 @@ pub(super) const TEMPLATE_OPTIONS: [(Key, i32); 3] = [
 pub(super) const TEMPLATES: [Template; 2] = [
     Template {
         label: "Claude Code",
-        command: "claude -p --no-session-persistence --tools \"\" --permission-mode dontAsk",
+        command: "claude -p --no-session-persistence --tools= --strict-mcp-config --permission-mode dontAsk",
     },
     Template {
         label: "Codex CLI",

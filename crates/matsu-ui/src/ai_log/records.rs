@@ -11,6 +11,8 @@ use std::time::Duration;
 use chrono::{DateTime, Local};
 use matsu_i18n::{Key, Language, key, tr};
 
+use crate::ai_send::Target;
+
 /// How many records the log keeps. The oldest ones are dropped (ADR-0030 案 6 says "about 50").
 pub(crate) const MAX_RECORDS: usize = 50;
 
@@ -84,6 +86,8 @@ pub(crate) struct Started {
     /// The mode of the run (ADR-0035): `None` is mode a (the text goes as the prompt, nothing is added); `Some` is
     /// mode b, with the instruction that the user wrote. The one value says both, so they cannot disagree.
     pub(crate) instruction: Option<String>,
+    /// Which text was sent.
+    pub(crate) target: Target,
     /// The text sent to the command's stdin.
     pub(crate) input: String,
     /// The size of the whole input when `input` is only its head (a text that is read up to a limit); `None` when
@@ -111,10 +115,19 @@ pub(crate) struct Record {
     pub(crate) command_line: LogText,
     /// Mode a is `None`, mode b has the instruction (see [`Started::instruction`]).
     pub(crate) instruction: Option<LogText>,
+    pub(crate) target: Target,
     pub(crate) input: LogText,
     pub(crate) started_at: DateTime<Local>,
     /// `None` while the run goes on.
     pub(crate) result: Option<RecordResult>,
+}
+
+/// How much of a run its record has.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Kept {
+    Whole,
+    /// A text was over [`MAX_TEXT_BYTES`], and only its head is there.
+    Part,
 }
 
 /// How a run ended.
@@ -158,6 +171,7 @@ impl Log {
             name: started.name,
             command_line: LogText::new(started.command_line),
             instruction: started.instruction.map(LogText::new),
+            target: started.target,
             input: LogText::sized(started.input, started.input_size),
             started_at: started.started_at,
             result: None,
@@ -168,21 +182,31 @@ impl Log {
         id
     }
 
-    /// Ends record `id`. Returns `false` when the record is not there (dropped by the limit) or has ended.
-    pub(crate) fn finish(&mut self, id: RecordId, finished: Finished) -> bool {
-        let Some(record) = self.records.iter_mut().find(|record| record.id == id) else {
-            return false;
-        };
-        if record.result.is_some() {
-            return false;
-        }
-        record.result = Some(RecordResult {
+    /// Ends record `id`. Returns how much of the run the record has, or `None` when the record is not there (dropped by
+    /// the limit) or has ended.
+    pub(crate) fn finish(&mut self, id: RecordId, finished: Finished) -> Option<Kept> {
+        let record = self
+            .records
+            .iter_mut()
+            .find(|record| record.id == id && record.result.is_none())?;
+        let result = record.result.insert(RecordResult {
             output: LogText::new(finished.output),
             stderr: LogText::new(finished.stderr),
             exit_code: finished.exit_code,
             elapsed: finished.elapsed,
         });
-        true
+        let texts = [
+            Some(&record.command_line),
+            record.instruction.as_ref(),
+            Some(&record.input),
+            Some(&result.output),
+            Some(&result.stderr),
+        ];
+        let cut = texts
+            .into_iter()
+            .flatten()
+            .any(|text| text.cut_from().is_some());
+        Some(if cut { Kept::Part } else { Kept::Whole })
     }
 
     /// The text of the whole log, as Markdown for the text view.
@@ -229,9 +253,10 @@ fn write_record(out: &mut String, record: &Record, language: Language) {
         }
     };
     write_line(out, &state);
-    let mode = match &record.instruction {
-        None => key!("ai-log-mode-a"),
-        Some(_) => key!("ai-log-mode-b"),
+    let mode = match (&record.instruction, record.target) {
+        (None, Target::Selection) => key!("ai-log-mode-a"),
+        (None, Target::Document) => key!("ai-log-mode-a-document"),
+        (Some(_), _) => key!("ai-log-mode-b"),
     };
     write_line(out, mode.text_for(language));
     let mut text = |label: Key, text: &LogText| write_text(out, label, text, language);
@@ -336,6 +361,7 @@ mod tests {
             name: name.to_owned(),
             command_line: "claude -p".to_owned(),
             instruction: None,
+            target: Target::Selection,
             input: "こんにちは".to_owned(),
             input_size: None,
             started_at: at(),
@@ -364,7 +390,7 @@ mod tests {
         // The answer is not there before the run ends.
         assert!(!running.contains("答え"));
 
-        assert!(log.finish(second, finished("Hello")));
+        assert_eq!(log.finish(second, finished("Hello")), Some(Kept::Whole));
         let order: Vec<&str> = log.records().map(|r| r.name.as_str()).collect();
         assert_eq!(order, ["要約", "翻訳"], "the newest is last");
         let result = log.get(second).unwrap().result.as_ref().unwrap();
@@ -376,7 +402,7 @@ mod tests {
         // The first is still running.
         assert!(text.contains("**実行中**"));
         // A run ends once.
-        assert!(!log.finish(second, finished("again")));
+        assert_eq!(log.finish(second, finished("again")), None);
     }
 
     #[test]
@@ -408,6 +434,18 @@ mod tests {
     }
 
     #[test]
+    fn the_record_says_which_text_was_sent() {
+        let mut log = Log::default();
+        log.begin(started("selected"));
+        let mut whole = started("whole");
+        whole.target = Target::Document;
+        log.begin(whole);
+        let text = log.markdown();
+        assert_eq!(text.matches("選んだ文字列をそのまま送った").count(), 1);
+        assert_eq!(text.matches("文書全体をそのまま送った").count(), 1);
+    }
+
+    #[test]
     fn it_keeps_the_last_fifty_records() {
         let mut log = Log::default();
         let ids: Vec<RecordId> = (0..MAX_RECORDS + 3)
@@ -417,7 +455,7 @@ mod tests {
         assert_eq!(log.records().next().unwrap().name, "run3");
         assert_eq!(log.records().last().unwrap().name, "run52");
         // The end of a dropped run is ignored, and the numbers are not reused.
-        assert!(!log.finish(ids[0], finished("late")));
+        assert_eq!(log.finish(ids[0], finished("late")), None);
         let next = log.begin(started("next"));
         assert_eq!(next, RecordId(MAX_RECORDS as u64 + 3));
         assert!(log.get(ids[0]).is_none());
@@ -440,13 +478,14 @@ mod tests {
 
         let mut log = Log::default();
         let id = log.begin(started("長い"));
-        log.finish(
+        let kept = log.finish(
             id,
             Finished {
                 output: text.clone(),
                 ..finished("")
             },
         );
+        assert_eq!(kept, Some(Kept::Part), "a part was left out");
         let shown = log.markdown();
         assert!(shown.contains("長いので、先頭の 256 KiB だけを残しました"));
         assert!(shown.contains(&format!("元は {} バイト", text.len())));
@@ -520,6 +559,9 @@ mod tests {
     fn log_of_every_kind() -> Log {
         let mut log = Log::default();
         log.begin(started("running"));
+        let mut whole = started("whole document");
+        whole.target = Target::Document;
+        log.begin(whole);
         let mut with = started("b");
         with.instruction = Some("Translate.".to_owned());
         let asked = log.begin(with);

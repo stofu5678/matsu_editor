@@ -111,6 +111,8 @@ oneliner-log-canceled = Stopped with Cancel.
 ai-send-plain-menu = Send as it is
 # At the top of the window before sending, without instructions
 ai-send-plain-notice = The selected text is sent as it is, as the prompt
+# The same when nothing is selected
+ai-send-plain-notice-document = The whole document is sent as it is, as the prompt
 ai-send-not-registered = Generative AI destination { $number } is not registered.
 ai-send-no-destination = No generative AI destination is registered.
 ai-send-cannot-edit = This window cannot be edited, so nothing is sent to the generative AI.
@@ -122,11 +124,16 @@ ai-send-no-folder =
     Could not create the working folder.
     { $reason }
 ai-send-declined = Not sending to the generative AI, so nothing was sent.
+# Another dialog is open. In the AI log too
+ai-send-not-shown = The window before sending could not be shown, so nothing was sent.
 ai-send-changed = The document or the settings changed, so nothing was sent.
 ai-send-document-changed = The document changed, so nothing was sent.
 ai-send-no-log = The AI log cannot be opened, so nothing was sent.
 # $command: command-f-ai-log-show. Short: it stands in the status bar beside the selection.
 ai-send-recorded = The AI log has what was sent and the answer ("{ $command }")
+# A text was longer than the log keeps
+ai-send-recorded-part = The AI log has only the first part ("{ $command }")
+ai-send-not-recorded = The AI log was closed, so there is no record of this.
 # In the AI log. $button: ai-confirm-dont-send
 ai-send-log-declined = Not sent. "{ $button }" was chosen in the confirmation window, or the window was closed.
 # When the program starts: the 「枠」 of the one-liners that were for an AI move to the section [AI] of matsu.ini
@@ -195,6 +202,9 @@ ai-ask-destinations = Destination
 # Above the text, with instructions and without
 ai-ask-lead = The instructions and the selected text, joined together, are sent as they are on the standard input
 ai-ask-lead-empty = The instructions are empty. Enter them, and what will be sent is shown here (now only the selected text is shown)
+# The same two when nothing is selected
+ai-ask-lead-document = The instructions and the whole document, joined together, are sent as they are on the standard input
+ai-ask-lead-empty-document = The instructions are empty. Enter them, and what will be sent is shown here (now only the whole document is shown)
 # Said by a screen reader
 ai-ask-instructions-name = Instructions
 ai-ask-history-name = Earlier instructions
@@ -221,6 +231,8 @@ ai-log-ended-without-code = State: no exit code, { $time }
 ai-log-seconds = { $seconds } s
 ai-log-minutes = { $minutes } min { $seconds } s
 ai-log-mode-a = Mode: a (sent the selected text as it is)
+# Nothing was selected
+ai-log-mode-a-document = Mode: a (sent the whole document as it is)
 ai-log-mode-b = Mode: b (sent with instructions)
 # The headings of the texts of a record
 ai-log-command-line = Command line

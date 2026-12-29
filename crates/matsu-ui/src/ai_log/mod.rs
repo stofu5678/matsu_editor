@@ -27,7 +27,7 @@ use crate::app::Workspace;
 use crate::panes::PaneSet;
 use crate::status::StatusInfo;
 use crate::tabs::content::{CloseCheck, MenuKind, TabPanel};
-pub(crate) use records::{Finished, Started};
+pub(crate) use records::{Finished, Kept, Started};
 pub(crate) use view::AiLogView;
 
 actions!(
@@ -126,11 +126,13 @@ pub(crate) struct RecordHandle {
 }
 
 impl RecordHandle {
-    /// Ends the record with the answer, the stderr, the exit code and the time it took.
-    pub(crate) fn finish(&self, finished: Finished, cx: &mut App) {
+    /// Ends the record with the answer, the stderr, the exit code and the time it took. Returns how much of the run
+    /// the record has, `None` when there is no record any more (the tab was closed, or the limit dropped it).
+    pub(crate) fn finish(&self, finished: Finished, cx: &mut App) -> Option<Kept> {
         self.view
             .update(cx, |view, cx| view.finish(self.id, finished, cx))
-            .ok();
+            .ok()
+            .flatten()
     }
 }
 

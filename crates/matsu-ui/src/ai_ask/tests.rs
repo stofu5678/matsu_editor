@@ -9,11 +9,12 @@ use matsu_core::ai_send::{LARGE_TEXT_BYTES, PreviewLimits, preview_range};
 use matsu_core::buffer::{Document, Pos};
 use matsu_core::model::DocumentModel;
 
-use super::{Chosen, Destination, Request, initial_destination};
+use super::{Asked, Chosen, Destination, Request, initial_destination};
+use crate::ai_send::Target;
 use crate::document::SharedDocument;
 use crate::view::EditorView;
 
-type Slot = Rc<RefCell<Option<Option<Chosen>>>>;
+type Slot = Rc<RefCell<Option<Asked>>>;
 
 fn setup(cx: &mut TestAppContext) -> (Entity<EditorView>, &mut VisualTestContext) {
     cx.update(gpui_component::init);
@@ -40,6 +41,7 @@ fn request_for(text: &str, history: &[&str]) -> Request {
     let end = doc.end_pos().unwrap();
     Request {
         material: preview_range(&doc, Pos::new(0, 0), end, &PreviewLimits::default()).unwrap(),
+        target: Target::Selection,
         destinations: vec![destination(0, "英訳"), destination(3, "要約")],
         history: history.iter().map(|s| (*s).to_owned()).collect(),
         initial: 0,
@@ -76,8 +78,8 @@ fn selected(view: &Entity<EditorView>, cx: &mut VisualTestContext) -> usize {
     })
 }
 
-fn chosen(index: usize, instruction: &str) -> Option<Chosen> {
-    Some(Chosen {
+fn chosen(index: usize, instruction: &str) -> Asked {
+    Asked::Send(Chosen {
         index,
         instruction: instruction.to_owned(),
     })
@@ -195,7 +197,7 @@ fn escape_and_the_dont_send_button_send_nothing(cx: &mut TestAppContext) {
     cx.simulate_input("英訳");
     cx.simulate_keystrokes("escape");
     cx.run_until_parked();
-    assert_eq!(*slot.borrow(), Some(None));
+    assert_eq!(*slot.borrow(), Some(Asked::DontSend));
     assert!(!is_open(&view, cx));
 
     let slot = open(&view, cx, request_for("こんにちは", &[]));
@@ -203,7 +205,7 @@ fn escape_and_the_dont_send_button_send_nothing(cx: &mut TestAppContext) {
     // field -> list -> 送る -> 送らない
     cx.simulate_keystrokes("tab tab tab enter");
     cx.run_until_parked();
-    assert_eq!(*slot.borrow(), Some(None));
+    assert_eq!(*slot.borrow(), Some(Asked::DontSend));
 }
 
 #[gpui::test]
@@ -226,15 +228,15 @@ fn closing_the_window_without_an_answer_is_no(cx: &mut TestAppContext) {
         cx.notify();
     });
     cx.run_until_parked();
-    assert_eq!(*slot.borrow(), Some(None));
+    assert_eq!(*slot.borrow(), Some(Asked::DontSend));
 }
 
 #[gpui::test]
-fn a_second_window_is_answered_no_at_once(cx: &mut TestAppContext) {
+fn a_second_window_is_not_shown_and_says_so_at_once(cx: &mut TestAppContext) {
     let (view, cx) = setup(cx);
     let first = open(&view, cx, request_for("一つ目", &[]));
     let second = open(&view, cx, request_for("二つ目", &[]));
-    assert_eq!(*second.borrow(), Some(None));
+    assert_eq!(*second.borrow(), Some(Asked::NotShown));
     assert_eq!(*first.borrow(), None);
     assert!(is_open(&view, cx));
 }
@@ -250,7 +252,7 @@ fn text_over_100_kb_starts_on_dont_send(cx: &mut TestAppContext) {
     // Enter at once must not send: the focus is on 送らない
     cx.simulate_keystrokes("enter");
     cx.run_until_parked();
-    assert_eq!(*slot.borrow(), Some(None));
+    assert_eq!(*slot.borrow(), Some(Asked::DontSend));
 
     // the field is one Shift+Tab step... three (送らない -> 送る -> list -> field)
     let slot = open(&view, cx, request_for(&big, &[]));
@@ -364,4 +366,30 @@ fn a_row_of_the_history_is_its_first_line() {
     assert_eq!(super::row_text("一行目\n二行目"), "一行目…");
     assert!(super::row_text(&"あ".repeat(200)).ends_with('…'));
     assert_eq!(super::row_text(&"あ".repeat(200)).chars().count(), 81);
+}
+
+#[gpui::test]
+fn the_line_above_the_text_says_which_text_goes(cx: &mut TestAppContext) {
+    let (view, cx) = setup(cx);
+    for (target, name) in [
+        (Target::Selection, "選んだ文字列"),
+        (Target::Document, "文書全体"),
+    ] {
+        let mut request = request_for("abc", &[]);
+        request.target = target;
+        let _slot = open(&view, cx, request);
+        let lead = |cx: &mut VisualTestContext| {
+            view.read_with(cx, |v, app| {
+                let shown = v.ai_ask.as_ref().unwrap().read(app).shown(app);
+                shown.lead.unwrap().text()
+            })
+        };
+        let empty = lead(cx);
+        assert!(empty.contains(&format!("いまは{name}だけ")), "{empty}");
+        cx.simulate_input("go");
+        let with = lead(cx);
+        assert!(with.contains(&format!("指示と{name}をつないだ")), "{with}");
+        cx.simulate_keystrokes("escape");
+        cx.run_until_parked();
+    }
 }

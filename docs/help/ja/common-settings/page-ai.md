@@ -29,11 +29,12 @@
 
 | ひな形 | 入るコマンド |
 |---|---|
-| Claude Code | `claude -p --no-session-persistence --tools "" --permission-mode dontAsk` |
+| Claude Code | `claude -p --no-session-persistence --tools= --strict-mcp-config --permission-mode dontAsk` |
 | Codex CLI | `codex exec --sandbox read-only --ephemeral --skip-git-repo-check -` |
 
-- どちらも、ツールを使わせず（Claude Code は `--tools ""`、Codex CLI は読み取り専用の枠）、会話の記録を残さない（`--no-session-persistence`、`--ephemeral`）ためのフラグを付けています。
-- ひな形の内容は、AI ツールの版で変わることがあります。ツールを入れるのも、認証も、利用者の側でします。
+- どちらも、ツールを使わせず（Claude Code は `--tools=` と `--strict-mcp-config`、Codex CLI は読み取り専用の枠）、会話の記録を残さない（`--no-session-persistence`、`--ephemeral`）ためのフラグを付けています。
+- ひな形の内容は、AI ツールの版で変わることがあります。Claude Code のひな形には、2.0.63 以降が要ります。ツールを入れるのも、認証も、利用者の側でします。
+- 以前のひな形（`--tools ""`）で登録した送り先は、入れ直してください。理由と、Windows の PowerShell で動かすときの注意は、[生成 AI に送る](../matsu-only/ai-send.md#powershell)にあります。
 - Ollama のひな形は、ありません。`ollama run` が、標準入力のプロンプトで文章を作れるかが、文書で確かめられなかったためです。使いたいときは、自分でコマンドを書いてください。
 
 ## 入れられない値

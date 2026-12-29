@@ -110,6 +110,8 @@ oneliner-log-canceled = キャンセルで中断しました。
 ai-send-plain-menu = そのまま送る
 # At the top of the window before sending, without instructions
 ai-send-plain-notice = 選んだ文字列が、そのままプロンプトとして送られます
+# The same when nothing is selected
+ai-send-plain-notice-document = 文書全体が、そのままプロンプトとして送られます
 ai-send-not-registered = 生成 AI の送り先 { $number } は登録されていません。
 ai-send-no-destination = 生成 AI の送り先が登録されていません。
 ai-send-cannot-edit = このウィンドウは編集できないので、生成 AI に送りません。
@@ -121,11 +123,16 @@ ai-send-no-folder =
     作業用のフォルダを作れませんでした。
     { $reason }
 ai-send-declined = 生成 AI に送らないので、送信しませんでした。
+# Another dialog is open. In the AI log too
+ai-send-not-shown = 確認の窓を出せなかったので、送信しませんでした。
 ai-send-changed = 文書か設定が変わったので、送信しませんでした。
 ai-send-document-changed = 文書が変わったので、送信しませんでした。
 ai-send-no-log = AI ログを開けないので、送信しませんでした。
-# $command: command-f-ai-log-show
-ai-send-recorded = AI に送った内容と答えを、AI ログのタブに記録しました（「{ $command }」で見られます）。
+# $command: command-f-ai-log-show. Short: it stands in the status bar beside the selection.
+ai-send-recorded = AI ログに記録しました（「{ $command }」）
+# A text was longer than the log keeps
+ai-send-recorded-part = AI ログに先頭だけ記録しました（「{ $command }」）
+ai-send-not-recorded = AI ログが閉じられたので、記録は残っていません。
 # In the AI log. $button: ai-confirm-dont-send
 ai-send-log-declined = 送りませんでした。確認の窓で「{ $button }」が選ばれたか、窓が閉じられました。
 # When the program starts: the 「枠」 of the one-liners that were for an AI move to the section [AI] of matsu.ini
@@ -186,6 +193,9 @@ ai-ask-destinations = 送り先
 # Above the text, with instructions and without
 ai-ask-lead = 指示と選んだ文字列をつないだ内容が、そのまま標準入力で送られます
 ai-ask-lead-empty = 指示が空です。指示を入れると、送る内容がここに出ます（いまは選んだ文字列だけを出しています）
+# The same two when nothing is selected
+ai-ask-lead-document = 指示と文書全体をつないだ内容が、そのまま標準入力で送られます
+ai-ask-lead-empty-document = 指示が空です。指示を入れると、送る内容がここに出ます（いまは文書全体だけを出しています）
 # Said by a screen reader
 ai-ask-instructions-name = 指示
 ai-ask-history-name = これまでの指示
@@ -212,6 +222,8 @@ ai-log-ended-without-code = 状態: 終了コードなし、{ $time }
 ai-log-seconds = { $seconds } 秒
 ai-log-minutes = { $minutes } 分 { $seconds } 秒
 ai-log-mode-a = モード: a（選んだ文字列をそのまま送った）
+# Nothing was selected
+ai-log-mode-a-document = モード: a（文書全体をそのまま送った）
 ai-log-mode-b = モード: b（指示をつけて送った）
 # The headings of the texts of a record
 ai-log-command-line = コマンド行

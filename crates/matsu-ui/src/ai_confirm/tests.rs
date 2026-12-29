@@ -54,18 +54,13 @@ fn is_open(view: &Entity<EditorView>, cx: &mut VisualTestContext) -> bool {
     view.read_with(cx, |v, _| v.ai_confirm.is_some())
 }
 
-const SEND: Answer = Answer {
-    send: true,
+const SEND: Answer = Answer::Send {
     dont_ask_again: false,
 };
-const SEND_AND_DONT_ASK: Answer = Answer {
-    send: true,
+const SEND_AND_DONT_ASK: Answer = Answer::Send {
     dont_ask_again: true,
 };
-const NO: Answer = Answer {
-    send: false,
-    dont_ask_again: false,
-};
+const NO: Answer = Answer::DontSend;
 
 #[gpui::test]
 fn nothing_is_answered_until_a_button_is_pressed(cx: &mut TestAppContext) {
@@ -166,11 +161,11 @@ fn small_text_is_not_large() {
 }
 
 #[gpui::test]
-fn a_second_window_is_answered_no_at_once(cx: &mut TestAppContext) {
+fn a_second_window_is_not_shown_and_says_so_at_once(cx: &mut TestAppContext) {
     let (view, cx) = setup(cx);
     let first = open(&view, cx, request_for("一つ目"));
     let second = open(&view, cx, request_for("二つ目"));
-    assert_eq!(*second.borrow(), Some(NO));
+    assert_eq!(*second.borrow(), Some(Answer::NotShown));
     assert_eq!(*first.borrow(), None);
     assert!(is_open(&view, cx));
 }

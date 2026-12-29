@@ -43,21 +43,18 @@ pub(crate) struct Request {
     pub lead: Option<Key>,
 }
 
-/// The user's answer.
+/// What came of the question. Only [`Answer::Send`] sends.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct Answer {
-    /// 「送る」 was pressed. Esc, 「送らない」 and closing the window are false.
-    pub send: bool,
-    /// The check box 「次から聞かない（この送り先だけ）」 was on when 「送る」 was pressed.
-    /// It is false when nothing is sent: not sending changes no setting.
-    pub dont_ask_again: bool,
-}
-
-impl Answer {
-    const NO: Answer = Answer {
-        send: false,
-        dont_ask_again: false,
-    };
+pub(crate) enum Answer {
+    /// 「送る」 was pressed.
+    Send {
+        /// The check box 「次から聞かない（この送り先だけ）」 was on. (Not sending changes no setting.)
+        dont_ask_again: bool,
+    },
+    /// Esc, 「送らない」, or the window was closed.
+    DontSend,
+    /// The window could not be shown because another dialog is open: nobody was asked.
+    NotShown,
 }
 
 pub(crate) struct AiConfirmDialog {
@@ -106,9 +103,12 @@ impl AiConfirmDialog {
     /// Ends the window with `send` and gives the focus back to the view.
     fn finish(&mut self, send: bool, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(answer) = self.answer.take() {
-            let _ = answer.try_send(Answer {
-                send,
-                dont_ask_again: send && self.dont_ask_again,
+            let _ = answer.try_send(if send {
+                Answer::Send {
+                    dont_ask_again: self.dont_ask_again,
+                }
+            } else {
+                Answer::DontSend
             });
         }
         let view = self.view.clone();
@@ -483,9 +483,9 @@ impl Render for AiConfirmDialog {
 
 impl EditorView {
     /// Shows the window over the view and returns the answer to wait for. The window is modal to
-    /// the editor window; if another dialog of this kind is open, this one is answered 「送らない」
-    /// at once. Nothing is sent by this call: the caller sends the text only when the answer says
-    /// `send`.
+    /// the editor window; if another dialog of this kind is open, the answer is
+    /// [`Answer::NotShown`] at once. Nothing is sent by this call: the caller sends the text only
+    /// when the answer is [`Answer::Send`].
     pub(crate) fn ask_ai_confirm(
         &mut self,
         request: Request,
@@ -494,7 +494,7 @@ impl EditorView {
     ) -> impl Future<Output = Answer> + use<> {
         let (sender, receiver) = async_channel::bounded(1);
         if self.ai_confirm.is_some() || self.input_dialog.is_some() {
-            let _ = sender.try_send(Answer::NO);
+            let _ = sender.try_send(Answer::NotShown);
         } else {
             let view = cx.weak_entity();
             let dialog = cx.new(|cx| AiConfirmDialog::new(request, view, sender, cx));
@@ -503,7 +503,7 @@ impl EditorView {
             self.ai_confirm = Some(dialog);
             cx.notify();
         }
-        async move { receiver.recv().await.unwrap_or(Answer::NO) }
+        async move { receiver.recv().await.unwrap_or(Answer::DontSend) }
     }
 }
 

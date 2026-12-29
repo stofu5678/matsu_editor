@@ -59,11 +59,18 @@
 //!   and the exit code is 1. What the user sees (the log, `#CmdLine`) is the line as it was
 //!   written; only the script block has the `$input | ` in front, inserted where the first
 //!   statement starts (a `trap { }` before it stays in front: it is not in the statement list).
+//! * When the text is meant for a program ([`TextFor::Program`], a send to a generative AI), a line is also piped when
+//!   its first command is an external program or a script (`claude -p`, `& "C:\\Tools\\claude.exe" -p`, an alias of
+//!   one), under the same conditions for the statement and for `$input` ([`DECIDE_PROGRAM`]). This script has read
+//!   the whole standard input, so without it the program would find an empty one. A one-liner does not get this: there
+//!   the user writes `$input | ` (decision of 2026-11-16), and its script is the same as without this rule.
 //! * A line that does not use `$input`, was not piped like that and fails gets one more line on
 //!   the standard error ([`HINT`]) that says the selection is read with `$input`. The standard
 //!   error is shown in the output window and never goes into the document.
 
 use matsu_i18n::{Key, key};
+
+use crate::shell::TextFor;
 
 /// What comes before the line of the user: the settings, and the text read into `$__matsu_lines`.
 pub const PRELUDE: &str = r#"$ProgressPreference = 'SilentlyContinue'
@@ -121,6 +128,35 @@ $__matsu_offset = $__matsu_first.Extent.StartOffset
 $global:__matsu_hint = (-not $__matsu_uses) -and (-not $__matsu_pipe)
 $__matsu_text = $__matsu_line
 if ($__matsu_pipe) { $__matsu_text = $__matsu_line.Insert($__matsu_offset, '$input | ') }
+"#;
+
+/// After [`DECIDE`], only when the text is meant for the program that the line starts with ([`TextFor::Program`]): the
+/// text is piped into it too. See the module documentation. PowerShell itself says what a name is
+/// (`InvokeCommand.GetCommand` takes no wildcards, unlike `Get-Command`), and a path in double quotes is expanded only
+/// when nothing but variables is in it, so that finding out what the command is runs nothing. [`HINT`] is not for a
+/// command that got the text, nor for one that is not there.
+pub const DECIDE_PROGRAM: &str = r#"if ((-not $__matsu_uses) -and (-not $__matsu_pipe) -and $__matsu_end -and $__matsu_end.Unnamed -and ($null -eq $__matsu_ast.ParamBlock) -and ($null -eq $__matsu_ast.BeginBlock) -and ($null -eq $__matsu_ast.ProcessBlock) -and ($null -eq $__matsu_ast.DynamicParamBlock) -and ($__matsu_end.Statements.Count -gt 0)) {
+$__matsu_first = $__matsu_end.Statements[0]
+if ($__matsu_first -is [System.Management.Automation.Language.PipelineAst]) {
+$__matsu_cmd = $__matsu_first.PipelineElements[0]
+if (($__matsu_cmd -is [System.Management.Automation.Language.CommandAst]) -and (@('Unknown', 'Ampersand') -contains $__matsu_cmd.InvocationOperator)) {
+$__matsu_name = $__matsu_cmd.GetCommandName()
+$__matsu_word = $__matsu_cmd.CommandElements[0]
+if (($__matsu_word -is [System.Management.Automation.Language.ExpandableStringExpressionAst]) -and (-not $__matsu_word.Extent.Text.Contains('`')) -and (@($__matsu_word.NestedExpressions | Where-Object { $_ -isnot [System.Management.Automation.Language.VariableExpressionAst] }).Count -eq 0)) { $__matsu_name = $ExecutionContext.InvokeCommand.ExpandString($__matsu_word.Value) }
+if ($__matsu_name) {
+$__matsu_found = $ExecutionContext.InvokeCommand.GetCommand($__matsu_name, 'All')
+if ($null -eq $__matsu_found) { $global:__matsu_hint = $false }
+if ($__matsu_found -is [System.Management.Automation.AliasInfo]) { $__matsu_found = $__matsu_found.ResolvedCommand }
+if ($__matsu_found -and (@('Application', 'ExternalScript') -contains $__matsu_found.CommandType)) {
+$__matsu_pipe = $true
+$__matsu_offset = $__matsu_first.Extent.StartOffset
+$global:__matsu_hint = $false
+$__matsu_text = $__matsu_line.Insert($__matsu_offset, '$input | ')
+}
+}
+}
+}
+}
 "#;
 
 /// Between the decision and the epilogue: the block of the line gets the text as its input.
@@ -193,9 +229,9 @@ pub const FILTERS: &[&str] = &[
     "convertfrom-csv",
 ];
 
-/// The whole script for `line`. The line is inside it as Base64 of its UTF-8, so it needs no
-/// quoting.
-pub fn script(line: &str) -> String {
+/// The whole script for `line`, whose text is meant for `text_for`. The line is inside it as Base64 of its UTF-8, so
+/// it needs no quoting.
+pub fn script(line: &str, text_for: TextFor) -> String {
     let mut text =
         String::with_capacity(PRELUDE.len() + DECIDE.len() + EPILOGUE.len() + line.len() * 2);
     text.push_str(PRELUDE);
@@ -212,6 +248,9 @@ pub fn script(line: &str) -> String {
     }
     text.push_str(")\n");
     text.push_str(DECIDE);
+    if text_for == TextFor::Program {
+        text.push_str(DECIDE_PROGRAM);
+    }
     text.push_str(RUN);
     text.push_str(&EPILOGUE.replace("@@HINT@@", HINT.text()));
     // PowerShell takes either; the line breaks of Windows are what its own files have
@@ -219,8 +258,8 @@ pub fn script(line: &str) -> String {
 }
 
 /// The value of `-EncodedCommand` for `line`: the script as UTF-16LE in Base64.
-pub fn encoded_command(line: &str) -> String {
-    let bytes: Vec<u8> = script(line)
+pub fn encoded_command(line: &str, text_for: TextFor) -> String {
+    let bytes: Vec<u8> = script(line, text_for)
         .encode_utf16()
         .flat_map(u16::to_le_bytes)
         .collect();

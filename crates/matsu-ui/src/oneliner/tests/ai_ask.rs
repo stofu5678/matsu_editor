@@ -7,7 +7,7 @@ use gpui::TestAppContext;
 use matsu_config::settings::ai::F_AI_ASK;
 use matsu_core::buffer::Pos;
 
-use super::ai::{open, press, records, wait_idle};
+use super::ai::{open, open_other_dialog, press, records, wait_idle};
 use super::{COPY, FAIL, Win, wait_until};
 
 /// A table of destinations: `(name, command, output)`, with `Output` as `[AI]` numbers it (0 replace, 1 next line, 2 the
@@ -423,4 +423,18 @@ fn the_instructions_are_never_written_to_a_file(cx: &mut TestAppContext) {
             path.display()
         );
     }
+}
+
+#[gpui::test]
+fn a_window_that_cannot_be_shown_is_not_called_a_refusal(cx: &mut TestAppContext) {
+    let (_dir, w) = open(cx, &ai_ini(&[("test", COPY, 0)]), "abc\n");
+    open_other_dialog(&w, cx);
+    ask(&w, cx);
+    wait_idle(&w, cx);
+    assert!(!is_open(&w, cx));
+    assert_eq!(
+        w.notice(cx).as_deref(),
+        Some("確認の窓を出せなかったので、送信しませんでした。")
+    );
+    assert!(records(&w, cx).is_empty());
 }

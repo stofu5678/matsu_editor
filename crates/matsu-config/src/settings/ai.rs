@@ -7,7 +7,7 @@
 //! ```text
 //! [AI]
 //! Name[000]=英訳
-//! Command[000]=claude -p --no-session-persistence --tools "" --permission-mode dontAsk
+//! Command[000]=claude -p --no-session-persistence --tools= --strict-mcp-config --permission-mode dontAsk
 //! Output[000]=1
 //! AskBeforeSend[000]=1
 //! ```
