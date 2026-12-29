@@ -5,6 +5,7 @@
 ### 48db6c7c25e2d98bdf47baab201826b4da8c7303), sakura_lang/sakura_rc_en-US.rc, and were changed: the numbers
 ### and the names in a text are values, and what stands around a text (line breaks, the reason of a failure) is MATSU
 ### Editor's.
+### The English was corrected, and one thing has one word in all the files (docs/translation.md).
 ###
 ### zlib License
 ###
@@ -29,14 +30,14 @@
 ## Texts of Sakura Editor
 
 # $path: the file; $reason: the error of the system
-macro-cannot-write = Could not create the Macro File. { $path }: { $reason }
-macro-nothing-to-save = Not a savable macro sequence. Can only save Keyboard Macros.
+macro-cannot-write = Could not create the macro file. { $path }: { $reason }
+macro-nothing-to-save = There is no macro that can be saved. Only key macros can be saved.
 # A macro of the settings. $number: its number; $file: its file
-macro-registered-failed = Macro { $number } ({ $file }) failed to execute.
+macro-registered-failed = Failed to run macro { $number } ({ $file }).
 # Why a ZIP file of a plugin is not installed, as the plugin-zip texts below
-plugin-zip-unreadable = Can't access ZIP file ({ $reason })
+plugin-zip-unreadable = Cannot access the ZIP file ({ $reason })
 # The question after a macro has run for some time, with common-box-cancel and macro-continue
-macro-running = Executing Macro . . .
+macro-running = Running a macro...
 
 ## Texts of MATSU Editor: macros
 

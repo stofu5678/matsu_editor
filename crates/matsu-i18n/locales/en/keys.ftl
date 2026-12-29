@@ -3,6 +3,7 @@
 ### They are from Sakura Editor (https://github.com/sakura-editor/sakura, commit
 ### 48db6c7c25e2d98bdf47baab201826b4da8c7303), sakura_lang/sakura_rc_en-US.rc, and were
 ### changed: the first line of the list is cut into its columns.
+### The English was corrected, and one thing has one word in all the files (docs/translation.md).
 ###
 ### zlib License
 ###
@@ -47,8 +48,8 @@ keys-app-menu = Application Key
 ## The list of the key bindings that is copied as text: the names of the columns, and a function without a name
 
 keys-list-key = Key
-keys-list-function = FunctionalName
-keys-list-macro-name = FunctionName
-keys-list-number = FunctionalNr
-keys-list-recordable = Can_record_as_key_macro?
+keys-list-function = Function
+keys-list-macro-name = Macro Function
+keys-list-number = Function No.
+keys-list-recordable = Recordable as Key Macro?
 keys-list-no-name = ---Undefined Name-----

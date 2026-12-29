@@ -6,6 +6,7 @@
 ### changed: the access keys are the letters of the Japanese texts, written `(&X)` after the text, and a comment
 ### tells what else.
 ### The texts under "Texts of MATSU Editor", and the pages シェル, ワンライナー and 生成 AI, are not Sakura's.
+### The English was corrected, and one thing has one word in all the files (docs/translation.md).
 ###
 ### zlib License
 ###
@@ -45,25 +46,25 @@ settings-macro-id = Id:
 settings-macro-file = &File
 # Puts the boxes into the row of the list that has the number of the box Id
 settings-macro-register = Apply(&A)
-settings-macro-reload = Reload file when Macro is executed(&L)
+settings-macro-reload = Reload file when Macro is run(&L)
 # Sakura has "Cancel Timeout", but the macro is not stopped then: the editor asks whether to stop it.
 settings-macro-cancel-timer = Ask to cancel after
 settings-macro-cancel-timer-after = sec
 # Stands before the three check boxes that follow: when the macro runs by itself
-settings-macro-auto-run = AutoRun:
+settings-macro-auto-run = Auto Run:
 settings-macro-on-opened = After new/open file(&O)
 settings-macro-on-type-changed = After changing Type(&T)
 settings-macro-on-save = Before saving(&S)
 
 # The titles of the list. The columns are narrow
-settings-macro-list-number = Number
+settings-macro-list-number = No.
 settings-macro-list-name = Macro Name
 settings-macro-list-file = File Name
-settings-macro-list-reload = Read at Exec time
-settings-macro-list-auto-run = Automatic
+settings-macro-list-reload = Reload
+settings-macro-list-auto-run = Auto
 
 # The title of the dialog that chooses the folder
-settings-macro-choose-dir = Select Macro Directory
+settings-macro-choose-dir = Select the Macro Folder
 
 ## プラグイン (the dialog IDD_PROP_PLUGIN)
 
@@ -83,15 +84,15 @@ settings-plugin-author = Author
 settings-plugin-version = Version
 
 # The titles of the list
-settings-plugin-list-number = No
+settings-plugin-list-number = No.
 settings-plugin-list-name = Plugin name
-settings-plugin-list-state = Stat
+settings-plugin-list-state = State
 settings-plugin-list-folder = Folder
 
 # The state of a plugin that was added, updated or removed in this dialog: OK writes it
-settings-plugin-state-added = Add
-settings-plugin-state-updated = Update
-settings-plugin-state-deleted = Delete
+settings-plugin-state-added = Added
+settings-plugin-state-updated = Updated
+settings-plugin-state-deleted = Removed
 
 # The messages
 # Sakura has "Do not loaded plugin this window or Folder is different for / You can't change the settings.", which
@@ -102,35 +103,35 @@ settings-plugin-cannot-set-options =
 # Sakura has "Don't open ReadMe File", which is an order.
 settings-plugin-cannot-open-readme = Cannot open the ReadMe file
 settings-plugin-no-readme = ReadMe file not found
-settings-plugin-cannot-create-folder = Failed to create plugin folder
-settings-plugin-no-folder = Not found plugins folder
-settings-plugin-nothing-new = Not found new plugin
+settings-plugin-cannot-create-folder = Failed to create the plugin folder
+settings-plugin-no-folder = The plugin folder was not found
+settings-plugin-nothing-new = No new plugin was found
 settings-plugin-canceled = Canceled
-settings-plugin-remove-question = Are you sure you want to remove { $folder } ?
+settings-plugin-remove-question = Are you sure you want to remove { $folder }?
 settings-plugin-same-id-question =
-    The same plugin has been installed under a different name. Are you sure Overwrite?
-    　Yes　->　Use new「{ $new }」
-    　No→　Use installed「{ $old }」
+    The same plugin is already installed under a different name. Do you want to overwrite it?
+    {"  "}Yes: use the new "{ $new }"
+    {"  "}No: use the installed "{ $old }"
 settings-plugin-not-installed =
-    Failed to install { $folder }
+    Could not install the plugin "{ $folder }"
     Reason: { $reason }
 settings-plugin-zip-not-installed =
-    Can't install plugin [{ $file }]
+    Could not install the plugin "{ $file }"
     Reason: { $reason }
 settings-plugin-zip-question =
-    Already install [{ $file }]
-    Do you overwrite?
+    "{ $file }" is already installed.
+    Do you want to overwrite it?
 settings-plugin-zip-not-unpacked =
-    Error unzip ZIP plugin [{ $file }]
+    Failed to unpack the ZIP plugin "{ $file }"
     { $reason }
 
 # Why a plugin was not installed: the reason in the two messages above. Plugin.ID is an entry of plugin.def
-settings-plugin-error-no-definition = Not found plugin Define file(plugin.def)
-settings-plugin-error-no-id = Not found Plugin.ID
-settings-plugin-error-reserved-char = Don't Use  "{ $characters }" in Plugin.ID
-settings-plugin-error-id-digit = Plugin.ID of Head character not use numbers
-settings-plugin-error-table-full = Plugin can not register any more
-settings-plugin-error-same-id = User Cancel
+settings-plugin-error-no-definition = The plugin definition file (plugin.def) was not found
+settings-plugin-error-no-id = Plugin.ID was not found
+settings-plugin-error-reserved-char = "{ $characters }" cannot be used in Plugin.ID
+settings-plugin-error-id-digit = Plugin.ID cannot start with a digit
+settings-plugin-error-table-full = No more plugins can be registered
+settings-plugin-error-same-id = Canceled by the user
 
 ## Texts of MATSU Editor: マクロ
 
@@ -146,7 +147,7 @@ settings-macro-list = Registered macros
 
 settings-plugin-enable-one = Enable(&V)
 settings-plugin-disable-one = Disable(&N)
-settings-plugin-run-test = Test run(&T)
+settings-plugin-run-test = Test Run(&T)
 settings-plugin-list-id = ID
 # The name of a list that is not shown: the files of the plugins that the user agreed to
 settings-plugin-agreed = Files agreed to
@@ -159,10 +160,10 @@ settings-plugin-state-stopped = Stopped (failed repeatedly)
 settings-plugin-state-not-found = Not found
 # As settings-plugin-state-added and -updated, for a plugin that was enabled too, and for one that MATSU Editor cannot
 # run, with the reason
-settings-plugin-state-added-enabled = Add, enabled
-settings-plugin-state-updated-enabled = Update, enabled
-settings-plugin-state-added-with-reason = Add ({ $reason })
-settings-plugin-state-updated-with-reason = Update ({ $reason })
+settings-plugin-state-added-enabled = Added, enabled
+settings-plugin-state-updated-enabled = Updated, enabled
+settings-plugin-state-added-with-reason = Added ({ $reason })
+settings-plugin-state-updated-with-reason = Updated ({ $reason })
 
 # Why MATSU Editor cannot run a plugin
 settings-plugin-unsupported-dll = DLL plugins cannot be used
@@ -212,7 +213,7 @@ settings-plugin-confirm-languages = Languages (interpreters):
 settings-plugin-confirm-item = - { $text }
 settings-plugin-confirm-language = { $language } ({ $interpreter })
 settings-plugin-confirm-unknown-language = A kind that MATSU Editor does not know (.{ $extension })
-settings-plugin-confirm-warning = This plugin runs with your rights and without any limits. Enable only plugins from a site that you trust.
+settings-plugin-confirm-warning = This plugin runs with your rights and without any limits. Enable only plugins from a source that you trust.
 
 # When the plugin runs
 settings-plugin-when-command = When you choose it from a menu, the toolbar or with a key (only then)
@@ -277,7 +278,7 @@ settings-oneliner-note =
 
 # The list: its name, which is read aloud by a screen reader, the titles, and the state of a row
 settings-oneliner-list = Registered one-liners
-settings-oneliner-list-number = No
+settings-oneliner-list-number = No.
 settings-oneliner-list-name = Name
 settings-oneliner-list-command = Command
 settings-oneliner-list-output = Result
@@ -312,7 +313,7 @@ settings-ai-template = Template(&T)
 settings-ai-template-none = (choose one)
 settings-ai-template-claude-code = Claude Code
 settings-ai-template-codex-cli = Codex CLI
-settings-ai-put-template = Insert template(&I)
+settings-ai-put-template = Insert Template(&I)
 # 「次の行に入れる」 is settings-ai-output-next-line
 settings-ai-template-note =
     A template puts an example into the command and sets the place of the result to "On the next line". It has no instructions.
@@ -327,7 +328,7 @@ settings-ai-log-note =
 
 # The list: its name, which is read aloud by a screen reader, the titles, and the texts of the last column
 settings-ai-list = Generative AI destinations
-settings-ai-list-number = No
+settings-ai-list-number = No.
 settings-ai-list-name = Name
 settings-ai-list-command = Command
 settings-ai-list-output = Result

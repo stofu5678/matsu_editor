@@ -6,6 +6,7 @@
 ### changed: the access keys are the letters of the Japanese texts, written `(&X)` after the text, and a comment
 ### tells what else.
 ### The texts under "Texts of MATSU Editor" are not Sakura's.
+### The English was corrected, and one thing has one word in all the files (docs/translation.md).
 ###
 ### zlib License
 ###
@@ -53,7 +54,7 @@ settings-edit-use-ole-drag-drop = Drag'n'Drop editing(&D)
 settings-edit-use-ole-drop-source = Allow dragging text from here(&S)
 
 settings-edit-group-overwrite = Overwrite Mode
-settings-edit-not-overwrite-crlf = Don't overwrite existing line-breaks(&N)
+settings-edit-not-overwrite-crlf = Don't overwrite existing line breaks(&N)
 # Sakura has "Fill Space when Overwrite 2-bytes by 1-byte", but it goes by the width of the characters, and a wide
 # one over a narrow one takes the next one too.
 settings-edit-overwrite-fix-mode = Keep columns aligned when overwriting(&F)
@@ -75,7 +76,7 @@ settings-edit-open-dialog-sel-dir-title = Select the folder where file dialogs s
 
 settings-edit-vista-style-file-dialog = Vista style File Dialog(&I)
 
-settings-edit-group-other = Etc
+settings-edit-group-other = Other
 # Sakura has "Enable CR Code NEL, PS, LS", but they are line endings of their own.
 settings-edit-enable-ext-eol = Enable the line endings NEL, PS and LS(&O)
 # Sakura has "Lock Move Box Selecting", but it is the selection that is locked, not the move.
@@ -92,8 +93,8 @@ settings-file-check-file-time-stamp = Watch for updates(&W)
 settings-file-autoload-delay = Autoload Delay(&A)
 settings-file-uneditable-if-unwritable = Forbid Editing when Detecting Read-Only(&N)
 
-settings-file-group-save = File Saving...
-settings-file-enable-unmodified-overwrite = Save even if there're no changes(&S)
+settings-file-group-save = File Saving
+settings-file-enable-unmodified-overwrite = Save even if there are no changes(&S)
 settings-file-auto-save = Automatically save(&U)
 settings-file-auto-save-interval-before = Interval is every(&I)
 settings-file-auto-save-interval-after = mins
@@ -104,17 +105,17 @@ settings-file-group-no-filter-save = File list of Save As when the file type is 
 settings-file-no-filter-save-new = Display all file types for new file(&O)
 settings-file-no-filter-save-file = Display all file types for saved file(&F)
 
-settings-file-group-open = File Open...
-settings-file-drop-file-and-close = Close existing file when drag'n'drop new one(&L)
+settings-file-group-open = File Opening
+settings-file-drop-file-and-close = Close existing file when a new one is dropped(&L)
 settings-file-drop-file-and-close-note = NB: Only possible to drop 1 file
 # Sakura has "Support up to MAX … files", which does not tell that it is about files that are dropped.
 settings-file-drop-file-num-max-before = Drop at most(&M)
 settings-file-drop-file-num-max-after = files at once
-settings-file-restore-cur-position = Restore cursor position on open file(&C)
+settings-file-restore-cur-position = Restore cursor position on file open(&C)
 settings-file-restore-bookmarks = Restore bookmarks on file open(&B)
 settings-file-auto-mime-decode = Decode MIME headers on file open(&D)
 # Sakura has "Display a dialog if char. encoding changes", but it is compared with the last time the file was open.
-settings-file-query-if-code-change = Ask if char. encoding differs from the last time(&Q)
+settings-file-query-if-code-change = Ask if the encoding differs from the last time(&Q)
 settings-file-alert-if-file-not-exist = Alert if file does not Exist(&E)
 settings-file-alert-if-large-file = Alert if file is overly large(&T)
 settings-file-alert-file-size-after = MB
@@ -123,7 +124,7 @@ settings-file-alert-file-size-after = MB
 
 settings-file-name-short-path = Long path ellipsis(&L)
 settings-file-name-short-path-max-width = Chars(&N)
-settings-file-name-group-list = Simple Filename Display(&I)
+settings-file-name-group-list = Simple File Name Display(&I)
 # The headings of the list, and the labels of the boxes under it
 settings-file-name-list-from-title = Before Replacement
 settings-file-name-list-to-title = After Replacement
@@ -138,7 +139,7 @@ settings-backup-group = Backup Creation
 settings-backup-on = Create backup during save(&K)
 settings-backup-advanced = Detailed Settings(&A)
 settings-backup-type-bak = Save once as .bak(&B)
-settings-backup-type-numbered = Save repeatedly as (.b00～b98)(&G)
+settings-backup-type-numbered = Save repeatedly as .b00-.b98(&G)
 settings-backup-retain-ext = Retain original extension(&R)
 settings-backup-generations = Number of backups (1-99)(&N)
 settings-backup-type-date = Append backup date/time to file name(&E)
@@ -154,15 +155,15 @@ settings-backup-sec = Sec(&S)
 # What can be written in the box of the detailed settings. Only the words are translated, not `$x`, `*` and `%Y`.
 settings-backup-advanced-help =
     Detailed Settings
-    $x : x-th folder above's name (x=0-9)
+    $x : name of the x-th folder above (x=0-9)
     {"*"} : Extension
 
-    %Y/%m/%d : YMD %y (2 dig. year)
+    %Y/%m/%d : YMD, %y: 2-digit year
     %H:%M:%S: HMS
     %% : '%' symbol
 settings-backup-advanced-type-now = Use date/time when saving file
 settings-backup-advanced-type-previous = Use date/time from previous file update
-settings-backup-folder-on = Create in folder(&P)
+settings-backup-folder-on = Create in specific folder(&P)
 # Sakura has "Apply for Files on Removable Media", which does not tell that the others are left out.
 settings-backup-folder-removable = Only for Files on Removable Media(&L)
 settings-backup-folder = Folder Name(&F)
@@ -190,12 +191,12 @@ settings-format-group-quote-string = Quotation Character(&Q)
 ## 検索 (the dialog IDD_PROP_GREP)
 
 settings-search-group-search = Search/Replace/Grep
-settings-search-caret-text-for-search = Use word at current cursor position as default(&C)
-settings-search-inherit-key-other-view = Share Search Condition with Editors when Search Up/Down(&I)
-settings-search-regexp-lib = Regex Lib name(&L)
+settings-search-caret-text-for-search = Use word at cursor as default search text(&C)
+settings-search-inherit-key-other-view = Use search conditions of other views in Search Up/Down(&I)
+settings-search-regexp-lib = Regex library name(&L)
 
 settings-search-group-grep = Grep
-settings-search-grep-exit-confirm = Confirm when exiting GREP results(&V)
+settings-search-grep-exit-confirm = Confirm saving when closing Grep results(&V)
 settings-search-grep-real-time = Display Results in real time(&R)
 
 settings-search-group-grep-tag-jump = Tag Jump using Grep results
@@ -216,7 +217,7 @@ settings-search-tag-jump-mode-all = Search next file
 
 settings-keys-kind = Category(&K)
 settings-keys-functions = Function(&F)
-settings-keys-assigned = Key for assigned function...(&G)
+settings-keys-assigned = Keys assigned to the function(&G)
 # The keys of the keyboard
 settings-keys-shift = Shift(&S)
 settings-keys-ctrl = Ctrl(&C)
@@ -226,11 +227,11 @@ settings-keys-release = Release(&R)
 settings-keys-import = Import(&I)...
 settings-keys-export = Export(&X)...
 settings-keys-keys = Key(&Y)
-settings-keys-key-function = Assigned Key's Function...
+settings-keys-key-function = Function assigned to the key
 # In place of the function of a key that has none
 settings-keys-unassigned = Unassigned
 settings-keys-wrong-format =
-    Key bindings file is the wrong format.
+    The format of the key assignment file is wrong.
 
     { $path }
 
@@ -240,10 +241,10 @@ settings-keys-wrong-format =
 settings-keyword-set = Name
 settings-keyword-add-set = Make Set(&M)
 settings-keyword-rename-set = Rename(&H)
-settings-keyword-delete-set = Remove Set(&R)...
-settings-keyword-group-words = Keyword Highlighting(&K)
+settings-keyword-delete-set = Delete Set(&R)...
+settings-keyword-group-words = Keyword Highlight(&K)
 # How long a keyword can be, how many the set has, and how many more fit
-settings-keyword-info = (Max { $max } chr, keywords { $count }, space { $free })
+settings-keyword-info = (Max { $max } chars, keywords { $count }, space { $free })
 settings-keyword-edit-word = Edit(&E)
 settings-keyword-case = Match Case(&C)
 # Sakura has "Order", but the button also deletes keywords: the ones that are there twice.
@@ -253,37 +254,36 @@ settings-keyword-export = Export(&X)...
 
 # The messages
 settings-keyword-sets-full =
-    Maximum registration of { $count } sets is possible.
+    Up to { $count } sets can be registered.
     {""}
 settings-keyword-words-full =
     Reached the maximum number of registerable keywords.
     {""}
 # Sakura has "from the current input", but it is the settings that decide which keywords go.
 settings-keyword-clean-question = Delete the Keywords that cannot be highlighted with the current settings?
-settings-keyword-import-full = Due to reaching the upper limit, several keywords could not be registered.
+settings-keyword-import-full = Some keywords could not be added, because the maximum number of keywords was reached.
 # `types` is a list with a line for each type
 # Sakura has "is one of the below types", but the set is not a type: the types use it.
 settings-keyword-delete-set-question =
-    Delete the set [{ $name }]
-    OK?
-    The set to be deleted is assigned to the below types
-    Deleted set will become invalid.
+    Are you sure you want to delete the set "{ $name }"?
+    The set is assigned to the file types below.
+    The deleted set will no longer be in effect.
 
     { $types }
 
 ## 支援 (the dialog IDD_PROP_HELPER)
 
-settings-support-group-hokan = Input Autocompletion
+settings-support-group-hokan = Input Completion
 # Before the three keys
-settings-support-hokan-keys = Candidate Select Key
+settings-support-hokan-keys = Candidate Selection Key
 settings-support-hokan-return = Enter(&E)
 settings-support-hokan-tab = Tab(&T)
 settings-support-hokan-right = Right Arrow(&R)
 
-settings-support-group-ext-help = External Help Setting(&L)
+settings-support-group-ext-help = External Help Settings(&L)
 # The buttons beside the boxes of the files have only an access key
 settings-support-ext-help-ref = (&1)...
-settings-support-group-ext-html-help = External HTML Help Setting(&P)
+settings-support-group-ext-html-help = External HTML Help Settings(&P)
 settings-support-ext-html-help-ref = (&2)...
 settings-support-html-help-single = Don't open multiple viewers(&N)
 
@@ -296,7 +296,7 @@ settings-support-migemo-dll-ref = (&3)...
 settings-support-migemo-dict = Dict(&I)
 settings-support-migemo-dict-ref = (&4)...
 # The title of the dialog that the button opens
-settings-support-migemo-dict-title = Please Select the Folder
+settings-support-migemo-dict-title = Please select the folder
 
 ## Texts of MATSU Editor
 
@@ -337,14 +337,14 @@ settings-edit-open-dialog-sel-dir-name = Specific folder
 settings-edit-open-dialog-sel-dir-browse-name = Browse for the specific folder
 settings-file-alert-file-size-name = Size of the files to alert about (MB)
 settings-file-huge-file-size-mb-name = Size of the files to read in parts (MB)
-settings-file-name-list-name = Simple filename display
+settings-file-name-list-name = Simple file name display
 settings-backup-file-name = Format of the detailed settings
 settings-backup-folder-browse-name = Browse for the backup folder
 settings-format-heading-marks-name = Heading marks
 settings-format-quote-string-name = Quotation character
-settings-support-ext-help-name = External help setting
+settings-support-ext-help-name = External help settings
 settings-support-ext-help-ref-name = Browse for the external help file
-settings-support-ext-html-help-name = External HTML help setting
+settings-support-ext-html-help-name = External HTML help settings
 settings-support-ext-html-help-ref-name = Browse for the external HTML help file
 settings-support-migemo-dll-ref-name = Browse for the DLL
 settings-support-migemo-dict-ref-name = Browse for the dictionary

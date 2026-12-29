@@ -5,6 +5,7 @@
 ### 48db6c7c25e2d98bdf47baab201826b4da8c7303), sakura_lang/sakura_rc_en-US.rc, and were changed: the access keys are
 ### the letters of the Japanese texts, written `(X)` after the text, the numbers and the names in a text are values,
 ### and some texts say what the Japanese ones do.
+### The English was corrected, and one thing has one word in all the files (docs/translation.md).
 ###
 ### zlib License
 ###
@@ -35,12 +36,12 @@ search-whole-word = Match Whole Word(W)
 search-match-case = Case Sensitive(C)
 search-regex = Regex(E)
 search-notify-not-found = Display a message if not found(M)
-search-wrap = Re-start search from beginning(end)(Z)
+search-wrap = Restart search from beginning(end)(Z)
 search-auto-close-find = Automatically close the search dialog(L)
 search-auto-close-replace = Automatically close dialog(L)
-search-consecutive = 'Replace All' Iteratively replaces(I)
+search-consecutive = 'Replace All' repeats Replace(I)
 # What 置換 does with the match: the heading and its four choices
-search-target = Substitution Method
+search-target = Replacement Method
 search-target-match = Overwrite(0)
 search-target-before = Insert before(1)
 search-target-after = Insert after(2)
@@ -69,13 +70,13 @@ search-no-pattern = Please supply a search term first.
 search-no-replace-pattern = Please supply the text to replace first.
 search-replaced-to-end = Replaced all occurrences to end of file.
 search-replaced-count = { $count ->
-    [one] Changed { $count } occurrence
-   *[other] Changed { $count } occurrences
+    [one] Replaced { $count } occurrence.
+   *[other] Replaced { $count } occurrences.
 }
-search-regex-error-title = Regular Expression Error
+search-regex-error-title = Regex Error
 # $reason comes from the library of the regular expressions
 search-regex-error =
-    The given regular expression is incorrect.
+    The given regex is incorrect.
     Details: { $reason }
 # The status bar: the triangle tells the direction (down, up)
 search-wrapped-next = ▼Restarted search from top
@@ -84,15 +85,15 @@ search-not-found-next = ▽Not Found
 search-not-found-prev = △Not Found
 # The box that tells it. $text is what was looked for
 search-not-found-box-next = Forward searching (↓) for '{ $text }' found no instances.
-search-not-found-box-prev = Reverse searching (↑) for '{ $text }' found no instances.
-search-bookmark-not-found-next = Forward (↓) bookmark wasn't found.
-search-bookmark-not-found-prev = Previous (↑) bookmark wasn't found.
-search-modified-line-not-found-next = Forward (↓) Modified Line wasn't found.
-search-modified-line-not-found-prev = Previous (↑) Modified Line wasn't found.
+search-not-found-box-prev = Backward searching (↑) for '{ $text }' found no instances.
+search-bookmark-not-found-next = No bookmark was found forward (↓).
+search-bookmark-not-found-prev = No bookmark was found backward (↑).
+search-modified-line-not-found-next = No modified line was found forward (↓).
+search-modified-line-not-found-prev = No modified line was found backward (↑).
 # The incremental search: after what was typed, in the status bar
 search-isearch-not-found = (No Matches)
-search-migemo-no-library = MIGEMO.DLL cant be loaded, or found.
-search-migemo-no-dictionary = MIGEMO is not available
+search-migemo-no-library = MIGEMO.DLL cannot be loaded, or was not found.
+search-migemo-no-dictionary = MIGEMO is not available.
 
 ## The dialogs Grep and Grep置換
 
@@ -111,10 +112,10 @@ grep-this-text = Current text(M)
 # In the boxes ファイル and フォルダー while 編集中のテキストから検索 is on
 grep-this-document = (Current document)
 grep-sub-folder = Include subfolders(S)
-grep-match-case = Case sensitive(C)
-grep-whole-word = Match whole word(W)
-grep-regex = Regular expression(E)
-grep-except-regex = Exclude file is a regular expression(Q)
+grep-match-case = Case Sensitive(C)
+grep-whole-word = Match Whole Word(W)
+grep-regex = Regex(E)
+grep-except-regex = Exclude file is a regex(Q)
 grep-default-folder = Set current folder as default(D)
 grep-paste = Replace with clipboard(V)
 grep-backup = Make backup(B)
@@ -122,7 +123,7 @@ grep-backup = Make backup(B)
 grep-output = Result output
 grep-output-line = Matched line(1)
 grep-output-part = Matched part(2)
-grep-output-no-hit = Not matched line(3)
+grep-output-no-hit = Non-matching line(3)
 # How the result is arranged: the heading, its three choices, and three check boxes. The first box limits what is
 # written, not what is replaced
 grep-format = Output format
@@ -138,7 +139,7 @@ grep-charset-auto = Auto-Detect
 grep-find = Find(F)
 grep-replace = Replace(R)
 # The title of the system's dialog that 参照 opens
-grep-browse-title = Please select search folder.
+grep-browse-title = Please select the folder to search.
 # The bar over the window while a Grep runs
 grep-real-time = Real Time View
 
@@ -149,18 +150,18 @@ grep-error-no-clipboard = There is no valid data in the clipboard!
 grep-error-quotes = Enclose patterns in Filters, Exclude file and Exclude folder correctly in double quotes.
 grep-error-no-folder = Please define the target search folder.
 grep-error-folder = Target folder is not correct.
-grep-error-wildcard = You can not use a wild card in the folder of the file specified.
-grep-error-full-path = You can not use the full path in the file specification.
+grep-error-wildcard = Wildcards cannot be used in the folder part of Filters.
+grep-error-full-path = A full path cannot be used in Filters.
 # $reason comes from the library of the regular expressions
 grep-error-exclude-regex =
-    The regular expression in Exclude file is invalid.
+    The regex in Exclude file is invalid.
     { $pattern }
     { $reason }
 # A macro called Grep or GrepReplace without an argument
-grep-macro-no-key = GREP pattern is not defined.
-grep-macro-no-replacement = Grep Replace To is not defined.
-grep-macro-no-file = File type is not defined.
-grep-macro-no-folder = Destination search folder is unset.
+grep-macro-no-key = The Grep pattern is not specified.
+grep-macro-no-replacement = The Grep replacement is not specified.
+grep-macro-no-file = The file type is not specified.
+grep-macro-no-folder = The folder to search is not specified.
 
 ## The result of Grep, which is a text in a window of its own
 ##
@@ -170,30 +171,30 @@ grep-macro-no-folder = Destination search folder is unset.
 grep-result-condition = Search Conditions{"  "}
 # In place of the condition: only the names of the files are looked for
 grep-result-file-search = <File Search>
-grep-result-replace-to = Replace To{"           "}
+grep-result-replace-to = Replace With{"         "}
 grep-result-paste = (Paste From Clipboard)
 grep-result-target = Search Target{"        "}
 grep-result-folder = Folder{"               "}
 grep-result-exclude-file = Exclude File{"         "}
 grep-result-exclude-folder = Exclude Folder{"       "}
 # The options, each on a line of its own
-grep-result-sub-folder-yes = (search sub-folders = Yes)
-grep-result-sub-folder-no = (search sub-folders = No)
-grep-result-except-regex = (exclude files = regular expression)
+grep-result-sub-folder-yes = (Search Subfolders = Yes)
+grep-result-sub-folder-no = (Search Subfolders = No)
+grep-result-except-regex = (Exclude files = Regex)
 grep-result-whole-word = (Match Whole Word)
 grep-result-case-yes = (Case Sensitivity = Yes)
 grep-result-case-no = (Case Sensitivity = No)
 # $version is the name and the version of the library
-grep-result-regex = (RegEx:{ $version })
+grep-result-regex = (Regex:{ $version })
 grep-result-charset-auto = (Encoding = Auto-Detect)
 grep-result-charset = (Encoding:{ $name })
-grep-result-lines = (Matching Line displayed)
-grep-result-no-hit-lines = (Not Matching Line displayed)
+grep-result-lines = (Matching lines displayed)
+grep-result-no-hit-lines = (Non-matching lines displayed)
 grep-result-first-part = (Show only first match per line)
-grep-result-parts = (Matching Area only displayed)
+grep-result-parts = (Only matching parts displayed)
 grep-result-file-only = (Show only first match per file)
 # The last lines
-grep-result-suspended = suspended.
+grep-result-suspended = Stopped.
 grep-result-count = { $hits ->
     [one] { $hits } item was found.
    *[other] { $hits } items were found.
@@ -203,17 +204,17 @@ grep-result-replace-count = { $count ->
    *[other] { $count } items replaced.
 }
 # A file that went wrong, among the hits
-grep-result-delete-failed = failed file delete. [{ $path }]
-grep-result-replace-failed = failed file replace. [{ $path }]
-grep-result-write-failed = file write error [{ $path }]
-grep-result-read-failed = file read error [{ $path }]
+grep-result-delete-failed = Failed to delete the file. [{ $path }]
+grep-result-replace-failed = Failed to replace the file. [{ $path }]
+grep-result-write-failed = Could not write to the file. [{ $path }]
+grep-result-read-failed = An error occurred while reading the file. [{ $path }]
 
 ## The dialog of the tag jump
 
 tags-list-title-direct = Direct Tag Jump List
 tags-list-keyword-label = Keyword(K)
 # In place of the label while the list is filled
-tags-list-searching = Keyword Searching...
+tags-list-searching = Searching for the keyword...
 tags-list-ignore-case = Case Insensitive(F)
 tags-list-partial = Match inside string(A)
 tags-list-previous = Previous(P)
@@ -238,7 +239,7 @@ tags-make-up = Up(B)
 tags-make-recursive = Recurse subfolders
 tags-make-command-line = Command line options
 tags-make-create = Create(O)
-tags-make-running = Creating Tag File ...
+tags-make-running = Creating the tag file...
 tags-make-finished = Tag file creation completed.
 # $detail is what ctags or the system says
 tags-make-failed =
@@ -269,8 +270,8 @@ search-migemo-dictionary-path = The path of the MIGEMO dictionary has a characte
 # The hints in the empty boxes of Grep
 grep-key-hint = Text to find (empty: only look for file names)
 grep-folder-hint = Folders to search
-grep-exclude-file-hint = Files to leave out
-grep-exclude-folder-hint = Folders to leave out
+grep-exclude-file-hint = Files to exclude
+grep-exclude-folder-hint = Folders to exclude
 grep-replacement-hint = Text to replace it with
 # Read aloud by a screen reader, not drawn
 grep-key-name = Find what

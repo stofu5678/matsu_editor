@@ -5,6 +5,7 @@
 ### 48db6c7c25e2d98bdf47baab201826b4da8c7303), sakura_lang/sakura_rc_en-US.rc, and were changed: the numbers
 ### and the names in a text are values, and what stands around a text (line breaks, the reason of a failure) is MATSU
 ### Editor's.
+### The English was corrected, and one thing has one word in all the files (docs/translation.md).
 ###
 ### zlib License
 ###
@@ -31,7 +32,7 @@
 # The title of the message boxes on Windows. $bits: 64bit or 32bit
 system-box-title = MATSU Editor ({ $bits })
 # At the end of the output of a command (外部コマンド実行, ワンライナー)
-system-exec-stopped = Suspended.
+system-exec-stopped = Stopped.
 system-exec-exit-code = Program's Exit Code: { $code }
 
 ## Texts of MATSU Editor: the dialogs of the system for files

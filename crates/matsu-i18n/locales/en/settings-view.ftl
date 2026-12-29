@@ -6,6 +6,7 @@
 ### 48db6c7c25e2d98bdf47baab201826b4da8c7303), sakura_lang/sakura_rc_en-US.rc, and were
 ### changed: the access keys are the letters of the Japanese texts, written `(&X)` after the text, and a comment
 ### tells what else.
+### The English was corrected, and one thing has one word in all the files (docs/translation.md).
 ###
 ### zlib License
 ###
@@ -72,7 +73,7 @@ settings-general-group-scroll = Scroll
 # Sakura has "Line Numbers", but it is how many lines a key that is held down scrolls.
 settings-general-repeated-scroll-lines = Number of lines(&N)
 # Sakura has "Very Smooth", but the Japanese text says a little.
-settings-general-repeated-scroll-smooth = Slightly smooth(&S)
+settings-general-repeated-scroll-smooth = Slightly smoother(&S)
 # Sakura has "Mouse wheel vertical page scroll behavior is", which does not tell that the wheel scrolls by pages only
 # together with the chosen button or key.
 settings-general-wheel-page-scroll =
@@ -100,49 +101,49 @@ settings-general-clear-mru-folder = Clear History(&L)...
 
 # The questions of the two buttons (OK and キャンセル), and what is said afterwards
 settings-general-clear-mru-file-question =
-    Deleting recent file history,
-    OK?
+    Are you sure you want to delete
+    the recent file history?
     {""}
 settings-general-clear-mru-file-done =
     Deleted recent file history.
     {""}
 settings-general-clear-mru-folder-question =
-    Deleting recent folder history,
-    OK?
+    Are you sure you want to delete
+    the recent folder history?
     {""}
 settings-general-clear-mru-folder-done =
-    Deleted recent folder history
+    Deleted recent folder history.
     {""}
 
 ## ウィンドウ (the dialog IDD_PROP_WIN)
 
 settings-window-group-basic = Basic Settings
 settings-window-disp-toolbar = Show Toolbar(&T)
-settings-window-disp-funckey-wnd = Show Function Key(&K)
+settings-window-disp-funckey-wnd = Show Function Keys(&K)
 settings-window-disp-status-bar = Show Status Bar(&S)
 settings-window-scroll-bar-horz = Horizontal Scrollbar(&R)
 settings-window-dark-mode = Dark Mode(&D)
 # A note: whether the tab bar is shown is chosen on the page タブバー (settings-page-tab)
-# Sakura has "NB: Tab-Bar display is in the tab bar tab", but the page is called "Tabs".
+# Sakura has "NB: Tab-Bar display is in the tab bar tab", but it is a page here.
 settings-window-tab-bar-note =
     Showing the tab bar is
-    on the page [Tabs]
-settings-window-menu-icon = Menu Icon(&I)
+    on the page [Tab Bar]
+settings-window-menu-icon = Menu Icons(&I)
 settings-window-win-size = Window pos && size(&W)...
 
-settings-window-group-ruler = Ruler / Line Numbering
+settings-window-group-ruler = Ruler / Line Numbers
 settings-window-ruler-height = Ruler Height(&E)
 settings-window-ruler-bottom-space = Ruler and Text spacing(&P)
-settings-window-line-number-right-space = Line number and Text spacing(&L)
+settings-window-line-number-right-space = Line Number and Text spacing(&L)
 
 settings-window-group-splitter = Split Window
-settings-window-splitter-v-scroll = Sync'd to vertical scroll(&V)
-settings-window-splitter-h-scroll = Sync'd to horizontal scroll(&H)
+settings-window-splitter-v-scroll = Sync vertical scroll(&V)
+settings-window-splitter-h-scroll = Sync horizontal scroll(&H)
 
-settings-window-group-funckey = Function Key
+settings-window-group-funckey = Function Keys
 settings-window-funckey-place-top = Top(&O)
 settings-window-funckey-place-bottom = Bottom(&B)
-settings-window-funckey-group-num = Group Button nr.(&G)
+settings-window-funckey-group-num = Buttons per Group(&G)
 
 settings-window-group-language = Language
 # The language of these texts, by its own name: the only choice so far
@@ -199,14 +200,14 @@ settings-main-menu-delete-question =
 settings-main-menu-check-ok = No problems detected.
 # Sakura has "Not include [Common Settings]".
 settings-main-menu-check-no-settings = There is no [Common Settings].
-settings-main-menu-check-too-many-tops = Too many top-level items
-settings-main-menu-check-too-many-rows = Too many items
-settings-main-menu-check-duplicate-key = There is access key duplicate.
-settings-main-menu-check-no-key = There is access key not set.
+settings-main-menu-check-too-many-tops = Too many top-level items.
+settings-main-menu-check-too-many-rows = Too many items.
+settings-main-menu-check-duplicate-key = There are duplicate access keys.
+settings-main-menu-check-no-key = Some access keys are not set.
 
 # Sakura has "Is different format main menu setting file"; this is what it has for the custom menus.
 settings-main-menu-wrong-format =
-    Main Menu setting file's format is wrong.
+    The format of the main menu settings file is wrong.
 
     { $path }
 
@@ -231,20 +232,20 @@ settings-toolbar-wrap = New Line(&W)
 # The rows of the list of buttons that are not a function: a separator, a line break, and a button that MATSU Editor does
 # not know
 settings-toolbar-separator-row = ---------------------
-settings-toolbar-wrap-row = -- Tool Bar Break --
+settings-toolbar-wrap-row = -- Toolbar Break --
 # Sakura has "disabled", but the button is one that is not known.
 settings-toolbar-unknown-row = ----- unknown -----
 
 ## タブバー (the dialog IDD_PROP_TAB)
 
-settings-tab-bar = Show Tab bar(&D)
+settings-tab-bar = Show Tab Bar(&D)
 
 # Sakura has "Automatic Mode", but nothing here is automatic.
 settings-tab-group-mode = Operation Mode
-settings-tab-grouped = Tab-Group uses common window(&B)
+settings-tab-grouped = Group windows into a tab group(&B)
 settings-tab-retain-empty = After closing last document, open a new blank document(&R)
 settings-tab-close-one-win = Closing main window closes only the active file(&C)
-settings-tab-open-new-win = Open in New Window when start from outside(&O)
+settings-tab-open-new-win = Open in New Window when started from outside(&O)
 
 settings-tab-group-appearance = Appearance of Tabs
 settings-tab-icon = Display Icons(&I)
@@ -261,21 +262,21 @@ settings-tab-position-top = Top
 settings-tab-position-bottom = Bottom
 settings-tab-caption = Title(&T)
 
-settings-tab-group-others = Misc
+settings-tab-group-others = Other
 settings-tab-change-by-wheel = Change tabs using mouse Wheel(&W)
 
 ## ステータスバー (the dialog IDD_PROP_STATUSBAR)
 
 settings-status-bar-group-char-code = Character Code
-settings-status-bar-disp-unicode-in-sjis = Display Character Code by Unicode when using SJIS, Latin1(&S)
-settings-status-bar-disp-unicode-in-jis = Display Character Code by Unicode when using JIS(&J)
-settings-status-bar-disp-unicode-in-euc = Display Character Code by Unicode when using EUC(&E)
+settings-status-bar-disp-unicode-in-sjis = Display Character Code as Unicode when using SJIS, Latin1, etc.(&S)
+settings-status-bar-disp-unicode-in-jis = Display Character Code as Unicode when using JIS(&J)
+settings-status-bar-disp-unicode-in-euc = Display Character Code as Unicode when using EUC(&E)
 settings-status-bar-disp-utf8-codepoint = Display Code Point when using UTF-8, CESU-8(&8)
 settings-status-bar-disp-sp-codepoint = Display Code Point for Surrogate Pair(&P)
 
 settings-status-bar-group-char-count = Character Count
 # Sakura has no "Selected", but it is only the count of the selected text.
-settings-status-bar-disp-sel-count-by-byte = Display Selected Character Count by Bytes(&B)   * HIGH LOAD
+settings-status-bar-disp-sel-count-by-byte = Display Selected Character Count in Bytes(&B)   * High load, not recommended
 settings-status-bar-disp-col-by-char = Display Column by Character Count(&C)
 
 ## カスタムメニュー (the dialog IDD_PROP_CUSTMENU)
@@ -305,7 +306,7 @@ settings-custom-menu-export = Export(&X)...
 settings-custom-menu-separator-row = --------------------------
 
 settings-custom-menu-wrong-format =
-    Custom Menu setting file's format is wrong.
+    The format of the custom menu settings file is wrong.
 
     { $path }
 

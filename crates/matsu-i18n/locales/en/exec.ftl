@@ -5,6 +5,7 @@
 ### were changed: the access keys are the letters of the Japanese dialog, written `(N)` after the text, and
 ### a comment says where a text is another one than Sakura's. The texts under "Texts of MATSU Editor" are
 ### not Sakura's.
+### The English was corrected, and one thing has one word in all the files (docs/translation.md).
 ###
 ### zlib License
 ###
@@ -28,9 +29,9 @@
 
 ## The dialog 「ファイル名を指定して実行」
 
-exec-dialog-title = Execute an external command
+exec-dialog-title = Run External Command
 exec-dialog-name = Name(N)
-exec-dialog-note = [Note] $F=Editor Filename, $$=$
+exec-dialog-note = [Note] $F=Editor File Name, $$=$
 exec-dialog-get-stdout = Capture Standard Output(S)
 # Sakura has "Std Out Redirect Address", which reads as a postal address, not as the place the output goes to.
 exec-dialog-redirect = Send Standard Output To
@@ -39,7 +40,7 @@ exec-dialog-to-window = Editor Window(C)
 # Sakura has "Capture Standard Input", but the box sends the selection or the document to the command.
 exec-dialog-send-stdin = Send to Standard Input(I)
 exec-dialog-cur-dir = Current Directory(R)
-exec-dialog-run = Exec(E)
+exec-dialog-run = Run(E)
 
 ## Texts of MATSU Editor in the same dialog
 
@@ -63,7 +64,7 @@ exec-running-stopping = Stopping...
 exec-busy = Another command is running. Wait until it has ended, and then run this.
 # STR_EDITVIEW_EXECCMD_ERR, with the command line and an error
 exec-failed =
-    Failed to execute command.
+    Failed to run the command.
 
     { $command }
 
