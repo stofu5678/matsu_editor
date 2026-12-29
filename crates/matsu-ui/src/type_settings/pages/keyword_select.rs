@@ -24,6 +24,7 @@ use gpui::{
 use gpui_component::button::Button;
 use gpui_component::{Disableable as _, h_flex, v_flex};
 use matsu_config::settings::{ColorSet, DocumentTypes};
+use matsu_i18n::tr;
 
 use super::super::ids::{COLOR_SEL, Field, KEYWORD_NAMES, KEYWORD_SETS, item_key};
 use super::super::values::names_value;
@@ -104,8 +105,8 @@ pub(in crate::type_settings) fn chooser_name(slot: usize, chosen: i32, names: &[
         .ok()
         .and_then(|at| names.get(at))
         .filter(|name| !name.is_empty())
-        .map_or("なし", String::as_str);
-    format!("強調キーワード{}: {set}", slot + 1)
+        .map_or(tr!("types-keyword-none"), String::as_str);
+    tr!("types-keyword-slot-name", number = slot + 1, set = set)
 }
 
 /// The first keyword set: the list `IDC_COMBO_SET`.
@@ -120,7 +121,7 @@ pub(in crate::type_settings) fn first_set(
     h_flex()
         .gap_2()
         .items_center()
-        .child("強調キーワード1")
+        .child(tr!("types-keyword-slot", number = 1))
         .child(child::set_dropdown(
             "keyword-set-1",
             chooser_name(0, chosen, &names),
@@ -234,7 +235,7 @@ impl Render for KeywordSelectDialog {
                     .child(
                         div()
                             .w(px(110.))
-                            .child(format!("強調キーワード{}", slot + 1)),
+                            .child(tr!("types-keyword-slot", number = slot + 1)),
                     )
                     .child(child::set_dropdown(
                         ("keyword-select", slot),
@@ -252,7 +253,7 @@ impl Render for KeywordSelectDialog {
         div()
             .id("keyword-select-dialog")
             .role(Role::Dialog)
-            .aria_label("強調キーワードの設定")
+            .aria_label(tr!("types-keyword-title"))
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::on_key_down))
             .size_full()
@@ -270,17 +271,17 @@ impl Render for KeywordSelectDialog {
                     .justify_end()
                     .child(
                         Button::new("keyword-select-ok")
-                            .label("OK")
+                            .label(tr!("common-button-ok"))
                             .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx))),
                     )
                     .child(
                         Button::new("keyword-select-cancel")
-                            .label("キャンセル(X)")
+                            .label(tr!("common-button-cancel"))
                             .on_click(|_, window, _| window.remove_window()),
                     )
                     .child(
                         Button::new("keyword-select-help")
-                            .label("ヘルプ(H)")
+                            .label(tr!("common-button-help"))
                             .disabled(true),
                     ),
             )
@@ -329,7 +330,7 @@ impl CommonSettingsDialog {
         let watched = sheet.clone();
         child::open(
             cx,
-            "強調キーワードの設定",
+            tr!("types-keyword-title"),
             330.,
             470.,
             move |window, cx| {

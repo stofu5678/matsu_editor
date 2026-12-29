@@ -53,6 +53,7 @@ use matsu_config::Profile;
 use matsu_config::settings::builtin_types::{BUILTIN_TYPE_COUNT, added_type_name};
 use matsu_config::settings::type_rules::MAX_REGEX_KEYWORDS;
 use matsu_config::settings::{DocumentTypes, TypeSettings};
+use matsu_i18n::{Key, key};
 
 use crate::common_settings::CommonSettingsDialog;
 use crate::common_settings::model::{Control, Values};
@@ -60,13 +61,13 @@ use crate::common_settings::{SheetPage, model};
 use crate::settings::UserSettings;
 
 /// The names of the pages, in Sakura's order (`TypePropSheetInfoList`, `STR_PROPTYPE_*`).
-pub(crate) const PAGE_TITLES: [&str; 6] = [
-    "スクリーン",
-    "カラー",
-    "ウィンドウ",
-    "支援",
-    "正規表現キーワード",
-    "キーワードヘルプ",
+pub(crate) const PAGE_TITLES: [Key; 6] = [
+    key!("types-page-screen"),
+    key!("types-page-color"),
+    key!("types-page-window"),
+    key!("types-page-support"),
+    key!("types-page-regex"),
+    key!("types-page-keyhelp"),
 ];
 
 /// What OK needs to know about the type the sheet was opened for.

@@ -13,6 +13,7 @@
 use std::sync::OnceLock;
 
 use matsu_core::encoding::Encoding;
+use matsu_i18n::{Key, key, tr};
 
 use super::super::ids::{
     BG_BROWSE, BG_OFFSET_X, BG_OFFSET_Y, BG_PATH, BG_POS, BG_REPEAT_X, BG_REPEAT_Y, BG_SCROLL_X,
@@ -20,6 +21,7 @@ use super::super::ids::{
     DEFAULT_EOL, IME_STATE, IME_SWITCH, LINE_NUM_MODE, LINE_NUM_WIDTH, LINE_TERM_CHAR,
     LINE_TERM_TYPE, PRIOR_CESU8, USE_DOC_ICON,
 };
+use crate::common_settings::label::Choices;
 use crate::common_settings::model::{Control, Item, Value, Values};
 
 /// `aszEolStr` and `aeEolType`: the line endings of a new document.
@@ -33,7 +35,8 @@ pub(in crate::type_settings) const EOLS: &[(&str, i32)] = &[
 ];
 
 /// The encodings a new document may have: `CCodeTypesForCombobox` without those that are not
-/// `CanDefault` (`sakura_core/charset/charset.cpp`), by their long names.
+/// `CanDefault` (`sakura_core/charset/charset.cpp`), by their long names, which are the same in every
+/// language, as in the status bar.
 pub(in crate::type_settings) const CODES: &[(&str, i32)] = &[
     ("SJIS", 0),
     ("EUC-JP", 2),
@@ -45,29 +48,32 @@ pub(in crate::type_settings) const CODES: &[(&str, i32)] = &[
 ];
 
 /// `ImeSwitchArr`.
-pub(in crate::type_settings) const IME_SWITCHES: &[(&str, i32)] =
-    &[("そのまま", 0), ("常にON", 1), ("常にOFF", 2)];
+pub(in crate::type_settings) const IME_SWITCHES: &[(Key, i32)] = &[
+    (key!("types-window-ime-switch-keep"), 0),
+    (key!("types-window-ime-switch-on"), 1),
+    (key!("types-window-ime-switch-off"), 2),
+];
 
 /// `ImeStateArr`.
-pub(in crate::type_settings) const IME_STATES: &[(&str, i32)] = &[
-    ("標準設定", 0),
-    ("全角", 1),
-    ("全角ひらがな", 2),
-    ("全角カタカナ", 3),
-    ("無変換", 4),
+pub(in crate::type_settings) const IME_STATES: &[(Key, i32)] = &[
+    (key!("types-window-ime-state-default"), 0),
+    (key!("types-window-ime-state-full"), 1),
+    (key!("types-window-ime-state-hiragana"), 2),
+    (key!("types-window-ime-state-katakana"), 3),
+    (key!("types-window-ime-state-no-conversion"), 4),
 ];
 
 /// `STR_IMAGE_POS1` to `STR_IMAGE_POS9`: where the background image is.
-pub(in crate::type_settings) const IMAGE_POSITIONS: &[(&str, i32)] = &[
-    ("左上", 0),
-    ("右上", 1),
-    ("左下", 2),
-    ("右下", 3),
-    ("中央", 4),
-    ("中央上", 5),
-    ("中央下", 6),
-    ("中央左", 7),
-    ("中央右", 8),
+pub(in crate::type_settings) const IMAGE_POSITIONS: &[(Key, i32)] = &[
+    (key!("types-window-bg-pos-top-left"), 0),
+    (key!("types-window-bg-pos-top-right"), 1),
+    (key!("types-window-bg-pos-bottom-left"), 2),
+    (key!("types-window-bg-pos-bottom-right"), 3),
+    (key!("types-window-bg-pos-center"), 4),
+    (key!("types-window-bg-pos-top-center"), 5),
+    (key!("types-window-bg-pos-bottom-center"), 6),
+    (key!("types-window-bg-pos-center-left"), 7),
+    (key!("types-window-bg-pos-center-right"), 8),
 ];
 
 /// The line number is of the rows of the wrapped text (0) or of the lines (1)
@@ -86,8 +92,8 @@ pub(in crate::type_settings) fn code_uses_bom(code: i32) -> bool {
 /// The code pages the combo box gets after C&P is checked (`CCodePage::AddComboCodePages`):
 /// those MATSU Editor can read and write, by their number, with the name and the description.
 /// Sakura lists the code pages installed in Windows; the ones MATSU Editor has no table for
-/// (437, 850, ISO-2022-KR and the like) are not in the list, so they cannot be chosen (see
-/// [`CODE_PAGE_NOTE`]).
+/// (437, 850, ISO-2022-KR and the like) are not in the list, so they cannot be chosen (the note under
+/// the list says so). Like [`CODES`], these are names and no words of a language, so they may be kept.
 pub(in crate::type_settings) fn code_page_options() -> &'static [(&'static str, i32)] {
     static OPTIONS: OnceLock<Vec<(&'static str, i32)>> = OnceLock::new();
     OPTIONS.get_or_init(|| {
@@ -104,19 +110,6 @@ pub(in crate::type_settings) fn code_page_options() -> &'static [(&'static str, 
     })
 }
 
-/// Why some code pages are not in the list.
-const CODE_PAGE_NOTE: &str = "CP で選べるのは、MATSU Editor が変換表を持つコードページだけです。\
-    437・850 などの OEM のコードページと、ISO-2022-KR など変換表のないものは、選べません。\
-    Windows の変換機能を使わず、どの OS でも同じ結果にするためです。";
-
-/// The reason the IME at start is greyed out where the OS does not allow it.
-const IME_NOTE: &str = "この OS では、アプリから IME のオン・オフと入力モードを決められないため、使えません。\
-    (Windows の IMM32 だけが、アプリから IME を操作できます。)";
-
-/// The reason the document icon is greyed out where the OS does not allow it.
-const DOC_ICON_NOTE: &str = "この OS では、ウィンドウのアイコンを文書ごとに変えられないため、使えません。\
-    (タブのアイコンは、「タブバー」の「アイコン表示」で決まります。)";
-
 /// `IDC_BUTTON_BACKIMG_PATH_SEL`: chooses the image (`SelectFile` with `*.bmp;*.jpg;*.jpeg;*.png`).
 /// The title of the dialog is MATSU Editor's own wording (ADR-0018 type F: Sakura has none).
 fn browse_background_image(
@@ -129,7 +122,7 @@ fn browse_background_image(
         window,
         cx,
         BG_PATH,
-        "背景画像ファイルの選択",
+        tr!("types-window-bg-title"),
         Some(BACKGROUND_IMAGE_WILDCARD),
     );
 }
@@ -191,37 +184,55 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
     vec![
         Item::Columns(vec![
             vec![Item::group(
-                "デフォルトの文字コード",
+                key!("types-window-group-default-code"),
                 vec![
                     Item::Row(vec![
-                        Control::choice(DEFAULT_EOL, "改行コード(&E)", "", 1, EOLS).into(),
-                        Control::check(DEFAULT_BOM, "&BOM", "", false)
+                        Control::choice(
+                            DEFAULT_EOL,
+                            key!("types-window-default-eol"),
+                            "",
+                            1,
+                            Choices::Names(EOLS),
+                        )
+                        .into(),
+                        Control::check(DEFAULT_BOM, key!("types-window-default-bom"), "", false)
                             .when(bom_is_possible)
                             .into(),
                     ]),
                     Item::Row(vec![
-                        Control::choice(DEFAULT_CODE, "文字コード(&C)", "", 4, CODES)
-                            .on_change(code_changed)
-                            .into(),
-                        Control::check(CODE_PAGE, "C&P", "", false)
+                        Control::choice(
+                            DEFAULT_CODE,
+                            key!("types-window-default-code"),
+                            "",
+                            4,
+                            Choices::Names(CODES),
+                        )
+                        .on_change(code_changed)
+                        .into(),
+                        Control::check(CODE_PAGE, key!("types-window-code-page"), "", false)
                             .when(code_page_not_chosen_yet)
                             .into(),
                     ]),
-                    Control::choice(CODE_PAGE_NUMBER, "コードページ", "", 4, code_page_options())
-                        .on_change(code_changed)
-                        .when(code_page_chosen)
-                        .into(),
-                    Item::label(CODE_PAGE_NOTE),
-                    Control::check(PRIOR_CESU8, "自動判別時にCESU-8 を優先する(&U)", "", false)
-                        .into(),
+                    Control::choice(
+                        CODE_PAGE_NUMBER,
+                        key!("types-window-code-page-number"),
+                        "",
+                        4,
+                        Choices::Names(code_page_options()),
+                    )
+                    .on_change(code_changed)
+                    .when(code_page_chosen)
+                    .into(),
+                    Item::label(key!("types-window-code-page-note")),
+                    Control::check(PRIOR_CESU8, key!("types-window-prior-cesu8"), "", false).into(),
                 ],
             )],
             vec![Item::group(
-                "起動時のIME (日本語入力変換)",
+                key!("types-window-group-ime"),
                 vec![
                     windows_only(Control::choice(
                         IME_SWITCH,
-                        "ON/OFF状態(&M)",
+                        key!("types-window-ime-switch"),
                         "",
                         0,
                         IME_SWITCHES,
@@ -229,7 +240,7 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
                     .into(),
                     windows_only(Control::choice(
                         IME_STATE,
-                        "入力モード(&D)",
+                        key!("types-window-ime-state"),
                         "",
                         0,
                         IME_STATES,
@@ -237,30 +248,30 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
                     .into(),
                 ]
                 .into_iter()
-                .chain((!cfg!(windows)).then_some(Item::label(IME_NOTE)))
+                .chain((!cfg!(windows)).then_some(Item::label(key!("types-window-ime-note"))))
                 .collect(),
             )],
         ]),
         Item::group(
-            "ウィンドウ",
+            key!("types-window-group-window"),
             vec![Item::from(windows_only(Control::check(
                 USE_DOC_ICON,
-                "文書アイコンを使う(&O)",
+                key!("types-window-use-doc-icon"),
                 "",
                 false,
             )))]
             .into_iter()
-            .chain((!cfg!(windows)).then_some(Item::label(DOC_ICON_NOTE)))
+            .chain((!cfg!(windows)).then_some(Item::label(key!("types-window-doc-icon-note"))))
             .collect(),
         ),
         Item::Columns(vec![
             vec![
                 Item::group(
-                    "行番号の表示",
+                    key!("types-window-group-line-num"),
                     vec![
                         Control::radio(
                             LINE_NUM_MODE,
-                            "折り返し単位(&R)",
+                            key!("types-window-line-num-rows"),
                             "",
                             NUMBER_ROWS,
                             NUMBER_LINES,
@@ -268,7 +279,7 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
                         .into(),
                         Control::radio(
                             LINE_NUM_MODE,
-                            "改行単位(&W)",
+                            key!("types-window-line-num-lines"),
                             "",
                             NUMBER_LINES,
                             NUMBER_LINES,
@@ -276,7 +287,7 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
                         .into(),
                         Control::number(
                             LINE_NUM_WIDTH,
-                            "桁数",
+                            key!("types-window-line-num-width"),
                             "",
                             width_min,
                             width_min,
@@ -287,46 +298,105 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
                     ],
                 ),
                 Item::group(
-                    "行番号区切り",
+                    key!("types-window-group-line-term"),
                     vec![
-                        Control::radio(LINE_TERM_TYPE, "なし(&N)", "", 0, 1).into(),
-                        Control::radio(LINE_TERM_TYPE, "縦線(&V)", "", 1, 1).into(),
-                        Control::radio(LINE_TERM_TYPE, "任意(&Y)", "", 2, 1).into(),
-                        Control::text(LINE_TERM_CHAR, "半角(&S)", "", ":")
+                        Control::radio(
+                            LINE_TERM_TYPE,
+                            key!("types-window-line-term-none"),
+                            "",
+                            0,
+                            1,
+                        )
+                        .into(),
+                        Control::radio(
+                            LINE_TERM_TYPE,
+                            key!("types-window-line-term-line"),
+                            "",
+                            1,
+                            1,
+                        )
+                        .into(),
+                        Control::radio(
+                            LINE_TERM_TYPE,
+                            key!("types-window-line-term-other"),
+                            "",
+                            2,
+                            1,
+                        )
+                        .into(),
+                        Control::text(LINE_TERM_CHAR, key!("types-window-line-term-char"), "", ":")
                             .when(separator_is_a_character)
                             .into(),
                     ],
                 ),
             ],
             vec![Item::group(
-                "背景画像",
+                key!("types-window-group-bg"),
                 vec![
                     Item::Row(vec![
                         Control::text(BG_PATH, "", "", "")
-                            .named("背景画像のファイル")
+                            .named(key!("types-window-bg-path-name"))
                             .into(),
-                        Control::button(BG_BROWSE, "...", browse_background_image)
-                            .named("背景画像のファイルを参照")
-                            .into(),
-                    ]),
-                    Item::Row(vec![
-                        Control::choice(BG_POS, "表示位置", "", 0, IMAGE_POSITIONS).into(),
-                    ]),
-                    Item::Row(vec![
-                        Control::number(BG_OFFSET_X, "Offset X", "", 0, -99999, 99999).into(),
-                        Control::number(BG_OFFSET_Y, "Offset Y", "", 0, -99999, 99999).into(),
-                    ]),
-                    Item::Row(vec![
-                        Control::check(BG_REPEAT_X, "Repeat X", "", true).into(),
-                        Control::check(BG_REPEAT_Y, "Repeat Y", "", true).into(),
-                    ]),
-                    Item::Row(vec![
-                        Control::check(BG_SCROLL_X, "Scroll X", "", true).into(),
-                        Control::check(BG_SCROLL_Y, "Scroll Y", "", true).into(),
-                    ]),
-                    Control::number(BG_TRANSPARENCY, "透明度", "", 0, 0, 255)
-                        .spin()
+                        Control::button(
+                            BG_BROWSE,
+                            key!("types-window-bg-browse"),
+                            browse_background_image,
+                        )
+                        .named(key!("types-window-bg-browse-name"))
                         .into(),
+                    ]),
+                    Item::Row(vec![
+                        Control::choice(
+                            BG_POS,
+                            key!("types-window-bg-pos"),
+                            "",
+                            0,
+                            IMAGE_POSITIONS,
+                        )
+                        .into(),
+                    ]),
+                    Item::Row(vec![
+                        Control::number(
+                            BG_OFFSET_X,
+                            key!("types-window-bg-offset-x"),
+                            "",
+                            0,
+                            -99999,
+                            99999,
+                        )
+                        .into(),
+                        Control::number(
+                            BG_OFFSET_Y,
+                            key!("types-window-bg-offset-y"),
+                            "",
+                            0,
+                            -99999,
+                            99999,
+                        )
+                        .into(),
+                    ]),
+                    Item::Row(vec![
+                        Control::check(BG_REPEAT_X, key!("types-window-bg-repeat-x"), "", true)
+                            .into(),
+                        Control::check(BG_REPEAT_Y, key!("types-window-bg-repeat-y"), "", true)
+                            .into(),
+                    ]),
+                    Item::Row(vec![
+                        Control::check(BG_SCROLL_X, key!("types-window-bg-scroll-x"), "", true)
+                            .into(),
+                        Control::check(BG_SCROLL_Y, key!("types-window-bg-scroll-y"), "", true)
+                            .into(),
+                    ]),
+                    Control::number(
+                        BG_TRANSPARENCY,
+                        key!("types-window-bg-transparency"),
+                        "",
+                        0,
+                        0,
+                        255,
+                    )
+                    .spin()
+                    .into(),
                 ],
             )],
         ]),

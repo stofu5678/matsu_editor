@@ -18,12 +18,11 @@
 
 use std::path::{Path, PathBuf};
 
-use gpui::PromptLevel;
-
 use matsu_config::Profile;
 use matsu_config::settings::KeyHelpDict;
 use matsu_config::settings::type_rules::{DICT_ABOUT_LEN, MAX_KEYHELP_FILES};
 use matsu_core::encoding::Encoding;
+use matsu_i18n::{Key, key, tr};
 
 use super::super::ids::{
     KEYHELP_ALL_SEARCH, KEYHELP_EXPORT, KEYHELP_IMPORT, KEYHELP_KEY_DISP, KEYHELP_LIST,
@@ -34,17 +33,22 @@ use crate::common_settings::CommonSettingsDialog;
 use crate::common_settings::label::Label;
 use crate::common_settings::model::{Control, Item, Values};
 use crate::common_settings::table::{Column, Op, Row, Storage, TableSpec};
+use crate::common_settings::transfer::{cannot_export, cannot_open, exported, say};
 use crate::file_dialog::{self, Ask};
 
 /// `STR_KEYHELP_RMENU_NONE`, `_TOP` and `_BOTTOM` (`EKeyHelpRMenuType`): whether the right-click
 /// menu shows the meaning of the word, and where.
-pub(in crate::type_settings) const RMENU_TYPES: &[(&str, i32)] =
-    &[("表示しない", 0), ("先頭に表示", 1), ("末尾に表示", 2)];
+pub(in crate::type_settings) const RMENU_TYPES: &[(Key, i32)] = &[
+    (key!("types-keyhelp-rmenu-none"), 0),
+    (key!("types-keyhelp-rmenu-top"), 1),
+    (key!("types-keyhelp-rmenu-bottom"), 2),
+];
 
 /// `KEYHELP_RMENU_TOP`: the default (`CType.cpp`).
 pub(in crate::type_settings) const RMENU_DEFAULT: i32 = 1;
 
-/// How the list shows a dictionary that is used and one that is not.
+/// What the row holds, and the list shows, for a dictionary that is used and for one that is not. The user types
+/// these signs in the box and the page compares them, so they are the same in every language.
 pub(in crate::type_settings) const USED: &str = "○";
 pub(in crate::type_settings) const NOT_USED: &str = "×";
 
@@ -52,22 +56,22 @@ pub(in crate::type_settings) const NOT_USED: &str = "×";
 pub(in crate::type_settings) static LIST: TableSpec = TableSpec {
     columns: &[
         Column {
-            title: Label::Raw("辞書ファイル"),
-            edit_label: Label::Raw("辞書ファイル"),
+            title: Label::Key(key!("types-keyhelp-list-path")),
+            edit_label: Label::Key(key!("types-keyhelp-list-path-edit")),
             key: "",
             width: 45,
             max_chars: 259,
         },
         Column {
-            title: Label::Raw("辞書の説明"),
-            edit_label: Label::Raw("辞書の説明"),
+            title: Label::Key(key!("types-keyhelp-list-about")),
+            edit_label: Label::Key(key!("types-keyhelp-list-about-edit")),
             key: "",
             width: 40,
             max_chars: DICT_ABOUT_LEN - 1,
         },
         Column {
-            title: Label::Raw("使用"),
-            edit_label: Label::Raw("使用(○/×)"),
+            title: Label::Key(key!("types-keyhelp-list-use")),
+            edit_label: Label::Key(key!("types-keyhelp-list-use-edit")),
             key: "",
             width: 10,
             max_chars: 1,
@@ -89,7 +93,7 @@ pub(in crate::type_settings) static LIST: TableSpec = TableSpec {
         store: |_, _| Ok(false),
     },
     // `STR_PROPTYPKEYHELP_ERR_REG1`
-    full_message: Label::Raw("これ以上登録できません。"),
+    full_message: Label::Key(key!("types-keyhelp-full")),
     prepare: Some(prepare),
     confirm: None,
 };
@@ -155,7 +159,7 @@ fn prepare(
         .any(|(i, other)| Some(i) != updating && other[0] == path);
     if repeated {
         // `STR_PROPTYPKEYHELP_ERR_REG2`
-        return Err("既に登録済みの辞書です。".to_owned());
+        return Err(tr!("types-keyhelp-already").to_owned());
     }
     let typed = Path::new(&path);
     let full = match base {
@@ -165,7 +169,7 @@ fn prepare(
     // Only the start of the file is needed; a dictionary can be large.
     let bytes = read_start(&full)
         // `STR_PROPTYPKEYHELP_ERR_OPEN`
-        .map_err(|_| format!("ファイルを開けませんでした。\n\n{path}"))?;
+        .map_err(|_| cannot_open(typed))?;
     row[1] = about_of(&first_line(&bytes));
     // The check box of the new row is on; a × typed in the box keeps it off.
     if row[2] != NOT_USED {
@@ -189,11 +193,6 @@ fn feature_on(values: &Values) -> bool {
     values.bool(USE_KEYHELP)
 }
 
-fn say(message: &str, window: &mut gpui::Window, cx: &mut gpui::Context<CommonSettingsDialog>) {
-    // Nobody waits for this answer.
-    crate::boxes::tell(window, PromptLevel::Info, message, None, cx);
-}
-
 /// The folder of the settings file, where a relative path starts.
 fn ini_dir(cx: &gpui::App) -> Option<PathBuf> {
     crate::doc_types::with_user(cx, |user| {
@@ -212,7 +211,10 @@ fn import_list(
     let receiver = file_dialog::ask(
         window,
         cx,
-        Ask::open(false).titled("キーワードヘルプのインポート", "インポート"),
+        Ask::open(false).titled(
+            tr!("types-keyhelp-import-title"),
+            tr!("types-keyhelp-import-choose"),
+        ),
     );
     cx.spawn_in(window, async move |this, cx| {
         let chosen = receiver.await.ok().flatten();
@@ -232,12 +234,7 @@ pub(in crate::type_settings) fn import_file(
     cx: &mut gpui::Context<CommonSettingsDialog>,
 ) {
     let Ok(bytes) = std::fs::read(path) else {
-        // `STR_IMPEXP_ERR_FILEOPEN`
-        say(
-            &format!("ファイルを開けませんでした。\n\n{}", path.display()),
-            window,
-            cx,
-        );
+        say(&cannot_open(path), window, cx);
         return;
     };
     let base = ini_dir(cx);
@@ -290,42 +287,40 @@ pub(in crate::type_settings) fn export_file(
     let written = std::fs::write(path, keyhelp_io::export(&dicts)).is_ok();
     say(
         &if written {
-            // `STR_IMPEXP_OK_EXPORT`
-            format!("ファイルをエクスポートしました。\n\n{}", path.display())
+            exported(path)
         } else {
-            // `STR_IMPEXP_ERR_EXPORT`
-            format!("エクスポート出来ませんでした。\n\n{}", path.display())
+            cannot_export(path)
         },
         window,
         cx,
     );
 }
 
-fn check(id: &'static str, label: &'static str) -> Item {
+fn check(id: &'static str, label: Key) -> Item {
     Control::check(id, label, "", false).when(feature_on).into()
 }
 
 pub(in crate::type_settings) fn items() -> Vec<Item> {
     vec![
-        Control::check(USE_KEYHELP, "キーワードヘルプ機能を使う(&K)", "", false).into(),
-        Control::table(KEYHELP_LIST, "辞書ファイル一覧(&L)", &LIST)
+        Control::check(USE_KEYHELP, key!("types-keyhelp-use"), "", false).into(),
+        Control::table(KEYHELP_LIST, key!("types-keyhelp-list"), &LIST)
             .when(feature_on)
             .into(),
         Item::Row(vec![
-            check(KEYHELP_ALL_SEARCH, "ヒットした次の辞書も検索(&A)"),
-            Control::button(KEYHELP_IMPORT, "インポート(&I)...", import_list)
+            check(KEYHELP_ALL_SEARCH, key!("types-keyhelp-all-search")),
+            Control::button(KEYHELP_IMPORT, key!("types-keyhelp-import"), import_list)
                 .when(feature_on)
                 .into(),
-            Control::button(KEYHELP_EXPORT, "エクスポート(&X)...", export_list)
+            Control::button(KEYHELP_EXPORT, key!("types-keyhelp-export"), export_list)
                 .when(feature_on)
                 .into(),
         ]),
-        check(KEYHELP_KEY_DISP, "キーワードも表示する(&W)"),
+        check(KEYHELP_KEY_DISP, key!("types-keyhelp-key-disp")),
         Item::Row(vec![
-            check(KEYHELP_PREFIX, "選択範囲で前方一致検索(&P)"),
+            check(KEYHELP_PREFIX, key!("types-keyhelp-prefix")),
             Control::choice(
                 KEYHELP_RMENU,
-                "右クリックメニュー(&R)",
+                key!("types-keyhelp-rmenu"),
                 "",
                 RMENU_DEFAULT,
                 RMENU_TYPES,
@@ -338,6 +333,8 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
 
 #[cfg(test)]
 mod tests {
+    use matsu_i18n::Language;
+
     use super::*;
 
     #[test]
@@ -348,6 +345,14 @@ mod tests {
             about_of(&"あ".repeat(80)).chars().count(),
             DICT_ABOUT_LEN - 1
         );
+    }
+
+    #[test]
+    fn the_signs_that_the_box_takes_are_named_beside_it_in_every_language() {
+        for language in Language::ALL {
+            let label = key!("types-keyhelp-list-use-edit").text_for(language);
+            assert!(label.contains(USED) && label.contains(NOT_USED), "{label}");
+        }
     }
 
     #[test]

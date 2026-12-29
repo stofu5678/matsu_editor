@@ -12,6 +12,8 @@ pub(crate) enum Label {
     Empty,
     /// A text of the language files.
     Key(Key),
+    /// A name that is the same in every language, such as the name of an encoding.
+    Name(&'static str),
     /// A text of a page that has not moved to the language files yet. It goes away, with the `From` of a `&str`
     /// and [`Choices::Raw`], when the last page has moved (the end of stage 2c of ADR-0036).
     Raw(&'static str),
@@ -23,7 +25,7 @@ impl Label {
         match self {
             Label::Empty => "",
             Label::Key(key) => key.text(),
-            Label::Raw(text) => text,
+            Label::Name(text) | Label::Raw(text) => text,
         }
     }
 }
@@ -45,6 +47,8 @@ impl From<&'static str> for Label {
 #[derive(Clone, Copy)]
 pub(crate) enum Choices {
     Keys(&'static [(Key, i32)]),
+    /// Names that are the same in every language ([`Label::Name`]).
+    Names(&'static [(&'static str, i32)]),
     /// The table of a page that has not moved yet ([`Label::Raw`]).
     Raw(&'static [(&'static str, i32)]),
 }
@@ -56,7 +60,7 @@ impl Choices {
     pub(crate) fn len(self) -> usize {
         match self {
             Choices::Keys(table) => table.len(),
-            Choices::Raw(table) => table.len(),
+            Choices::Names(table) | Choices::Raw(table) => table.len(),
         }
     }
 
@@ -64,7 +68,7 @@ impl Choices {
     pub(crate) fn value(self, index: usize) -> i32 {
         match self {
             Choices::Keys(table) => table[index].1,
-            Choices::Raw(table) => table[index].1,
+            Choices::Names(table) | Choices::Raw(table) => table[index].1,
         }
     }
 
@@ -76,6 +80,7 @@ impl Choices {
     pub(crate) fn iter(self) -> impl Iterator<Item = (Label, i32)> {
         (0..self.len()).map(move |index| match self {
             Choices::Keys(table) => (table[index].0.into(), table[index].1),
+            Choices::Names(table) => (Label::Name(table[index].0), table[index].1),
             Choices::Raw(table) => (table[index].0.into(), table[index].1),
         })
     }
@@ -125,7 +130,11 @@ mod tests {
             (key!("common-box-cancel"), 5),
         ];
         const RAW: [(&str, i32); 2] = [("OK", 3), ("キャンセル", 5)];
-        for choices in [Choices::from(KEYS), Choices::from(&RAW)] {
+        for choices in [
+            Choices::from(KEYS),
+            Choices::Names(&RAW),
+            Choices::from(&RAW),
+        ] {
             let read: Vec<_> = choices.iter().map(|(l, v)| (l.text(), v)).collect();
             assert_eq!(read, RAW);
             assert_eq!(choices.values().collect::<Vec<_>>(), [3, 5]);

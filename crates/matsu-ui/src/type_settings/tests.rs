@@ -10,6 +10,7 @@ use matsu_commands::command::Arg;
 use matsu_commands::sakura::FUNCTIONS;
 use matsu_config::Profile;
 use matsu_config::settings::{ColorSet, DocumentTypes, TypeSettings};
+use matsu_i18n::{Key, Language, key};
 
 use super::ids::*;
 use super::pages::color::{COLOR_ITEMS, STRING_TYPES};
@@ -212,7 +213,7 @@ fn ints(ini: &Ini, index: usize) -> Vec<i32> {
 fn the_pages_are_in_sakuras_order() {
     // `TypePropSheetInfoList` in `CPropTypes.cpp`.
     assert_eq!(
-        PAGE_TITLES,
+        PAGE_TITLES.map(Key::text),
         [
             "スクリーン",
             "カラー",
@@ -224,7 +225,7 @@ fn the_pages_are_in_sakuras_order() {
     );
     let list = pages(0);
     let titles: Vec<&str> = list.iter().map(|p| p.title.text()).collect();
-    assert_eq!(titles, PAGE_TITLES);
+    assert_eq!(titles, PAGE_TITLES.map(Key::text));
     let filled: Vec<bool> = list.iter().map(|p| p.items.is_some()).collect();
     assert_eq!(filled, [true; 6]);
 }
@@ -1452,6 +1453,17 @@ fn a_code_page_without_a_table_stays_as_the_file_has_it(cx: &mut TestAppContext)
         ini.get("Types(0)", "eDefaultCodetype").as_deref(),
         Some("437")
     );
+}
+
+#[test]
+fn the_note_on_the_document_icon_names_the_page_and_the_box_as_they_are_shown() {
+    for language in Language::ALL {
+        let note = key!("types-window-doc-icon-note").text_for(language);
+        let page = key!("settings-page-tab").text_for(language);
+        let label = key!("settings-tab-icon").text_for(language);
+        let name = crate::a11y::plain_name(label);
+        assert!(note.contains(page) && note.contains(&name), "{note}");
+    }
 }
 
 #[test]

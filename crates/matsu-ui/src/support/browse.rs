@@ -7,6 +7,8 @@
 
 use std::path::{Path, PathBuf};
 
+use matsu_i18n::tr;
+
 use crate::common_settings::CommonSettingsDialog;
 use crate::file_dialog::{self, Ask};
 
@@ -67,7 +69,7 @@ pub(crate) fn browse_into_filtered(
     let mut ask = Ask::open(false)
         .start(start)
         .name(name)
-        .titled(title, "選択");
+        .titled(title, tr!("common-button-select"));
     if let Some(wildcard) = wildcard {
         // `EFITER_NONE`: the list has this one entry and no "all files".
         ask = ask.file_types(vec![matsu_platform::dialog::FileFilter {
@@ -109,7 +111,13 @@ pub(crate) fn browse_folder_into(
     let start = Some(full)
         .filter(|path| !text.is_empty() && path.is_dir())
         .or_else(|| ini_dir.clone());
-    let receiver = file_dialog::ask(window, cx, Ask::folder().start(start).titled(title, "選択"));
+    let receiver = file_dialog::ask(
+        window,
+        cx,
+        Ask::folder()
+            .start(start)
+            .titled(title, tr!("common-button-select")),
+    );
     cx.spawn_in(window, async move |this, cx| {
         let chosen = receiver.await.ok().flatten();
         if let Some(path) = chosen.and_then(|paths| paths.into_iter().next()) {

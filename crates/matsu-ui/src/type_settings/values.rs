@@ -141,7 +141,7 @@ pub(super) fn tab_view_string(text: &str) -> String {
 
 /// `value` if the list has it, else the first of the list (the selection `SetData` makes when
 /// the file has a value the list does not, `nSelPos = 0`).
-fn in_list(value: i32, options: &[(&str, i32)]) -> i32 {
+fn in_list<T>(value: i32, options: &[(T, i32)]) -> i32 {
     if options.iter().any(|(_, v)| *v == value) {
         value
     } else {
