@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.35.0](https://github.com/stofu5678/matsu_editor/compare/v0.34.0...v0.35.0) (2026-12-29)
+
+
+### Features
+
+* **i18n:** add Simplified Chinese to the display languages (ADR-0036 stage 4) ([#712](https://github.com/stofu5678/matsu_editor/issues/712)) ([da37603](https://github.com/stofu5678/matsu_editor/commit/da376035c0d60f5f81b3d58c00203010aedde35c))
+* **i18n:** choose the display language in the settings and change it at once (ADR-0036 stage 3) ([#709](https://github.com/stofu5678/matsu_editor/issues/709)) ([f897701](https://github.com/stofu5678/matsu_editor/commit/f8977013bf6f3e8d20580d3a2bdcdb2cd094fb9d))
+* **i18n:** follow the language of the OS at the first start (ADR-0036 stage 3) ([#708](https://github.com/stofu5678/matsu_editor/issues/708)) ([69227c0](https://github.com/stofu5678/matsu_editor/commit/69227c0c9660a8a2773c4103cbea5da1c8d2a337))
+* **i18n:** have the stored default names and formats in the language of the program (ADR-0036 stage 3) ([#702](https://github.com/stofu5678/matsu_editor/issues/702)) ([b069f13](https://github.com/stofu5678/matsu_editor/commit/b069f13147b316c5cfa6910989e6dcefc902652d))
+* **i18n:** prepare Simplified Chinese: the language, its fonts and Sakura's texts (ADR-0036 stage 4) ([#711](https://github.com/stofu5678/matsu_editor/issues/711)) ([0955b10](https://github.com/stofu5678/matsu_editor/commit/0955b10e42cded784a197fbeb32f011780622e0c))
+
+
+### Bug Fixes
+
+* **ai:** count only the $input that reads the text in a PowerShell line ([#706](https://github.com/stofu5678/matsu_editor/issues/706)) ([658db0e](https://github.com/stofu5678/matsu_editor/commit/658db0eb3976fd165bd892be1c3109f91be5a4ae))
+* **ai:** say that the whole document is sent when nothing is selected ([#704](https://github.com/stofu5678/matsu_editor/issues/704)) ([cb7f6ff](https://github.com/stofu5678/matsu_editor/commit/cb7f6ff22454b1c240bfb2322d1144d3fbad04a1))
+* **i18n:** correct the English texts, and a few Japanese ones ([#710](https://github.com/stofu5678/matsu_editor/issues/710)) ([4a6ba1e](https://github.com/stofu5678/matsu_editor/commit/4a6ba1e5e544e265c29df04b93d81f8e47be97bc))
+* **ui:** show the whole of the numbers, labels and rows in the dialogs ([#705](https://github.com/stofu5678/matsu_editor/issues/705)) ([dcf61bc](https://github.com/stofu5678/matsu_editor/commit/dcf61bc0090d66995d53bb727e76e8f43962dc8b))
+
 ## [0.34.0](https://github.com/stofu5678/matsu_editor/compare/v0.33.0...v0.34.0) (2026-12-29)
 
 
