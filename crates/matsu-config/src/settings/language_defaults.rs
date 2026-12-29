@@ -11,13 +11,20 @@
 //! * Only a value that is *equal* to the default of the old language is replaced (the user's decision). Sakura replaces
 //!   the words inside a value too (`mem.Replace`): there, a title that the user has changed gets the words of the new
 //!   language, and here it stays as it is.
-//! * Sakura does not convert the names `設定N`, the description of a dictionary that was not found, the file name of the
-//!   backup and the names in the main menu.
+//! * A row of the folders (`[Nickname]`) is replaced only when both its folder and its text are the ones of a default
+//!   row. Sakura looks at the text only.
+//! * Sakura does not convert the description of a dictionary that was not found, the file name of the backup, the names
+//!   in the main menu and the types that only MATSU has. Neither converts the names `設定N` of the types.
 //!
 //! # What cannot be told apart
 //!
 //! A value that the user has written and that is the default of the old language is a default: a type that was named
 //! `Text` while the program was in Japanese is `テキスト` after a change to English and back.
+//!
+//! The same is true of a node of the main menu that the user has called like one of the program (`生成 AI`): what is
+//! in the node does not tell, because the user can change the node of the program too. The name is only shown, and
+//! it comes back with the language. The description of a dictionary that was not found is always a text of the
+//! program, also when the path was corrected later.
 //!
 //! # What reads such a text
 //!
@@ -179,32 +186,32 @@ fn convert_one_of(keys: &[Key], text: &str, from: Language, to: Language) -> Opt
     Some(key.text_for(to))
 }
 
-/// The name in `to` of the type number `index` whose name in `from` is the default `name`. The number in `設定N` must
-/// be the one of the type: the index itself in a file that was written by Sakura (`ShareData_IO_Types`), one more for
-/// a type that was added or initialized in the list of the types (`OnAddTypeSetting`, `InitializeType`).
-fn convert_type_name(name: &str, index: i32, from: Language, to: Language) -> Option<String> {
-    if let Some(name) = convert_one_of(&TYPE_NAMES, name, from, to) {
-        return Some(name.to_owned());
-    }
-    // A look before the numbered names are made: this is asked for every type when the settings are read.
-    if !name.ends_with(|c: char| c.is_ascii_digit()) {
-        return None;
-    }
-    [index, index.saturating_add(1)]
-        .into_iter()
-        .find(|&number| numbered_type_name(number, from) == name)
-        .map(|number| numbered_type_name(number, to))
+/// Whether `a` and `b` are the same name of a type: the same text, or the same default in two languages (`基本` and
+/// `Default`). The names `設定N` are not among them.
+pub(super) fn is_same_type_name(a: &str, b: &str) -> bool {
+    let is = |key: Key, name: &str| {
+        Language::ALL
+            .into_iter()
+            .any(|language| key.text_for(language) == name)
+    };
+    a == b || TYPE_NAMES.into_iter().any(|key| is(key, a) && is(key, b))
 }
 
-/// Whether `a` and `b` are the same name for the type number `index`: the same text, or the same default in two
-/// languages (`基本` and `Default`).
-pub(super) fn is_same_type_name(a: &str, b: &str, index: i32) -> bool {
-    a == b
-        || Language::ALL.into_iter().any(|from| {
-            Language::ALL.into_iter().any(|to| {
-                from != to && convert_type_name(a, index, from, to).is_some_and(|a| a == b)
-            })
-        })
+/// The value of `key` (`ToNN`) of `[Nickname]` in `to`, if it and the folder in `FromNN` are one of the default rows in
+/// `from`. A folder of the user can have the text of a default row.
+fn convert_file_name(
+    profile: &Profile,
+    key: &str,
+    value: &str,
+    from: Language,
+    to: Language,
+) -> Option<String> {
+    let number = number_in(key, "To", "").filter(|number| key == format!("To{number:02}"))?;
+    let folder = profile.get("Nickname", &format!("From{number:02}"))?;
+    let (_, text) = FILE_NAME_ROWS
+        .iter()
+        .find(|(default, text)| *default == folder && text.text_for(from) == value)?;
+    Some(text.text_for(to).to_owned())
 }
 
 /// Puts the defaults of the language `to` in the place of the ones of `from`, in what was read from `matsu.ini`. Every
@@ -220,10 +227,7 @@ pub fn convert_defaults(
         for (key, value) in profile.entries(section) {
             let converted = match section {
                 COMMON => convert_common(profile, key, value, from, to),
-                "Nickname" => key
-                    .strip_prefix("To")
-                    .and_then(|_| convert_one_of(&FILE_NAME_ROWS.map(|row| row.1), value, from, to))
-                    .map(str::to_owned),
+                "Nickname" => convert_file_name(profile, key, value, from, to),
                 super::print::SECTION => number_in(key, "PS[", "].szSName")
                     .filter(|&index| print_setting_name(index, from) == value)
                     .map(|index| print_setting_name(index, to)),
@@ -289,12 +293,11 @@ fn convert_type(
     to: Language,
 ) -> Option<String> {
     let index = section.strip_prefix("Types(")?.strip_suffix(')')?;
-    let index = index.parse().ok()?;
-    if TypeSettings::section_name(index) != section {
+    if TypeSettings::section_name(index.parse().ok()?) != section {
         return None;
     }
     if key == "szTypeName" {
-        return convert_type_name(value, index, from, to);
+        return convert_one_of(&TYPE_NAMES, value, from, to).map(str::to_owned);
     }
     number_in(key, "KDct[", "]")?;
     let mut dictionary = KeyHelpDict::parse(value)?;

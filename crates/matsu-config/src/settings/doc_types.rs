@@ -266,9 +266,7 @@ impl DocumentTypes {
             .iter()
             .filter_map(|t| {
                 let used = || types.iter().flatten();
-                if used()
-                    .any(|u| u.idx >= 17 && is_same_type_name(&u.type_name, &t.type_name, u.idx))
-                {
+                if used().any(|u| u.idx >= 17 && is_same_type_name(&u.type_name, &t.type_name)) {
                     return None;
                 }
                 let kept: Vec<&str> = t

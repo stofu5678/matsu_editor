@@ -41,8 +41,6 @@ KDct[01]= 1,,c.txt\r\n\
 [Types(9)]\r\nszTypeName=MS-DOSバッチファイル\r\n\
 [Types(15)]\r\nszTypeName=リッチテキスト\r\n\
 [Types(16)]\r\nszTypeName=設定ファイル\r\n\
-[Types(17)]\r\nszTypeName=設定17\r\n\
-[Types(18)]\r\nszTypeName=設定19\r\n\
 [Types(19)]\r\nszTypeName=シェルスクリプト\r\n\
 \r\n\
 [MainMenu]\r\n\
@@ -95,8 +93,6 @@ fn every_default_goes_to_english_and_back_to_the_same_bytes() {
             "KDct[00]",
             "0,<Could not find dict file>,C:\\a,b.txt",
         ),
-        ("Types(17)", "szTypeName", "Set 17"),
-        ("Types(18)", "szTypeName", "Set 19"),
         ("Types(19)", "szTypeName", "Shell script"),
         ("MainMenu", "MM[000]", "1,0,0,O,One-liner"),
         ("MainMenu", "MM[002]", "2,0,0,,Send as it is"),
@@ -139,7 +135,7 @@ szSomething=基本\r\n\
 [Nickname]\r\nTo00=デスクトップ\r\nFrom01=デスクトップ\\\r\n\
 [Print]\r\nPS[00].szSName=印刷設定 2\r\nPS[1].x=印刷設定 2\r\nPS[18446744073709551615].szSName=x\r\n\
 [Types(0)]\r\nszTypeName=基本2\r\nszTypeExts=基本\r\nKDct[00]=1,私の辞書,a.txt\r\nKDct[01]=だめ\r\n\
-[Types(20)]\r\nszTypeName=設定25\r\n\
+[Types(20)]\r\nszTypeName=設定20\r\n[Types(21)]\r\nszTypeName=設定22\r\n\
 [MainMenu]\r\nMM[000]=0,0,0,X,私のメニュー\r\nMM[001]=1,1,0,X,生成 AI\r\nMM[002]=1,0,30101,X,生成 AI\r\nMM[003]=1\r\n\
 [Other]\r\nszTypeName=基本\r\n";
     let mut p = profile(text);
@@ -150,6 +146,32 @@ szSomething=基本\r\n\
     let before = empty.to_bytes();
     assert!(!convert_defaults(&mut empty, Japanese, English).unwrap());
     assert_eq!(empty.to_bytes(), before);
+}
+
+#[test]
+fn a_row_of_the_folders_is_a_default_only_as_a_pair() {
+    let mut p = profile(
+        "[Nickname]\r\nArrNum=4\r\n\
+         From00=%Personal%\\\r\nTo00=マイドキュメント\\\r\n\
+         From01=C:\\Work\\\r\nTo01=デスクトップ\\\r\n\
+         From02=%DeskTop%\\\r\nTo02=机\\\r\n\
+         To03=デスクトップ\\\r\n\
+         From04=%TEMP%\\\r\nTo04=デスクトップ\\\r\n\
+         From05=%DeskTop%\\\r\nTo5=デスクトップ\\\r\nTo+5=デスクトップ\\\r\n",
+    );
+    assert!(convert_defaults(&mut p, Japanese, English).unwrap());
+    let to = |key: &str| p.get("Nickname", key).unwrap();
+    // the default row, wherever it is in the list
+    assert_eq!(to("To00"), "My Documents\\");
+    // a folder of the user with a default text, a default folder with a text of the user, no folder, and the folder and
+    // the text of two default rows
+    assert_eq!(to("To01"), "デスクトップ\\");
+    assert_eq!(to("To02"), "机\\");
+    assert_eq!(to("To03"), "デスクトップ\\");
+    assert_eq!(to("To04"), "デスクトップ\\");
+    // not the keys of a row
+    assert_eq!(to("To5"), "デスクトップ\\");
+    assert_eq!(to("To+5"), "デスクトップ\\");
 }
 
 #[test]
@@ -175,10 +197,10 @@ fn a_file_of_sakura_has_no_japanese_type_names_in_english() {
 
 #[test]
 fn a_type_is_known_by_its_name_in_any_language() {
-    assert!(is_same_type_name("基本", "Default", 0));
-    assert!(is_same_type_name("Set 20", "設定20", 20));
-    assert!(!is_same_type_name("Set 20", "設定25", 20));
-    assert!(!is_same_type_name("テキスト", "Default", 1));
+    assert!(is_same_type_name("基本", "Default"));
+    assert!(is_same_type_name("Mine", "Mine"));
+    assert!(!is_same_type_name("Set 20", "設定20"));
+    assert!(!is_same_type_name("テキスト", "Default"));
     let placeholder = |name: &str| {
         let p = profile(&format!(
             "[Types(20)]\r\nszTypeName={name}\r\nszTypeExts=\r\n"
