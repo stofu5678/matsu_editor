@@ -200,7 +200,7 @@ impl EditorView {
             self.notice = Some(if others > 0 {
                 tr!(
                     "files-settings-problems",
-                    first = first.clone(),
+                    first = first.as_str(),
                     count = others,
                 )
             } else {

@@ -1040,6 +1040,7 @@ pub(crate) fn open(
     let slot: Rc<std::cell::RefCell<Option<Entity<ProfileManagerDialog>>>> = Rc::default();
     let made = slot.clone();
     let opened = cx.open_window(options, move |window, cx| {
+        crate::display_language::keep_title(window, cx, || TITLE.text().into());
         let dialog = cx.new(|cx| ProfileManagerDialog::new(store, on_done, window, cx));
         *made.borrow_mut() = Some(dialog.clone());
         // The close button of the window is 閉じる as well (`IDCANCEL`).
@@ -1062,4 +1063,4 @@ pub(crate) fn open(
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

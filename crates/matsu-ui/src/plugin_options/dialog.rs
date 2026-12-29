@@ -750,7 +750,9 @@ pub(crate) fn open(
     };
     let slot: std::rc::Rc<std::cell::RefCell<Option<Entity<OptionDialog>>>> = Default::default();
     let made = slot.clone();
+    let name = form.name.clone();
     let opened = cx.open_window(options, move |window, cx| {
+        crate::display_language::keep_title(window, cx, move || Form::title_for(&name).into());
         let dialog = cx.new(|cx| OptionDialog::new(form, window, cx).with_readme(readme));
         *made.borrow_mut() = Some(dialog.clone());
         cx.new(|cx| Root::new(dialog, window, cx))

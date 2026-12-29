@@ -35,7 +35,7 @@ use gpui_component::radio::Radio;
 use gpui_component::scroll::{Scrollbar, ScrollbarMode};
 use gpui_component::{Disableable as _, Selectable as _, h_flex, v_flex};
 use matsu_config::Profile;
-use matsu_config::settings::FontSetting;
+use matsu_config::settings::{FontSetting, convert_type_name};
 use matsu_i18n::{Key, key, tr};
 
 use super::label::Label;
@@ -45,9 +45,10 @@ use super::table::{self, Op, Refused};
 use super::{LastPage, Page, all_controls, apply};
 use crate::a11y::{AriaDisabled as _, plain_name};
 use crate::access_keys::{Entry, Found, letter_of, pick};
+use crate::display_language::LanguageChange;
 use crate::file_dialog::{self, Ask};
 use crate::file_ops::windows::editors;
-use crate::type_settings::{self, TypeSheet, TypeTarget};
+use crate::type_settings::{self, TYPE_NAME, TypeSheet, TypeTarget};
 
 /// The note after a control that MATSU Editor cannot use yet.
 pub(crate) const NOT_AVAILABLE: Key = key!("settings-not-available");
@@ -296,6 +297,9 @@ impl CommonSettingsDialog {
             ));
             inputs.insert(control.id, state);
         }
+        // It ends with the dialog.
+        cx.observe_global_in::<LanguageChange>(window, Self::follow_language)
+            .detach();
         // The dialog belongs to the editor: it goes when the last window does.
         cx.spawn_in(window, async move |this, cx| {
             loop {
@@ -857,6 +861,31 @@ impl CommonSettingsDialog {
             }
         }
         self.values.clamp_numbers(&self.controls);
+    }
+
+    /// The language changed while the sheet of a type is open (the common settings close with the OK that changes it):
+    /// a name of the type that is a default takes the one of the new language, in the box and in what the sheet started
+    /// from, so that it is no change of the user. The other values of a type have no words.
+    fn follow_language(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let LanguageChange { from, to } = *cx.global::<LanguageChange>();
+        let Target::Type(target) = &mut self.target else {
+            return;
+        };
+        if let Some(name) = convert_type_name(&target.original.type_name, from, to) {
+            target.original.type_name = name.to_owned();
+        }
+        for values in [&mut self.values, &mut self.original] {
+            if let Some(name) = convert_type_name(values.text(TYPE_NAME), from, to) {
+                values.set(TYPE_NAME, Value::Text(name.to_owned()));
+            }
+        }
+        if let Some(input) = self.inputs.get(TYPE_NAME) {
+            input.update(cx, |input, cx| {
+                if let Some(name) = convert_type_name(&input.value(), from, to) {
+                    input.set_value(name, window, cx);
+                }
+            });
+        }
     }
 
     /// OK: the values are written and every window takes them; the window closes.

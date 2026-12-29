@@ -47,6 +47,7 @@ use crate::ai_confirm::{
     contents, details, framed, overlay, ring_color,
 };
 use crate::ai_send::Target;
+use crate::display_language::LanguageChange;
 use crate::scroll_row::show_row;
 use crate::view::EditorView;
 
@@ -177,6 +178,12 @@ impl AiAskDialog {
         cx: &mut Context<Self>,
     ) -> Self {
         let input = cx.new(|cx| TextareaState::new(window, cx).placeholder(tr!("ai-ask-hint")));
+        let renew_hint =
+            cx.observe_global_in::<LanguageChange>(window, |this: &mut Self, window, cx| {
+                this.input.update(cx, |input, cx| {
+                    input.set_placeholder(tr!("ai-ask-hint"), window, cx);
+                });
+            });
         let change = cx.subscribe_in(
             &input,
             window,
@@ -203,7 +210,7 @@ impl AiAskDialog {
             middle_scroll: ScrollHandle::new(),
             history_scroll: ScrollHandle::new(),
             destinations_scroll: ScrollHandle::new(),
-            _subscriptions: vec![change],
+            _subscriptions: vec![change, renew_hint],
         }
     }
 

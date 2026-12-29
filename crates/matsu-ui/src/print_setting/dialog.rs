@@ -42,6 +42,7 @@ use std::borrow::Cow;
 use std::rc::Rc;
 
 use super::model::{self, Number};
+use crate::display_language::LanguageChange;
 use crate::font_dialog::model::families;
 use crate::input_dialog::InputRequest;
 use crate::view::EditorView;
@@ -231,6 +232,13 @@ impl PrintSettingDialog {
                 },
             ));
         }
+        // Both, so that a name that only follows the language is no change of the user.
+        subscriptions.push(cx.observe_global::<LanguageChange>(|this, cx| {
+            let change = *cx.global::<LanguageChange>();
+            this.settings.rename_defaults(change.from, change.to);
+            this.original.rename_defaults(change.from, change.to);
+            cx.notify();
+        }));
         let current = current.min(settings.slots().len() - 1);
         let mut dialog = Self {
             view,

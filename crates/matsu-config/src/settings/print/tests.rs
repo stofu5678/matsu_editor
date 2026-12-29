@@ -412,3 +412,18 @@ fn a_long_printer_name_is_cut_at_the_size_of_sakuras_buffer() {
         PRINTER_NAME_MAX
     );
 }
+
+#[test]
+fn another_language_renames_the_settings_that_have_a_default_name() {
+    use matsu_i18n::Language::{English, Japanese};
+    let mut settings = PrintSettings::new(&PrintSetting::default());
+    settings.slots[1].name = "私の設定".to_owned();
+    // the default name of another number is a name of the user, as in the file
+    settings.slots[2].name = "印刷設定 1".to_owned();
+    settings.rename_defaults(Japanese, English);
+    assert_eq!(settings.slots[0].name, "Print settings 1");
+    assert_eq!(settings.slots[1].name, "私の設定");
+    assert_eq!(settings.slots[2].name, "印刷設定 1");
+    settings.rename_defaults(English, Japanese);
+    assert_eq!(settings.slots[0].name, "印刷設定 1");
+}

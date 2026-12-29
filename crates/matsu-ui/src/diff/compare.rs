@@ -28,11 +28,12 @@ use gpui_component::{h_flex, v_flex};
 use matsu_core::diff::first_difference;
 use matsu_i18n::{Key, key, tr};
 
-use super::panel::own_label;
+use super::panel::own_label_of;
 use super::{
     Candidate, DocRef, Owner, Remembered, best_candidate, candidates, find_document, remember,
     remembered,
 };
+use crate::display_language::LanguageChange;
 use crate::view::EditorView;
 use crate::window_ops::{tile_windows, with_screen};
 
@@ -77,6 +78,14 @@ impl ComparePanel {
         selected: Option<DocRef>,
         cx: &mut Context<Self>,
     ) -> Self {
+        // `(無題)` is a word of the language. It ends with the dialog.
+        cx.observe_global::<LanguageChange>(|this, cx| {
+            if let Some(view) = this.editor.upgrade() {
+                this.own_label = own_label_of(view.read(cx), cx);
+                cx.notify();
+            }
+        })
+        .detach();
         Self {
             editor,
             owner,
@@ -271,11 +280,10 @@ impl EditorView {
             view: cx.entity_id(),
             document: self.document.entity_id(),
         };
-        let (path, modified, encoding) = {
+        let (path, encoding) = {
             let shared = self.document.read(cx);
             (
                 shared.path().map(std::path::Path::to_path_buf),
-                shared.model().is_modified(),
                 shared.file().encoding,
             )
         };
@@ -283,12 +291,7 @@ impl EditorView {
         // the list of Sakura selects the first window when none matches
         let selected =
             best_candidate(path.as_deref(), encoding, &others, false).map(|i| others[i].doc);
-        let label = own_label(
-            path.as_deref(),
-            &crate::file_names::current(cx),
-            modified,
-            encoding,
-        );
+        let label = own_label_of(self, cx);
         let editor = cx.weak_entity();
         match &self.diff.compare {
             Some(panel) => {

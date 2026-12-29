@@ -59,6 +59,7 @@
 //! Which of the eight a document type prints with is `nCurrentPrintSetting` of `Types(N)`
 //! ([`store_current`]).
 
+use matsu_i18n::Language;
 use matsu_print::{HeaderFooterFont, Orientation, PrintSetting, Printer};
 
 use super::font::{FontSetting, LogFont};
@@ -129,6 +130,16 @@ impl PrintSettings {
     pub fn set(&mut self, index: usize, setting: PrintSetting) {
         if let Some(slot) = self.slots.get_mut(index) {
             *slot = setting;
+        }
+    }
+
+    /// Gives the settings that have the default name of the language `from` the one of `to`, as
+    /// [`convert_defaults`](super::convert_defaults) does in the file.
+    pub fn rename_defaults(&mut self, from: Language, to: Language) {
+        for (index, slot) in self.slots.iter_mut().enumerate() {
+            if slot.name == print_setting_name(index, from) {
+                slot.name = print_setting_name(index, to);
+            }
         }
     }
 

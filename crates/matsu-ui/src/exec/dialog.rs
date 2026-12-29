@@ -13,7 +13,7 @@ use crate::a11y::Labelled as _;
 use crate::access_keys::{Entry, Found, OnAccessKey as _, pick};
 use crate::combo_rows::{arrow_row, row_of};
 use crate::dialog_focus::KeepTabInside as _;
-use crate::input_select::{focus_selecting, input_field};
+use crate::input_select::{focus_selecting, hinted_field};
 use crate::radio_group::{Group, Ring};
 use crate::scroll_row::scroll_when_drawn;
 use crate::support::help::OnHelpKey as _;
@@ -131,11 +131,11 @@ impl ExecDialog {
         // `SetData`: the newest of each history, and the choices of the last time
         let flags = flags.for_dialog(editable);
         let command =
-            cx.new(|cx| input_field(window, cx).placeholder(tr!("exec-dialog-command-hint")));
+            cx.new(|cx| hinted_field(window, cx, || tr!("exec-dialog-command-hint").into()));
         let first = history.commands.newest().unwrap_or_default().to_owned();
         command.update(cx, |state, cx| state.set_value(first, window, cx));
         let cur_dir =
-            cx.new(|cx| input_field(window, cx).placeholder(tr!("exec-dialog-cur-dir-hint")));
+            cx.new(|cx| hinted_field(window, cx, || tr!("exec-dialog-cur-dir-hint").into()));
         let first = history.cur_dirs.newest().unwrap_or_default().to_owned();
         cur_dir.update(cx, |state, cx| state.set_value(first, window, cx));
         let mut subscriptions = Vec::new();

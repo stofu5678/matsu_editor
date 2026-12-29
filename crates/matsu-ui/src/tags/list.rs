@@ -34,7 +34,7 @@ use std::time::Duration;
 
 use crate::a11y::Labelled as _;
 use crate::access_keys::{Entry, Found, OnAccessKey as _, pick};
-use crate::input_select::{focus_selecting, input_field};
+use crate::input_select::{focus_selecting, hinted_field};
 use crate::scroll_row::scroll_when_drawn;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
@@ -151,7 +151,7 @@ impl TagList {
         cx: &mut Context<Self>,
     ) -> Self {
         let settings = prefs(cx);
-        let input = cx.new(|cx| input_field(window, cx).placeholder(tr!("tags-list-keyword-hint")));
+        let input = cx.new(|cx| hinted_field(window, cx, || tr!("tags-list-keyword-hint").into()));
         input.update(cx, |state, cx| {
             state.set_value(keyword.to_owned(), window, cx)
         });

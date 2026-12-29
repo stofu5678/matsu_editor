@@ -795,6 +795,15 @@ impl Values {
         self.map.insert(id, value);
     }
 
+    /// Takes the values that differ between `old` and `new` from `new`; the others stay.
+    pub(crate) fn take_changes(&mut self, old: &Values, new: Values) {
+        for (id, value) in new.map {
+            if old.map.get(id) != Some(&value) {
+                self.map.insert(id, value);
+            }
+        }
+    }
+
     /// What `GetData` of Sakura's pages does to the numbers: into their range.
     pub(crate) fn clamp_numbers(&mut self, controls: &[Control]) {
         for control in controls {

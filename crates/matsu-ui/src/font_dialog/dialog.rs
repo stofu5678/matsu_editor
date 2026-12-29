@@ -382,6 +382,7 @@ pub(crate) fn open(cx: &mut App, base: FontSetting, on_done: Done) -> Option<Ent
     let slot: std::rc::Rc<std::cell::RefCell<Option<Entity<FontDialog>>>> = Default::default();
     let made = slot.clone();
     let opened = cx.open_window(options, move |window, cx| {
+        crate::display_language::keep_title(window, cx, || tr!("windows-font-title").into());
         let dialog = cx.new(|cx| FontDialog::new(base, families, on_done, window, cx));
         *made.borrow_mut() = Some(dialog.clone());
         cx.new(|cx| Root::new(dialog, window, cx))

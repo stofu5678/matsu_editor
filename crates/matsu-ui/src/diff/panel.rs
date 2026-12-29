@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use crate::a11y::Labelled as _;
-use crate::input_select::{focus_selecting, input_field};
+use crate::input_select::{focus_selecting, hinted_field};
 use crate::radio_group::{Group, Ring};
 use gpui::{
     App, AppContext as _, ClickEvent, Context, Entity, FocusHandle, Focusable, InteractiveElement,
@@ -33,6 +33,7 @@ use matsu_i18n::tr;
 use super::{
     Candidate, DocRef, Owner, Remembered, Target, best_candidate, candidates, remember, remembered,
 };
+use crate::display_language::LanguageChange;
 use crate::file_dialog::{self, Ask};
 use crate::search::SearchOptions;
 use crate::view::EditorView;
@@ -120,7 +121,7 @@ impl DiffPanel {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let file = cx.new(|cx| input_field(window, cx).placeholder(tr!("diff-compare-with")));
+        let file = cx.new(|cx| hinted_field(window, cx, || tr!("diff-compare-with").into()));
         let subscription = cx.subscribe_in(
             &file,
             window,
@@ -130,6 +131,13 @@ impl DiffPanel {
                 }
             },
         );
+        // `(無題)` is a word of the language.
+        let rename = cx.observe_global::<LanguageChange>(|this, cx| {
+            if let Some(view) = this.editor.upgrade() {
+                this.own_label = own_label_of(view.read(cx), cx);
+                cx.notify();
+            }
+        });
         Self {
             editor,
             scope: cx.focus_handle(),
@@ -144,7 +152,7 @@ impl DiffPanel {
             wrap: search.wrap,
             destination_ring: Ring::default(),
             side_ring: Ring::default(),
-            _subscriptions: vec![subscription],
+            _subscriptions: vec![subscription, rename],
         }
     }
 
@@ -617,6 +625,17 @@ pub(crate) fn own_label(
     )
 }
 
+/// [`own_label`] of the document that `view` shows.
+pub(super) fn own_label_of(view: &EditorView, cx: &App) -> String {
+    let shared = view.document().read(cx);
+    own_label(
+        shared.path(),
+        &crate::file_names::current(cx),
+        shared.model().is_modified(),
+        shared.file().encoding,
+    )
+}
+
 impl EditorView {
     /// `F_DIFF_DIALOG`: opens the DIFF dialog with what the last one left. The window that fits
     /// this window's file name best is selected.
@@ -627,23 +646,14 @@ impl EditorView {
             view: cx.entity_id(),
             document: self.document.entity_id(),
         };
-        let (path, modified, encoding) = {
+        let (path, encoding) = {
             let shared = self.document.read(cx);
-            (
-                shared.path().map(Path::to_path_buf),
-                shared.model().is_modified(),
-                shared.file().encoding,
-            )
+            (shared.path().map(Path::to_path_buf), shared.file().encoding)
         };
         let others = candidates(cx, owner);
         let selected =
             best_candidate(path.as_deref(), encoding, &others, true).map(|i| others[i].doc);
-        let label = own_label(
-            path.as_deref(),
-            &crate::file_names::current(cx),
-            modified,
-            encoding,
-        );
+        let label = own_label_of(self, cx);
         // The two search options start as the last dialog of any window left them
         // (`CDlgDiff::SetData` reads the shared data).
         let search = crate::saved_state::search::saved(cx).options();

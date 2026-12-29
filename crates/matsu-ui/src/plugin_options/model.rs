@@ -142,7 +142,12 @@ impl Form {
 
     /// The title of the dialog (`STR_DLGPLUGINOPT_TITLE`).
     pub(crate) fn title(&self) -> String {
-        tr!("plugin-option-title", name = self.name.as_str())
+        Self::title_for(&self.name)
+    }
+
+    /// The title of the dialog for a plugin with this name.
+    pub(crate) fn title_for(name: &str) -> String {
+        tr!("plugin-option-title", name = name)
     }
 
     /// Sets the value of the entry `index` (`SetFromEdit`). For a bool, `value` is `0` or `1`;

@@ -21,6 +21,7 @@
 
 use crate::access_keys::{Entry, Found, OnAccessKey as _, pick};
 use crate::dialog_focus::KeepTabInside as _;
+use crate::display_language::LanguageChange;
 use crate::scroll_row::{show_range, show_row};
 use crate::support::help::OnHelpKey as _;
 use gpui::{
@@ -520,7 +521,11 @@ pub(crate) fn open(view: &mut EditorView, window: &mut Window, cx: &mut Context<
     }
     let (labels, current) = view.type_labels(cx);
     let weak = cx.weak_entity();
-    let list = cx.new(|cx| TypeList::new(weak, labels, current, cx));
+    let list = cx.new(|cx| {
+        cx.observe_global::<LanguageChange>(TypeList::follow_language)
+            .detach();
+        TypeList::new(weak, labels, current, cx)
+    });
     let focus = list.read(cx).focus.clone();
     window.focus(&focus, cx);
     view.doc_type.list = Some(list);

@@ -214,6 +214,15 @@ impl OutlinePane {
             _subscriptions: Vec::new(),
         };
         pane.listen(view, cx);
+        // The title, the labels, the remarks and the reasons are made by the analysis. The file tree has names only.
+        cx.observe_global::<crate::display_language::LanguageChange>(|this, cx| {
+            if this.outline_type != OutlineKind::FileTree
+                && (this.analyzing || this.shown.is_some())
+            {
+                this.analyze(this.requested, cx);
+            }
+        })
+        .detach();
         pane.reset_float(cx);
         pane
     }

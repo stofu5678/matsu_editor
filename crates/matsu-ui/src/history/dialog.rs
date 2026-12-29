@@ -656,14 +656,14 @@ pub(crate) struct FavoriteDialog {
 pub(crate) enum Notice {
     #[default]
     None,
-    Unseen(String),
-    Seen(String),
+    Unseen(Vec<Tab>),
+    Seen(Vec<Tab>),
 }
 
 impl Notice {
     /// A refresh has just made this message; nobody has seen it.
-    pub(crate) fn set(&mut self, text: String) {
-        *self = Notice::Unseen(text);
+    pub(crate) fn set(&mut self, changed: Vec<Tab>) {
+        *self = Notice::Unseen(changed);
     }
 
     /// An action of the user clears it.
@@ -673,8 +673,8 @@ impl Notice {
 
     /// The dialog is in front (a look at the history while it is the active window).
     pub(crate) fn in_front(&mut self) {
-        if let Notice::Unseen(text) = self {
-            *self = Notice::Seen(std::mem::take(text));
+        if let Notice::Unseen(changed) = self {
+            *self = Notice::Seen(std::mem::take(changed));
         }
     }
 
@@ -682,15 +682,15 @@ impl Notice {
     /// was shown before goes.
     pub(crate) fn activate(&mut self) {
         match self {
-            Notice::Unseen(text) => *self = Notice::Seen(std::mem::take(text)),
+            Notice::Unseen(changed) => *self = Notice::Seen(std::mem::take(changed)),
             _ => *self = Notice::None,
         }
     }
 
-    pub(crate) fn text(&self) -> &str {
+    pub(crate) fn text(&self) -> String {
         match self {
-            Notice::None => "",
-            Notice::Unseen(text) | Notice::Seen(text) => text,
+            Notice::None => String::new(),
+            Notice::Unseen(changed) | Notice::Seen(changed) => refreshed_message(changed),
         }
     }
 }
@@ -767,7 +767,7 @@ impl FavoriteDialog {
 
     /// The line under the buttons.
     #[cfg(test)]
-    pub(crate) fn message(&self) -> &str {
+    pub(crate) fn message(&self) -> String {
         self.notice.text()
     }
 
@@ -872,7 +872,7 @@ impl FavoriteDialog {
             .map(|(&tab, _)| tab)
             .collect();
         if !changed.is_empty() {
-            self.notice.set(refreshed_message(&changed));
+            self.notice.set(changed);
         }
         let same_rows = before == self.paths();
         self.keep_selection(same_rows);
@@ -1592,7 +1592,7 @@ impl Render for FavoriteDialog {
                 div()
                     .id("favorite-message")
                     .min_h(px(18.))
-                    .child(self.notice.text().to_owned()),
+                    .child(self.notice.text()),
             )
             .when_some(panel, |root, panel| root.child(panel))
     }
@@ -1984,6 +1984,7 @@ pub(crate) fn open(cx: &mut App) {
         ..Default::default()
     };
     let opened = cx.open_window(options, move |window, cx| {
+        crate::display_language::keep_title(window, cx, || tr!("history-title").into());
         let dialog: Entity<FavoriteDialog> = cx.new(|cx| FavoriteDialog::new(history, window, cx));
         cx.new(|cx| Root::new(dialog, window, cx))
     });

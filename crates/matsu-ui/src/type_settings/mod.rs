@@ -29,6 +29,7 @@
 //! with all its keys, so that the next read gives the same type.
 
 mod ids;
+pub(crate) use ids::TYPE_NAME;
 mod pages;
 mod plugin_choices;
 mod values;
@@ -53,7 +54,7 @@ use matsu_config::Profile;
 use matsu_config::settings::doc_types::is_unused_slot;
 use matsu_config::settings::type_rules::MAX_REGEX_KEYWORDS;
 use matsu_config::settings::{DocumentTypes, TypeSettings};
-use matsu_i18n::{Key, key};
+use matsu_i18n::{Key, key, tr};
 
 use crate::common_settings::CommonSettingsDialog;
 use crate::common_settings::model::{Control, Values};
@@ -225,7 +226,7 @@ pub(crate) fn open(
     crate::plugin_outline::refresh(cx);
     let sheet = sheet(&profile, index)?;
     let id = sheet.target.original.id;
-    let title = matsu_i18n::tr!("settings-dialog-type");
+    let title = tr!("settings-dialog-type");
     let bounds = Bounds::centered(None, size(px(800.), px(620.)), cx);
     let options = WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(bounds)),
@@ -241,6 +242,7 @@ pub(crate) fn open(
     let made = slot.clone();
     let mut sheet = Some(sheet);
     let opened = cx.open_window(options, move |window, cx| {
+        crate::display_language::keep_title(window, cx, || tr!("settings-dialog-type").into());
         let sheet = sheet.take().expect("the window is made once");
         let dialog = cx.new(|cx: &mut Context<CommonSettingsDialog>| {
             CommonSettingsDialog::for_type(page, sheet, opener, window, cx)

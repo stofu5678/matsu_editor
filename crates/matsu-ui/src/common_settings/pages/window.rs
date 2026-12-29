@@ -10,11 +10,12 @@
 //! `nLineNumberRightSpace`, read with the rest of the view settings). The button 位置と大きさの設定
 //! opens [`crate::win_size_dialog`], which edits the seven keys of the size and position of a new
 //! window ([`crate::saved_state::window`]); the page keeps them in controls that are not drawn.
-//! Not available yet: the dark mode, the function keys and the language.
+//! The language is changed while the program runs ([`super::super::apply`], [`crate::display_language`]).
+//! Not available yet: the dark mode and the function keys.
 
 use gpui::{App, Global};
 use matsu_config::settings::TextDefault;
-use matsu_i18n::{Key, key};
+use matsu_i18n::{Language, key};
 
 use super::super::Env;
 use super::super::dialog::CommonSettingsDialog;
@@ -26,8 +27,38 @@ use crate::win_size_dialog::{self, WinSize};
 /// `IDC_SPIN_nRulerHeight_MIN` and `_MAX` (`sakura_core/_main/global.h`).
 const RULER_HEIGHT: (i32, i32) = (2, 32);
 
-/// The language list has the language of the program only: it is not available yet.
-const LANGUAGES: &[(Key, i32)] = &[(key!("settings-window-language-name"), 0)];
+/// The languages of the list, by their own names; the number of one is its place in [`Language::COMPLETE`]
+/// (`IDC_COMBO_LANGUAGE`: Sakura lists the names that the language files have).
+static LANGUAGES: [(&str, i32); Language::COMPLETE.len()] = {
+    let mut table = [("", 0); Language::COMPLETE.len()];
+    let mut index = 0;
+    while index < table.len() {
+        table[index] = (Language::COMPLETE[index].name(), index as i32);
+        index += 1;
+    }
+    table
+};
+
+/// The control of the language. It has no key: `[MATSU] Language` is written only when the user chose another one
+/// ([`super::super::apply`]), so that a file without it stays without it.
+const LANGUAGE: &str = "language";
+
+/// The language that the list shows.
+pub(in crate::common_settings) fn chosen_language(values: &Values) -> Language {
+    usize::try_from(values.int(LANGUAGE))
+        .ok()
+        .and_then(|index| Language::COMPLETE.get(index).copied())
+        .unwrap_or_else(matsu_i18n::language)
+}
+
+/// The number of the language of the program in the list.
+fn language_now() -> i32 {
+    let now = matsu_i18n::language();
+    LANGUAGES
+        .iter()
+        .find(|(name, _)| *name == now.name())
+        .map_or(0, |(_, index)| *index)
+}
 
 /// What the split panes keep in step (`m_bSplitterWndVScroll`, `m_bSplitterWndHScroll`; both on
 /// by default).
@@ -321,10 +352,15 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                 Item::group(
                     key!("settings-window-group-language"),
                     vec![
-                        Control::choice("language", Label::Empty, "", 0, LANGUAGES)
-                            .named(key!("settings-window-group-language"))
-                            .unavailable()
-                            .into(),
+                        Control::choice(
+                            LANGUAGE,
+                            Label::Empty,
+                            "",
+                            language_now(),
+                            Choices::Names(&LANGUAGES),
+                        )
+                        .named(key!("settings-window-group-language"))
+                        .into(),
                     ],
                 ),
             ],

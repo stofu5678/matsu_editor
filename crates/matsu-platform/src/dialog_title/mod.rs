@@ -50,7 +50,7 @@ pub fn replacement(class: &str, title: &str, new_title: &str) -> Option<String> 
 /// once, on the thread that runs the message loop of the application. A second call does nothing.
 pub fn install() {
     #[cfg(windows)]
-    windows::install(app_title());
+    windows::install();
 }
 
 #[cfg(test)]

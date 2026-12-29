@@ -82,7 +82,7 @@ impl Language {
     }
 
     /// The name of the language in its own words, which is the same in every language of the program.
-    pub fn name(self) -> &'static str {
+    pub const fn name(self) -> &'static str {
         match self {
             Self::Japanese => "日本語",
             Self::English => "English",

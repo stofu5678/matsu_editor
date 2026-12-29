@@ -257,9 +257,14 @@ pub(crate) fn language_of_this_process() {
 
 /// Runs the test `name` (its whole path) alone in a process of its own, in English.
 pub(crate) fn in_english(name: &str) {
+    in_a_process_of_its_own(name, ENGLISH);
+}
+
+/// Runs the test `name` (its whole path) alone in a process of its own, which has the variable `mark`.
+pub(crate) fn in_a_process_of_its_own(name: &str, mark: &str) {
     let output = std::process::Command::new(std::env::current_exe().unwrap())
         .args([name, "--exact"])
-        .env(ENGLISH, "1")
+        .env(mark, "1")
         .output()
         .unwrap();
     let text = String::from_utf8_lossy(&output.stdout);

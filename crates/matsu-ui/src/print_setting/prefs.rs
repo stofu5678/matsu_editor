@@ -16,6 +16,8 @@ use matsu_platform::print::default_setting;
 use matsu_platform::print::devmode::PrinterChoice;
 use matsu_print::{PrintSetting, Printer};
 
+use crate::display_language::LanguageChange;
+
 pub struct PrintPrefs {
     settings: PrintSettings,
     /// The number chosen in the dialog for a document type, over the one the type has. It is also
@@ -197,6 +199,15 @@ fn replace_changed(now: &mut PrintSettings, new: &PrintSettings, before: &PrintS
 /// Makes the settings of the application. Called once at startup.
 pub fn install(cx: &mut App, prefs: PrintPrefs) {
     cx.set_global(prefs);
+}
+
+/// The settings that have a default name take the one of the new language. The file has it already.
+pub(crate) fn follow_language(cx: &mut App, change: LanguageChange) {
+    if cx.has_global::<PrintPrefs>() {
+        cx.global_mut::<PrintPrefs>()
+            .settings
+            .rename_defaults(change.from, change.to);
+    }
 }
 
 /// The eight settings as they are now.

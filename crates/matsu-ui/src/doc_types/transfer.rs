@@ -15,14 +15,14 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use gpui::{
-    ClickEvent, Context, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent, ParentElement,
-    StatefulInteractiveElement, Styled, Window, div, px, rgb, rgba,
+    App, ClickEvent, Context, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent,
+    ParentElement, StatefulInteractiveElement, Styled, Window, div, px, rgb, rgba,
 };
-use matsu_config::settings::DocumentTypes;
 use matsu_config::settings::type_file::{
     self, Colors, STRUCTURE_VERSION, TYPE_WILDCARD, Target, TypeFile,
 };
 use matsu_config::settings::type_list::ListError;
+use matsu_config::settings::{DocumentTypes, TypeSettings};
 use matsu_i18n::{Key, key, tr};
 
 use super::edit::edit_types;
@@ -103,6 +103,15 @@ fn color_files(dir: &Path) -> Vec<String> {
     names
 }
 
+/// The text of a type in 色選択 (`CDlgTypeAscertain::SetData` has no spaces inside the parentheses).
+fn type_choice(t: &TypeSettings) -> String {
+    if t.type_exts.is_empty() {
+        t.type_name.clone()
+    } else {
+        format!("{} ({})", t.type_name, t.type_exts)
+    }
+}
+
 /// The buttons of 読込先: 新規追加 is the first, the selected type the second. The one place that
 /// maps the choice to a button, for the drawing, the `select` closure and the access key.
 fn location_index(add: bool) -> usize {
@@ -176,13 +185,7 @@ impl TypeList {
         let mut choices = vec![(ColorChoice::AsFile, AS_IT_IS.text().to_owned())];
         with_user(cx, |user| {
             for t in user.document_types().iter() {
-                // `CDlgTypeAscertain::SetData` has no spaces inside the parentheses.
-                let text = if t.type_exts.is_empty() {
-                    t.type_name.clone()
-                } else {
-                    format!("{} ({})", t.type_name, t.type_exts)
-                };
-                choices.push((ColorChoice::OfType(t.id), text));
+                choices.push((ColorChoice::OfType(t.id), type_choice(t)));
             }
         });
         if let Some(dir) = path.parent() {
@@ -210,6 +213,28 @@ impl TypeList {
             help_focus: cx.focus_handle().tab_stop(true),
         });
         cx.notify();
+    }
+
+    /// The names in the question, in the new language. The types and the files are the same ones in the same order,
+    /// so the choice stays.
+    pub(super) fn rename_ascertain(&mut self, cx: &App) {
+        let to_name = self.labels.get(self.selected).cloned().unwrap_or_default();
+        if let Some(question) = self.ascertain.as_mut() {
+            question.to_name = to_name;
+            for choice in &mut question.choices {
+                let name = match choice.0 {
+                    ColorChoice::AsFile => Some(AS_IT_IS.text().to_owned()),
+                    ColorChoice::OfType(id) => with_user(cx, |user| {
+                        let mut types = user.document_types().iter();
+                        types.find(|t| t.id == id).map(type_choice)
+                    }),
+                    ColorChoice::File(_) => None,
+                };
+                if let Some(name) = name {
+                    choice.1 = name;
+                }
+            }
+        }
     }
 
     /// 読込先: a new type (true, while there is room) or the selected one. The one writer of the

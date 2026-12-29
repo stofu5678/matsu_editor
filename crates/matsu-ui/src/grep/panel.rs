@@ -27,7 +27,7 @@ use gpui::prelude::FluentBuilder as _;
 use crate::a11y::Labelled as _;
 use crate::access_keys::{Entry, Found, OnAccessKey as _, pick};
 use crate::combo_rows::{arrow_row, row_of};
-use crate::input_select::{focus_selecting, input_field};
+use crate::input_select::{focus_selecting, hinted_field, input_field};
 use crate::radio_group::{Group, Ring};
 use crate::scroll_row::scroll_when_drawn;
 use crate::support::help::OnHelpKey as _;
@@ -332,15 +332,15 @@ impl GrepPanel {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let input = |placeholder: &'static str, window: &mut Window, cx: &mut Context<Self>| {
-            cx.new(|cx| input_field(window, cx).placeholder(placeholder))
+        let input = |hint: Key, window: &mut Window, cx: &mut Context<Self>| {
+            cx.new(|cx| hinted_field(window, cx, move || hint.text().into()))
         };
-        let key = input(tr!("grep-key-hint"), window, cx);
-        let file = input("*.*", window, cx);
-        let folder = input(tr!("grep-folder-hint"), window, cx);
-        let exclude_file = input(tr!("grep-exclude-file-hint"), window, cx);
-        let exclude_folder = input(tr!("grep-exclude-folder-hint"), window, cx);
-        let replacement = input(tr!("grep-replacement-hint"), window, cx);
+        let key = input(key!("grep-key-hint"), window, cx);
+        let file = cx.new(|cx| input_field(window, cx).placeholder("*.*"));
+        let folder = input(key!("grep-folder-hint"), window, cx);
+        let exclude_file = input(key!("grep-exclude-file-hint"), window, cx);
+        let exclude_folder = input(key!("grep-exclude-folder-hint"), window, cx);
+        let replacement = input(key!("grep-replacement-hint"), window, cx);
         let mut subscriptions = Vec::new();
         for (field, state) in [
             (Field::Key, &key),

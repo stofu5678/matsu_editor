@@ -145,8 +145,6 @@ settings-window-funckey-place-bottom = Bottom(&B)
 settings-window-funckey-group-num = Group Button nr.(&G)
 
 settings-window-group-language = Language
-# The language of these texts, by its own name: the only choice so far
-settings-window-language-name = English
 
 settings-window-group-title-bar = Title Bar
 settings-window-win-caption-active = When Active(&1)

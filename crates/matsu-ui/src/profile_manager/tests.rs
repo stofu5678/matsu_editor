@@ -30,7 +30,11 @@ fn file_of(dir: &Path) -> std::path::PathBuf {
 }
 
 /// Opens the dialog on a folder that has `matsu_prof.ini` with `start` (no file for `None`).
-fn open_dialog(cx: &mut TestAppContext, dir: &Path, start: Option<&ProfileSettings>) -> Answers {
+pub(crate) fn open_dialog(
+    cx: &mut TestAppContext,
+    dir: &Path,
+    start: Option<&ProfileSettings>,
+) -> Answers {
     cx.update(gpui_component::init);
     if let Some(start) = start {
         profile_manager::write(&file_of(dir), start).unwrap();

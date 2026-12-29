@@ -418,6 +418,8 @@ pub(crate) fn run_command(
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_language;
+#[cfg(test)]
 mod tests_more_pages;
 #[cfg(test)]
 mod tests_names;

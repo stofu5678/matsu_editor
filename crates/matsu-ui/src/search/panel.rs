@@ -18,7 +18,7 @@ use crate::a11y::Labelled as _;
 use crate::access_keys::{Entry, Found, OnAccessKey as _, pick};
 use crate::combo_rows::{arrow_row, row_of};
 use crate::dialog_focus::KeepTabInside as _;
-use crate::input_select::{focus_selecting, input_field};
+use crate::input_select::{focus_selecting, hinted_field};
 use crate::radio_group::{Group, Ring};
 use crate::scroll_row::scroll_when_drawn;
 use crate::support::help::OnHelpKey as _;
@@ -217,12 +217,12 @@ impl SearchPanel {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let input = |placeholder: &'static str, window: &mut Window, cx: &mut Context<Self>| {
-            cx.new(|cx| input_field(window, cx).placeholder(placeholder))
+        let input = |hint: Key, window: &mut Window, cx: &mut Context<Self>| {
+            cx.new(|cx| hinted_field(window, cx, move || hint.text().into()))
         };
-        let text = input(tr!("search-text-hint"), window, cx);
-        let replacement = input(tr!("search-replacement-hint"), window, cx);
-        let line = input(tr!("search-line-hint"), window, cx);
+        let text = input(key!("search-text-hint"), window, cx);
+        let replacement = input(key!("search-replacement-hint"), window, cx);
+        let line = input(key!("search-line-hint"), window, cx);
         let mut subscriptions = Vec::new();
         subscriptions.push(cx.subscribe_in(
             &text,
