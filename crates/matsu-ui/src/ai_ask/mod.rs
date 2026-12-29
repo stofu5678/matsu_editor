@@ -43,8 +43,8 @@ use matsu_i18n::{Key, key, tr};
 
 use crate::a11y::AriaDisabled as _;
 use crate::ai_confirm::{
-    DONT_SEND, FOCUS_RING, MUTED_TEXT, PANEL_TEXT, Request as ConfirmRequest, SEND, button,
-    details, overlay, ring_color,
+    DONT_SEND, FOCUS_RING, MIDDLE_MIN_HEIGHT, MUTED_TEXT, Request as ConfirmRequest, SEND, button,
+    contents, details, framed, overlay, ring_color,
 };
 use crate::view::EditorView;
 
@@ -57,6 +57,9 @@ const HISTORY_ROWS: usize = 4;
 /// The least height of a list, in pixels: one row and the border.
 const LIST_MIN_HEIGHT: f32 = 24.;
 
+/// The places of the middle part and of the row of the buttons among the children of the contents.
+const MIDDLE_ITEM: usize = 1;
+const BUTTONS_ITEM: usize = 2;
 /// The place of the field among the children of the middle part.
 const FIELD_ITEM: usize = 1;
 /// The place of the list of the destinations there when there is no history.
@@ -126,6 +129,8 @@ pub(crate) struct AiAskDialog {
     destinations_focus: FocusHandle,
     send_focus: FocusHandle,
     dont_send_focus: FocusHandle,
+    /// The contents of the box, which scroll in an area of very little height.
+    scroll: ScrollHandle,
     /// The part between the title and the buttons, which scrolls in an area of little height.
     middle_scroll: ScrollHandle,
     history_scroll: ScrollHandle,
@@ -168,6 +173,7 @@ impl AiAskDialog {
             destinations_focus: cx.focus_handle(),
             send_focus: cx.focus_handle(),
             dont_send_focus: cx.focus_handle(),
+            scroll: ScrollHandle::new(),
             middle_scroll: ScrollHandle::new(),
             history_scroll: ScrollHandle::new(),
             destinations_scroll: ScrollHandle::new(),
@@ -190,19 +196,20 @@ impl AiAskDialog {
 
     /// Brings the field into view.
     fn show_field(&self) {
-        self.middle_scroll.scroll_to_item(FIELD_ITEM);
+        self.scroll.scroll_to_item(MIDDLE_ITEM);
+        show_item(&self.middle_scroll, FIELD_ITEM);
     }
 
     /// Brings the chosen destination into view: its row in the list, and the list in the middle part.
     fn show_destination(&self) {
-        show_row(&self.destinations_scroll, self.selected);
+        self.scroll.scroll_to_item(MIDDLE_ITEM);
+        show_item(&self.destinations_scroll, self.selected);
         let history = if self.request.history.is_empty() {
             0
         } else {
             HISTORY_ITEMS
         };
-        self.middle_scroll
-            .scroll_to_item(DESTINATIONS_ITEM + history);
+        show_item(&self.middle_scroll, DESTINATIONS_ITEM + history);
     }
 
     /// The field changed by typing or by a row of the history.
@@ -315,7 +322,7 @@ impl AiAskDialog {
         self.browsing = Some(at);
         // The field has the focus and shows the whole instruction, so it is the one to stay in view; the list goes to
         // the row by itself.
-        show_row(&self.history_scroll, at);
+        show_item(&self.history_scroll, at);
         self.show_field();
         self.input.update(cx, |state, cx| {
             state.set_value(text, window, cx);
@@ -363,11 +370,10 @@ impl AiAskDialog {
             (None, _) => 0,
         };
         window.focus(&order[next], cx);
-        // the buttons are always in view
         match next {
             0 => self.show_field(),
             1 => self.show_destination(),
-            _ => {}
+            _ => self.scroll.scroll_to_item(BUTTONS_ITEM),
         }
         cx.notify();
     }
@@ -411,10 +417,10 @@ fn row_text(instruction: &str) -> String {
     text
 }
 
-/// Scrolls a list as little as it takes to show row `at`. Not `scroll_to_item`: that compares where the row is in the new
-/// frame with where the list was in the last one, which is wrong when the middle part around the list scrolls in the
-/// same frame. Here only distances inside the list are used, all of the last frame.
-fn show_row(scroll: &ScrollHandle, at: usize) {
+/// Scrolls a part (without padding) as little as it takes to show its child `at`. Not `scroll_to_item`: that compares
+/// where the child is in the new frame with where the part was in the last one, which is wrong when what is around the
+/// part scrolls in the same frame. Here only distances inside the part are used, all of the last frame.
+fn show_item(scroll: &ScrollHandle, at: usize) {
     let (Some(first), Some(row)) = (scroll.bounds_for_item(0), scroll.bounds_for_item(at)) else {
         return;
     };
@@ -558,27 +564,7 @@ impl Render for AiAskDialog {
                     cx.stop_propagation();
                 }
             }))
-            .w(px(680.))
-            .max_w_full()
-            // As in the window of mode a: the part between the title and the buttons shrinks and scrolls, and when even
-            // those do not fit, what is over is cut at the top.
-            .max_h_full()
-            .overflow_hidden()
-            .justify_end()
-            .p_4()
-            .flex()
-            .flex_col()
-            .gap_2()
-            .bg(rgb(0xf0f0f0))
-            .border_1()
-            .border_color(rgb(0x888888))
-            .text_color(rgb(PANEL_TEXT))
-            .text_size(px(14.))
-            .child(
-                div()
-                    .debug_selector(|| "ai-ask-title".to_owned())
-                    .child(tr!("ai-ask-title")),
-            );
+            .w(px(680.));
 
         // What is between the title and the buttons. In an area of little height the lists and the details get lower
         // first, down to about a row, and then all of it scrolls. The order of the children is what [`FIELD_ITEM`],
@@ -589,6 +575,7 @@ impl Render for AiAskDialog {
             .flex_col()
             .gap_2()
             .debug_selector(|| "ai-ask-middle".to_owned())
+            .min_h(px(MIDDLE_MIN_HEIGHT))
             .overflow_y_scroll()
             .track_scroll(&self.middle_scroll)
             .child(tr!("ai-ask-instructions"))
@@ -660,15 +647,26 @@ impl Render for AiAskDialog {
                     .min_h(px(60.))
                     .max_h(px(250.)),
             );
-        let panel = panel.child(middle).child(
-            div()
-                .mt_2()
-                .flex()
-                .justify_end()
-                .gap_2()
-                .child(send)
-                .child(dont_send),
-        );
+        // the order of the children is what [`MIDDLE_ITEM`] and [`BUTTONS_ITEM`] say
+        let contents = contents("ai-ask-contents", &self.scroll)
+            .child(
+                div()
+                    .debug_selector(|| "ai-ask-title".to_owned())
+                    .flex_none()
+                    .child(tr!("ai-ask-title")),
+            )
+            .child(middle)
+            .child(
+                div()
+                    .flex_none()
+                    .mt_2()
+                    .flex()
+                    .justify_end()
+                    .gap_2()
+                    .child(send)
+                    .child(dont_send),
+            );
+        let panel = framed(panel).child(contents);
         overlay("ai-ask-overlay").child(panel)
     }
 }

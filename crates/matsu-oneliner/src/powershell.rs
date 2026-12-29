@@ -62,7 +62,8 @@
 //!   written; only the script block has the `$input | ` in front, inserted where the first
 //!   statement starts (a `trap { }` before it stays in front: it is not in the statement list).
 //! * When the text is meant for a program ([`TextFor::Program`], a send to a generative AI), the script reads the
-//!   standard input only for a line that uses `$input`, that is piped as a filter, or that is a block which can take
+//!   standard input only for a line that uses `$input` (other than the one of a later block of a pipeline,
+//!   `tool | & { $input }`), that is piped as a filter, or that is a block which can take
 //!   pipeline input (`param()`, `begin { }`, `process { }`, `dynamicparam { }`) ([`READ_WHEN_USED`]). For every other
 //!   line, a plain list of statements, it is left alone, and the program that reads it gets the bytes as they were
 //!   sent, as in `sh`: a tool (`claude -p`), one after another statement (`$env:X = "1"; claude -p`), one that a
@@ -141,8 +142,23 @@ if ($__matsu_pipe) { $__matsu_text = $__matsu_line.Insert($__matsu_offset, '$inp
 
 /// What comes around [`READ`] after [`DECIDE`] when the text is meant for a program ([`TextFor::Program`]): only a line
 /// that takes the text as its pipeline input has it read; see the module documentation. [`HINT`] is never for it.
+///
+/// A `$input` does not count in a block that is itself a later command of a pipeline (`tool | & { $input }`): there it is
+/// the output of the command before it.
 pub const READ_WHEN_USED: (&str, &str) = (
-    "$global:__matsu_hint = $false\n$__matsu_reads = $__matsu_uses -or $__matsu_pipe -or ($null -ne $__matsu_ast.ParamBlock) -or ($null -ne $__matsu_ast.BeginBlock) -or ($null -ne $__matsu_ast.ProcessBlock) -or ($null -ne $__matsu_ast.DynamicParamBlock)\nif ($__matsu_reads) {\n",
+    "$global:__matsu_hint = $false
+$__matsu_takes = $false
+foreach ($__matsu_v in $__matsu_ast.FindAll({ param($n) ($n -is [System.Management.Automation.Language.VariableExpressionAst]) -and ($n.VariablePath.UserPath -imatch '^((local|script|global|private):)?input$') }, $true)) {
+$__matsu_free = $true
+for ($__matsu_p = $__matsu_v.Parent; $__matsu_p; $__matsu_p = $__matsu_p.Parent) {
+$__matsu_c = $__matsu_p.Parent
+if (($__matsu_p -is [System.Management.Automation.Language.ScriptBlockExpressionAst]) -and ($__matsu_c -is [System.Management.Automation.Language.CommandAst]) -and [object]::ReferenceEquals($__matsu_c.CommandElements[0], $__matsu_p) -and ($__matsu_c.Parent -is [System.Management.Automation.Language.PipelineAst]) -and (-not [object]::ReferenceEquals($__matsu_c.Parent.PipelineElements[0], $__matsu_c))) { $__matsu_free = $false }
+}
+if ($__matsu_free) { $__matsu_takes = $true }
+}
+$__matsu_reads = $__matsu_takes -or $__matsu_pipe -or ($null -ne $__matsu_ast.ParamBlock) -or ($null -ne $__matsu_ast.BeginBlock) -or ($null -ne $__matsu_ast.ProcessBlock) -or ($null -ne $__matsu_ast.DynamicParamBlock)
+if ($__matsu_reads) {
+",
     "}\n",
 );
 

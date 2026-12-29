@@ -22,7 +22,7 @@ use std::future::Future;
 
 use gpui::{
     AppContext as _, ClickEvent, Context, FocusHandle, Focusable, InteractiveElement as _,
-    IntoElement, KeyDownEvent, ParentElement, Render, SharedString,
+    IntoElement, KeyDownEvent, ParentElement, Render, ScrollHandle, SharedString,
     StatefulInteractiveElement as _, Styled, WeakEntity, Window, div, px, rgb, rgba,
 };
 use matsu_core::ai_send::{LARGE_TEXT_BYTES, PreviewLine, SecretKind, TextPreview};
@@ -66,6 +66,8 @@ pub(crate) struct AiConfirmDialog {
     check_focus: FocusHandle,
     send_focus: FocusHandle,
     dont_send_focus: FocusHandle,
+    /// The contents, which scroll in an area of very little height.
+    scroll: ScrollHandle,
 }
 
 impl AiConfirmDialog {
@@ -83,6 +85,7 @@ impl AiConfirmDialog {
             check_focus: cx.focus_handle(),
             send_focus: cx.focus_handle(),
             dont_send_focus: cx.focus_handle(),
+            scroll: ScrollHandle::new(),
         }
     }
 
@@ -139,6 +142,9 @@ impl AiConfirmDialog {
             (None, _) => 0,
         };
         window.focus(&order[next], cx);
+        self.scroll
+            .scroll_to_item(if next == 0 { CHECK_ITEM } else { BUTTONS_ITEM });
+        cx.notify();
     }
 
     fn on_key_down(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
@@ -163,6 +169,10 @@ impl Focusable for AiConfirmDialog {
         self.first_focus().clone()
     }
 }
+
+/// The places of the check box and of the row of the buttons among the children of the contents.
+const CHECK_ITEM: usize = 2;
+const BUTTONS_ITEM: usize = 3;
 
 /// The two buttons of these windows.
 pub(crate) const SEND: Key = key!("ai-confirm-send");
@@ -196,6 +206,41 @@ pub(crate) fn button(
         .border_color(rgb(ring_color(handle.is_focused(window))))
         .bg(rgb(0xf4f4f4))
         .child(label)
+}
+
+/// The least height of the part between the title and the buttons, in pixels: three lines of text. So nothing is sent
+/// without a look at what is sent.
+pub(crate) const MIDDLE_MIN_HEIGHT: f32 = 68.;
+
+/// The box of a window of this kind around its [`contents`]. It is never higher than the area (the output panel can take
+/// much of it).
+pub(crate) fn framed(panel: gpui::Stateful<gpui::Div>) -> gpui::Stateful<gpui::Div> {
+    panel
+        .max_w_full()
+        .max_h_full()
+        .flex()
+        .flex_col()
+        .bg(rgb(0xf0f0f0))
+        .border_1()
+        .border_color(rgb(0x888888))
+        .text_color(rgb(PANEL_TEXT))
+        .text_size(px(14.))
+}
+
+/// What is in the box. In an area of little height the part between the title and the buttons gets lower and scrolls,
+/// down to [`MIDDLE_MIN_HEIGHT`]; below that all of the contents scrolls, from the title on. The border is on the box and
+/// not here: GPUI leaves a border out of how far a part can scroll.
+pub(crate) fn contents(id: &'static str, scroll: &ScrollHandle) -> gpui::Stateful<gpui::Div> {
+    div()
+        .id(id)
+        .debug_selector(|| id.to_owned())
+        .min_h_0()
+        .p_4()
+        .flex()
+        .flex_col()
+        .gap_2()
+        .overflow_y_scroll()
+        .track_scroll(scroll)
 }
 
 /// The layer that covers the editor view behind a window of this kind and takes the clicks.
@@ -415,6 +460,7 @@ impl Render for AiConfirmDialog {
                 gpui::Toggled::False
             })
             .track_focus(&self.check_focus)
+            .flex_none()
             .flex()
             .items_center()
             .gap_2()
@@ -439,7 +485,7 @@ impl Render for AiConfirmDialog {
                 window.focus(&this.check_focus, cx);
             }));
 
-        let body = details(&self.request);
+        let body = details(&self.request).min_h(px(MIDDLE_MIN_HEIGHT));
 
         let title: SharedString = tr!("ai-confirm-title").into();
         let panel = crate::a11y::dialog(div().id("ai-confirm-dialog"), &title)
@@ -458,31 +504,20 @@ impl Render for AiConfirmDialog {
                     cx.stop_propagation();
                 }
             }))
-            .w(px(640.))
-            .max_w_full()
-            // Never higher than the area (the output panel can take much of it): the body shrinks and scrolls between
-            // the title and the buttons. When even those do not fit, what is over is cut at the top.
-            .max_h_full()
-            .overflow_hidden()
-            .justify_end()
-            .p_4()
-            .flex()
-            .flex_col()
-            .gap_2()
-            .bg(rgb(0xf0f0f0))
-            .border_1()
-            .border_color(rgb(0x888888))
-            .text_color(rgb(PANEL_TEXT))
-            .text_size(px(14.))
+            .w(px(640.));
+        // the order of the children is what [`CHECK_ITEM`] and [`BUTTONS_ITEM`] say
+        let contents = contents("ai-confirm-contents", &self.scroll)
             .child(
                 div()
                     .debug_selector(|| "ai-confirm-title".to_owned())
-                    .child(title.clone()),
+                    .flex_none()
+                    .child(title),
             )
             .child(body)
             .child(check)
             .child(
                 div()
+                    .flex_none()
                     .mt_2()
                     .flex()
                     .justify_end()
@@ -490,6 +525,7 @@ impl Render for AiConfirmDialog {
                     .child(send)
                     .child(dont_send),
             );
+        let panel = framed(panel).child(contents);
         overlay("ai-confirm-overlay").child(panel)
     }
 }

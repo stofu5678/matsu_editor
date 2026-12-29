@@ -369,7 +369,8 @@ fn a_row_of_the_history_is_its_first_line() {
 #[gpui::test]
 fn the_title_and_the_buttons_stay_in_an_area_of_little_height(cx: &mut TestAppContext) {
     use crate::ai_confirm::tests::{
-        assert_inside, language_of_this_process, resize, texts_that_fill,
+        assert_inside, assert_three_rows, language_of_this_process, resize, texts_that_fill,
+        wheel_down,
     };
     language_of_this_process();
     let (view, cx) = setup(cx);
@@ -389,9 +390,16 @@ fn the_title_and_the_buttons_stay_in_an_area_of_little_height(cx: &mut TestAppCo
                 "ai-ask-overlay",
                 &["ai-ask-title", "ai-ask-send", "ai-ask-dont-send"],
             );
+            assert_three_rows(cx, "ai-ask-middle");
         }
-        // too little even for those: the buttons win
+        // too low for all of it: the contents scroll, from the title and the first row on
         resize(cx, 80.);
+        assert_inside(cx, "ai-ask-overlay", &["ai-ask-title"]);
+        let first = cx.debug_bounds("ai-ask-middle").unwrap().top() + gpui::px(23.);
+        assert!(first <= cx.debug_bounds("ai-ask-overlay").unwrap().bottom());
+        for _ in 0..4 {
+            wheel_down(cx);
+        }
         assert_inside(cx, "ai-ask-overlay", &["ai-ask-send", "ai-ask-dont-send"]);
         cx.simulate_keystrokes("escape");
         cx.run_until_parked();
@@ -404,7 +412,7 @@ fn the_keys_bring_what_they_choose_into_view(cx: &mut TestAppContext) {
     let (view, cx) = setup(cx);
     let middle = "ai-ask-middle";
     for history in [&[][..], &["one", "two", "three", "four", "five", "six"]] {
-        for height in [460., 300., 220.] {
+        for height in [460., 300., 200., 80.] {
             let mut request = request_for("x\ny\nz\n", history);
             request.destinations = (0..8).map(|i| destination(i, "name")).collect();
             // not in view at first: the field has the focus
@@ -418,15 +426,26 @@ fn the_keys_bring_what_they_choose_into_view(cx: &mut TestAppContext) {
             cx.run_until_parked();
             assert_inside(cx, "ai-ask-destination-rows", &["ai-ask-chosen"]);
             assert_inside(cx, middle, &["ai-ask-chosen"]);
+            assert_inside(cx, "ai-ask-overlay", &["ai-ask-chosen"]);
             for (key, expected) in [("down", 7), ("up", 0)] {
                 for _ in 0..8 {
                     cx.simulate_keystrokes(key);
                     cx.run_until_parked();
                     assert_inside(cx, "ai-ask-destination-rows", &["ai-ask-chosen"]);
                     assert_inside(cx, middle, &["ai-ask-chosen"]);
+                    assert_inside(cx, "ai-ask-overlay", &["ai-ask-chosen"]);
                 }
                 assert_eq!(selected(&view, cx), expected);
             }
+
+            for button in ["ai-ask-send", "ai-ask-dont-send"] {
+                cx.simulate_keystrokes("tab");
+                cx.run_until_parked();
+                assert_inside(cx, "ai-ask-overlay", &[button]);
+            }
+            cx.simulate_keystrokes("shift-tab shift-tab");
+            cx.run_until_parked();
+            assert_inside(cx, "ai-ask-overlay", &["ai-ask-chosen"]);
 
             // back to the field: its first line is in view, and the list of the history goes to the row
             cx.simulate_keystrokes("shift-tab");
@@ -438,6 +457,8 @@ fn the_keys_bring_what_they_choose_into_view(cx: &mut TestAppContext) {
             cx.run_until_parked();
             let field = cx.debug_bounds("ai-ask-field").unwrap();
             let shown = cx.debug_bounds(middle).unwrap();
+            let area = cx.debug_bounds("ai-ask-overlay").unwrap();
+            assert!(field.top() >= area.top() && field.top() < area.bottom());
             assert!(
                 field.top() >= shown.top() && field.top() < shown.bottom(),
                 "{height}: {field:?} in {shown:?}"

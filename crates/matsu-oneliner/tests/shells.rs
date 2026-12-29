@@ -688,6 +688,9 @@ mod powershell {
             format!("{tool} | % {{ $_ }}"),
             format!("$tool = '{}'; & \"$tool\" {TOOL_ARGS}", tool_path()),
             format!("{tool} # $inputs is another variable"),
+            // the `$input` of a later block of the pipeline is the output of the tool
+            format!("{tool} | & {{ $input | % {{ $_ }} }}"),
+            format!("{tool} | . {{ if ($true) {{ $input }} }}"),
         ];
         // Windows may not run scripts, so it is not tried there
         if !cfg!(windows) {
@@ -704,9 +707,15 @@ mod powershell {
     #[test]
     fn a_program_after_input_gets_the_lines_with_the_line_breaks_of_powershell() {
         let line = format!("$input | & '{}' {TOOL_ARGS}", tool_path());
-        for (shell, got) in bytes_got(&line, "a\nあ\n\nb") {
-            let got = String::from_utf8_lossy(&got).replace("\r\n", "\n");
-            assert_eq!(got, "a\nあ\n\nb\n", "{shell}");
+        for line in [
+            line.clone(),
+            format!("{line} | & {{ $input }}"),
+            format!("if ($true) {{ {line} }}"),
+        ] {
+            for (shell, got) in bytes_got(&line, "a\nあ\n\nb") {
+                let got = String::from_utf8_lossy(&got).replace("\r\n", "\n");
+                assert_eq!(got, "a\nあ\n\nb\n", "{shell}: {line}");
+            }
         }
     }
 

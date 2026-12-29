@@ -291,6 +291,43 @@ pub(crate) fn assert_inside(
     }
 }
 
+/// The part between the title and the buttons has room for three lines of text.
+pub(crate) fn assert_three_rows(cx: &mut VisualTestContext, name: &'static str) {
+    let height = cx.debug_bounds(name).expect(name).size.height;
+    assert!(
+        height >= gpui::px(super::MIDDLE_MIN_HEIGHT),
+        "{name}: {height:?}"
+    );
+}
+
+/// Turns the wheel far down over the middle of the window.
+pub(crate) fn wheel_down(cx: &mut VisualTestContext) {
+    let size = cx.update(|window, _| window.viewport_size());
+    cx.simulate_event(gpui::ScrollWheelEvent {
+        position: gpui::point(size.width / 2., size.height / 2.),
+        delta: gpui::ScrollDelta::Pixels(gpui::point(gpui::px(0.), gpui::px(-100_000.))),
+        ..Default::default()
+    });
+    cx.run_until_parked();
+}
+
+/// The name of the control that has the focus.
+fn focused(view: &Entity<EditorView>, cx: &mut VisualTestContext) -> &'static str {
+    let dialog = view.read_with(cx, |v, _| v.ai_confirm.clone().unwrap());
+    cx.update(|window, app| {
+        let dialog = dialog.read(app);
+        [
+            (&dialog.check_focus, "ai-confirm-dont-ask"),
+            (&dialog.send_focus, "ai-confirm-send"),
+            (&dialog.dont_send_focus, "ai-confirm-dont-send"),
+        ]
+        .into_iter()
+        .find(|(focus, _)| focus.is_focused(window))
+        .expect("a control has the focus")
+        .1
+    })
+}
+
 pub(crate) fn resize(cx: &mut VisualTestContext, height: f32) {
     cx.simulate_resize(gpui::size(gpui::px(1000.), gpui::px(height)));
     cx.run_until_parked();
@@ -320,14 +357,30 @@ fn the_title_and_the_buttons_stay_in_an_area_of_little_height(cx: &mut TestAppCo
                     "ai-confirm-dont-send",
                 ],
             );
+            assert_three_rows(cx, "ai-confirm-body");
         }
-        // too little even for those: the buttons win
+        // too low for all of it: the contents scroll, from the title and the first row on
         resize(cx, 80.);
+        assert_inside(cx, "ai-confirm-overlay", &["ai-confirm-title"]);
+        let first = cx.debug_bounds("ai-confirm-body").unwrap().top() + gpui::px(23.);
+        assert!(first <= cx.debug_bounds("ai-confirm-overlay").unwrap().bottom());
+        for _ in 0..4 {
+            wheel_down(cx);
+        }
         assert_inside(
             cx,
             "ai-confirm-overlay",
             &["ai-confirm-send", "ai-confirm-dont-send"],
         );
+        // the focus brings its control into view, whichever way it goes
+        for keys in ["tab", "shift-tab"] {
+            for _ in 0..3 {
+                cx.simulate_keystrokes(keys);
+                cx.run_until_parked();
+                let name = focused(&view, cx);
+                assert_inside(cx, "ai-confirm-overlay", &[name]);
+            }
+        }
         cx.simulate_keystrokes("escape");
         cx.run_until_parked();
     }
