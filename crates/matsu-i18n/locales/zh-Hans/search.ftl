@@ -63,7 +63,6 @@ search-line = 行号(N)
 ## Messages of the search
 
 search-no-pattern = 请先输入搜索内容。
-search-no-replace-pattern = 请先输入替换内容。
 search-replaced-to-end = 已替换所有匹配项至文件末尾。
 search-replaced-count = 已替换 { $count } 处。
 search-regex-error-title = 正则表达式错误
@@ -121,7 +120,6 @@ grep-format = 输出格式
 grep-format-normal = 常规格式(4)
 grep-format-per-file = 按文件分组(5)
 grep-format-result-only = 仅结果(6)
-grep-file-only = 每个文件仅首匹配(7)
 grep-separate-folder = 分文件夹输出(8)
 grep-base-folder = 相对路径输出(9)
 grep-charset = 编码(A)
@@ -136,7 +134,6 @@ grep-real-time = 实时查看
 
 ## Messages of Grep
 
-grep-error-no-pattern = 请先输入替换内容。
 grep-error-no-clipboard = 剪贴板中没有有效数据！
 grep-error-quotes = 请用引号正确括起文件过滤、排除文件和排除文件夹中的内容。
 grep-error-no-folder = 请定义目标搜索文件夹。

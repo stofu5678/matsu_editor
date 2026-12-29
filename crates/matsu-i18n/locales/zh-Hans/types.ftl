@@ -157,7 +157,7 @@ types-support-html-help-single = 不重复打开查看器(&N)
 
 types-support-chk-enter-at-end = 保存时检查换行符一致性(&E)
 
-types-support-group-indent-cpp = C/C++缩进设置
+types-support-group-indent-cpp = C/C++ 缩进设置
 types-support-indent-cpp-string = 忽略字符串内字符(&S)
 types-support-indent-cpp-comment = 忽略注释内字符(&C)
 types-support-indent-cpp-undo = 撤销操作独立处理(&U)

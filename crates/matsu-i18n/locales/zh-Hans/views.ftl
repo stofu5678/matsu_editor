@@ -60,7 +60,7 @@ outline-rule-regex-error =
 ## アウトライン解析: the titles
 
 outline-title-c = C 函数列表
-outline-title-cpp = C++方法树
+outline-title-cpp = C++ 方法树
 outline-title-java = Java 方法树
 outline-title-perl = Perl 函数列表
 outline-title-visual-basic = Visual Basic 大纲

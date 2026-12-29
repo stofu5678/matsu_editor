@@ -308,18 +308,15 @@ fn look_at_chinese(
     recorder: &Recorder,
     ini: &Ini,
 ) {
-    let change = |cx: &mut TestAppContext, language| {
-        cx.update(|app| {
-            let old = matsu_i18n::set_language(language);
-            crate::display_language::language_changed(app, old);
-        });
-        cx.run_until_parked();
-    };
     let font = |cx: &mut TestAppContext| {
         cx.update(|app| gpui_component::Theme::global(app).font_family.clone())
     };
     let own_font = font(cx);
-    change(cx, SimplifiedChinese);
+    cx.update(|app| {
+        let old = matsu_i18n::set_language(SimplifiedChinese);
+        crate::display_language::language_changed(app, old);
+    });
+    cx.run_until_parked();
     // every font counts as installed in the tests
     assert_ne!(font(cx), own_font);
     let texts = shown(cx, recorder);
@@ -348,7 +345,7 @@ fn look_at_chinese(
         before.get("MATSU", "Language")
     );
 
-    change(cx, English);
+    choose_language(cx, handle, English);
     assert_eq!(font(cx), own_font);
 }
 
