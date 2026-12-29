@@ -67,7 +67,8 @@ search-unit-lines = 按换行符计算的行号(W)
 ## Messages of the search
 
 search-no-pattern = 请指定查找内容。
-search-no-replace-pattern = 请指定替换条件。
+# The Japanese text says the condition to replace; the empty field is 查找内容.
+search-no-replace-pattern = 请指定查找内容。
 search-replaced-to-end = 已替换到末尾。
 search-replaced-count = 已替换 { $count } 处。
 search-regex-error-title = 正则表达式错误
@@ -127,7 +128,8 @@ grep-format = 输出格式
 grep-format-normal = 常规格式(4)
 grep-format-per-file = 按文件分组(5)
 grep-format-result-only = 仅结果(6)
-grep-file-only = 每个文件仅查找第一处(7)
+# Not 查找: a replacing Grep replaces every match and shows the first.
+grep-file-only = 每个文件仅显示第一处(7)
 grep-separate-folder = 按文件夹显示(8)
 grep-base-folder = 显示基准文件夹(9)
 grep-charset = 编码(A)
@@ -142,9 +144,9 @@ grep-real-time = 实时显示
 
 ## Messages of Grep
 
-grep-error-no-pattern = 请指定替换条件。
+grep-error-no-pattern = 请指定查找内容。
 grep-error-no-clipboard = 剪贴板中没有有效数据！
-grep-error-quotes = 请用引号正确括起目标文件、排除文件和排除文件夹的指定内容。
+grep-error-quotes = 请用引号正确括起文件、排除文件和排除文件夹的指定内容。
 grep-error-no-folder = 请指定要搜索的文件夹。
 grep-error-folder = 要搜索的文件夹不正确。
 grep-error-wildcard = 指定文件时，文件夹部分不能使用通配符
@@ -189,7 +191,7 @@ grep-result-lines = (输出匹配行)
 grep-result-no-hit-lines = (输出不匹配行)
 grep-result-first-part = (仅输出每个匹配行的第一处)
 grep-result-parts = (仅输出匹配部分)
-grep-result-file-only = (每个文件仅查找第一处)
+grep-result-file-only = (每个文件仅显示第一处)
 # The last lines
 grep-result-suspended = 已停止。
 grep-result-count = 找到 { $hits } 个。

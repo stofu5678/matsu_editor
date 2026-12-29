@@ -169,7 +169,7 @@ types-regex-not-compiled =
     是否注册？
 
 types-regex-import-too-many = 关键字数量已达上限，其余已舍弃。
-types-regex-import-list-full = 关键字区域已满，其余已舍弃。
+types-regex-import-list-full = 关键字区域空间不足，已舍弃放不下的关键字。
 # Sakura says that the keyword is cut (截断), but it is left out as a whole.
 types-regex-import-too-long = 关键字过长，已舍弃。
 types-regex-import-invalid = 已忽略无效关键字。

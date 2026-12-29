@@ -316,7 +316,7 @@ diff-still-scanning =
         [own-window] 此窗口的文本
         [other-window] 要比较的文本
        *[other-file] 要比较的文件
-    }仍在检查换行位置，无法显示差异。请在检查完毕后重试。
+    }的换行位置仍在检查中，无法显示差异。请在检查完毕后重试。
 # $size and $limit: numbers of megabytes
 diff-too-big =
     { $what ->

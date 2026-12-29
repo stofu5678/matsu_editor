@@ -62,10 +62,10 @@ settings-general-group-scroll = 滚动
 settings-general-repeated-scroll-lines = 行数(&N)
 settings-general-repeated-scroll-smooth = 稍微平滑(&S)
 settings-general-wheel-page-scroll =
-    与以下按键组合滚动滚轮时
+    按住以下按键滚动滚轮时
     按页滚动(&J)
 settings-general-wheel-hscroll =
-    与以下按键组合滚动滚轮时
+    按住以下按键滚动滚轮时
     横向滚动(&H)
 settings-general-mem-dc = 使用屏幕缓存(&G)
 
