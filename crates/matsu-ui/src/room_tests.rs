@@ -301,6 +301,12 @@ impl Picture {
             {
                 fault("cut");
             }
+            if line
+                .iter()
+                .any(|l| overlap(&l.place, &l.mask).height < l.place.size.height - SLACK)
+            {
+                fault("cut in its height");
+            }
             // a button and a cell shorten their text themselves
             if text.ends_with('…') {
                 fault("shortened");
@@ -684,6 +690,22 @@ fn is_fine(fault: &str) -> bool {
     let without_blanks = |text: &str| text.split(' ').collect::<String>();
     let folder = std::env::current_dir().unwrap().display().to_string();
     let folder: String = without_blanks(&folder).chars().take(8).collect();
+    // what scrolls, and the ruler, which shows the top of its numbers
+    let low = fault.split_once(": cut in its height: \"");
+    let is_low = low.is_some_and(|(name, rest)| {
+        let scrolls = [
+            "common settings",
+            "type settings",
+            "F_MENU_ALLFUNC",
+            "F_GREP_",
+            "ai ask",
+        ];
+        scrolls.iter().any(|place| name.starts_with(place))
+            || rest
+                .split('"')
+                .next()
+                .is_some_and(|text| text.parse::<u32>().is_ok())
+    });
     let cell = fault
         .split_once(": shortened: \"")
         .and_then(|(name, rest)| Some((name, rest.split_once('…')?.0)));
@@ -698,6 +720,7 @@ fn is_fine(fault: &str) -> bool {
     ]
     .iter()
     .any(|fine| fault.contains(fine))
+        || is_low
         // the title of a window again, after a gap
         || (fault.starts_with("common settings, Window") && fault.contains("cut: \"["))
         // the folder of the tags
