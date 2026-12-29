@@ -4,16 +4,30 @@
 use std::path::PathBuf;
 
 use gpui::TestAppContext;
+use matsu_i18n::Language;
 
+use super::super::pages::regex::{self, color_entry, is_keyword_color, read_color};
 use super::*;
+use crate::common_settings::label::Label;
 use crate::common_settings::table::Op;
 
 fn strings(texts: &[&str]) -> Vec<String> {
     texts.iter().map(|t| (*t).to_owned()).collect()
 }
 
+/// The rows of the list as it shows them.
 fn rows_of(cx: &mut TestAppContext, id: &'static str) -> Vec<Vec<String>> {
-    with_dialog(cx, |d, _, _| d.values().rows(id).to_vec())
+    with_dialog(cx, |d, _, _| {
+        let controls = d.page_controls();
+        let control = controls.iter().find(|c| c.id == id).unwrap();
+        let shown = |row: &Vec<String>| {
+            let cells = row.iter().enumerate();
+            cells
+                .map(|(column, value)| control.cell_text(column, value).to_owned())
+                .collect()
+        };
+        d.values().rows(id).iter().map(shown).collect()
+    })
 }
 
 fn press(cx: &mut TestAppContext, id: &'static str, op: Op) {
@@ -46,20 +60,49 @@ fn ini_dir(ini: &Ini) -> PathBuf {
 
 #[test]
 fn the_color_of_a_regex_keyword_is_one_of_the_items_with_both_colors() {
-    use super::super::pages::regex::{color_label, color_name, color_options};
-    let options = color_options();
-    let has = |label: &str| options.iter().any(|(l, _)| *l == label);
-    // `SetData`: the items that have a text color and a background, in the order of the list.
-    assert!(has("テキスト") && has("コメント") && has("URL") && has("正規表現キーワード10"));
-    assert!(!has("カーソル") && !has("表示範囲(ミニマップ)"));
-    assert!(options.windows(2).all(|w| w[0].1 < w[1].1));
-    // The name of a color in the file and its label in the list.
-    assert_eq!(color_label("RK3"), "正規表現キーワード3");
-    assert_eq!(color_name("正規表現キーワード3"), "RK3");
-    assert_eq!(color_label("URL"), "URL");
+    let has = |name: &str| is_keyword_color(name);
+    // `SetData`: the items that have a text color and a background.
+    assert!(has("TXT") && has("CMT") && has("URL") && has("RKA"));
+    assert!(!has("CAR") && !has("PGV"));
+    // The entry in the row and its name in the list.
+    let label = |value: &str| regex::shown(1, value).map(Label::text);
+    assert_eq!(label("RK3"), Some("正規表現キーワード3"));
+    assert_eq!(label("URL"), Some("URL"));
+    // The keyword itself is shown as it is, also when it reads like an entry.
+    assert!(regex::shown(0, "RK3").is_none());
     // Something that is no color is 正規表現キーワード1 (`GetData`).
-    assert_eq!(color_name("nothing"), "RK1");
-    assert_eq!(color_label("nothing"), "正規表現キーワード1");
+    assert_eq!(color_entry("nothing"), "RK1");
+    assert_eq!(color_entry("RK3"), "RK3");
+}
+
+#[test]
+fn a_color_is_read_by_its_entry_and_by_its_name_in_every_language() {
+    for (name, (label, _)) in ColorSet::all_names().zip(COLOR_ITEMS) {
+        let entry = if is_keyword_color(name) { name } else { "RK1" };
+        assert_eq!(read_color(name), Some(entry));
+        for language in Language::ALL {
+            let text = label.text_for(language);
+            assert_eq!(read_color(text), Some(entry), "{text}");
+        }
+    }
+    assert_eq!(read_color("RegEx Keyword 3"), Some("RK3"));
+    assert_eq!(read_color("nothing"), None);
+    // No text says two colors: not the name of one entry and what is shown for another either.
+    let says = |text: &str| {
+        ColorSet::all_names()
+            .zip(COLOR_ITEMS)
+            .filter(|(name, (label, _))| {
+                *name == text || Language::ALL.iter().any(|l| label.text_for(*l) == text)
+            })
+            .count()
+    };
+    for (name, (label, _)) in ColorSet::all_names().zip(COLOR_ITEMS) {
+        assert_eq!(says(name), 1, "{name}");
+        for language in Language::ALL {
+            let text = label.text_for(language);
+            assert_eq!(says(text), 1, "{text}");
+        }
+    }
 }
 
 const REGEX_FILE: &str = "[Types(0)]\r\nbUseRegexKeyword=0\r\nRxKey[000]=URL,/a+/k\r\n\
@@ -76,6 +119,21 @@ fn the_regex_list_shows_the_keywords_of_the_file_with_their_colors(cx: &mut Test
             strings(&["m#b/c#ki", "正規表現キーワード2"]),
         ]
     );
+    // The rows hold the names of the entries, whatever the list shows.
+    let held = with_dialog(cx, |d, _, _| d.values().rows(REGEX_LIST).to_vec());
+    assert_eq!(
+        held,
+        [strings(&["/a+/k", "URL"]), strings(&["m#b/c#ki", "RK2"])]
+    );
+    // The boxes show the name too.
+    with_dialog(cx, |d, window, dcx| {
+        d.select_row(REGEX_LIST, 1, window, dcx);
+        assert_eq!(
+            d.table_input_text(REGEX_LIST, 1, dcx).as_deref(),
+            Some("正規表現キーワード2")
+        );
+        d.select_row(REGEX_LIST, 0, window, dcx);
+    });
     // The first row is selected and shown in the edit boxes (`SetData`).
     let first = with_dialog(cx, |d, _, dcx| {
         (
@@ -289,6 +347,25 @@ fn a_keyword_that_is_not_framed_or_is_there_already_is_refused(cx: &mut TestAppC
     press(cx, REGEX_LIST, Op::Update);
     assert_eq!(rows_of(cx, REGEX_LIST)[0][0], "/a+/k");
     cancel(cx);
+}
+
+#[gpui::test]
+fn a_color_typed_in_english_is_the_same_entry(cx: &mut TestAppContext) {
+    let ini = open_page(cx, REGEX_FILE, 4);
+    with_dialog(cx, |d, window, dcx| {
+        d.select_row(REGEX_LIST, 0, window, dcx)
+    });
+    fill(cx, REGEX_LIST, &["/a+/k", "RegEx Keyword 3"]);
+    press(cx, REGEX_LIST, Op::Update);
+    assert_eq!(
+        rows_of(cx, REGEX_LIST)[0],
+        strings(&["/a+/k", "正規表現キーワード3"])
+    );
+    ok(cx);
+    assert_eq!(
+        ini.get("Types(0)", "RxKey[000]").as_deref(),
+        Some("RK3,/a+/k")
+    );
 }
 
 #[gpui::test]

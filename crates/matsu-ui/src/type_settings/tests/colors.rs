@@ -53,6 +53,22 @@ fn the_colors_go_to_a_file_and_come_back(cx: &mut TestAppContext) {
     let text = String::from_utf8(bytes[3..].to_vec()).unwrap();
     assert!(text.starts_with("; テキストエディタ色設定 Ver3"), "{text}");
     assert!(text.contains("[SakuraColor]"), "{text}");
+    // Under the header there are only the names of the entries and numbers, and no text that is shown: the file is the
+    // same in every language of the program.
+    let mut written: Vec<&str> = text
+        .lines()
+        .filter_map(|line| line.strip_prefix("C[")?.split_once("]="))
+        .map(|(name, value)| {
+            assert!(value.chars().all(|c| c.is_ascii_hexdigit() || c == ','));
+            name
+        })
+        .collect();
+    let mut names: Vec<&str> = ColorSet::all_names().collect();
+    written.sort_unstable();
+    names.sort_unstable();
+    assert_eq!(written, names);
+    let lines = text.lines().filter(|line| !line.is_empty()).count();
+    assert_eq!(lines, names.len() + 2, "{text}");
     assert!(text.contains("C[CMT]=1,1,0000ff,00ff00,0"), "{text}");
     assert!(text.contains("C[URL]=0,0,123456,654321,1"), "{text}");
     // Other colors in the page, then the file brings the colors back.

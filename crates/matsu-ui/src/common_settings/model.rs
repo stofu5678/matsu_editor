@@ -89,6 +89,17 @@ pub(crate) type Changed = fn(&mut Values, &'static str);
 /// `Changed` for a control whose change affects no other value.
 pub(crate) fn unchanged(_: &mut Values, _: &'static str) {}
 
+/// What an editable list and the boxes under it show for the `value` that a row holds in a column, when it is not the
+/// value itself: a row that holds the name of an entry, and shows its name in the language of the program. The
+/// `prepare` of the list ([`super::table::Prepare`]) turns the text of the box into the value again. `None`: the value
+/// is what is shown.
+pub(crate) type ShownCell = fn(column: usize, value: &str) -> Option<Label>;
+
+/// The rows hold what is shown.
+fn as_it_is(_: usize, _: &str) -> Option<Label> {
+    None
+}
+
 /// The sort of a control.
 #[derive(Clone, Copy)]
 pub(crate) enum Kind {
@@ -211,6 +222,8 @@ pub(crate) struct Control {
     /// gives its up-down control (`SetUpDownRange`), which is not always the range that the
     /// number is checked with. `None`: the box has no spin button in Sakura.
     pub spin: Option<(i32, i32)>,
+    /// What an editable list shows for its values ([`Control::cell_text`]).
+    pub shown: ShownCell,
 }
 
 impl Control {
@@ -236,6 +249,7 @@ impl Control {
             changed: unchanged,
             name: Label::Empty,
             spin: None,
+            shown: as_it_is,
         }
     }
 
@@ -393,6 +407,20 @@ impl Control {
         match self.name.text() {
             "" => crate::a11y::plain_name(self.label.text()),
             name => name.to_owned(),
+        }
+    }
+
+    /// The rows of this editable list hold values that are not shown as they are: `shown` says how.
+    pub(crate) fn showing(mut self, shown: ShownCell) -> Self {
+        self.shown = shown;
+        self
+    }
+
+    /// The text of a cell of this editable list, for the `value` that its row holds. Ask for it when it is shown.
+    pub(crate) fn cell_text<'a>(&self, column: usize, value: &'a str) -> &'a str {
+        match (self.shown)(column, value) {
+            Some(label) => label.text(),
+            None => value,
         }
     }
 

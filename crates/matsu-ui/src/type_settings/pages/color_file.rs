@@ -12,6 +12,7 @@ use std::path::Path;
 use gpui::{Context, Window};
 use matsu_config::settings::ColorSet;
 use matsu_config::settings::type_file::{COLOR_WILDCARD, parse_colors, render_colors};
+use matsu_i18n::tr;
 
 use super::super::ids::{COLOR_SEL, Field, item_key};
 use super::super::values::{color_of, color_value};
@@ -20,9 +21,6 @@ use crate::common_settings::CommonSettingsDialog;
 use crate::common_settings::model::{Value, Values};
 use crate::common_settings::transfer::{cannot_export, cannot_open, exported, say};
 use crate::file_dialog::Ask;
-
-/// `STR_IMPEXP_ERR_COLOR_OLD`
-const OLD_FORMAT: &str = "色設定ファイルの形式が違います。古い形式はサポートされなくなりました。\n";
 
 /// The colors the page holds now.
 pub(in crate::type_settings) fn colors_of(values: &Values) -> ColorSet {
@@ -71,7 +69,10 @@ impl CommonSettingsDialog {
         cx: &mut Context<Self>,
     ) {
         self.pick_settings_file(
-            Ask::open(false).titled("色設定のインポート", "インポート"),
+            Ask::open(false).titled(
+                tr!("types-color-import-title"),
+                tr!("types-color-import-button"),
+            ),
             COLOR_WILDCARD,
             window,
             cx,
@@ -93,7 +94,12 @@ impl CommonSettingsDialog {
             return false;
         };
         let Some(colors) = parse_colors(&bytes, &colors_of(self.values())) else {
-            say(&format!("{OLD_FORMAT}{}", path.display()), window, cx);
+            // `STR_IMPEXP_ERR_COLOR_OLD`
+            let message = tr!(
+                "types-color-import-old-format",
+                path = path.display().to_string()
+            );
+            say(&message, window, cx);
             return false;
         };
         self.edit_values(|values| put_colors(values, &colors), cx);
@@ -107,7 +113,10 @@ impl CommonSettingsDialog {
         cx: &mut Context<Self>,
     ) {
         self.pick_settings_file(
-            Ask::save().titled("色設定のエクスポート", "保存"),
+            Ask::save().titled(
+                tr!("types-color-export-title"),
+                tr!("types-color-export-button"),
+            ),
             COLOR_WILDCARD,
             window,
             cx,

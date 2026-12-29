@@ -15,6 +15,7 @@
 //! are in `color_file`.
 
 use matsu_config::settings::ColorSet;
+use matsu_i18n::{Key, key};
 
 use super::super::ids::{
     BLOCK1_FROM, BLOCK1_TO, BLOCK2_FROM, BLOCK2_TO, COLOR_BACK, COLOR_BOLD, COLOR_DISP, COLOR_SEL,
@@ -24,15 +25,16 @@ use super::super::ids::{
 };
 use super::keyword_select::first_set;
 use super::same_color::Which;
+use crate::common_settings::label::Label;
 use crate::common_settings::model::{Control, Item, Values};
 
 /// `STR_STRINGESC_*`: how a quote inside a string is written (the list in `CPropTypesColor.cpp`).
-pub(in crate::type_settings) const STRING_TYPES: &[(&str, i32)] = &[
-    ("C/C++言語風 \\\"", 0),
-    ("PL/SQL風    \"\"", 1),
-    ("HTML/XML風  =\"\"", 2),
-    ("C#風        @\"\"", 3),
-    ("Python風    \"\"\"", 4),
+pub(in crate::type_settings) const STRING_TYPES: &[(Key, i32)] = &[
+    (key!("types-color-string-c"), 0),
+    (key!("types-color-string-plsql"), 1),
+    (key!("types-color-string-html"), 2),
+    (key!("types-color-string-csharp"), 3),
+    (key!("types-color-string-python"), 4),
 ];
 
 /// `COMMENT_DELIMITER_NUM`'s column spin: 1 to 1000 (`SetUpDownRange(IDC_SPIN_LCColNum, 1, 1000)`).
@@ -41,65 +43,65 @@ pub(in crate::type_settings) const COMMENT_COLUMN_MAX: i32 = i32::MAX;
 
 /// The name on the list for every color item, in the order of `ColorSet::all_names`
 /// (`ColorInfo_DEFAULT`, `sakura_core/doc/CDocTypeSetting.cpp`, with the strings of
-/// `sakura_rc.rc`). The number is the position in the list.
-pub(in crate::type_settings) const COLOR_ITEMS: &[(&str, i32)] = &[
-    ("テキスト", 0),
-    ("ルーラー", 1),
-    ("カーソル", 2),
-    ("カーソル(IME ON)", 3),
-    ("カーソル行の背景色", 4),
-    ("カーソル行アンダーライン", 5),
-    ("カーソル位置縦線", 6),
-    ("ノート線", 7),
-    ("行番号", 8),
-    ("行番号(変更行)", 9),
-    ("偶数行の背景色", 10),
-    ("TAB記号", 11),
-    ("半角空白", 12),
-    ("日本語空白", 13),
-    ("コントロールコード", 14),
-    ("改行記号", 15),
-    ("折り返し記号", 16),
-    ("指定桁縦線", 17),
-    ("EOF記号", 18),
-    ("半角数値", 19),
-    ("対括弧の強調表示", 20),
-    ("選択範囲", 21),
-    ("検索文字列", 22),
-    ("検索文字列2", 23),
-    ("検索文字列3", 24),
-    ("検索文字列4", 25),
-    ("検索文字列5", 26),
-    ("コメント", 27),
-    ("シングルクォーテーション文字列", 28),
-    ("ダブルクォーテーション文字列", 29),
-    ("ヒアドキュメント", 30),
-    ("URL", 31),
-    ("強調キーワード1", 32),
-    ("強調キーワード2", 33),
-    ("強調キーワード3", 34),
-    ("強調キーワード4", 35),
-    ("強調キーワード5", 36),
-    ("強調キーワード6", 37),
-    ("強調キーワード7", 38),
-    ("強調キーワード8", 39),
-    ("強調キーワード9", 40),
-    ("強調キーワード10", 41),
-    ("正規表現キーワード1", 42),
-    ("正規表現キーワード2", 43),
-    ("正規表現キーワード3", 44),
-    ("正規表現キーワード4", 45),
-    ("正規表現キーワード5", 46),
-    ("正規表現キーワード6", 47),
-    ("正規表現キーワード7", 48),
-    ("正規表現キーワード8", 49),
-    ("正規表現キーワード9", 50),
-    ("正規表現キーワード10", 51),
-    ("DIFF差分表示(追加)", 52),
-    ("DIFF差分表示(変更)", 53),
-    ("DIFF差分表示(削除)", 54),
-    ("ブックマーク", 55),
-    ("表示範囲(ミニマップ)", 56),
+/// `sakura_rc.rc`). The key ends with the name of the entry. The number is the position in the list.
+pub(in crate::type_settings) const COLOR_ITEMS: &[(Key, i32)] = &[
+    (key!("types-color-item-txt"), 0),
+    (key!("types-color-item-rul"), 1),
+    (key!("types-color-item-car"), 2),
+    (key!("types-color-item-ime"), 3),
+    (key!("types-color-item-cbk"), 4),
+    (key!("types-color-item-und"), 5),
+    (key!("types-color-item-cvl"), 6),
+    (key!("types-color-item-not"), 7),
+    (key!("types-color-item-lno"), 8),
+    (key!("types-color-item-mod"), 9),
+    (key!("types-color-item-ebk"), 10),
+    (key!("types-color-item-tab"), 11),
+    (key!("types-color-item-spc"), 12),
+    (key!("types-color-item-zen"), 13),
+    (key!("types-color-item-ctl"), 14),
+    (key!("types-color-item-eol"), 15),
+    (key!("types-color-item-rap"), 16),
+    (key!("types-color-item-ver"), 17),
+    (key!("types-color-item-eof"), 18),
+    (key!("types-color-item-num"), 19),
+    (key!("types-color-item-brc"), 20),
+    (key!("types-color-item-sel"), 21),
+    (key!("types-color-item-fnd"), 22),
+    (key!("types-color-item-fn2"), 23),
+    (key!("types-color-item-fn3"), 24),
+    (key!("types-color-item-fn4"), 25),
+    (key!("types-color-item-fn5"), 26),
+    (key!("types-color-item-cmt"), 27),
+    (key!("types-color-item-sqt"), 28),
+    (key!("types-color-item-wqt"), 29),
+    (key!("types-color-item-hdc"), 30),
+    (key!("types-color-item-url"), 31),
+    (key!("types-color-item-kw1"), 32),
+    (key!("types-color-item-kw2"), 33),
+    (key!("types-color-item-kw3"), 34),
+    (key!("types-color-item-kw4"), 35),
+    (key!("types-color-item-kw5"), 36),
+    (key!("types-color-item-kw6"), 37),
+    (key!("types-color-item-kw7"), 38),
+    (key!("types-color-item-kw8"), 39),
+    (key!("types-color-item-kw9"), 40),
+    (key!("types-color-item-kwa"), 41),
+    (key!("types-color-item-rk1"), 42),
+    (key!("types-color-item-rk2"), 43),
+    (key!("types-color-item-rk3"), 44),
+    (key!("types-color-item-rk4"), 45),
+    (key!("types-color-item-rk5"), 46),
+    (key!("types-color-item-rk6"), 47),
+    (key!("types-color-item-rk7"), 48),
+    (key!("types-color-item-rk8"), 49),
+    (key!("types-color-item-rk9"), 50),
+    (key!("types-color-item-rka"), 51),
+    (key!("types-color-item-dfa"), 52),
+    (key!("types-color-item-dfc"), 53),
+    (key!("types-color-item-dfd"), 54),
+    (key!("types-color-item-mrk"), 55),
+    (key!("types-color-item-pgv"), 56),
 ];
 
 /// The number of the color item that is chosen.
@@ -185,56 +187,66 @@ pub(in crate::type_settings) fn sync(values: &mut Values, changed: &'static str)
 pub(in crate::type_settings) fn items() -> Vec<Item> {
     vec![Item::Columns(vec![
         vec![Item::group(
-            "色指定(&L)",
+            key!("types-color-group-colors"),
             vec![
-                Control::list(COLOR_SEL, "", "", 0, COLOR_ITEMS)
-                    .named("色指定")
+                Control::list(COLOR_SEL, Label::Empty, "", 0, COLOR_ITEMS)
+                    .named(key!("types-color-sel-name"))
                     .on_change(sync)
                     .into(),
                 Item::Row(vec![
-                    Control::check(COLOR_DISP, "色分け/表示(&D)", "", true)
+                    Control::check(COLOR_DISP, key!("types-color-disp"), "", true)
                         .when(can_switch_disp)
                         .on_change(sync)
                         .into(),
-                    Control::check(COLOR_BOLD, "太字(&B)", "", false)
+                    Control::check(COLOR_BOLD, key!("types-color-bold"), "", false)
                         .when(can_be_bold)
                         .on_change(sync)
                         .into(),
-                    Control::check(COLOR_UNDERLINE, "下線(&U)", "", false)
+                    Control::check(COLOR_UNDERLINE, key!("types-color-underline"), "", false)
                         .when(can_be_underlined)
                         .on_change(sync)
                         .into(),
                 ]),
                 Item::Row(vec![
-                    Control::color(COLOR_TEXT, "文字色(C)", "", 0)
+                    Control::color(COLOR_TEXT, key!("types-color-text"), "", 0)
                         .when(has_text_color)
                         .on_change(sync)
                         .into(),
-                    Control::button(SAME_TEXT_COLOR, "文字色統一(&<)...", |d, _, cx| {
-                        d.same_color(Which::Text, cx);
-                    })
+                    Control::button(
+                        SAME_TEXT_COLOR,
+                        key!("types-color-same-text"),
+                        |d, _, cx| {
+                            d.same_color(Which::Text, cx);
+                        },
+                    )
                     .when(has_text_color)
                     .into(),
                 ]),
                 Item::Row(vec![
-                    Control::color(COLOR_BACK, "背景色(K)", "", 0)
+                    Control::color(COLOR_BACK, key!("types-color-back"), "", 0)
                         .when(has_back_color)
                         .on_change(sync)
                         .into(),
-                    Control::button(SAME_BACK_COLOR, "背景色統一(&>)...", |d, _, cx| {
-                        d.same_color(Which::Back, cx);
-                    })
+                    Control::button(
+                        SAME_BACK_COLOR,
+                        key!("types-color-same-back"),
+                        |d, _, cx| {
+                            d.same_color(Which::Back, cx);
+                        },
+                    )
                     .when(has_back_color)
                     .into(),
                 ]),
                 Item::Row(vec![
-                    Control::button(COLORS_IMPORT, "インポート(&I)...", |d, window, cx| {
-                        d.colors_import(window, cx)
-                    })
+                    Control::button(
+                        COLORS_IMPORT,
+                        key!("types-color-import"),
+                        |d, window, cx| d.colors_import(window, cx),
+                    )
                     .into(),
                     Control::button(
                         COLORS_EXPORT,
-                        "エクスポート(&X)...",
+                        key!("types-color-export"),
                         |d, window, cx| d.colors_export(window, cx),
                     )
                     .into(),
@@ -243,47 +255,73 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
         )],
         vec![
             Item::group(
-                "強調キーワード",
+                key!("types-color-group-keywords"),
                 vec![
                     Item::Custom(first_set),
                     Item::Row(vec![
-                        Control::button(KEYWORD_SELECT, "&2～10...", |d, _, cx| {
-                            d.keyword_select(cx);
-                        })
+                        Control::button(
+                            KEYWORD_SELECT,
+                            key!("types-color-keyword-select"),
+                            |d, _, cx| {
+                                d.keyword_select(cx);
+                            },
+                        )
                         .into(),
-                        Control::button(KEYWORD_EDIT, "共通設定(&C)...", |d, _, cx| {
-                            d.keyword_edit(cx);
-                        })
+                        Control::button(
+                            KEYWORD_EDIT,
+                            key!("types-color-keyword-edit"),
+                            |d, _, cx| {
+                                d.keyword_edit(cx);
+                            },
+                        )
                         .into(),
                     ]),
                 ],
             ),
             Item::group(
-                "コメントスタイル",
+                key!("types-color-group-comments"),
                 vec![
                     Item::Row(vec![
-                        Control::text(BLOCK1_FROM, "ブロック型(&F)", "", "").into(),
-                        Control::text(BLOCK1_TO, "～(&T)", "", "").into(),
+                        Control::text(BLOCK1_FROM, key!("types-color-block1-from"), "", "").into(),
+                        Control::text(BLOCK1_TO, key!("types-color-block1-to"), "", "").into(),
                     ]),
                     Item::Row(vec![
-                        Control::text(BLOCK2_FROM, "ブロック型(&A)", "", "").into(),
-                        Control::text(BLOCK2_TO, "～(&Z)", "", "").into(),
+                        Control::text(BLOCK2_FROM, key!("types-color-block2-from"), "", "").into(),
+                        Control::text(BLOCK2_TO, key!("types-color-block2-to"), "", "").into(),
                     ]),
-                    line_comment_row(0, "行型(&M)", "桁(&P)"),
-                    line_comment_row(1, "行型(&E)", "桁(&O)"),
-                    line_comment_row(2, "行型(&G)", "桁(&J)"),
+                    line_comment_row(
+                        0,
+                        key!("types-color-line-comment1"),
+                        key!("types-color-line-comment1-pos-on"),
+                    ),
+                    line_comment_row(
+                        1,
+                        key!("types-color-line-comment2"),
+                        key!("types-color-line-comment2-pos-on"),
+                    ),
+                    line_comment_row(
+                        2,
+                        key!("types-color-line-comment3"),
+                        key!("types-color-line-comment3-pos-on"),
+                    ),
                 ],
             ),
             Item::group(
-                "文字列エスケープ(&Q)",
+                key!("types-color-group-strings"),
                 vec![
-                    Control::choice(STRING_TYPE, "", "", 0, STRING_TYPES)
-                        .named("文字列エスケープ")
+                    Control::choice(STRING_TYPE, Label::Empty, "", 0, STRING_TYPES)
+                        .named(key!("types-color-string-type-name"))
                         .into(),
-                    Control::check(STRING_LINE_ONLY, "行内のみ(&\\)", "", false).into(),
+                    Control::check(
+                        STRING_LINE_ONLY,
+                        key!("types-color-string-line-only"),
+                        "",
+                        false,
+                    )
+                    .into(),
                     Control::check(
                         STRING_END_LINE,
-                        "終了文字がない場合行末まで色分け(&N)",
+                        key!("types-color-string-end-line"),
                         "",
                         false,
                     )
@@ -291,28 +329,35 @@ pub(in crate::type_settings) fn items() -> Vec<Item> {
                     .into(),
                 ],
             ),
-            Control::text(VERT_LINES, "縦線桁指定(&3)", "", "").into(),
-            Item::label("*桁またはStep(Begin, End)でコンマ区切り"),
+            Control::text(VERT_LINES, key!("types-color-vert-lines"), "", "").into(),
+            Item::label(key!("types-color-vert-lines-note")),
         ],
     ])]
 }
 
 /// The names of the column boxes of the three line comments (`line_comment_row`).
-const LINE_COMMENT_POS_NAMES: [&str; 3] = [
-    "行型コメント1の桁",
-    "行型コメント2の桁",
-    "行型コメント3の桁",
+const LINE_COMMENT_POS_NAMES: [Key; 3] = [
+    key!("types-color-line-comment1-pos-name"),
+    key!("types-color-line-comment2-pos-name"),
+    key!("types-color-line-comment3-pos-name"),
 ];
 
 /// A line comment: the delimiter, the box 桁 and the column.
-fn line_comment_row(n: usize, label: &'static str, column_label: &'static str) -> Item {
+fn line_comment_row(n: usize, label: Key, column_label: Key) -> Item {
     Item::Row(vec![
         Control::text(LINE_COMMENT[n], label, "", "").into(),
         Control::check(LINE_COMMENT_POS_ON[n], column_label, "", false).into(),
-        Control::number(LINE_COMMENT_POS[n], "", "", 1, 0, COMMENT_COLUMN_MAX)
-            .spin_range(1, 1000)
-            .named(LINE_COMMENT_POS_NAMES[n])
-            .when(COLUMN_ENABLED[n])
-            .into(),
+        Control::number(
+            LINE_COMMENT_POS[n],
+            Label::Empty,
+            "",
+            1,
+            0,
+            COMMENT_COLUMN_MAX,
+        )
+        .spin_range(1, 1000)
+        .named(LINE_COMMENT_POS_NAMES[n])
+        .when(COLUMN_ENABLED[n])
+        .into(),
     ])
 }

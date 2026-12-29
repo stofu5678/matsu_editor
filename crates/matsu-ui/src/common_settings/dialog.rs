@@ -244,7 +244,7 @@ impl CommonSettingsDialog {
                     let initial = rows
                         .first()
                         .and_then(|row| row.get(column))
-                        .cloned()
+                        .map(|value| control.cell_text(column, value).to_owned())
                         .unwrap_or_default();
                     let state = cx.new(|cx| input_field(window, cx));
                     state.update(cx, |state, cx| state.set_value(initial, window, cx));
@@ -639,14 +639,17 @@ impl CommonSettingsDialog {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let texts = row.and_then(|i| self.values.rows(id).get(i).cloned());
+        let Some(control) = self.control(id) else {
+            return;
+        };
+        let values = row.and_then(|i| self.values.rows(id).get(i));
         for ((table, column), input) in &self.table_inputs {
             if *table != id {
                 continue;
             }
-            let text = texts
-                .as_ref()
-                .and_then(|r| r.get(*column).cloned())
+            let text = values
+                .and_then(|row| row.get(*column))
+                .map(|value| control.cell_text(*column, value).to_owned())
                 .unwrap_or_default();
             input.update(cx, |state, cx| state.set_value(text, window, cx));
         }
@@ -1506,9 +1509,14 @@ impl CommonSettingsDialog {
                 .iter()
                 .enumerate()
                 .map(|(index, row)| {
+                    let texts: Vec<&str> = row
+                        .iter()
+                        .enumerate()
+                        .map(|(column, value)| control.cell_text(column, value))
+                        .collect();
                     semantics::table_row(
                         h_flex().id(SharedString::from(format!("cs-{id}-row-{index}"))),
-                        row,
+                        &texts,
                         index,
                         selected == Some(index),
                     )
@@ -1518,7 +1526,7 @@ impl CommonSettingsDialog {
                     .when(selected == Some(index), |d| {
                         d.bg(rgb(SELECTED_BG)).text_color(rgb(0xffffff))
                     })
-                    .children(spec.columns.iter().zip(row).enumerate().map(
+                    .children(spec.columns.iter().zip(texts).enumerate().map(
                         |(column, (c, text))| {
                             semantics::cell(
                                 div().id(SharedString::from(format!(
@@ -1532,7 +1540,7 @@ impl CommonSettingsDialog {
                             .px_2()
                             .overflow_hidden()
                             .whitespace_nowrap()
-                            .child(text.clone())
+                            .child(text.to_owned())
                         },
                     ))
                     .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {

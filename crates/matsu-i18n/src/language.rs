@@ -32,10 +32,11 @@ macro_rules! locale {
             "exec",
             "keys",
             "menus",
-            "settings-edit",
             "settings",
+            "settings-edit",
             "settings-tools",
             "settings-view",
+            "types-color",
         )
     };
     ($tag:literal: $($scope:literal,)+) => {

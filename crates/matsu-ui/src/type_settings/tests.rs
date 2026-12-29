@@ -281,7 +281,11 @@ fn the_color_list_has_every_item_in_sakuras_order() {
         assert_eq!(usize::try_from(*number).unwrap(), position);
     }
     let names: Vec<&str> = ColorSet::all_names().collect();
-    let label = |name: &str| COLOR_ITEMS[names.iter().position(|n| *n == name).unwrap()].0;
+    let label = |name: &str| {
+        COLOR_ITEMS[names.iter().position(|n| *n == name).unwrap()]
+            .0
+            .text()
+    };
     assert_eq!(label("TXT"), "テキスト");
     assert_eq!(label("CVL"), "カーソル位置縦線");
     assert_eq!(label("TAB"), "TAB記号");

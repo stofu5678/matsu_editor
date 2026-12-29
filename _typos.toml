@@ -61,6 +61,9 @@ GAE = "GAE"
 # FOF: the prefix of the flags of SHFileOperation (FOF_ALLOWUNDO ...), in the recycle bin of Windows.
 FOF = "FOF"
 
+# fnd: the name of the color of 検索文字列 in Sakura's settings file (`C[FND]`), in the key of its text.
+fnd = "fnd"
+
 [default.extend-identifiers]
 # Sakura's macro names (sakura_core/macro/CSMacroMgr.cpp): "UNICODE to SJIS" written as a word.
 CodeCnvUNICODEtoSJIS = "CodeCnvUNICODEtoSJIS"
