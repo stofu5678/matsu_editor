@@ -178,7 +178,6 @@ grep-result-charset-auto = (编码 = 自动检测)
 grep-result-charset = (编码:{ $name })
 grep-result-lines = (显示匹配行)
 grep-result-no-hit-lines = (显示不匹配行)
-grep-result-first-part = (仅显示匹配行首位置)
 grep-result-parts = (仅显示匹配区域)
 grep-result-file-only = (每个文件仅显示首个匹配区域)
 grep-result-replace-count = 已替换 { $count } 个项目。
