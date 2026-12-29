@@ -691,6 +691,18 @@ mod powershell {
             // the `$input` of a later block of the pipeline is the output of the tool
             format!("{tool} | & {{ $input | % {{ $_ }} }}"),
             format!("{tool} | . {{ if ($true) {{ $input }} }}"),
+            format!("{tool} | % {{ $input }}"),
+            format!("{tool} | ? {{ $input }}"),
+            format!("{tool} | ForEach-Object -Process:{{ $input }}"),
+            // so is the one of a function, wherever it is called
+            format!("function Reply {{ $input }}; {tool} | Reply"),
+            format!("filter Reply {{ $input }}; {tool} | Reply"),
+            format!("function Reply {{ process {{ if ($true) {{ $input }} }} }}; {tool} | Reply"),
+            // a block that is called has an input of its own, first in the pipeline too: an empty one
+            format!("& {{ $input; {tool} }}"),
+            format!(". {{ $input; {tool} }}"),
+            format!("& {{ 1 | % {{ $input }}; {tool} }}"),
+            format!("Invoke-Command {{ $input; {tool} }}"),
         ];
         // Windows may not run scripts, so it is not tried there
         if !cfg!(windows) {
@@ -715,6 +727,30 @@ mod powershell {
             for (shell, got) in bytes_got(&line, "a\nあ\n\nb") {
                 let got = String::from_utf8_lossy(&got).replace("\r\n", "\n");
                 assert_eq!(got, "a\nあ\n\nb\n", "{shell}: {line}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_block_with_an_input_of_its_own_gives_the_program_that_input() {
+        // PowerShell gives the program the `$input` of the block, which is empty: the text does not get there
+        let tool = format!("& '{}' {TOOL_ARGS}", tool_path());
+        for line in [
+            format!("& {{ $input | {tool} }}"),
+            format!("function Ask {{ $input | {tool} }}; Ask"),
+        ] {
+            for (shell, got) in bytes_got(&line, "a\nb") {
+                assert_eq!(String::from_utf8_lossy(&got), "", "{shell}: {line}");
+            }
+        }
+        // with the text given to the block it does
+        for line in [
+            format!("$input | & {{ $input | {tool} }}"),
+            format!("function Ask {{ $input | {tool} }}; $input | Ask"),
+        ] {
+            for (shell, got) in bytes_got(&line, "a\nb") {
+                let got = String::from_utf8_lossy(&got).replace("\r\n", "\n");
+                assert_eq!(got, "a\nb\n", "{shell}: {line}");
             }
         }
     }
@@ -751,6 +787,21 @@ mod powershell {
             (
                 "begin { 'top' } process { $_ } end { 'end' }",
                 "top\nb\na\nend",
+            ),
+            // a block without an input of its own has the `$input` of the line
+            ("if ($true) { $input }", "b\na"),
+            ("\"$($input)\"", "b a"),
+            ("{ $input }.Invoke()", "b\na"),
+            ("$b = { $input }; $b.Invoke()", "b\na"),
+            ("1 | group { \"$input\" } | % Name", "b a"),
+            ("1 | select @{ n = 'x'; e = { \"$input\" } } | % x", "b a"),
+            // the default value of a parameter is worked out before the block gets its input
+            ("function f($x = \"$input\") { $x }; f", "b a"),
+            ("function f { param($x = \"$input\") $x }; f", "b a"),
+            ("& { param($x = \"$input\") $x }", "b a"),
+            (
+                "class C { static [object] m() { return \"$input\" } }; [C]::m()",
+                "b a",
             ),
             // a cmdlet does not take the text
             ("Write-Output own", "own"),
