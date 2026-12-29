@@ -40,7 +40,7 @@ oneliner-failed =
     { $line }
     { $reason }
 oneliner-error-shell =
-    Le paramètre du shell est inutilisable.
+    Impossible d'utiliser les paramètres du shell.
     { $reason }
 oneliner-error-encoding = Le texte à envoyer contient des caractères (des emojis, par exemple) que l'encodage du shell (cmd) ne peut pas représenter. L'uniligne n'a pas été exécuté.
 oneliner-error-input =
@@ -214,7 +214,7 @@ database-cannot-read =
 database-no-default =
     La connexion à la base de données à utiliser n'est pas définie.
     { $path }
-    Dans ce fichier, écrivez dans Default= de la section [Database] le nom d'une section [Connection.nom].
+    Dans ce fichier, écrivez dans Default= de la section [Database] la partie « nom » d'une section [Connection.nom].
     Pour seulement choisir une connexion et exécuter, utilisez « { $command } » du menu Outils.
 database-cannot-use =
     La connexion est inutilisable.
@@ -259,7 +259,7 @@ database-save-no = Non
 database-not-saved = Le SQL ne peut pas être exécuté sur la base de données sans être enregistré dans un fichier.
 database-file-name-unreadable = Le nom du fichier n'est pas lisible comme du texte : exécution impossible.
 database-cannot-run =
-    Impossible d'exécuter avec la connexion { $name }.
+    Impossible d'exécuter la commande avec la connexion { $name }.
     { $reason }
 database-error-no-file = Il n'y a pas de fichier à exécuter.
 database-error-file-name = Le nom du fichier contient un caractère ({ $character }) qui ne peut pas être transmis à la commande en toute sécurité. Renommez le fichier avant de l'exécuter. Si la commande de la connexion est une commande unique qui commence par un client comme psql ou mysql, les noms avec des espaces, etc. sont aussi utilisables.
