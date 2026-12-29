@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.33.0](https://github.com/stofu5678/matsu_editor/compare/v0.32.0...v0.33.0) (2026-12-29)
+
+
+### Features
+
+* **i18n:** take the color and regex pages of the type settings from the language files (ADR-0036 stage 2c) ([#688](https://github.com/stofu5678/matsu_editor/issues/688)) ([cfe18c1](https://github.com/stofu5678/matsu_editor/commit/cfe18c1ed9b53f05f0b15f5fd4957a48328fe366))
+* **i18n:** take the editing pages of the settings from the language files (ADR-0036 stage 2b) ([#685](https://github.com/stofu5678/matsu_editor/issues/685)) ([95c2e26](https://github.com/stofu5678/matsu_editor/commit/95c2e26f1dd996cc47406f5c410fcafc6a6c76bf))
+* **i18n:** take the other pages of the type settings from the language files (ADR-0036 stage 2c) ([#690](https://github.com/stofu5678/matsu_editor/issues/690)) ([5d9c8cb](https://github.com/stofu5678/matsu_editor/commit/5d9c8cb93270c8e69976127f4290489676bc84d1))
+* **i18n:** take the tool pages of the settings from the language files (ADR-0036 stage 2b) ([#686](https://github.com/stofu5678/matsu_editor/issues/686)) ([b3c1934](https://github.com/stofu5678/matsu_editor/commit/b3c193424d3869c19e956b4ea9b3e1f10079ed55))
+* **i18n:** take the view pages of the settings from the language files (ADR-0036 stage 2b) ([#684](https://github.com/stofu5678/matsu_editor/issues/684)) ([acdc969](https://github.com/stofu5678/matsu_editor/commit/acdc969424e963419108bbb2314269f213ef6890))
+
+
+### Bug Fixes
+
+* **settings:** wrap a label that is wider than its column ([#689](https://github.com/stofu5678/matsu_editor/issues/689)) ([ea0e9ec](https://github.com/stofu5678/matsu_editor/commit/ea0e9ec4d18aa0f288e006ba84a98397d1e5e96d))
+
 ## [0.32.0](https://github.com/stofu5678/matsu_editor/compare/v0.31.0...v0.32.0) (2026-12-28)
 
 
