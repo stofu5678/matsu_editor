@@ -10,7 +10,6 @@ use gpui::{
     FocusHandle, Global, IntoElement as _, Render, SharedString, Styled as _, Window, WindowBounds,
     WindowOptions, px, size,
 };
-use gpui_component::Root;
 use gpui_component::button::Button;
 use gpui_component::menu::{DropdownMenu as _, PopupMenuItem};
 use matsu_i18n::Key;
@@ -62,11 +61,10 @@ pub(super) fn open<V: Render + 'static>(
     let mut build = Some(build);
     let handle = cx
         .open_window(options, move |window, cx| {
-            crate::display_language::keep_title(window, cx, move || title.text().into());
             let build = build.take().expect("the window is made once");
             let view = cx.new(|cx| build(window, cx));
             *made.borrow_mut() = Some(view.clone());
-            cx.new(|cx| Root::new(view, window, cx))
+            crate::display_language::titled_root(view, move || title.text().into(), window, cx)
         })
         .ok()?;
     cx.set_global(OpenChild(handle.into()));

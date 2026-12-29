@@ -20,7 +20,7 @@ use gpui::{
 use gpui_component::button::Button;
 use gpui_component::checkbox::Checkbox;
 use gpui_component::input::{Input, InputEvent, InputState};
-use gpui_component::{Root, h_flex, v_flex};
+use gpui_component::{h_flex, v_flex};
 use matsu_config::plugins::PluginDef;
 use matsu_config::plugins::def::OptionType;
 use matsu_i18n::{Key, key, tr};
@@ -752,10 +752,14 @@ pub(crate) fn open(
     let made = slot.clone();
     let name = form.name.clone();
     let opened = cx.open_window(options, move |window, cx| {
-        crate::display_language::keep_title(window, cx, move || Form::title_for(&name).into());
         let dialog = cx.new(|cx| OptionDialog::new(form, window, cx).with_readme(readme));
         *made.borrow_mut() = Some(dialog.clone());
-        cx.new(|cx| Root::new(dialog, window, cx))
+        crate::display_language::titled_root(
+            dialog,
+            move || Form::title_for(&name).into(),
+            window,
+            cx,
+        )
     });
     let handle = opened.ok()?;
     let dialog = slot.borrow_mut().take()?;

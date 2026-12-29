@@ -27,7 +27,7 @@ use crate::support::help::OnHelpKey as _;
 use gpui::{
     App, AppContext as _, ClickEvent, Context, FocusHandle, Focusable, InteractiveElement,
     IntoElement, KeyDownEvent, ParentElement, Render, ScrollHandle, StatefulInteractiveElement,
-    Styled, WeakEntity, Window, div, px, rgb, rgba,
+    Styled, Subscription, WeakEntity, Window, div, px, rgb, rgba,
 };
 use matsu_config::settings::TypeSettings;
 use matsu_i18n::tr;
@@ -112,6 +112,7 @@ pub(crate) struct TypeList {
     /// Whether the warning before the first change of an association was answered with はい
     /// (`m_bAlertFileAssociation`, negated).
     pub(super) alerted: bool,
+    _follow_language: Subscription,
 }
 
 impl TypeList {
@@ -119,7 +120,7 @@ impl TypeList {
         view: WeakEntity<EditorView>,
         labels: Vec<String>,
         current: usize,
-        cx: &mut App,
+        cx: &mut Context<Self>,
     ) -> Self {
         let mut list = Self {
             view,
@@ -136,6 +137,7 @@ impl TypeList {
             menu_focus: cx.focus_handle().tab_stop(true),
             default_focus: cx.focus_handle().tab_stop(true),
             alerted: false,
+            _follow_language: cx.observe_global::<LanguageChange>(Self::follow_language),
         };
         list.read_association(cx);
         list
@@ -521,11 +523,7 @@ pub(crate) fn open(view: &mut EditorView, window: &mut Window, cx: &mut Context<
     }
     let (labels, current) = view.type_labels(cx);
     let weak = cx.weak_entity();
-    let list = cx.new(|cx| {
-        cx.observe_global::<LanguageChange>(TypeList::follow_language)
-            .detach();
-        TypeList::new(weak, labels, current, cx)
-    });
+    let list = cx.new(|cx| TypeList::new(weak, labels, current, cx));
     let focus = list.read(cx).focus.clone();
     window.focus(&focus, cx);
     view.doc_type.list = Some(list);

@@ -49,7 +49,6 @@ use gpui::{
     AnyWindowHandle, App, AppContext as _, Bounds, Context, Entity, Global, WeakEntity,
     WindowBounds, WindowOptions, px, size,
 };
-use gpui_component::Root;
 use matsu_config::Profile;
 use matsu_config::settings::doc_types::is_unused_slot;
 use matsu_config::settings::type_rules::MAX_REGEX_KEYWORDS;
@@ -242,13 +241,17 @@ pub(crate) fn open(
     let made = slot.clone();
     let mut sheet = Some(sheet);
     let opened = cx.open_window(options, move |window, cx| {
-        crate::display_language::keep_title(window, cx, || tr!("settings-dialog-type").into());
         let sheet = sheet.take().expect("the window is made once");
         let dialog = cx.new(|cx: &mut Context<CommonSettingsDialog>| {
             CommonSettingsDialog::for_type(page, sheet, opener, window, cx)
         });
         *made.borrow_mut() = Some(dialog.clone());
-        cx.new(|cx| Root::new(dialog, window, cx))
+        crate::display_language::titled_root(
+            dialog,
+            || tr!("settings-dialog-type").into(),
+            window,
+            cx,
+        )
     });
     let handle = opened.ok()?;
     let dialog = slot.borrow_mut().take()?;

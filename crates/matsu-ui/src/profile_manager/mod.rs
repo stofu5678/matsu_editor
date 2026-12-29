@@ -43,7 +43,7 @@ use gpui::{
 use gpui_component::button::Button;
 use gpui_component::checkbox::Checkbox;
 use gpui_component::input::{Input, InputEvent, InputState};
-use gpui_component::{Disableable as _, Root, h_flex, v_flex};
+use gpui_component::{Disableable as _, h_flex, v_flex};
 use matsu_config::profile_manager::{MAX_NAME_LEN, NameError, ProfileSettings};
 use matsu_i18n::{Key, key, tr};
 use matsu_plugin::functions::window::truncate_utf16;
@@ -1040,7 +1040,6 @@ pub(crate) fn open(
     let slot: Rc<std::cell::RefCell<Option<Entity<ProfileManagerDialog>>>> = Rc::default();
     let made = slot.clone();
     let opened = cx.open_window(options, move |window, cx| {
-        crate::display_language::keep_title(window, cx, || TITLE.text().into());
         let dialog = cx.new(|cx| ProfileManagerDialog::new(store, on_done, window, cx));
         *made.borrow_mut() = Some(dialog.clone());
         // The close button of the window is 閉じる as well (`IDCANCEL`).
@@ -1051,7 +1050,7 @@ pub(crate) fn open(
             }
             true
         });
-        cx.new(|cx| Root::new(dialog, window, cx))
+        crate::display_language::titled_root(dialog, || TITLE.text().into(), window, cx)
     });
     let handle = opened.ok()?;
     let dialog = slot.borrow_mut().take()?;

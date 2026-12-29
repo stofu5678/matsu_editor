@@ -297,9 +297,7 @@ impl CommonSettingsDialog {
             ));
             inputs.insert(control.id, state);
         }
-        // It ends with the dialog.
-        cx.observe_global_in::<LanguageChange>(window, Self::follow_language)
-            .detach();
+        subscriptions.push(cx.observe_global_in::<LanguageChange>(window, Self::follow_language));
         // The dialog belongs to the editor: it goes when the last window does.
         cx.spawn_in(window, async move |this, cx| {
             loop {

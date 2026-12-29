@@ -22,7 +22,7 @@ use std::rc::Rc;
 use gpui::{App, Context, Entity, Focusable as _, Global, Keystroke, SharedString, Window};
 use gpui_component::input::InputState;
 
-use crate::display_language::LanguageChange;
+use crate::display_language::{LanguageChange, until_release};
 
 /// Was the last key one that moves through a dialog: Tab, Shift+Tab, or Alt with a letter or a
 /// digit (an access key)? Kept by one keystroke interceptor for the whole application.
@@ -64,11 +64,10 @@ pub(crate) fn hinted_field(
     hint: impl Fn() -> SharedString + 'static,
 ) -> InputState {
     let state = input_field(window, cx).placeholder(hint());
-    cx.observe_global_in::<LanguageChange>(window, move |state, window, cx| {
+    let renew = cx.observe_global_in::<LanguageChange>(window, move |state, window, cx| {
         state.set_placeholder(hint(), window, cx);
-    })
-    // It ends with the field.
-    .detach();
+    });
+    until_release(cx, renew);
     state
 }
 

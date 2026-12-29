@@ -20,7 +20,7 @@ use crate::support::help::OnHelpKey as _;
 use gpui::{
     App, AppContext as _, ClickEvent, Context, FocusHandle, Focusable, InteractiveElement,
     IntoElement, KeyDownEvent, ParentElement, Render, StatefulInteractiveElement, Styled,
-    WeakEntity, Window, div, px, rgb,
+    Subscription, WeakEntity, Window, div, px, rgb,
 };
 use gpui_component::button::Button;
 use gpui_component::checkbox::Checkbox;
@@ -68,6 +68,7 @@ pub struct ComparePanel {
     selected: Option<DocRef>,
     tile: bool,
     focus: FocusHandle,
+    _follow_language: Subscription,
 }
 
 impl ComparePanel {
@@ -78,14 +79,13 @@ impl ComparePanel {
         selected: Option<DocRef>,
         cx: &mut Context<Self>,
     ) -> Self {
-        // `(無題)` is a word of the language. It ends with the dialog.
-        cx.observe_global::<LanguageChange>(|this, cx| {
+        // `(無題)` is a word of the language.
+        let follow_language = cx.observe_global::<LanguageChange>(|this, cx| {
             if let Some(view) = this.editor.upgrade() {
                 this.own_label = own_label_of(view.read(cx), cx);
                 cx.notify();
             }
-        })
-        .detach();
+        });
         Self {
             editor,
             owner,
@@ -93,6 +93,7 @@ impl ComparePanel {
             selected,
             tile: remembered(cx).tile,
             focus: cx.focus_handle(),
+            _follow_language: follow_language,
         }
     }
 

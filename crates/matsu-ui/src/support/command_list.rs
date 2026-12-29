@@ -19,7 +19,7 @@ use crate::dialog_focus::KeepTabInside as _;
 use gpui::{
     AppContext as _, ClickEvent, Context, FocusHandle, Focusable, InteractiveElement, IntoElement,
     KeyDownEvent, MouseButton, MouseDownEvent, ParentElement, Render, ScrollHandle,
-    StatefulInteractiveElement, Styled, WeakEntity, Window, div, px, rgb,
+    StatefulInteractiveElement, Styled, Subscription, WeakEntity, Window, div, px, rgb,
 };
 use matsu_commands::keymap::{DisplayStyle, KeyMap};
 use matsu_commands::sakura::{FUNCTION_GROUPS, FUNCTION_LISTS, FUNCTIONS};
@@ -184,6 +184,7 @@ pub(crate) struct CommandList {
     view_width: f32,
     /// The height of the view, for the right column.
     view_height: f32,
+    _follow_language: Subscription,
 }
 
 impl CommandList {
@@ -194,13 +195,12 @@ impl CommandList {
         cx: &mut Context<Self>,
     ) -> Self {
         // The labels are kept while the list is open.
-        cx.observe_global::<LanguageChange>(|this, cx| {
+        let follow_language = cx.observe_global::<LanguageChange>(|this, cx| {
             if let Some(view) = this.view.upgrade() {
                 this.groups = shown_groups(&view.read(cx).keymap);
                 cx.notify();
             }
-        })
-        .detach();
+        });
         Self {
             view,
             groups,
@@ -209,6 +209,7 @@ impl CommandList {
             scroll: ScrollHandle::new(),
             view_width: view_size.0,
             view_height: view_size.1,
+            _follow_language: follow_language,
         }
     }
 

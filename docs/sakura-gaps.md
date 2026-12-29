@@ -30,7 +30,7 @@
 |---|---|---|
 | コマンドと関数 | 0 | 関数コードのあるコマンド 477 個は、すべて登録した（最後の `F_PROFILEMGR` は #596。2026-11-27） |
 | マクロ | 1 | `Jump` の画面なしの実行（折り返し行と PL/SQL）、PL/SQL の欄 |
-| 設定 | 7 | 共通設定の灰色の部品 11 個とタイプ別設定の灰色の部品 3 個（IME の状態・入力モード・文書アイコンが Windows 以外。型 B）。`sakura.exe.ini` は読む（#629）。`bIniReadOnly` も読む（#648） |
+| 設定 | 7 | 共通設定の灰色の部品 10 個とタイプ別設定の灰色の部品 3 個（IME の状態・入力モード・文書アイコンが Windows 以外。型 B）。`sakura.exe.ini` は読む（#629）。`bIniReadOnly` も読む（#648） |
 | ダイアログ | 5 | タイプ一覧のファイルの関連付け（Windows は入った（#603）。アンインストールも取り除く（#605）。Linux・macOS も入った（#628・#638）。実機の確認が残る）、モーダルでないこと |
 | プラグイン | 3 | ADR-0026 の PR は入った。残りは細部（OS が直接終わらせる道と新しいタブの `EditorStart` は型 B、スマートインデントを呼ぶ時機は型 B） |
 | 検索 | 3 | Migemo の残り（DLL をダウンロードする案、`cp932` の辞書は使わない）、細部（`:HWND:` の Grep 置換）、一致の中断と Unicode の表 |
@@ -39,7 +39,7 @@
 | 印刷 | 2 | プリンターを名前で指定すること（macOS・Linux。型 B）、macOS の印刷パネルで、先に割り付けていない用紙を選ぶときの割り付け（UI スレッド。型 B） |
 | OS との結び付き | 7 | タスクトレイ、署名（ユーザーの判断が要る）、Wayland のアイコン、Linux の HTML クリップボード |
 | アクセシビリティ | 3 | ポップアップメニュー（gpui-kit に報告済み。型 B）、本文へのキーボードのフォーカス、`Button`・`Input` の disabled、ドロップダウンの箱の中のボタン（いずれも gpui-component と GPUI の限界） |
-| そのほか | 3 | `-GROUP`・`-NOWIN` などを読んで捨てる理由、コマンドラインの細部、ダイアログの表示言語（作ると決まった。仕組みと地域の別はユーザーの判断が要る） |
+| そのほか | 3 | `-GROUP`・`-NOWIN` などを読んで捨てる理由、コマンドラインの細部、日本語と英語のほかの表示言語（ADR-0036） |
 
 ### 次のラウンドに勧める順番
 
@@ -83,7 +83,7 @@
 
 ### 設定
 
-画面に出ていて、効かない部品（`Control::unavailable()`、コードでは「未対応」の灰色）は、共通設定 11 個（「全般」5、「ウィンドウ」2、「編集」1、「検索」1、「マクロ」2）、タイプ別設定 3 個ある（IME の状態・入力モード・文書アイコン。Windows だけで効く。型 B）。サクラのキー（`CShareData_IO.cpp` の `IOProfileData` の 301 キー）のうち、キー名の文字列が `crates/` のコードに出てこないものは 25 個（2026-11-22 に 30 個と数え、第 9 波（2026-11-24）で `bAutoCloseDlgFind`・`bAutoCloseDlgReplace`・`bAutoColmnPaste`・`nRepeatedMoveCaretNum` を読むようにし、第 20 波（2026-12-01）で `bIniReadOnly` を読むようにした）。そのうち連番や別の形で組み立てるもの（`nKeywordSelect4`〜`10`、`rc*Dialog` の 5 個、`_MRU_Counts` `_MRUFOLDER_Counts` `ExceptMRU`）は動いている。本当に読んでいないものは、`bAutoCloseDlgFuncList`、`bFunclistSetFocusOnJump`、`bDispExitingDialog`、`bIsINSMode`、`wTrayMenuHotKeyCode` `wTrayMenuHotKeyMods`、`szLanguageDll` で、下の行に書いた。設定ファイルの値は、読み書きは壊さずに残している（ADR-0010）ので、「動かない」だけで「消える」ことはない。
+画面に出ていて、効かない部品（`Control::unavailable()`、コードでは「未対応」の灰色）は、共通設定 10 個（「全般」5、「ウィンドウ」1、「編集」1、「検索」1、「マクロ」2）、タイプ別設定 3 個ある（IME の状態・入力モード・文書アイコン。Windows だけで効く。型 B）。サクラのキー（`CShareData_IO.cpp` の `IOProfileData` の 301 キー）のうち、キー名の文字列が `crates/` のコードに出てこないものは 24 個（2026-11-22 に 30 個と数え、第 9 波（2026-11-24）で `bAutoCloseDlgFind`・`bAutoCloseDlgReplace`・`bAutoColmnPaste`・`nRepeatedMoveCaretNum` を読むようにし、第 20 波（2026-12-01）で `bIniReadOnly`、2026-12-29 に `szLanguageDll` を読むようにした）。そのうち連番や別の形で組み立てるもの（`nKeywordSelect4`〜`10`、`rc*Dialog` の 5 個、`_MRU_Counts` `_MRUFOLDER_Counts` `ExceptMRU`）は動いている。本当に読んでいないものは、`bAutoCloseDlgFuncList`、`bFunclistSetFocusOnJump`、`bDispExitingDialog`、`bIsINSMode`、`wTrayMenuHotKeyCode` `wTrayMenuHotKeyMods` で、下の行に書いた。設定ファイルの値は、読み書きは壊さずに残している（ADR-0010）ので、「動かない」だけで「消える」ことはない。
 
 `bIsINSMode`（起動時の挿入・上書き）は、サクラ自身が読み書きしていない（`CShareData_IO.cpp` の `ShareData_IO_Common` でコメントアウト、2005-10-02 genta「初期値を挿入モードに固定する」）。画面の部品も無い。MATSU もいつも挿入で始まるので、不足ではない。
 
@@ -91,7 +91,7 @@
 |---|---|---|---|---|---|
 | 共通設定「編集」の灰色 1 個: Vista スタイルのファイルダイアログ（GPUI の Windows 版は常に Vista スタイルの `IFileOpenDialog` を使うため、切り替える先が無い。型 B） | `CPropComEdit.cpp`、`CommonSetting.h` | コピー・上書きモードの設定はコマンドが読む（`edit_options`、`context/clipboard.rs`、`context/mod.rs` の `type_text`、`context/box_edit.rs`）。ドラッグ&ドロップと URL の選択は #236 でつながる。「矩形選択移動で選択をロックする」（`m_bBoxSelectLock`、#541）は、サクラが読む `Sub_BoxSelectLock` だけにつないだ（`context/boxsel.rs` の `ensure_box`。マウスは読まない: Alt のドラッグはいつもロックなし）。`_BOX` の移動のマクロの第 1・2 引数（ロックの 1・2。`Sub_BoxSelectLock`）と、記録時に 0 を 1・2 にすること（`CMacro.cpp` 134 行。`key_macro.rs` の `with_recorded_box_lock`）、矩形コピーのテキストを常に矩形貼り付けにする `bAutoColmnPaste`（サクラの画面に部品はなく、ini だけ。`edit_options` の `auto_column_paste`、`Paste` の 0x10・0x20 は前から読む）はつないだ。残りは灰色の 1 個と、次の 2 つ。(1) ページ移動の `_BOX` を記録するとき、サクラは行数の 0 を画面の行数に直して書く（`CMacro.cpp` 108〜122 行）が、MATSU は 0 のまま書く（再生のときの画面の行数で動く。型 D: 記録の側に画面の行数を渡す道がない）。(2) 全置換の「クリップボードの内容」で矩形コピーを矩形に貼る分岐（`CViewCommander_Search.cpp` 892 行）は、MATSU の置換にクリップボードの置換がまだないので、`bAutoColmnPaste` を読む所がない（型 D。マクロの `Replace` の 0x40 と同じ理由） | B/D | S | なし |
 | 共通設定「全般」の灰色 5 個: タスクトレイ（使う、常駐、ショートカットキー）、少し滑らかにする（途中の再描画だけの違いで、GPUI ではコマンドの途中に描けない。動きの結果は同じ。型 B）、画面キャッシュ（GPUI が描くので、持つ対象が無い。型 B） | `CPropComGeneral.cpp` | ホイールの行数・ページスクロール・横スクロールの組み合わせ（`view/paging.rs`）、全終了と複数ウィンドウを閉じる確認（`window_ops`、`file_ops/close.rs`）、押しっぱなしの上下キーの行数と左右キーの桁数（`view/paging.rs` の `key_repeat_count`。左右の桁数は `nRepeatedMoveCaretNum`、既定 2。ini だけのキーで、共通設定の「全般」が見えない部品に持つ）、フリーカーソルとキャレットの形（下の「フリーカーソルの残り」）、マウスクリックでのアクティブ化でキャレットを動かさない（`view/mouse.rs`。GPUI の Windows 版は最初のクリックを教えないので、ウィンドウが有効になった直後 150 ミリ秒以内の押下をそう扱う。macOS と Wayland は `first_mouse` を使う。型 B）はつないだ。ホイール 1 目盛りの行数は OS の値のまま（サクラもレジストリの値）。残りは灰色と、終了中ダイアログ `bDispExitingDialog`（既定 off。ini だけ。`CControlTray.cpp` 1754 行は、トレイのプロセスが設定を保存する間に出す箱）は、トレイがないので出さない（型 B） | A/C | M | トレイは GPUI の API |
-| 共通設定「ウィンドウ」の灰色 2 個: ダークモード、言語 | `CPropComWin.cpp` | ルーラーの高さ・隙間と行番号の隙間（`settings/view_settings.rs`、`view/element.rs`）、位置と大きさの設定のダイアログ（`win_size_dialog/`）、水平スクロールバー（`view/hscroll.rs`。範囲・ページ・矢印・つまみは `CEditView_Scroll.cpp` どおり）、縦のバーの矢印・矢印とトラックの押し続けの繰り返し（`view/vscroll.rs`、`view/scroll_repeat.rs`）、右下の角と分割ボックス（`view/split_box.rs`、`panes/mod.rs`）はつないだ。残りは灰色 | C | M | 言語は ADR 要（利用者向けの文言の多言語化） |
+| 共通設定「ウィンドウ」の灰色 1 個: ダークモード | `CPropComWin.cpp` | ルーラーの高さ・隙間と行番号の隙間（`settings/view_settings.rs`、`view/element.rs`）、位置と大きさの設定のダイアログ（`win_size_dialog/`）、水平スクロールバー（`view/hscroll.rs`。範囲・ページ・矢印・つまみは `CEditView_Scroll.cpp` どおり）、縦のバーの矢印・矢印とトラックの押し続けの繰り返し（`view/vscroll.rs`、`view/scroll_repeat.rs`）、右下の角と分割ボックス（`view/split_box.rs`、`panes/mod.rs`）はつないだ。残りは灰色 | C | M | － |
 | 共通設定「検索」の灰色 1 個（正規表現ライブラリ `szRegexpLib`。MATSU は自前の正規表現エンジン `matsu-regex` を使うので指定先がない。設定ファイルの値は残す。型 B）。「マクロ」の Python フォルダー（2 個。マクロのホストが Python を自分で探す。ADR-0007） | `CPropComSearch.cpp` ほか | ツールバーのフラットなボタン（`bars/toolbar.rs`。フラットでないときは、ボタンをいつも枠付きで描く。型 B）、Grep のリアルタイム表示、Enter とダブルクリックのタグジャンプ、マクロのキャンセル確認の待ち時間（スクリプトの開始から待ってから、箱で聞く）、「他のビューの検索条件変更を引き継ぐ」（`m_bInheritKeyOtherView`。次・前検索の頭で `ChangeCurRegexp` と同じに、新しい検索文字列とオプションを取る。検索ボックスの表示も同じ）はつないだ。残りは灰色 | B | S | なし |
 | タイプ別設定「ウィンドウ」の灰色: IME の状態と入力モード、文書アイコン（Windows 以外） | `CPropTypesWindow.cpp` | 文字コードの既定、CP、CESU-8 優先、折り返し単位、桁数、縦線、背景画像（パス、位置、繰り返し、スクロール、透明度）は入った。IME の状態・入力モードと文書アイコンは Windows だけで効き、macOS・Linux は灰色のまま（型 B。理由は画面に書いた） | B | － | なし |
 | 設定ファイルに保存しない状態（残り）: 位置を持てないダイアログの位置（`rcOpenDialog`、`rcDiffDialog`、`rcCompareDialog`、`rcTagJumpDialog`、`rcWindowListDialog`。OS 標準のダイアログか、編集ウィンドウの中のパネル。型 B）。ほかの状態は保存する（検索の条件 `bSearch*`、Grep・Grep 置換の選択肢 `bGrep*` `nGrepCharSet`、DIFF・タグファイルの作成・タグジャンプ一覧の選択肢、「履歴とお気に入りの管理」の位置 `rcFavoriteDialog`、アウトラインの窓の位置と大きさ、ウィンドウの位置と大きさ。`saved_state/`、`outline/dock.rs`。#251・#314・#315・#344） | `CShareData_IO.cpp`、`CEditWnd.cpp` | 位置を持てないダイアログの位置は、実行中だけ（`rc*Dialog` は ini の値を残す） | B | － | なし |

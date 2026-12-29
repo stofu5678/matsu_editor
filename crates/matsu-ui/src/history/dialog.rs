@@ -43,7 +43,6 @@ use gpui::{
     Render, ScrollHandle, StatefulInteractiveElement, Styled, WeakEntity, Window, WindowBounds,
     WindowOptions, div, px, rgb, size,
 };
-use gpui_component::Root;
 use gpui_component::input::{Input, InputEvent, InputState};
 use gpui_component::menu::{ContextMenuExt as _, PopupMenu, PopupMenuItem};
 use matsu_config::history::{History, Recent};
@@ -1984,9 +1983,8 @@ pub(crate) fn open(cx: &mut App) {
         ..Default::default()
     };
     let opened = cx.open_window(options, move |window, cx| {
-        crate::display_language::keep_title(window, cx, || tr!("history-title").into());
         let dialog: Entity<FavoriteDialog> = cx.new(|cx| FavoriteDialog::new(history, window, cx));
-        cx.new(|cx| Root::new(dialog, window, cx))
+        crate::display_language::titled_root(dialog, || tr!("history-title").into(), window, cx)
     });
     if let Ok(handle) = opened {
         cx.set_global(OpenDialog(Some(handle.into())));

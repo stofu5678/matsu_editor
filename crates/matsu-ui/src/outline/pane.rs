@@ -172,6 +172,8 @@ pub(crate) struct OutlinePane {
     drawn_side: Option<super::dock::DockSide>,
     /// The right-click menu, while it is open.
     menu: Option<dock_ops::OpenMenu>,
+    _follow_language: Subscription,
+    /// Those of the view that is shown: `listen` replaces them.
     _subscriptions: Vec<Subscription>,
 }
 
@@ -182,6 +184,15 @@ impl OutlinePane {
         cx: &mut Context<Self>,
     ) -> Self {
         let document = view.read(cx).document().clone();
+        // The title, the labels, the remarks and the reasons are made by the analysis. The file tree has names only.
+        let follow_language =
+            cx.observe_global::<crate::display_language::LanguageChange>(|this, cx| {
+                if this.outline_type != OutlineKind::FileTree
+                    && (this.analyzing || this.shown.is_some())
+                {
+                    this.analyze(this.requested, cx);
+                }
+            });
         let mut pane = Self {
             host,
             view: view.downgrade(),
@@ -211,18 +222,10 @@ impl OutlinePane {
             float_shown: None,
             drawn_side: None,
             menu: None,
+            _follow_language: follow_language,
             _subscriptions: Vec::new(),
         };
         pane.listen(view, cx);
-        // The title, the labels, the remarks and the reasons are made by the analysis. The file tree has names only.
-        cx.observe_global::<crate::display_language::LanguageChange>(|this, cx| {
-            if this.outline_type != OutlineKind::FileTree
-                && (this.analyzing || this.shown.is_some())
-            {
-                this.analyze(this.requested, cx);
-            }
-        })
-        .detach();
         pane.reset_float(cx);
         pane
     }

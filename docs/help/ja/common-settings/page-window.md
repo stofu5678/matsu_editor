@@ -72,4 +72,4 @@
 
 - サクラのソース: `sakura_core/prop/CPropComWin.cpp`、`IDD_PROP_WIN`（`sakura_core/sakura_rc.rc`）
 - MATSU のコード: `crates/matsu-ui/src/common_settings/pages/window.rs`、`crates/matsu-ui/src/file_names/title.rs`、`crates/matsu-ui/src/win_size_dialog/`
-- `docs/sakura-gaps.md` の「共通設定「ウィンドウ」の灰色 2 個」の行
+- `docs/sakura-gaps.md` の「共通設定「ウィンドウ」の灰色 1 個」の行
