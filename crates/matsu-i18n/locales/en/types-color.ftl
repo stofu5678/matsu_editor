@@ -6,6 +6,7 @@
 ### changed: the access keys are the letters of the Japanese texts, written `(&X)` after the text, and a comment
 ### tells what else.
 ### The texts under "Texts of MATSU Editor" are not Sakura's.
+### The English was corrected, and one thing has one word in all the files (docs/translation.md).
 ###
 ### zlib License
 ###
@@ -42,17 +43,17 @@ types-color-bold = Bold(&B)
 types-color-underline = Underline(&U)
 types-color-text = Text(C)
 types-color-back = Background(K)
-types-color-same-text = Unify color(&<)...
-types-color-same-back = Unify color(&>)...
+types-color-same-text = Unify Text Color(&<)...
+types-color-same-back = Unify Background Color(&>)...
 types-color-import = Import(&I)...
 types-color-export = Export(&X)...
 
 ## カラー: the keyword sets, the comments and the strings
 
-types-color-group-keywords = Keyword Highlighting
+types-color-group-keywords = Keyword Highlight
 # Sakura has the full-width sign ～ between the numbers.
 types-color-keyword-select = Set &2-10...
-types-color-keyword-edit = Keyword Setting(&C)...
+types-color-keyword-edit = Common Settings(&C)...
 types-color-group-comments = Comments
 types-color-block1-from = Block(&F)
 types-color-block1-to = to(&T)
@@ -71,7 +72,7 @@ types-color-string-html = HTML/XML =""
 types-color-string-csharp = C#       @""
 types-color-string-python = Python   """
 types-color-string-line-only = Single line(&\)
-types-color-string-end-line = Highlight to eol if without end mark(&N)
+types-color-string-end-line = Highlight to line end if no end mark(&N)
 types-color-vert-lines = Vertical Line(&3)
 # Sakura has "Align using Step(Begin, End) and separate with commas", but a column by itself can be written too.
 types-color-vert-lines-note = * Columns or Step(Begin, End), separated with commas
@@ -140,8 +141,8 @@ types-color-item-pgv = View Range(Minimap)
 
 ## The dialogs 文字色統一 and 背景色統一 (IDD_SAMECOLOR)
 
-types-color-same-title-text = foreground color unity
-types-color-same-title-back = background color unity
+types-color-same-title-text = Unify Text Color
+types-color-same-title-back = Unify Background Color
 types-color-same-color = Color
 # Sakura has "Check colors to consolidate on.", but the checked colors are the ones that are replaced.
 types-color-same-targets = Check the colors(C) to change
@@ -151,7 +152,7 @@ types-color-same-none = Check None(N)
 ## The message of インポート of the colors
 
 types-color-import-old-format =
-    Is different format color settings file. Not support old version format.
+    The format of the color settings file is different. The old format is no longer supported.
     { $path }
 
 ## 正規表現キーワード (the dialog IDD_PROP_REGEX)
@@ -172,11 +173,11 @@ types-regex-export = Export(&X)...
 
 types-regex-full = Cannot register any further keywords.
 types-regex-not-framed =
-    RegEx Keyword should be enclosed in / and /k
-    When the keyword has a / use m# and #k to enclose it.
+    A regex keyword should be enclosed in / and /k.
+    When the keyword has a /, use m# and #k to enclose it.
 types-regex-already = The same keyword is already registered.
 types-regex-not-compiled =
-    Formatted incorrectly or RegEx library cant be found
+    The format is incorrect, or the regex library cannot be found.
 
     Register anyway?
 

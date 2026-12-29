@@ -209,8 +209,7 @@ files-write-error = ファイルの書き込み中にエラーが発生しまし
 
 ## The backup before a save
 
-# The question before the backup: STR_BACKUP_CONFORM_MSG1, whose second part stands under the two paths. No(N) saves without
-# a backup
+# The question before the backup (STR_BACKUP_CONFORM_MSG1); the two paths stand under it. No(N) saves without a backup
 files-backup-question =
     変更される前に、バックアップファイルを作成します。
     よろしいですか？  [いいえ(N)] を選ぶと作成せずに上書き（または名前を付けて）保存になります。

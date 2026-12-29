@@ -5,6 +5,7 @@
 ### changed: the access keys are the letters of the Japanese texts, written `(X)` after the text, and
 ### a comment tells what else.
 ### The texts under "Texts of MATSU Editor" are not Sakura's.
+### The English was corrected, and one thing has one word in all the files (docs/translation.md).
 ###
 ### zlib License
 ###
@@ -42,13 +43,13 @@ bars-status-width-charset = UTF-16 BOM
 bars-status-width-mode = OVR
 
 # The menu of the line endings, after the ones for CRLF, LF and CR
-bars-status-eol-nel = End of line type (&NEL)
-bars-status-eol-ls = End of line type (L&S)
-bars-status-eol-ps = End of line type (&PS)
+bars-status-eol-nel = Input Line Ending (&NEL)
+bars-status-eol-ls = Input Line Ending (L&S)
+bars-status-eol-ps = Input Line Ending (&PS)
 
 ## Names of the bars and the command list, read aloud by a screen reader
 
-bars-toolbar-name = Tool Bar
+bars-toolbar-name = Toolbar
 bars-status-name = Status Bar
 bars-command-list-name = Command list
 
@@ -74,9 +75,9 @@ bars-command-list-functions = Functions
 # The parts of the status bar, and a part with the text it shows
 bars-status-name-message = Message
 bars-status-name-position = Cursor position
-bars-status-name-eol = End of line type
+bars-status-name-eol = Line ending
 bars-status-name-char-code = Character code at the cursor
-bars-status-name-charset = Character encoding
+bars-status-name-charset = Encoding
 bars-status-name-rec = Key macro recording
 bars-status-name-mode = Input mode
 bars-status-name-zoom = Zoom

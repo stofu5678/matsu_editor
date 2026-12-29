@@ -6,6 +6,7 @@
 ### 48db6c7c25e2d98bdf47baab201826b4da8c7303), sakura_lang/sakura_rc_en-US.rc, and were
 ### changed: the access keys are the letters of the Japanese texts, written `(X)` after the text, and a comment
 ### tells what else.
+### The English was corrected, and one thing has one word in all the files (docs/translation.md).
 ###
 ### zlib License
 ###
@@ -30,7 +31,7 @@
 ## アウトライン解析: the pane
 
 # Its access keys are `(X)`
-outline-button-settings = Setting(S)
+outline-button-settings = Settings(S)
 outline-button-copy = Copy(C)
 # Sakura has "Mark Blank Lines": the bookmarks on blank lines are left out.
 outline-check-ignore-blank = Ignore Blank Lines(B)
@@ -43,38 +44,38 @@ outline-sort-alphabetical = Alphabetical Order
 outline-sort-alphabetical-desc = Alphabetical Order (Desc)
 # The columns of a list. The column of the remarks shows no title.
 outline-column-line = Ln
-outline-column-column = Cl
+outline-column-column = Col
 outline-column-text = Text
 outline-column-function = Function name
 
 ## アウトライン解析: the messages
 
 # The jumps between the functions
-outline-next-not-found = Forward (↓) Function wasn't found.
-outline-prev-not-found = Previous (↑) Function wasn't found.
+outline-next-not-found = No function was found forward (↓).
+outline-prev-not-found = No function was found backward (↑).
 # $rule: the line of the rule file, $reason: what the regular expression engine says
 outline-rule-regex-error =
-    Regex Rule
+    The regex rule
     { $rule }
-    On Error
+    caused an error.
     { $reason }
 
 ## アウトライン解析: the titles
 
-outline-title-c = C Function list
+outline-title-c = C Function List
 outline-title-cpp = C++ Method Tree
 outline-title-java = Java Method Tree
-outline-title-perl = Perl Function list
+outline-title-perl = Perl Function List
 outline-title-visual-basic = Visual Basic Outline
 outline-title-text = Text Topic Tree
 outline-title-wztxt = WZ Hierarchy Text
 outline-title-python = Python Method Tree
-outline-title-plsql = PL/SQL Function list
+outline-title-plsql = PL/SQL Function List
 outline-title-cobol = COBOL Outline
 outline-title-asm = Assembler Outline
 outline-title-bookmark = Bookmark
 outline-title-rule-file = Rule File
-outline-title-erlang = Erlang Function list
+outline-title-erlang = Erlang Function List
 
 ## アウトライン解析: the words in the names of the items
 
@@ -109,7 +110,7 @@ outline-remark-function = Function
 outline-remark-procedure = Procedure
 outline-remark-package-specification = ■Package Specification
 outline-remark-package-body = ■Package Body
-outline-remark-label = LABEL
+outline-remark-label = Label
 # Visual Basic: $kind is one of the kinds, $access one of the three after them
 outline-vb-remark = { $kind } ({ $access })
 outline-vb-remark-static = { $kind } (static { $access })
@@ -137,21 +138,21 @@ diff-own-file = Current Editor File: { $file }
 diff-compare-with = Compare with
 diff-external-file = Using External File
 diff-other-window = Other Open Editor Files
-diff-button-browse = Select(R)...
+diff-button-browse = Browse(R)...
 diff-check-case = Case Insensitive(C)
 diff-check-space = Ignore Whitespace(W)
-diff-check-space-change = Ignore diff in whitespace(B)
+diff-check-space-change = Ignore Whitespace Changes(B)
 diff-check-blank-lines = Ignore Blank Lines(L)
 # Sakura has "Tab whitespace diff": tabs are turned into spaces (`diff -t`).
 diff-check-tab-space = Convert tabs to spaces(T)
 diff-own-is = Editor File is...
 diff-radio-new = New File(N)
 diff-radio-old = Old File(D)
-diff-jump = Jump to Prev(Next) diff
+diff-jump = When jumping to Next(Prev) diff
 diff-check-notify = Show message if not found(M)
-# Sakura has "Continue search from top of file", but the jump back goes on from the end. This is Sakura's text of the
-# same option in the dialog 検索.
-diff-check-wrap = Re-start search from beginning(end)(Z)
+# Sakura has "Continue search from top of file", but the jump back goes on from the end. The same words as
+# search-wrap, the same option in the dialog 検索.
+diff-check-wrap = Restart search from beginning(end)(Z)
 diff-check-notify-none = Show message if no differences found
 
 ## DIFF差分表示: the messages
@@ -164,11 +165,11 @@ diff-failed =
 diff-file-not-found =
     DIFF command failed.
 
-    File to be used for comparison wasn't found.
+    The file to compare with was not found.
 diff-binary-file = The file to be used for comparison appears to be a binary file.
-diff-no-difference = No differences were found by DIFF
-diff-next-not-found = Forwards (↓) searching didn't find differences
-diff-prev-not-found = Backward (↑) searching didn't find differences
+diff-no-difference = No differences were found by DIFF.
+diff-next-not-found = No difference was found forward (↓).
+diff-prev-not-found = No difference was found backward (↑).
 
 ## ファイル内容比較
 
@@ -184,7 +185,7 @@ history-title = History Management
 # The tabs
 history-tab-files = File
 history-tab-folders = Folder
-history-tab-except = Except File/Folder
+history-tab-except = Exclude File/Folder
 history-tab-search = Search
 history-tab-replace = Replace
 history-tab-grep-file = GREP-File
@@ -198,19 +199,19 @@ history-button-add = Add(I)
 # Before the buttons that delete
 history-delete = Clear History:
 history-button-all = All(A)
-history-button-non-favorites = Except Favorite(F)
+history-button-non-favorites = Except Favorites(F)
 history-button-missing = Missing(N)
 history-button-selected = Selected(D)
 history-button-close = Close(C)
 # The menu of a right click
 history-menu-edit = Edit
-history-menu-add = new add
+history-menu-add = Add New
 # Sakura has "add for except List".
-history-menu-add-except = Add to except list
-history-menu-delete-all = All delete
-history-menu-delete-non-favorites = delete except Favorites
-history-menu-delete-missing = delete missing path
-history-menu-delete-selected = Delete selecting item
+history-menu-add-except = Add to Exclude List
+history-menu-delete-all = Delete All
+history-menu-delete-non-favorites = Delete All Except Favorites
+history-menu-delete-missing = Delete Missing Paths
+history-menu-delete-selected = Delete Selected Items
 # The panel that asks for a text
 history-add-title = Add
 history-add-message = Please enter a string to add.
@@ -221,20 +222,14 @@ history-edit-message = Please enter a string to edit.
 
 # $list: the name of a tab. Sakura has "Delete recent %s history" with "(except Favorites)" and "(Missing path)" after
 # it, which does not read well with every name.
-history-confirm-all =
-    Delete the recent history of "{ $list }".
-    OK?
-history-confirm-non-favorites =
-    Delete the recent history of "{ $list }" except the favorites.
-    OK?
-history-confirm-missing =
-    Delete the missing paths from the recent history of "{ $list }".
-    OK?
+history-confirm-all = Are you sure you want to delete the recent history of "{ $list }"?
+history-confirm-non-favorites = Are you sure you want to delete the recent history of "{ $list }" except the favorites?
+history-confirm-missing = Are you sure you want to delete the missing paths from the recent history of "{ $list }"?
 # $lists: names of tabs, with history-separator between them
-history-refreshed = History ({ $lists }) has been updated, will discard edit information and redisplay.
+history-refreshed = History ({ $lists }) has been updated, so the information being edited was discarded and the list was shown again.
 history-separator = {", "}
 # Sakura has "It was not possible to add full except list."
-history-except-full = The except list is full, so not everything could be added.
+history-except-full = The exclude list is full, so not everything could be added.
 # Before a file is opened in another encoding than the last time: $new and $old are names of encodings. The buttons are
 # common-box-yes and common-box-no.
 history-code-change-question =
@@ -250,15 +245,15 @@ history-code-change-question =
 ## ファイルツリー設定: the dialog
 
 # The access keys are `(&X)`, shown as `(X)`
-filetree-title = File Tree Setting
+filetree-title = File Tree Settings
 # Where the items come from; with +ファイル when a project file is given
-filetree-from-common = Setting: Common
-filetree-from-common-file = Setting: Common+File
-filetree-from-type = Setting: Types
-filetree-from-type-file = Setting: Types+File
-filetree-from-file = Setting: { $path }
-filetree-check-load-ini = Load Ini from folders(&I)
-filetree-default-ini = Default Setting File(&J)
+filetree-from-common = Settings: Common
+filetree-from-common-file = Settings: Common+File
+filetree-from-type = Settings: File Type
+filetree-from-type-file = Settings: File Type+File
+filetree-from-file = Settings: { $path }
+filetree-check-load-ini = Load settings of each folder(&I)
+filetree-default-ini = Default Settings File(&J)
 filetree-button-load = Load(&V)
 filetree-group-kind = Type
 filetree-radio-file = File(&F)
@@ -275,21 +270,21 @@ filetree-button-delete = Del(&4)
 filetree-button-insert-above = Ins Bef(&Q)
 filetree-button-insert-below = Ins Aft(&A)
 filetree-button-update = Update(&P)
-filetree-button-add-files = Files Ins(&C)...
-filetree-button-replace = Paths Replace(&N)...
+filetree-button-add-files = Insert Files(&C)...
+filetree-button-replace = Replace Paths(&N)...
 filetree-button-import = Import(&M)
 filetree-button-export = Export(&Y)
 filetree-button-cancel = Cancel(&X)
 filetree-button-help = Help(&H)
 # The menu ▼: folders that go into the path. Sakura's last one is "Sakura data".
-filetree-menu-root = Ini Root(I)
-filetree-menu-documents = My Document(Y)
+filetree-menu-root = INI Root(I)
+filetree-menu-documents = My Documents(Y)
 filetree-menu-music = My Music(M)
-filetree-menu-videos = My Video(V)
+filetree-menu-videos = My Videos(V)
 filetree-menu-desktop = Desktop(D)
 filetree-menu-data = matsu data(A)
 # A node of the current folder
-filetree-current-folder = <Cur Folder>
+filetree-current-folder = <Current Folder>
 
 ## ファイルツリー設定: the messages
 
@@ -299,8 +294,8 @@ filetree-delete-question =
     and the items under it?
 # Sakura shows "No Selected Text to Replace" over the boxes that ask for a text.
 filetree-replace-title = Please enter a string.
-filetree-replace-from = Please Input Replace 'From' Path
-filetree-replace-to = Please Input Replace 'To' Path
+filetree-replace-from = Please enter the path to replace
+filetree-replace-to = Please enter the text to replace it with
 
 ## Texts of MATSU Editor
 
@@ -311,7 +306,7 @@ outline-remember-name = Remember the position and the size
 outline-column-remark-name = Remarks
 outline-row-name = Line { $line }, column { $column }: { $text }
 outline-analyzing = Analyzing...
-outline-huge-file = The outline cannot be used because the file is huge
+outline-huge-file = Outline Analysis cannot be used because the file is huge
 outline-plugin-unavailable = The plugin of this outline cannot be used now (it is disabled or not registered)
 outline-no-settings-folder = The place of the settings file is not known
 # The question before 継承情報を統一
@@ -345,9 +340,9 @@ diff-compare-failed = Could not compare: { $reason }
 history-tabs-name = History to show
 history-list-name = List
 history-favorite-name = Favorite: { $text }
-history-button-add-except = Add to except list(X)
+history-button-add-except = Add to Exclude List(X)
 # ファイルツリー設定. The names are said by a screen reader.
-filetree-default-ini-browse-name = Browse for the default setting file
+filetree-default-ini-browse-name = Browse for the default settings file
 filetree-path-browse-name = Browse for the path
 filetree-path-menu-name = Put into the path
 filetree-browse-title = Choose the folder to search

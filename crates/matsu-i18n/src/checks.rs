@@ -139,6 +139,46 @@ fn differences(japanese: &Written, other: &Written) -> Vec<String> {
     found
 }
 
+/// What is wrong with the form of the English texts (docs/translation.md): the punctuation of Japanese, a blank before
+/// a colon or the end of a sentence, and two blanks between words.
+fn wrong_form(english: &Written) -> Vec<String> {
+    let japanese = |c: char| "「」『』、。（）：？！".contains(c);
+    let ends_a_word = |c: char| c.is_alphanumeric() || ")]}\"'".contains(c);
+    let ends_a_sentence = |c: char| ".,:;?!".contains(c);
+    let mut found = Vec::new();
+    for (key, text) in english {
+        if text.contains(japanese) {
+            found.push(format!("{key}: the punctuation of Japanese"));
+        }
+        // The signs that a text is about: the table of the backup page, and the character that is saved for others.
+        let text = ["$x :", "{\"*\"} :", "%d :", "with ?)"]
+            .iter()
+            .fold((*text).to_owned(), |text, sign| text.replace(sign, ""));
+        let (mut blank_before, mut two_blanks) = (false, false);
+        for (at, _) in text.match_indices(' ') {
+            let Some(before) = text[..at].chars().next_back().filter(|c| *c != ' ') else {
+                continue;
+            };
+            let rest = text[at..].trim_start_matches(' ');
+            let blanks = text.len() - at - rest.len();
+            let Some(after) = rest.chars().next() else {
+                continue;
+            };
+            blank_before |= ends_a_word(before) && ":;?!".contains(after);
+            two_blanks |= blanks > 1
+                && (before.is_alphanumeric() && after.is_alphanumeric()
+                    || ends_a_sentence(before) && (after.is_alphanumeric() || after == '"'));
+        }
+        if blank_before {
+            found.push(format!("{key}: a blank before a punctuation mark"));
+        }
+        if two_blanks {
+            found.push(format!("{key}: two blanks"));
+        }
+    }
+    found
+}
+
 /// A text that the code asks for.
 #[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
 struct Use<'a> {
@@ -319,6 +359,11 @@ fn every_language_agrees_with_japanese() {
 }
 
 #[test]
+fn the_english_texts_have_the_form_of_english() {
+    assert_eq!(wrong_form(&written(Language::English)), NOTHING);
+}
+
+#[test]
 fn a_complete_language_has_every_text() {
     let japanese = written(Language::Japanese);
     for language in Language::COMPLETE {
@@ -376,6 +421,31 @@ fn a_text_that_differs_from_the_japanese_one_is_found() {
     assert_eq!(differences("browse", "&..."), 0);
     assert_eq!(differences("browse", "..."), 1);
     assert_eq!(differences("other", "Other"), 1);
+}
+
+#[test]
+fn a_wrong_form_is_found() {
+    let wrong = |text| wrong_form(&Written::from([("key", text)])).len();
+    for good in [
+        "Find: { $text }",
+        "The characters \\ / : * ? are not allowed.",
+        "File Name  { $path }",
+        "a\n    b",
+        "Is this OK?  [No(N)] stops.",
+    ] {
+        assert_eq!(wrong(good), 0, "{good}");
+    }
+    for bad in [
+        "Use 「{ $new }」",
+        "Lines :",
+        "Delete { $name } ?",
+        "Failed.  Continue?",
+        "Don't Use  it",
+        "Delete   it",
+        "Failed.  \"Retry\" is there.",
+    ] {
+        assert_eq!(wrong(bad), 1, "{bad}");
+    }
 }
 
 #[test]

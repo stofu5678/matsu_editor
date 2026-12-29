@@ -6,6 +6,7 @@
 ### sakura_lang/sakura_rc_en-US.rc, and were changed: the access keys are the letters of the Japanese texts, written `(X)`
 ### after the text, a database stands in the place of Oracle SQL*Plus, and a comment tells what else. The others are not
 ### Sakura's.
+### The English was corrected, and one thing has one word in all the files (docs/translation.md).
 ###
 ### zlib License
 ###
@@ -33,7 +34,7 @@
 
 ## ワンライナー: the dialog
 
-oneliner-title = Enter a one-liner and run
+oneliner-title = Enter a One-liner and Run
 oneliner-run = Run(E)
 oneliner-register = Register...(T)
 # The place of the result, and its three choices
@@ -124,7 +125,7 @@ ai-send-no-folder =
     { $reason }
 ai-send-declined = Not sending to the generative AI, so nothing was sent.
 # Another dialog is open. In the AI log too
-ai-send-not-shown = The window before sending could not be shown, so nothing was sent.
+ai-send-not-shown = The confirmation window could not be shown, so nothing was sent.
 ai-send-changed = The document or the settings changed, so nothing was sent.
 ai-send-document-changed = The document changed, so nothing was sent.
 ai-send-no-log = The AI log cannot be opened, so nothing was sent.
@@ -186,7 +187,7 @@ ai-confirm-empty = (empty)
 # Between the beginning and the end of the text. $count: a number as a text (`1,234`)
 ai-confirm-omitted = (lines left out: { $count })
 ai-confirm-partly-checked = The text is large, so only a part at its beginning was checked for lines that look like secrets. The number of characters is counted too low.
-ai-confirm-tools-note = MATSU cannot check whether the flags of this command really turn off the tools of the AI.
+ai-confirm-tools-note = MATSU Editor cannot check whether the flags of this command really turn off the tools of the AI.
 ai-confirm-secrets-note = The check for lines that look like secrets goes by their form. There are also secrets that it cannot find.
 # Said by a screen reader
 ai-confirm-text-name = Text to send
@@ -255,8 +256,8 @@ ai-log-none = (none)
 ## プラグインの設定 (the dialog IDD_PLUGIN_OPTION)
 
 # $name: the name of the plugin
-plugin-option-title = { $name } Plugin Setting
-plugin-option-note = Plugin Properties
+plugin-option-title = { $name } Plugin Settings
+plugin-option-note = Set the options of the plugin
 # Sakura has "Option doesn't exist", which reads as if one certain option was missing.
 plugin-option-none = There are no options that can be set
 plugin-option-item = Item
@@ -334,7 +335,7 @@ database-example-failed =
 
     { $reason }
 # The dialog that chooses a connection
-database-choose-title = Choose a connection and run on database
+database-choose-title = Choose a Connection and Run on Database
 database-choose-message = Choose the connection to run on.
 # In place of the command of a connection. $word: how it gives the password (`-p`, `--password=`)
 database-choose-password = (a password seems to be written in it: { $word }. It cannot be run)

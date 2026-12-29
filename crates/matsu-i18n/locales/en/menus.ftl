@@ -5,6 +5,7 @@
 ### changed: the access keys are the letters of the Japanese texts, written `(X)` after the text, and
 ### a comment tells what else.
 ### The texts under "Texts of MATSU Editor" are not Sakura's.
+### The English was corrected, and one thing has one word in all the files (docs/translation.md).
 ###
 ### zlib License
 ###
@@ -30,38 +31,38 @@
 
 menus-outline-update = Update(U)
 menus-outline-copy = Copy(C)
-menus-outline-expand-all = Expand all(E)
-menus-outline-collapse-all = Collapse all(O)
-menus-outline-delete-bookmark = Delete bookmark(D)
+menus-outline-expand-all = Expand All(E)
+menus-outline-collapse-all = Collapse All(O)
+menus-outline-delete-bookmark = Delete Bookmark(D)
 # Sakura has "delete All bookmark", which reads as one bookmark.
-menus-outline-delete-all-bookmarks = Delete all bookmarks(A)
-menus-outline-position = Window position(W)
+menus-outline-delete-all-bookmarks = Delete All Bookmarks(A)
+menus-outline-position = Window Position(W)
 menus-outline-close = Close(X)
-menus-outline-dock-left = Left docking(L)
-menus-outline-dock-right = Right docking(R)
-menus-outline-dock-top = Top docking(T)
-menus-outline-dock-bottom = Bottom docking(B)
+menus-outline-dock-left = Left Docking(L)
+menus-outline-dock-right = Right Docking(R)
+menus-outline-dock-top = Top Docking(T)
+menus-outline-dock-bottom = Bottom Docking(B)
 menus-outline-float = Floating(F)
-menus-outline-no-docking = No docking(I)
-menus-outline-sync = Docking position Sync(S)
-menus-outline-inherit-common = Docking position inherit Common setting(C)
-menus-outline-inherit-type = Docking position inherit type setting(Y)
-menus-outline-unify = Unify inheriting info(U)
+menus-outline-no-docking = No Docking(I)
+menus-outline-sync = Sync Docking Position(S)
+menus-outline-inherit-common = Inherit Docking Position from Common Settings(C)
+menus-outline-inherit-type = Inherit Docking Position from File Type Settings(Y)
+menus-outline-unify = Unify Inherited Settings(U)
 
 ## The tab bar and its list
 
 menus-tabs-show-all = Show All(A)
-menus-tabs-show-names = Swap to tab names list(W)
-menus-tabs-show-paths = Swap to path names list(W)
+menus-tabs-show-names = Switch to Tab Name List(W)
+menus-tabs-show-paths = Switch to Path Name List(W)
 
 # The tip of the button ▼, two lines
 menus-tabs-list-tip =
     Left-Click: Tab Name List
-    Right-Click: Path List
+    Right-Click: Path Name List
 
 # The tips of the button × at the right end
 menus-tabs-close = Close Tab
-menus-tabs-close-group = Group Close
+menus-tabs-close-group = Close Group
 menus-tabs-close-all = Quit All Editors
 
 ## The list of the windows
@@ -73,9 +74,9 @@ menus-windows-close = Close Window(C)
 
 ## The names of custom menus that the user has not named
 
-menus-custom-right-click = Right Click Menu
+menus-custom-right-click = Right-Click Menu
 menus-custom-tab = Tab Menu
-menus-custom-numbered = Menu{ $number }
+menus-custom-numbered = Menu { $number }
 
 ## Texts of MATSU Editor
 
@@ -85,27 +86,27 @@ menus-list-empty = (None)
 # The menus of a preview
 menus-preview-title = Preview(P)
 menus-preview-refresh = Refresh(R)
-menus-preview-to-source = Back to source(S)
+menus-preview-to-source = Back to Source(S)
 menus-preview-as-markdown = Show as Markdown(M)
 menus-preview-as-html = Show as HTML(H)
-menus-preview-close = Close preview(C)
+menus-preview-close = Close Preview(C)
 
 # The menus of a shell tab
 menus-shell-title = Shell(S)
-menus-shell-close = Close shell tab(C)
+menus-shell-close = Close Shell Tab(C)
 menus-shell-copy = Copy(O)
 menus-shell-paste = Paste(V)
-menus-shell-settings = Shell settings(T)...
-menus-shell-open = Open shell tab(S)
+menus-shell-settings = Shell Settings(T)...
+menus-shell-open = Open Shell Tab(S)
 menus-shell-new = New(N)
-menus-shell-next-window = Next window(W)
-menus-shell-prev-window = Prev window(P)
+menus-shell-next-window = Next Window(W)
+menus-shell-prev-window = Prev Window(P)
 
 # The menus of the AI log
-menus-ai-log-title = AI log(L)
+menus-ai-log-title = AI Log(L)
 menus-ai-log-copy = Copy(C)
 menus-ai-log-select-all = Select All(A)
-menus-ai-log-close = Close AI log(X)
+menus-ai-log-close = Close AI Log(X)
 
 # Read aloud by a screen reader, not drawn: the tab bar, the list of its tabs, the tab that is shown, and the
 # button × of a tab

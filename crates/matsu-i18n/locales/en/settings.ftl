@@ -6,6 +6,7 @@
 ### changed: the access keys are the letters of the Japanese texts, written `(&X)` after the text, and a comment
 ### tells what else.
 ### The texts under "Texts of MATSU Editor" are not Sakura's.
+### The English was corrected, and one thing has one word in all the files (docs/translation.md).
 ###
 ### zlib License
 ###
@@ -31,20 +32,20 @@
 
 ## The titles of the windows
 
-settings-dialog-common = Common Setting
-settings-dialog-type = File Type Setting
+settings-dialog-common = Common Settings
+settings-dialog-type = File Type Settings
 
 ## The names of the pages of the common settings
 
 settings-page-general = General
 settings-page-window = Window
 settings-page-main-menu = Main Menu
-settings-page-toolbar = Tool Bar
-settings-page-tab = Tabs
+settings-page-toolbar = Toolbar
+settings-page-tab = Tab Bar
 settings-page-status-bar = Status Bar
 settings-page-edit = Editing
 settings-page-file = File
-settings-page-file-name = Filename Display
+settings-page-file-name = File Name Display
 settings-page-backup = Backup
 settings-page-format = Format
 settings-page-search = Search
@@ -75,11 +76,11 @@ settings-transfer-cannot-open =
 
     { $path }
 settings-transfer-cannot-export =
-    Was not able to export
+    Could not export the file.
 
     { $path }
 settings-transfer-exported =
-    Exported to the file
+    Exported to the file.
 
     { $path }
 

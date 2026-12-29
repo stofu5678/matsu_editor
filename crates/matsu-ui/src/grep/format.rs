@@ -1012,16 +1012,16 @@ mod tests {
         assert_eq!(
             header_in(&c, &keys, Language::English),
             "\r\n□Search Conditions  \"foo\"\r\n\
-             Replace To           \"bar\"\r\n\
+             Replace With         \"bar\"\r\n\
              Search Target        *.txt\r\n\
              Folder               C:\\work\r\n\
              Exclude File         *.bak\r\n\
              Exclude Folder       .git\r\n\
-             \x20   (search sub-folders = Yes)\r\n\
+             \x20   (Search Subfolders = Yes)\r\n\
              \x20   (Case Sensitivity = No)\r\n\
-             \x20   (RegEx:Onigmo)\r\n\
+             \x20   (Regex:Onigmo)\r\n\
              \x20   (Encoding:UTF-8)\r\n\
-             \x20   (Matching Line displayed)\r\n\
+             \x20   (Matching lines displayed)\r\n\
              \r\n\r\n"
         );
     }

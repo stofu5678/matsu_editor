@@ -276,7 +276,7 @@ settings-support-migemo-dll-ref = (&3)...
 settings-support-migemo-dict = 辞書(&I)
 settings-support-migemo-dict-ref = (&4)...
 # The title of the dialog that the button opens
-settings-support-migemo-dict-title = 検索するフォルダーを選んでください
+settings-support-migemo-dict-title = 辞書のフォルダーを選んでください
 
 ## Texts of MATSU Editor
 

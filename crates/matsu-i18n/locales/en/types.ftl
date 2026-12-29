@@ -7,6 +7,7 @@
 ### 48db6c7c25e2d98bdf47baab201826b4da8c7303), sakura_lang/sakura_rc_en-US.rc, and were
 ### changed: the access keys are the letters of the Japanese texts, written `(&X)` after the text, and a comment
 ### tells what else.
+### The English was corrected, and one thing has one word in all the files (docs/translation.md).
 ###
 ### zlib License
 ###
@@ -36,7 +37,7 @@ types-page-screen = Screen
 types-page-color = Color
 types-page-window = Window
 types-page-support = Support
-types-page-regex = RegEx Keyword
+types-page-regex = Regex Keyword
 types-page-keyhelp = Keyword Help
 
 ## スクリーン (the dialog IDD_PROP_SCREEN)
@@ -46,15 +47,15 @@ types-screen-type-exts = File Ext(&X)
 
 types-screen-group-layout = Layout
 types-screen-wrap-method = Line Wrap Method(&<)
-types-screen-wrap-method-none = Dont LineWrap
-types-screen-wrap-method-column = Wrap at set col.
-types-screen-wrap-method-window = Wrap at window edge
-types-screen-max-line-ketas = Wrap@Col(&R)
+types-screen-wrap-method-none = Don't Wrap
+types-screen-wrap-method-column = Wrap at Set Column
+types-screen-wrap-method-window = Wrap at Window Edge
+types-screen-max-line-ketas = Wrap Width(&R)
 # The box for a number stands between a label and its -after
 types-screen-column-space = Letter spacing(&C)
-types-screen-column-space-after = dot
+types-screen-column-space-after = dots
 types-screen-line-space = Line spacing(&L)
-types-screen-line-space-after = dot
+types-screen-line-space-after = dots
 types-screen-tab-space = TAB Width(&T)
 types-screen-tab-arrow = TAB Symbol(&A)
 types-screen-tab-arrow-character = Character
@@ -67,7 +68,7 @@ types-screen-tsv-mode-csv = CSV
 
 types-screen-group-indent = Indent
 types-screen-auto-indent = Auto-Indent(&U)
-types-screen-auto-indent-zenspace = Full Width Space Chr(&Z)
+types-screen-auto-indent-zenspace = Full-Width Spaces Too(&Z)
 types-screen-smart-indent = Smart-Indent(&S)
 types-screen-smart-indent-none = None
 types-screen-smart-indent-c-cpp = C/C++
@@ -77,9 +78,9 @@ types-screen-indent-layout = Wrapped Line Indent(&2)
 types-screen-indent-layout-none = None
 types-screen-indent-layout-tx2x = tx2x
 # Sakura has "prev. line start", but it is the start of the line that is wrapped.
-types-screen-indent-layout-line-start = logical line start
+types-screen-indent-layout-line-start = Logical Line Start
 # Sakura has "Trim Blank at end of line", but only a line break that is typed trims, and only the line it leaves.
-types-screen-rtrim-prev-line = Trim Blank at line end on Enter(&E)
+types-screen-rtrim-prev-line = Trim blanks at line end on Enter(&E)
 
 types-screen-group-outline = Outline Analysis Method
 types-screen-outline-standard = Standard Rules(&B)
@@ -102,18 +103,18 @@ types-screen-outline-text = Text
 types-screen-outline-file = Rule File(&D)
 types-screen-outline-rule-browse = (&1)...
 
-types-screen-group-font = Type Specific Font
+types-screen-group-font = Type-Specific Font
 types-screen-use-type-font = Enable(&G)
 types-screen-type-font-button = Font(&F)...
 
 # Sakura has "Misc".
 types-screen-group-kinsoku = Line Breaking Rules
 types-screen-word-wrap = ASCII Word Wrap(&W)
-types-screen-kinsoku-ret = Don't wrap new-line(&^)
-types-screen-kinsoku-hide = Don't show wrap margin(&-)
-types-screen-kinsoku-kuto = Don't wrap punctuation(&\)
-types-screen-kinsoku-head = Line cant-start with(&[)
-types-screen-kinsoku-tail = Line cant-end with(&])
+types-screen-kinsoku-ret = Hang line breaks(&^)
+types-screen-kinsoku-hide = Hide hanging characters(&-)
+types-screen-kinsoku-kuto = Hang punctuation(&\)
+types-screen-kinsoku-head = Cannot start a line(&[)
+types-screen-kinsoku-tail = Cannot end a line(&])
 
 ## ウィンドウ (the dialog IDD_PROP_WINDOW)
 
@@ -134,15 +135,15 @@ types-window-ime-switch-off = Turn Off
 types-window-ime-state = IME Input Mode(&D)
 types-window-ime-state-default = Default
 # Sakura has "Full Height" in these three, but the characters are full width.
-types-window-ime-state-full = Full Width
-types-window-ime-state-hiragana = Full Width Hiragana
-types-window-ime-state-katakana = Full Width Katakana
+types-window-ime-state-full = Full-Width
+types-window-ime-state-hiragana = Full-Width Hiragana
+types-window-ime-state-katakana = Full-Width Katakana
 types-window-ime-state-no-conversion = No Conversion
 
-types-window-group-window = Window Setting
+types-window-group-window = Window Settings
 types-window-use-doc-icon = Use Document Icon(&O)
 
-types-window-group-line-num = Line nr. Display
+types-window-group-line-num = Line Number Display
 # Sakura has "Layout" and "CRLF", but the numbers count the rows of the wrapped text or the lines, whatever
 # their line ending is.
 types-window-line-num-rows = Wrapped Lines(&R)
@@ -150,23 +151,23 @@ types-window-line-num-lines = Whole Lines(&W)
 # Sakura has "Column", but it is how many digits have room at least.
 types-window-line-num-width = Digits
 
-types-window-group-line-term = Line nr. Delimiter
+types-window-group-line-term = Line Number Delimiter
 types-window-line-term-none = None(&N)
 types-window-line-term-line = Vertical Line(&V)
 types-window-line-term-other = Other(&Y)
 # Sakura has "HH-Spacer".
-types-window-line-term-char = Half Width(&S)
+types-window-line-term-char = Half-Width(&S)
 
 types-window-group-bg = Background Image
 types-window-bg-browse = ...
 types-window-bg-pos = Placement
-types-window-bg-pos-top-left = Left top
-types-window-bg-pos-top-right = Right top
-types-window-bg-pos-bottom-left = Left bottom
-types-window-bg-pos-bottom-right = Right bottom
+types-window-bg-pos-top-left = Top left
+types-window-bg-pos-top-right = Top right
+types-window-bg-pos-bottom-left = Bottom left
+types-window-bg-pos-bottom-right = Bottom right
 types-window-bg-pos-center = Center
-types-window-bg-pos-top-center = Center top
-types-window-bg-pos-bottom-center = Center bottom
+types-window-bg-pos-top-center = Top center
+types-window-bg-pos-bottom-center = Bottom center
 types-window-bg-pos-center-left = Center left
 types-window-bg-pos-center-right = Center right
 types-window-bg-offset-x = Offset X
@@ -179,19 +180,19 @@ types-window-bg-transparency = Transparency
 
 ## 支援 (the dialog IDD_PROP_SUPPORT)
 
-types-support-group-hokan = Input Auto-complete Support
+types-support-group-hokan = Input Completion
 types-support-hokan-file = Lexicon File(&W)
 types-support-hokan-file-browse = (&1)...
 types-support-hokan-type-none = None
 types-support-hokan-lo-hi-case = Case Insensitive(&I)
 # Before the two check boxes that say where the candidates come from
-types-support-hokan-sources = Candidate:
+types-support-hokan-sources = Candidates:
 types-support-hokan-by-file = In current file(&F)
 types-support-hokan-by-keyword = From Keyword Set(&K)
 
-types-support-group-ext-help = External Help Setup(&L)
+types-support-group-ext-help = External Help Settings(&L)
 types-support-ext-help-browse = (&2)...
-types-support-group-ext-html-help = External HTML Help Setup(&P)
+types-support-group-ext-html-help = External HTML Help Settings(&P)
 types-support-ext-html-help-browse = (&3)...
 types-support-html-help-single = Don't open multiple viewers(&N)
 
@@ -199,9 +200,9 @@ types-support-html-help-single = Don't open multiple viewers(&N)
 types-support-chk-enter-at-end = Warn about mixed line endings when saving(&E)
 
 types-support-group-indent-cpp = C/C++ Indent Settings
-types-support-indent-cpp-string = Ignore char in strings(&S)
-types-support-indent-cpp-comment = Ignore char in comments(&C)
-types-support-indent-cpp-undo = When Undo, separate from editing(&U)
+types-support-indent-cpp-string = Ignore strings(&S)
+types-support-indent-cpp-comment = Ignore comments(&C)
+types-support-indent-cpp-undo = Undo separately from typing(&U)
 
 types-support-detect-indent = Detect an indentation style when a file is loaded(&T)
 
@@ -210,28 +211,28 @@ types-support-detect-indent = Detect an indentation style when a file is loaded(
 types-keyhelp-use = Use Keyword Help(&K)
 types-keyhelp-list = Dictionary File List(&L)
 # The titles of the columns of the list, and the labels of the boxes under it (-edit)
-types-keyhelp-list-path = Dict Filename
+types-keyhelp-list-path = Dictionary File
 types-keyhelp-list-path-edit = Dictionary File
 types-keyhelp-list-about = Description
-types-keyhelp-list-about-edit = Dictionary desc.
+types-keyhelp-list-about-edit = Description
 
 types-keyhelp-import = Import(&I)...
 types-keyhelp-export = Export(&X)...
-types-keyhelp-all-search = Cont. searching other dict.(&A)
-types-keyhelp-key-disp = Also show KeyWord(&W)
+types-keyhelp-all-search = Search other dictionaries too(&A)
+types-keyhelp-key-disp = Also show keyword(&W)
 # Sakura has "Search within selection", but the selection is what is looked up, and a longer word is found too.
 types-keyhelp-prefix = Prefix search of selection(&P)
-types-keyhelp-rmenu = Right Click Menu(&R)
+types-keyhelp-rmenu = Right-Click Menu(&R)
 types-keyhelp-rmenu-none = Hide
-types-keyhelp-rmenu-top = Show Top
-types-keyhelp-rmenu-bottom = Show Bottom
+types-keyhelp-rmenu-top = Show at Top
+types-keyhelp-rmenu-bottom = Show at Bottom
 
 # The messages
 types-keyhelp-full = Cannot register any more dictionaries.
 types-keyhelp-already = You have already registered this dictionary.
 # Sakura has "Incorrect line: %d", but it is how many lines, not which one.
 types-keyhelp-import-invalid-lines =
-    A part of the data couldn't be read
+    A part of the data could not be read
     Incorrect lines: { $count }
 
 ## The choice of the keyword sets (the dialog IDD_DIALOG_KEYWORD_SELECT)
@@ -251,7 +252,7 @@ types-window-code-page-number = Code page
 types-window-code-page-note = CP offers only the code pages that MATSU Editor has a table for. OEM code pages such as 437 and 850, and those without a table such as ISO-2022-KR, cannot be chosen. This gives the same result on every OS, without the conversion of Windows.
 types-window-ime-note = Not available on this OS: an application cannot turn the IME on or off or set its input mode here. (Only IMM32 of Windows lets an application control the IME.)
 # The names are those of settings-page-tab and settings-tab-icon
-types-window-doc-icon-note = Not available on this OS: a window cannot have an icon for each document here. (The icons of the tabs are set by "Display Icons" on the page "Tabs".)
+types-window-doc-icon-note = Not available on this OS: a window cannot have an icon for each document here. (The icons of the tabs are set by "Display Icons" on the page "Tab Bar".)
 
 # The column that tells whether a dictionary is used. The user types ○ or × in its box: both stay as they are.
 types-keyhelp-list-use = Use
@@ -272,16 +273,16 @@ types-screen-tsv-mode-name = TSV mode
 types-screen-outline-name = Standard rule
 types-screen-outline-rule-file-name = Rule file
 types-screen-outline-rule-browse-name = Browse for the rule file
-types-screen-kinsoku-kuto-chars-name = Punctuation that is not wrapped
+types-screen-kinsoku-kuto-chars-name = Punctuation that hangs
 types-screen-kinsoku-head-chars-name = Characters that cannot start a line
 types-screen-kinsoku-tail-chars-name = Characters that cannot end a line
 types-window-bg-path-name = Background image file
 types-window-bg-browse-name = Browse for the background image file
 types-support-hokan-file-browse-name = Browse for the lexicon file
-types-support-hokan-type-name = Kind of input auto-complete
-types-support-ext-help-name = External help setup
+types-support-hokan-type-name = Kind of input completion
+types-support-ext-help-name = External help settings
 types-support-ext-help-browse-name = Browse for the external help file
-types-support-ext-html-help-name = External HTML help setup
+types-support-ext-html-help-name = External HTML help settings
 types-support-ext-html-help-browse-name = Browse for the external HTML help file
 # The list of a slot and the set that is chosen in it; types-keyword-none is in the place of the set when there is none
 types-keyword-slot-name = Highlight { $number }: { $set }
