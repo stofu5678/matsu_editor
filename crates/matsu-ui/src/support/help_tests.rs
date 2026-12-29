@@ -98,7 +98,7 @@ fn exthelp1_opens_the_html_help_of_the_type_at_the_word_under_the_caret(cx: &mut
     );
     f.run(cx, "F_EXTHELP1", &[]);
     assert_eq!(opened(), [keyword(f.path("docs/a.chm"), "hello", false)]);
-    assert_eq!(f.notice(cx).as_deref(), Some(NO_KEYWORD_LOOKUP));
+    assert_eq!(f.notice(cx).as_deref(), Some(NO_KEYWORD_LOOKUP.text()));
 }
 
 #[gpui::test]

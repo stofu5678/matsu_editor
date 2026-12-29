@@ -28,6 +28,7 @@ use gpui::{
     Styled, WeakEntity, Window, div, px, rgb, rgba,
 };
 use matsu_config::settings::TypeSettings;
+use matsu_i18n::tr;
 
 use super::transfer::Ascertain;
 use crate::view::EditorView;
@@ -48,19 +49,22 @@ pub(crate) fn label(t: &TypeSettings) -> String {
 }
 
 /// The labels that show an access key (`IDD_TYPELIST`: `sakura_core/sakura_rc.rc`).
-mod labels {
-    pub(super) const SETTINGS: &str = "設定変更(S)...";
-    pub(super) const APPLY: &str = "一時適用(R)";
-    pub(super) const CANCEL: &str = "キャンセル(X)";
-    pub(super) const IMPORT: &str = "インポート(I)...";
-    pub(super) const EXPORT: &str = "エクスポート(E)...";
-    pub(super) const RESET: &str = "初期化(N)";
-    pub(super) const COPY: &str = "複製(C)";
-    pub(super) const UP: &str = "↑(U)";
-    pub(super) const DOWN: &str = "↓(O)";
-    pub(super) const ADD: &str = "追加(A)";
-    pub(super) const DELETE: &str = "削除(D)";
-    pub(super) const HELP: &str = crate::support::help::BUTTON_LABEL;
+pub(super) mod labels {
+    use matsu_i18n::{Key, key};
+
+    pub(in crate::doc_types) const SETTINGS: Key = key!("windows-type-list-settings");
+    pub(in crate::doc_types) const APPLY: Key = key!("windows-type-list-apply");
+    pub(in crate::doc_types) const CANCEL: Key = key!("common-button-cancel");
+    pub(in crate::doc_types) const IMPORT: Key = key!("windows-type-list-import");
+    pub(in crate::doc_types) const EXPORT: Key = key!("windows-type-list-export");
+    pub(in crate::doc_types) const RESET: Key = key!("windows-type-list-reset");
+    pub(in crate::doc_types) const COPY: Key = key!("windows-type-list-copy");
+    // An arrow is the same in every language.
+    pub(in crate::doc_types) const UP: &str = "↑(U)";
+    pub(in crate::doc_types) const DOWN: &str = "↓(O)";
+    pub(in crate::doc_types) const ADD: Key = key!("windows-type-list-add");
+    pub(in crate::doc_types) const DELETE: Key = key!("windows-type-list-delete");
+    pub(in crate::doc_types) const HELP: Key = key!("common-button-help");
 }
 
 /// What an access key does in the dialog.
@@ -175,18 +179,18 @@ impl TypeList {
         cx: &mut Context<Self>,
     ) -> bool {
         let entries = [
-            Entry::labelled(labels::SETTINGS, true, Use::Settings),
-            Entry::labelled(labels::APPLY, true, Use::Apply),
-            Entry::labelled(labels::CANCEL, true, Use::Cancel),
-            Entry::labelled(labels::IMPORT, true, Use::Import),
-            Entry::labelled(labels::EXPORT, true, Use::Export),
-            Entry::labelled(labels::RESET, true, Use::Reset),
-            Entry::labelled(labels::COPY, self.has_room(), Use::Copy),
+            Entry::labelled(labels::SETTINGS.text(), true, Use::Settings),
+            Entry::labelled(labels::APPLY.text(), true, Use::Apply),
+            Entry::labelled(labels::CANCEL.text(), true, Use::Cancel),
+            Entry::labelled(labels::IMPORT.text(), true, Use::Import),
+            Entry::labelled(labels::EXPORT.text(), true, Use::Export),
+            Entry::labelled(labels::RESET.text(), true, Use::Reset),
+            Entry::labelled(labels::COPY.text(), self.has_room(), Use::Copy),
             Entry::labelled(labels::UP, self.can_move_up(), Use::Up),
             Entry::labelled(labels::DOWN, self.can_move_down(), Use::Down),
-            Entry::labelled(labels::ADD, self.has_room(), Use::Add),
-            Entry::labelled(labels::DELETE, self.can_delete(), Use::Delete),
-            Entry::labelled(labels::HELP, true, Use::Help),
+            Entry::labelled(labels::ADD.text(), self.has_room(), Use::Add),
+            Entry::labelled(labels::DELETE.text(), self.can_delete(), Use::Delete),
+            Entry::labelled(labels::HELP.text(), true, Use::Help),
         ];
         match pick(letter, &entries) {
             Found::Nothing => return false,
@@ -293,7 +297,7 @@ impl Render for TypeList {
         let rows = div()
             .id("type-list-rows")
             .role(gpui::Role::ListBox)
-            .aria_label("タイプ")
+            .aria_label(tr!("windows-type-list-name"))
             .max_h(max_rows)
             .overflow_y_scroll()
             .track_scroll(&self.scroll)
@@ -324,33 +328,33 @@ impl Render for TypeList {
                 .flex()
                 .flex_col()
                 .gap_1()
-                .child(button("type-list-settings", labels::SETTINGS).on_click(
-                    cx.listener(|this, _: &ClickEvent, window, cx| {
-                        this.change_settings(window, cx)
-                    }),
-                ))
-                .child(button("type-list-apply", labels::APPLY).on_click(
+                .child(
+                    button("type-list-settings", labels::SETTINGS.text()).on_click(cx.listener(
+                        |this, _: &ClickEvent, window, cx| this.change_settings(window, cx),
+                    )),
+                )
+                .child(button("type-list-apply", labels::APPLY.text()).on_click(
                     cx.listener(|this, _: &ClickEvent, window, cx| this.apply(window, cx)),
                 ))
-                .child(button("type-list-cancel", labels::CANCEL).on_click(
+                .child(button("type-list-cancel", labels::CANCEL.text()).on_click(
                     cx.listener(|this, _: &ClickEvent, window, cx| this.close(window, cx)),
                 ))
                 .child(div().h(px(10.)))
-                .child(button("type-list-import", labels::IMPORT).on_click(
+                .child(button("type-list-import", labels::IMPORT.text()).on_click(
                     cx.listener(|this, _: &ClickEvent, window, cx| this.import(window, cx)),
                 ))
-                .child(button("type-list-export", labels::EXPORT).on_click(
+                .child(button("type-list-export", labels::EXPORT.text()).on_click(
                     cx.listener(|this, _: &ClickEvent, window, cx| this.export(window, cx)),
                 ))
                 .child(
-                    button("type-list-help", labels::HELP)
+                    button("type-list-help", labels::HELP.text())
                         .on_click(|_: &ClickEvent, _, cx| open_help(cx)),
                 )
-                .child(button("type-list-reset", labels::RESET).on_click(
+                .child(button("type-list-reset", labels::RESET.text()).on_click(
                     cx.listener(|this, _: &ClickEvent, window, cx| this.reset(window, cx)),
                 ))
                 .child(crate::a11y::disabled(
-                    grey("type-list-copy", labels::COPY, has_room).on_click(
+                    grey("type-list-copy", labels::COPY.text(), has_room).on_click(
                         cx.listener(|this, _: &ClickEvent, window, cx| this.copy(window, cx)),
                     ),
                     !has_room,
@@ -368,19 +372,19 @@ impl Render for TypeList {
                     !can_down,
                 ))
                 .child(crate::a11y::disabled(
-                    grey("type-list-add", labels::ADD, has_room).on_click(
+                    grey("type-list-add", labels::ADD.text(), has_room).on_click(
                         cx.listener(|this, _: &ClickEvent, window, cx| this.add(window, cx)),
                     ),
                     !has_room,
                 ))
                 .child(crate::a11y::disabled(
-                    grey("type-list-delete", labels::DELETE, can_delete).on_click(
+                    grey("type-list-delete", labels::DELETE.text(), can_delete).on_click(
                         cx.listener(|this, _: &ClickEvent, window, cx| this.delete(window, cx)),
                     ),
                     !can_delete,
                 ));
-        let panel = crate::a11y::dialog(div().id("type-list"), "タイプ別設定一覧")
-            .aria_description("下からタイプを選択してください")
+        let panel = crate::a11y::dialog(div().id("type-list"), tr!("windows-type-list-title"))
+            .aria_description(tr!("windows-type-list-name-choose"))
             // F1: the page of the dialog
             .on_help_key("F_TYPE_LIST")
             .key_context("TypeList")
@@ -406,12 +410,17 @@ impl Render for TypeList {
             .border_color(rgb(0x888888))
             .text_color(rgb(TEXT))
             .text_size(px(14.))
-            .child(div().flex_none().mb_2().child("タイプ別設定一覧"))
+            .child(
+                div()
+                    .flex_none()
+                    .mb_2()
+                    .child(tr!("windows-type-list-title")),
+            )
             .child(
                 div()
                     .flex_none()
                     .mb_1()
-                    .child("下からタイプを選択してください:"),
+                    .child(tr!("windows-type-list-choose")),
             )
             .child(
                 div()

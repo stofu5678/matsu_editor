@@ -8,6 +8,7 @@
 
 use gpui::{Context, PromptLevel, Window};
 use matsu_config::settings::TypeSettings;
+use matsu_i18n::{Key, tr};
 
 use super::help::{self, Opening};
 use super::prefs;
@@ -117,25 +118,24 @@ impl EditorView {
     fn open_help(&mut self, opening: Opening, cx: &mut Context<Self>) {
         let opened = help::perform(cx, opening);
         if opened.keyword_lost {
-            self.notice = Some(help::NO_KEYWORD_LOOKUP.to_owned());
+            self.notice = Some(help::NO_KEYWORD_LOOKUP.text().to_owned());
             cx.notify();
         }
     }
 
     /// The question of Sakura when no file is set: set it now?
-    fn ask_to_set_help(
-        &mut self,
-        message: &'static str,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
+    fn ask_to_set_help(&mut self, message: Key, window: &mut Window, cx: &mut Context<Self>) {
         crate::file_ops::start(window, cx, async move |_, cx| {
             let answer = ask::ask(
                 cx,
                 PromptLevel::Warning,
-                message,
+                message.text(),
                 None,
-                ["はい(Y)", "いいえ(N)", "キャンセル"],
+                [
+                    tr!("common-box-yes"),
+                    tr!("common-box-no"),
+                    tr!("common-box-cancel"),
+                ],
             )
             .await;
             if answer == Answer::Yes {

@@ -40,3 +40,7 @@ common-box-yes = Yes(Y)
 common-box-no = No(N)
 # The button of the system's dialog that takes the chosen file or folder
 common-button-select = Select
+
+# Read aloud by a screen reader, not drawn: the two arrows of a number box. $name is the name of the box
+common-spin-increase = Increase { $name }
+common-spin-decrease = Decrease { $name }

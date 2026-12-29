@@ -10,6 +10,7 @@
 //! strike-out) stay as the font the dialog started with has them.
 
 use matsu_config::settings::{FontSetting, LogFont};
+use matsu_i18n::tr;
 
 use crate::settings::view_settings::DPI;
 
@@ -55,10 +56,10 @@ impl Style {
     /// The name in the list (the names Windows' dialog shows in Japanese).
     pub fn label(self) -> &'static str {
         match self {
-            Style::Regular => "標準",
-            Style::Italic => "斜体",
-            Style::Bold => "太字",
-            Style::BoldItalic => "太字 斜体",
+            Style::Regular => tr!("windows-font-regular"),
+            Style::Italic => tr!("windows-font-italic"),
+            Style::Bold => tr!("windows-font-bold"),
+            Style::BoldItalic => tr!("windows-font-bold-italic"),
         }
     }
 

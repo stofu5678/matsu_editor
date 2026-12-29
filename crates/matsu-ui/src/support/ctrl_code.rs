@@ -52,6 +52,7 @@ use gpui::{
     StatefulInteractiveElement, Styled, WeakEntity, Window, div, px, rgb,
 };
 use matsu_commands::command::Arg;
+use matsu_i18n::{Key, key, tr};
 
 use crate::view::EditorView;
 
@@ -63,7 +64,7 @@ pub(crate) struct Code {
     pub key: &'static str,
     pub name: &'static str,
     /// 説明 (`STR_ERR_DLGCTL5` + index).
-    pub description: &'static str,
+    pub description: Key,
 }
 
 impl Code {
@@ -95,39 +96,39 @@ macro_rules! code {
 
 /// `p_ctrl_list` with the descriptions of the string table, in Sakura's order.
 pub(crate) const CODES: [Code; 33] = [
-    code!(0x00, "@", "NUL", "空文字"),
-    code!(0x01, "a", "SOH", "ヘッダー開始"),
-    code!(0x02, "b", "STX", "テキスト開始"),
-    code!(0x03, "c", "ETX", "テキスト終了"),
-    code!(0x04, "d", "EOT", "転送終了"),
-    code!(0x05, "e", "ENQ", "照会"),
-    code!(0x06, "f", "ACK", "受信OK"),
-    code!(0x07, "g", "BEL", "警告(ベル)"),
-    code!(0x08, "h", "BS", "後退"),
-    code!(0x09, "i", "HT", "タブ"),
-    code!(0x0a, "j", "LF", "改行"),
-    code!(0x0b, "k", "VT", "垂直タブ"),
-    code!(0x0c, "l", "FF", "改ページ"),
-    code!(0x0d, "m", "CR", "復帰"),
-    code!(0x0e, "n", "SO", "シフトアウト"),
-    code!(0x0f, "o", "SI", "シフトイン"),
-    code!(0x10, "p", "DLE", "データリンクエスケープ"),
-    code!(0x11, "q", "DC1", "装置制御1"),
-    code!(0x12, "r", "DC2", "装置制御2"),
-    code!(0x13, "s", "DC3", "装置制御3"),
-    code!(0x14, "t", "DC4", "装置制御4"),
-    code!(0x15, "u", "NAK", "受信失敗"),
-    code!(0x16, "v", "SYN", "同期"),
-    code!(0x17, "w", "ETB", "転送ブロック終了"),
-    code!(0x18, "x", "CAN", "キャンセル"),
-    code!(0x19, "y", "EM", "メディア終了"),
-    code!(0x1a, "z", "SUB", "置換"),
-    code!(0x1b, "[", "ESC", "エスケープ"),
-    code!(0x1c, "\\", "FS", "フォーム区切"),
-    code!(0x1d, "]", "GS", "グループ区切"),
-    code!(0x1e, "^", "RS", "レコード区切"),
-    code!(0x1f, "_", "US", "ユニット区切"),
-    code!(0x7f, "/", "DEL", "削除"),
+    code!(0x00, "@", "NUL", key!("windows-ctrl-code-00")),
+    code!(0x01, "a", "SOH", key!("windows-ctrl-code-01")),
+    code!(0x02, "b", "STX", key!("windows-ctrl-code-02")),
+    code!(0x03, "c", "ETX", key!("windows-ctrl-code-03")),
+    code!(0x04, "d", "EOT", key!("windows-ctrl-code-04")),
+    code!(0x05, "e", "ENQ", key!("windows-ctrl-code-05")),
+    code!(0x06, "f", "ACK", key!("windows-ctrl-code-06")),
+    code!(0x07, "g", "BEL", key!("windows-ctrl-code-07")),
+    code!(0x08, "h", "BS", key!("windows-ctrl-code-08")),
+    code!(0x09, "i", "HT", key!("windows-ctrl-code-09")),
+    code!(0x0a, "j", "LF", key!("windows-ctrl-code-0a")),
+    code!(0x0b, "k", "VT", key!("windows-ctrl-code-0b")),
+    code!(0x0c, "l", "FF", key!("windows-ctrl-code-0c")),
+    code!(0x0d, "m", "CR", key!("windows-ctrl-code-0d")),
+    code!(0x0e, "n", "SO", key!("windows-ctrl-code-0e")),
+    code!(0x0f, "o", "SI", key!("windows-ctrl-code-0f")),
+    code!(0x10, "p", "DLE", key!("windows-ctrl-code-10")),
+    code!(0x11, "q", "DC1", key!("windows-ctrl-code-11")),
+    code!(0x12, "r", "DC2", key!("windows-ctrl-code-12")),
+    code!(0x13, "s", "DC3", key!("windows-ctrl-code-13")),
+    code!(0x14, "t", "DC4", key!("windows-ctrl-code-14")),
+    code!(0x15, "u", "NAK", key!("windows-ctrl-code-15")),
+    code!(0x16, "v", "SYN", key!("windows-ctrl-code-16")),
+    code!(0x17, "w", "ETB", key!("windows-ctrl-code-17")),
+    code!(0x18, "x", "CAN", key!("windows-ctrl-code-18")),
+    code!(0x19, "y", "EM", key!("windows-ctrl-code-19")),
+    code!(0x1a, "z", "SUB", key!("windows-ctrl-code-1a")),
+    code!(0x1b, "[", "ESC", key!("windows-ctrl-code-1b")),
+    code!(0x1c, "\\", "FS", key!("windows-ctrl-code-1c")),
+    code!(0x1d, "]", "GS", key!("windows-ctrl-code-1d")),
+    code!(0x1e, "^", "RS", key!("windows-ctrl-code-1e")),
+    code!(0x1f, "_", "US", key!("windows-ctrl-code-1f")),
+    code!(0x7f, "/", "DEL", key!("windows-ctrl-code-7f")),
 ];
 
 /// The row a key chooses (`LVN_KEYDOWN`). Besides the keys of the table: the back quote is the
@@ -157,8 +158,8 @@ impl EditorView {
 }
 
 /// `キャンセル(&X)` of `IDD_CTRLCODE` (`sakura_core/sakura_rc.rc`).
-const CANCEL: &str = "キャンセル(X)";
-const HELP: &str = crate::support::help::BUTTON_LABEL;
+const CANCEL: Key = key!("common-button-cancel");
+const HELP: Key = key!("common-button-help");
 /// `&OK` of `IDD_CTRLCODE`: the label shows no key.
 const OK_KEY: char = 'o';
 
@@ -222,8 +223,8 @@ impl CtrlCodeDialog {
         }
         let entries = [
             Entry::keyed(OK_KEY, true, Use::Ok),
-            Entry::labelled(CANCEL, true, Use::Cancel),
-            Entry::labelled(HELP, true, Use::Help),
+            Entry::labelled(CANCEL.text(), true, Use::Cancel),
+            Entry::labelled(HELP.text(), true, Use::Help),
         ];
         match pick(letter, &entries) {
             Found::Nothing => return false,
@@ -284,7 +285,7 @@ impl Render for CtrlCodeDialog {
                     code.hex(),
                     code.symbol(),
                     code.name,
-                    code.description
+                    code.description.text()
                 ),
                 i == self.selected,
             )
@@ -297,7 +298,7 @@ impl Render for CtrlCodeDialog {
             .child(div().w(px(56.)).child(code.hex()))
             .child(div().w(px(40.)).child(code.symbol()))
             .child(div().w(px(48.)).child(code.name))
-            .child(div().w(px(180.)).child(code.description))
+            .child(div().w(px(180.)).child(code.description.text()))
             .on_click(cx.listener(move |this, event: &ClickEvent, window, cx| {
                 this.selected = i;
                 if event.click_count() >= 2 {
@@ -329,10 +330,14 @@ impl Render for CtrlCodeDialog {
             .items_center()
             .gap_2()
             .text_color(rgb(0x666666))
-            .child(div().w(px(56.)).child("コード"))
-            .child(div().w(px(40.)).child("表記"))
-            .child(div().w(px(48.)).child("名前"))
-            .child(div().w(px(180.)).child("説明"));
+            .child(div().w(px(56.)).child(tr!("windows-ctrl-code-code")))
+            .child(div().w(px(40.)).child(tr!("windows-ctrl-code-symbol")))
+            .child(div().w(px(48.)).child(tr!("windows-ctrl-code-name")))
+            .child(
+                div()
+                    .w(px(180.))
+                    .child(tr!("windows-ctrl-code-description")),
+            );
         div()
             .id("ctrl-code-overlay")
             .absolute()
@@ -348,7 +353,7 @@ impl Render for CtrlCodeDialog {
                 cx.listener(|this, _: &MouseDownEvent, window, cx| this.finish(None, window, cx)),
             )
             .child(
-                crate::a11y::dialog(div().id("ctrl-code-dialog"), "コントロールコード")
+                crate::a11y::dialog(div().id("ctrl-code-dialog"), tr!("windows-ctrl-code-title"))
                     .track_focus(&self.focus)
                     .keep_tab_inside(&self.focus)
                     // F1: the page of the dialog
@@ -368,13 +373,13 @@ impl Render for CtrlCodeDialog {
                     .border_color(rgb(0x888888))
                     .text_color(rgb(TEXT))
                     .text_size(px(14.))
-                    .child("コントロールコード")
+                    .child(tr!("windows-ctrl-code-title"))
                     .child(header)
                     .child(
                         div()
                             .id("ctrl-code-list")
                             .role(gpui::Role::ListBox)
-                            .aria_label("コード")
+                            .aria_label(tr!("windows-ctrl-code-code"))
                             .max_h(px(320.))
                             .overflow_y_scroll()
                             .track_scroll(&self.scroll)
@@ -388,16 +393,20 @@ impl Render for CtrlCodeDialog {
                             .flex()
                             .justify_end()
                             .gap_2()
-                            .child(button("ctrl-code-ok", "OK").on_click(cx.listener(
-                                |this, _: &ClickEvent, window, cx| {
+                            .child(button("ctrl-code-ok", tr!("common-button-ok")).on_click(
+                                cx.listener(|this, _: &ClickEvent, window, cx| {
                                     this.finish(Some(this.selected), window, cx)
-                                },
-                            )))
-                            .child(button("ctrl-code-cancel", CANCEL).on_click(cx.listener(
-                                |this, _: &ClickEvent, window, cx| this.finish(None, window, cx),
-                            )))
+                                }),
+                            ))
                             .child(
-                                button("ctrl-code-help", HELP)
+                                button("ctrl-code-cancel", CANCEL.text()).on_click(cx.listener(
+                                    |this, _: &ClickEvent, window, cx| {
+                                        this.finish(None, window, cx)
+                                    },
+                                )),
+                            )
+                            .child(
+                                button("ctrl-code-help", HELP.text())
                                     .on_click(|_: &ClickEvent, _, cx| open_help(cx)),
                             ),
                     ),
@@ -418,15 +427,28 @@ mod tests {
         assert!(
             CODES
                 .iter()
-                .all(|c| !c.name.is_empty() && !c.description.is_empty())
+                .all(|c| !c.name.is_empty() && !c.description.text().is_empty())
         );
+    }
+
+    #[test]
+    fn every_code_has_its_own_description_in_every_language() {
+        for language in matsu_i18n::Language::ALL {
+            let mut texts: Vec<_> = CODES
+                .iter()
+                .map(|c| c.description.text_for(language))
+                .collect();
+            texts.sort_unstable();
+            texts.dedup();
+            assert_eq!(texts.len(), CODES.len(), "{language:?}");
+        }
     }
 
     #[test]
     fn a_row_shows_the_code_the_symbol_the_name_and_the_description() {
         let esc = &CODES[0x1b];
         assert_eq!(
-            (esc.hex(), esc.symbol(), esc.name, esc.description),
+            (esc.hex(), esc.symbol(), esc.name, esc.description.text()),
             ("0x1B".to_owned(), "^[".to_owned(), "ESC", "エスケープ")
         );
         assert_eq!(CODES[0].symbol(), "^@");

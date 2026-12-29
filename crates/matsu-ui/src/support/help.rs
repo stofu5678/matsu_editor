@@ -26,6 +26,7 @@ use std::path::{Path, PathBuf};
 
 use gpui::App;
 use matsu_config::settings::TypeSettings;
+use matsu_i18n::{Key, key, tr};
 
 use super::prefs::HelperPrefs;
 
@@ -202,7 +203,7 @@ pub(crate) fn search_in_page_message() -> String {
     } else {
         "Ctrl+F"
     };
-    format!("ヘルプ全体を 1 ページで開きました。ブラウザーの検索（{key}）で探してください")
+    tr!("windows-help-search-in-page", key = key)
 }
 
 /// Whether `opening` is the one-page version opened for the search ([`plan_search`]): the local
@@ -328,14 +329,12 @@ pub(crate) fn open_page(cx: &mut App, page: &str, anchor: Option<&str>) {
 }
 
 /// The status bar says this when the HTML help is opened without the word.
-pub(crate) const NO_KEYWORD_LOOKUP: &str =
-    "この環境ではヘルプをキーワードで検索できないため、ファイルを開きました";
+pub(crate) const NO_KEYWORD_LOOKUP: Key = key!("windows-help-no-keyword-lookup");
 
 /// `STR_ERR_CEDITVIEW_CMD01`
-pub(crate) const EXT_HELP_NOT_SET: &str = "外部ヘルプ１が設定されていません。\n今すぐ設定しますか?";
+pub(crate) const EXT_HELP_NOT_SET: Key = key!("windows-help-ext-not-set");
 /// `STR_ERR_CEDITVIEW_CMD02`
-pub(crate) const EXT_HTML_HELP_NOT_SET: &str =
-    "外部HTMLヘルプが設定されていません。\n今すぐ設定しますか?";
+pub(crate) const EXT_HTML_HELP_NOT_SET: Key = key!("windows-help-ext-html-not-set");
 
 /// What is to be opened.
 #[derive(Clone, Debug, PartialEq, Eq)]

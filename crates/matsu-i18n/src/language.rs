@@ -28,6 +28,7 @@ macro_rules! locale {
         locale!($tag:
             "bars",
             "commands",
+            "windows",
             "common",
             "exec",
             "keys",

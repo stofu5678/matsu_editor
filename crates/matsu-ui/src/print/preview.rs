@@ -19,6 +19,7 @@ use gpui::{
 };
 use gpui_component::button::Button;
 use gpui_component::{Disableable as _, Sizable as _, h_flex};
+use matsu_i18n::{Key, Language, key, tr};
 use matsu_platform::print::PrintJob;
 use matsu_platform::print::draw::{DrawOp, cell_positions, font_spec, on_grid, underline_of};
 use matsu_print::{
@@ -258,11 +259,11 @@ impl PrintPreview {
     /// What printing needs, or why there is nothing to print.
     pub fn printable(&self) -> Result<PrintJob, SharedString> {
         match &self.layout {
-            Pages::Laying(_) => Err("ページの割り付けが終わるまでお待ちください。".into()),
+            Pages::Laying(_) => Err(tr!("windows-preview-wait").into()),
             Pages::Ready(Err(err)) => Err(err.to_string().into()),
             // Sakura's STR_ERR_DLGPRNPRVW7.
             Pages::Ready(Ok(layout)) if layout.page_count() == 0 => {
-                Err("印刷するページがありません。".into())
+                Err(tr!("windows-preview-no-pages").into())
             }
             Pages::Ready(Ok(_)) => Ok(self.job.clone()),
         }
@@ -270,13 +271,17 @@ impl PrintPreview {
 
     /// The paper as the bar shows it, such as "A4  縦" (Sakura's `STR_ERR_DLGPRNPRVW1` style).
     pub fn paper_name(&self) -> String {
+        self.paper_name_in(matsu_i18n::language())
+    }
+
+    fn paper_name_in(&self, language: Language) -> String {
         let setting = &self.job.setting;
         let name = find_paper_info(setting.print_paper_size).map_or("", |info| info.name);
         let orientation = match setting.print_paper_orientation {
-            Orientation::Portrait => "縦",
-            Orientation::Landscape => "横",
+            Orientation::Portrait => key!("windows-preview-portrait"),
+            Orientation::Landscape => key!("windows-preview-landscape"),
         };
-        format!("{name}  {orientation}")
+        format!("{name}  {}", orientation.text_for(language))
     }
 
     pub fn prev_page(&mut self, cx: &mut Context<Self>) {
@@ -461,26 +466,33 @@ impl Focusable for PrintPreview {
     }
 }
 
-impl Render for PrintPreview {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+impl PrintPreview {
+    /// The bar with the buttons, in `language`: the tests look into another one than the one of the program.
+    fn bar(&self, language: Language, cx: &mut Context<Self>) -> gpui::Div {
         let pages = self.page_count();
         let status: SharedString = match &self.layout {
-            Pages::Laying(job) => format!("割り付け中... {} %", job.percent()).into(),
+            Pages::Laying(job) => {
+                tr!("windows-preview-laying-out", percent = job.percent(); language).into()
+            }
             Pages::Ready(Err(err)) => err.to_string().into(),
             Pages::Ready(Ok(_)) => self.notice.clone().unwrap_or_default(),
         };
+        let text = |name: Key, key: char| label(name.text_for(language), key);
         let button = |id: &'static str, text: String| {
             Button::new(id)
+                .debug_selector(move || format!("preview-{id}"))
                 .small()
                 .compact()
                 .tab_stop(false)
                 .label(text)
         };
         let printer_button = Self::has_printer_button().then(|| {
-            button("printer", label("プリンター", 'R'))
+            button("printer", text(key!("windows-preview-printer"), 'R'))
                 .on_click(cx.listener(|_, _, _, cx| cx.emit(PreviewEvent::SelectPrinter)))
         });
-        let bar = h_flex()
+        h_flex()
+            // in a window that is too narrow for one line, the rest goes to the next one
+            .flex_wrap()
             .gap_1()
             .px_2()
             .py_1()
@@ -489,48 +501,68 @@ impl Render for PrintPreview {
             .border_color(rgb(0xd0d0d0))
             .text_size(px(12.))
             .child(
-                button("print", format!("{}...", label("印刷", 'P')))
-                    .on_click(cx.listener(|_, _, _, cx| cx.emit(PreviewEvent::Print))),
+                button(
+                    "print",
+                    format!("{}...", text(key!("windows-preview-print"), 'P')),
+                )
+                .on_click(cx.listener(|_, _, _, cx| cx.emit(PreviewEvent::Print))),
             )
             .child(
-                button("prev", label("前", 'V'))
+                button("prev", text(key!("windows-preview-prev"), 'V'))
                     .disabled(self.page == 0)
                     .on_click(cx.listener(|this, _, _, cx| this.prev_page(cx))),
             )
             .child(
-                button("next", label("次", 'N'))
+                button("next", text(key!("windows-preview-next"), 'N'))
                     .disabled(self.page + 1 >= pages)
                     .on_click(cx.listener(|this, _, _, cx| this.next_page(cx))),
             )
             // Sakura's STR_ERR_DLGPRNPRVW6.
+            .child(div().min_w(px(56.)).child(tr!(
+                "windows-preview-page",
+                page = self.page + 1,
+                pages = pages; language
+            )))
             .child(
-                div()
-                    .min_w(px(56.))
-                    .child(format!("{}/{}頁", self.page + 1, pages)),
-            )
-            .child(
-                button("zoom-out", label("縮小", 'O'))
+                button("zoom-out", text(key!("windows-preview-zoom-out"), 'O'))
                     .disabled(self.zoom <= ZOOM_MIN)
                     .on_click(cx.listener(|this, _, _, cx| this.zoom_out(cx))),
             )
             .child(
-                button("zoom-in", label("拡大", 'I'))
+                button("zoom-in", text(key!("windows-preview-zoom-in"), 'I'))
                     .disabled(self.zoom >= ZOOM_MAX)
                     .on_click(cx.listener(|this, _, _, cx| this.zoom_in(cx))),
             )
             .child(div().min_w(px(44.)).child(format!("{} %", self.zoom)))
             .children(printer_button)
             .child(
-                button("page-setup", format!("{}...", label("ページ設定", 'S')))
-                    .on_click(cx.listener(|_, _, _, cx| cx.emit(PreviewEvent::PageSetup))),
+                button(
+                    "page-setup",
+                    format!("{}...", text(key!("windows-preview-page-setup"), 'S')),
+                )
+                .on_click(cx.listener(|_, _, _, cx| cx.emit(PreviewEvent::PageSetup))),
             )
-            .child(button("help", label("ヘルプ", 'H')).on_click(|_, _, cx| open_help(cx)))
             .child(
-                button("close", label("戻る", 'Q'))
+                button("help", text(key!("windows-preview-help"), 'H'))
+                    .on_click(|_, _, cx| open_help(cx)),
+            )
+            .child(
+                button("close", text(key!("windows-preview-close"), 'Q'))
                     .on_click(cx.listener(|_, _, _, cx| cx.emit(PreviewEvent::Close))),
             )
-            .child(div().text_color(rgb(0x555555)).child(self.paper_name()))
-            .child(div().text_color(rgb(0xb00000)).child(status));
+            .child(
+                div()
+                    .text_color(rgb(0x555555))
+                    .child(self.paper_name_in(language)),
+            )
+            // an empty text would take a line of its own where the others fill theirs
+            .children((!status.is_empty()).then(|| div().text_color(rgb(0xb00000)).child(status)))
+    }
+}
+
+impl Render for PrintPreview {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let bar = self.bar(matsu_i18n::language(), cx);
         div()
             .id("print-preview")
             .flex()
@@ -611,8 +643,11 @@ impl Element for PageView {
         window: &mut Window,
         cx: &mut App,
     ) {
-        self.preview
-            .update(cx, |preview, _| preview.view = bounds.size);
+        self.preview.update(cx, |preview, _| {
+            // the area grows when the window does and when the bar needs fewer lines
+            preview.view = bounds.size;
+            preview.clamp_scroll();
+        });
         // Sakura's GRAY_BRUSH.
         window.paint_quad(fill(bounds, rgb(0x808080)));
         let preview = self.preview.read(cx);
@@ -944,5 +979,65 @@ mod tests {
         let name = preview.read_with(cx, |p, _| p.paper_name());
         assert!(name.starts_with("A4"), "{name}");
         assert!(name.ends_with("縦"), "{name}");
+    }
+
+    /// The bar of a preview in a language, over an area that takes the rest of the window.
+    struct BarIn(Entity<PrintPreview>, Language);
+
+    impl Render for BarIn {
+        fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+            let bar = self.0.update(cx, |preview, cx| preview.bar(self.1, cx));
+            div().flex().flex_col().size_full().child(bar).child(
+                div()
+                    .debug_selector(|| "preview-area".to_owned())
+                    .flex_1()
+                    .overflow_hidden(),
+            )
+        }
+    }
+
+    #[gpui::test]
+    fn every_button_of_the_bar_is_inside_a_narrow_window(cx: &mut TestAppContext) {
+        cx.update(gpui_component::init);
+        let mut buttons = vec![
+            "preview-print",
+            "preview-prev",
+            "preview-next",
+            "preview-zoom-out",
+            "preview-zoom-in",
+            "preview-page-setup",
+            "preview-help",
+            "preview-close",
+        ];
+        if PrintPreview::has_printer_button() {
+            buttons.push("preview-printer");
+        }
+        for language in Language::ALL {
+            let preview = cx.new(|cx| PrintPreview::new(job(1), cx));
+            let (_, cx) = cx.add_window_view(|_, _| BarIn(preview, language));
+            let mut lines = Vec::new();
+            for width in [2000., 720., 400.] {
+                cx.simulate_resize(size(px(width), px(500.)));
+                cx.run_until_parked();
+                let area = cx.debug_bounds("preview-area").expect("the page area");
+                let mut tops = Vec::new();
+                for id in &buttons {
+                    let button = cx.debug_bounds(id).expect("the button is drawn");
+                    let at = format!("{language:?}, {width} px, {id}: {button:?}");
+                    assert!(
+                        button.left() >= px(0.) && button.right() <= px(width),
+                        "{at}"
+                    );
+                    // the page is under the bar, however many lines that has
+                    assert!(button.bottom() <= area.top(), "{at}");
+                    tops.push(button.top());
+                }
+                assert_eq!(area.bottom(), px(500.));
+                tops.dedup();
+                lines.push(tops.len());
+            }
+            assert_eq!(lines[0], 1, "{language:?}: one line when it fits");
+            assert!(lines[2] > 1, "{language:?}: {lines:?}");
+        }
     }
 }

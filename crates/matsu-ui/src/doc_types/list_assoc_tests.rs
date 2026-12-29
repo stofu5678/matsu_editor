@@ -240,8 +240,8 @@ impl Backend for Declared {
         false
     }
 
-    fn alert(&self) -> &'static str {
-        "linux alert"
+    fn alert(&self) -> matsu_i18n::Key {
+        matsu_i18n::key!("windows-assoc-ask-linux")
     }
 }
 

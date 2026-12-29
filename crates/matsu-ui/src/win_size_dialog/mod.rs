@@ -40,6 +40,7 @@ use gpui::{
 };
 use gpui_component::Root;
 use gpui_component::input::{Input, InputEvent, InputState};
+use matsu_i18n::{Key, key, tr};
 
 use crate::common_settings::parse_signed_number;
 
@@ -63,22 +64,30 @@ const SIZE_RANGE: (i32, i32) = (0, 30000);
 
 /// The entries of the box 起動時の大きさ (`STR_DLGWINSZ_NORMAL`, `_MAXIMIZE`, `_MINIMIZE`), with
 /// the `nWinSizeType` each makes (`GetData`).
-const KINDS: [(&str, i32); 3] = [
-    ("普通", SIZE_RESTORED),
-    ("最大化", SIZE_MAXIMIZED),
-    ("(最小化)", SIZE_MINIMIZED),
+const KINDS: [(Key, i32); 3] = [
+    (key!("windows-size-kind-normal"), SIZE_RESTORED),
+    (key!("windows-size-kind-maximized"), SIZE_MAXIMIZED),
+    (key!("windows-size-kind-minimized"), SIZE_MINIMIZED),
 ];
 
 /// The labels that show an access key (`IDD_WINPOSSIZE`: `sakura_core/sakura_rc.rc`), with the
 /// key as the settings dialogs write it (`(&D)`).
-const POS_LABELS: [&str; 3] = ["指定しない(&D)", "継承する(&I)", "直接指定(&S)"];
-const SIZE_LABELS: [&str; 3] = ["指定しない(&E)", "継承する(&N)", "直接指定(&T)"];
-const X_LABEL: &str = "X座標(&X)";
-const Y_LABEL: &str = "Y座標(&Y)";
-const WIDTH_LABEL: &str = "幅(&W)";
-const HEIGHT_LABEL: &str = "高さ(&G)";
-const CLOSE_LABEL: &str = "閉じる(&C)";
-const HELP_LABEL: &str = "ヘルプ(&H)";
+const POS_LABELS: [Key; 3] = [
+    key!("windows-size-position-default"),
+    key!("windows-size-position-save"),
+    key!("windows-size-position-set"),
+];
+const SIZE_LABELS: [Key; 3] = [
+    key!("windows-size-size-default"),
+    key!("windows-size-size-save"),
+    key!("windows-size-size-set"),
+];
+const X_LABEL: Key = key!("windows-size-x");
+const Y_LABEL: Key = key!("windows-size-y");
+const WIDTH_LABEL: Key = key!("windows-size-width");
+const HEIGHT_LABEL: Key = key!("windows-size-height");
+const CLOSE_LABEL: Key = key!("windows-size-close");
+const HELP_LABEL: Key = key!("windows-size-help");
 /// The page that describes this dialog.
 const HELP_PAGE: &str = "common-settings/page-window.md";
 
@@ -100,8 +109,8 @@ fn open_help(cx: &mut App) {
 }
 
 /// The key of a label that marks it with `&` (`直接指定(&S)` is `s`).
-fn mark_of(label: &str) -> Option<char> {
-    let (_, key) = crate::common_settings::model::parse_label(label);
+fn mark_of(label: Key) -> Option<char> {
+    let (_, key) = crate::common_settings::model::parse_label(label.text());
     key.map(|key| key.to_ascii_lowercase())
 }
 
@@ -365,55 +374,54 @@ impl Render for WinSizeDialog {
         // (the print settings' lists do the same): Shift+Tab and a click elsewhere come here
         self.kind.settle(window, cx);
 
-        let modes = |group: &'static str,
-                     labels: [&'static str; 3],
-                     current: i32,
-                     cx: &mut Context<Self>| {
-            let ring = if group == "win-pos" {
-                &self.pos_ring
-            } else {
-                &self.size_ring
+        let modes =
+            |group: &'static str, labels: [Key; 3], current: i32, cx: &mut Context<Self>| {
+                let ring = if group == "win-pos" {
+                    &self.pos_ring
+                } else {
+                    &self.size_ring
+                };
+                let choose = Group::new(
+                    ring,
+                    labels.len(),
+                    mode_index(current),
+                    Rc::new(cx.listener(move |this, index: &usize, _, cx| {
+                        let Some(mode) = mode_at(*index) else {
+                            return;
+                        };
+                        if group == "win-pos" {
+                            this.set_pos_mode(mode, cx);
+                        } else {
+                            this.set_size_mode(mode, cx);
+                        }
+                    })),
+                );
+                let radios = labels.into_iter().zip(MODES).map(|(label, mode)| {
+                    let (shown, name) = radio_texts(label.text());
+                    let index = mode_index(mode).unwrap_or_default();
+                    choose.radio(index, (group, index), true, |radio| {
+                        radio
+                            .label(shown)
+                            .accessibility_label(name)
+                            .checked(current == mode)
+                    })
+                });
+                div()
+                    .id(group)
+                    .role(Role::RadioGroup)
+                    .flex()
+                    .flex_col()
+                    .gap_1()
+                    .children(radios)
             };
-            let choose = Group::new(
-                ring,
-                labels.len(),
-                mode_index(current),
-                Rc::new(cx.listener(move |this, index: &usize, _, cx| {
-                    let Some(mode) = mode_at(*index) else {
-                        return;
-                    };
-                    if group == "win-pos" {
-                        this.set_pos_mode(mode, cx);
-                    } else {
-                        this.set_size_mode(mode, cx);
-                    }
-                })),
-            );
-            let radios = labels.into_iter().zip(MODES).map(|(label, mode)| {
-                let (shown, name) = radio_texts(label);
-                let index = mode_index(mode).unwrap_or_default();
-                choose.radio(index, (group, index), true, |radio| {
-                    radio
-                        .label(shown)
-                        .accessibility_label(name)
-                        .checked(current == mode)
-                })
-            });
-            div()
-                .id(group)
-                .role(Role::RadioGroup)
-                .flex()
-                .flex_col()
-                .gap_1()
-                .children(radios)
-        };
-        let number = |label: &'static str,
+        let number = |id: &'static str,
+                      label: Key,
                       input: &Entity<InputState>,
                       range: (i32, i32),
                       usable: bool,
                       window: &mut Window,
                       cx: &mut App| {
-            let (shown, name) = radio_texts(label);
+            let (shown, name) = radio_texts(label.text());
             div()
                 .flex()
                 .items_center()
@@ -421,7 +429,7 @@ impl Render for WinSizeDialog {
                 .child(div().w(px(72.)).child(shown))
                 // `IDC_SPIN_WX`, `_WY`, `_SX`, `_SY`
                 .child(crate::spin::spin_box(
-                    format!("win-size-spin-{label}"),
+                    format!("win-size-spin-{id}"),
                     input,
                     &name,
                     range,
@@ -444,7 +452,7 @@ impl Render for WinSizeDialog {
                 .child(div().child(title))
         };
 
-        crate::a11y::dialog(div().id("win-size-dialog"), "ウィンドウの位置と大きさ")
+        crate::a11y::dialog(div().id("win-size-dialog"), tr!("windows-size-title"))
             // F1: the page of the dialog
             .on_help_page_key(HELP_PAGE)
             .key_context("WinSizeDialog")
@@ -464,7 +472,7 @@ impl Render for WinSizeDialog {
             .text_size(px(14.))
             .font_family(ui_font)
             .child(
-                group("起動時の位置").child(
+                group(tr!("windows-size-group-position")).child(
                     div()
                         .flex()
                         .gap_4()
@@ -475,6 +483,7 @@ impl Render for WinSizeDialog {
                                 .flex_col()
                                 .gap_1()
                                 .child(number(
+                                    "x",
                                     X_LABEL,
                                     &self.x,
                                     POSITION_RANGE,
@@ -483,6 +492,7 @@ impl Render for WinSizeDialog {
                                     cx,
                                 ))
                                 .child(number(
+                                    "y",
                                     Y_LABEL,
                                     &self.y,
                                     POSITION_RANGE,
@@ -494,7 +504,7 @@ impl Render for WinSizeDialog {
                 ),
             )
             .child(
-                group("大きさ").child(
+                group(tr!("windows-size-group-size")).child(
                     div()
                         .flex()
                         .gap_4()
@@ -506,6 +516,7 @@ impl Render for WinSizeDialog {
                                 .gap_1()
                                 .child(self.kind_combo(cx))
                                 .child(number(
+                                    "width",
                                     WIDTH_LABEL,
                                     &self.width,
                                     SIZE_RANGE,
@@ -514,6 +525,7 @@ impl Render for WinSizeDialog {
                                     cx,
                                 ))
                                 .child(number(
+                                    "height",
                                     HEIGHT_LABEL,
                                     &self.height,
                                     SIZE_RANGE,
@@ -534,7 +546,7 @@ impl Render for WinSizeDialog {
                             div()
                                 .id("win-size-close")
                                 .debug_selector(|| "win-size-close".to_owned()),
-                            CLOSE_LABEL,
+                            CLOSE_LABEL.text(),
                         )
                         .px_4()
                         .h(px(28.))
@@ -544,7 +556,7 @@ impl Render for WinSizeDialog {
                         .border_color(rgb(BORDER))
                         .bg(rgb(0xf4f4f4))
                         .cursor_pointer()
-                        .child("閉じる(C)")
+                        .child(radio_texts(CLOSE_LABEL.text()).0)
                         .on_click(cx.listener(
                             |this, _: &ClickEvent, window, cx| {
                                 this.close(window, cx);
@@ -552,7 +564,7 @@ impl Render for WinSizeDialog {
                         )),
                     )
                     .child(
-                        crate::a11y::button(div().id("win-size-help"), HELP_LABEL)
+                        crate::a11y::button(div().id("win-size-help"), HELP_LABEL.text())
                             .px_4()
                             .h(px(28.))
                             .flex()
@@ -561,7 +573,7 @@ impl Render for WinSizeDialog {
                             .border_color(rgb(BORDER))
                             .bg(rgb(0xf4f4f4))
                             .cursor_pointer()
-                            .child("ヘルプ(H)")
+                            .child(radio_texts(HELP_LABEL.text()).0)
                             .on_click(|_: &ClickEvent, _, cx| open_help(cx)),
                     ),
             )
@@ -581,7 +593,7 @@ fn mode_at(index: usize) -> Option<i32> {
     MODES.get(index).copied()
 }
 
-/// What a radio button shows and what a screen reader says for a label with an access key mark,
+/// What a control shows and what a screen reader says for a label with an access key mark,
 /// as the other controls of the settings do (`(&D)` is drawn `(D)` and spoken without the key).
 fn radio_texts(label: &str) -> (String, String) {
     (
@@ -650,7 +662,7 @@ pub(crate) fn open(cx: &mut App, start: WinSize, on_done: Done) -> Option<Entity
         window_bounds: Some(WindowBounds::Windowed(bounds)),
         icon: crate::app_icon::window_icon(),
         titlebar: Some(gpui::TitlebarOptions {
-            title: Some("ウィンドウの位置と大きさ".into()),
+            title: Some(tr!("windows-size-title").into()),
             ..Default::default()
         }),
         ..Default::default()

@@ -5,6 +5,7 @@
 //! `DataCheckAndCorrect` for the values, `CalcPrintableLineAndColumn` for the two numbers the
 //! dialog shows, `SetFontName` for the label of the font of the header and the footer.
 
+use matsu_i18n::tr;
 use matsu_print::{HEADER_MAX, HeaderFooterFont, Paper, PrintSetting};
 
 /// The number fields of the dialog, in the order of the dialog.
@@ -44,14 +45,14 @@ impl Number {
     /// (the margins' labels are 上, 下, 左 and 右 under 余白, so the group is part of the name).
     pub(crate) fn name(self) -> &'static str {
         match self {
-            Number::FontHeight => "フォント高",
-            Number::LineSpacing => "行送り",
-            Number::Dansuu => "段数",
-            Number::DanSpace => "段の隙間",
-            Number::MarginTop => "余白／上",
-            Number::MarginBottom => "余白／下",
-            Number::MarginLeft => "余白／左",
-            Number::MarginRight => "余白／右",
+            Number::FontHeight => tr!("windows-print-name-font-height"),
+            Number::LineSpacing => tr!("windows-print-name-line-spacing"),
+            Number::Dansuu => tr!("windows-print-name-columns"),
+            Number::DanSpace => tr!("windows-print-name-column-space"),
+            Number::MarginTop => tr!("windows-print-name-margin-top"),
+            Number::MarginBottom => tr!("windows-print-name-margin-bottom"),
+            Number::MarginLeft => tr!("windows-print-name-margin-left"),
+            Number::MarginRight => tr!("windows-print-name-margin-right"),
         }
     }
 
