@@ -16,12 +16,14 @@ pub(crate) mod menu_list;
 
 use gpui::{AnyWindowHandle, App, AsyncWindowContext, Entity, Window};
 use matsu_commands::command::CommandError;
+use matsu_i18n::{Key, key};
 use matsu_platform::window::arrange::{
     Direction, Rect, cascade, cascade_order, maximize_h, maximize_v, neighbor, tile_h, tile_order,
     tile_v,
 };
 use matsu_platform::window::{self, Error, RawWindowHandle};
 
+use crate::boxes::BoxButton;
 use crate::file_ops::windows::activate;
 use crate::view::EditorView;
 
@@ -432,8 +434,7 @@ pub(crate) async fn close_windows(
 }
 
 /// `STR_ERR_CSHAREDATA19`.
-const CLOSE_SEVERAL_MESSAGE: &str =
-    "同時に複数の編集用ウィンドウを閉じようとしています。これらを閉じますか?";
+const CLOSE_SEVERAL_MESSAGE: Key = key!("files-close-several-question");
 
 /// With `bCloseAllConfirm` on, closing more than one window at once asks first
 /// (`CAppNodeGroupHandle::RequestCloseEditor`, `sakura_core/env/CAppNodeManager.cpp`: `1 <
@@ -444,8 +445,13 @@ pub(crate) async fn confirm_closing_several(cx: &mut AsyncWindowContext, count: 
             .update(|_, app| crate::common_settings::close_confirm(app).close_all)
             .unwrap_or(false);
     !asks
-        || crate::file_ops::ask::confirm(cx, CLOSE_SEVERAL_MESSAGE, None, ["はい(Y)", "いいえ(N)"])
-            .await
+        || crate::file_ops::ask::confirm(
+            cx,
+            CLOSE_SEVERAL_MESSAGE.text(),
+            None,
+            BoxButton::yes_no(),
+        )
+        .await
 }
 
 /// Asks about each of the documents with unsaved changes and closes it, one by one. A "cancel"

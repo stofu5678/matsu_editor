@@ -28,22 +28,23 @@ macro_rules! locale {
         locale!($tag:
             "bars",
             "commands",
-            "windows",
             "common",
             "exec",
+            "files",
             "keys",
             "macros",
-            "tools",
             "menus",
             "search",
             "settings",
-            "system",
             "settings-edit",
             "settings-tools",
             "settings-view",
+            "system",
+            "tools",
             "types",
             "types-color",
             "views",
+            "windows",
         )
     };
     ($tag:literal: $($scope:literal,)+) => {

@@ -15,6 +15,7 @@
 
 use std::path::PathBuf;
 
+use crate::boxes::BoxButton;
 use gpui::{Context, PathPromptOptions, PromptLevel, Window};
 use matsu_config::plugins::SearchDirs;
 use matsu_config::plugins::zip::ZipPlugin;
@@ -94,7 +95,8 @@ pub(super) fn install_zip(
                     &[
                         tr!("settings-plugin-box-yes"),
                         tr!("settings-plugin-box-no"),
-                    ],
+                    ]
+                    .map(BoxButton::Other),
                     cx,
                 )
             }) else {

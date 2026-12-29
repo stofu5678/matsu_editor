@@ -18,6 +18,7 @@ use matsu_i18n::tr;
 use matsu_terminal::{CellSide, SelectionMode};
 
 use super::TerminalView;
+use crate::boxes::BoxButton;
 use crate::file_ops::ask::confirm;
 
 /// The text for the clipboard: the line ends of the platform (`crlf`: Windows), as an editor copies them.
@@ -95,13 +96,7 @@ impl TerminalView {
         }
         let message = multi_line_message(lines_of(&encoding.bytes));
         cx.spawn_in(window, async move |this, cx| {
-            let yes = confirm(
-                cx,
-                &message,
-                None,
-                [tr!("common-box-yes"), tr!("common-box-no")],
-            )
-            .await;
+            let yes = confirm(cx, &message, None, BoxButton::yes_no()).await;
             this.update(cx, |this, _| {
                 this.paste_asking = false;
                 // The state is looked at again: the terminal may have ended while the question was open,

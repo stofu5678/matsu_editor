@@ -61,6 +61,7 @@ use matsu_plugin::session::{
     self, EndReason, HostEvent, Language, MacroConfig, Session, Sink, Stream,
 };
 
+use crate::boxes::BoxButton;
 use crate::file_dialog::{self, Ask};
 use crate::view::EditorView;
 use output::PanelActions;
@@ -1050,7 +1051,7 @@ impl EditorView {
                         gpui::PromptLevel::Info,
                         tr!("macro-running"),
                         Some(&name),
-                        &[tr!("common-box-cancel"), tr!("macro-continue")],
+                        &[BoxButton::cancel(), BoxButton::Other(tr!("macro-continue"))],
                         cx,
                     )
                 })

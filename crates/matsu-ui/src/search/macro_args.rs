@@ -31,6 +31,7 @@ use matsu_commands::command::{Arg, CommandError};
 use matsu_core::search::ReplaceTarget;
 
 use super::state::{ReplaceSettings, SearchOptions, build_matcher, regex_error_message};
+use crate::boxes::BoxButton;
 use crate::view::EditorView;
 
 /// Which command the arguments are for.
@@ -137,7 +138,7 @@ impl EditorView {
                     gpui::PromptLevel::Warning,
                     super::state::REGEX_ERROR_TITLE.text(),
                     Some(&regex_error_message(&error)),
-                    &["OK"],
+                    &[BoxButton::ok()],
                     cx,
                 );
                 crate::macros::keep_box(answer, window, cx);

@@ -8,6 +8,7 @@
 use std::path::{Path, PathBuf};
 
 use gpui::Context;
+use matsu_i18n::tr;
 use matsu_platform::shell::{Shell, ShellError, open_shell};
 
 use crate::view::EditorView;
@@ -29,7 +30,7 @@ pub(crate) fn document_file(
     match path {
         Some(path) => Some(std::path::absolute(&path).unwrap_or(path)),
         None => {
-            view.notice = Some("ファイルがないので使えない".to_owned());
+            view.notice = Some(tr!("files-no-file").to_owned());
             cx.notify();
             None
         }
@@ -55,8 +56,8 @@ pub(crate) fn open_shell_here(
 /// What the status bar says when no shell opened.
 pub(crate) fn shell_error_text(error: &ShellError) -> String {
     match error {
-        ShellError::Unavailable(what) => format!("{what} はこの環境では使えない"),
-        ShellError::Failed(why) => format!("開けなかった: {why}"),
+        ShellError::Unavailable(what) => tr!("files-shell-unavailable", what = *what),
+        ShellError::Failed(why) => tr!("files-shell-failed", reason = why.as_str()),
     }
 }
 

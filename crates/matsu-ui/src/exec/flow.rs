@@ -235,13 +235,7 @@ pub(crate) async fn run_command(
             })
             .unwrap_or(false)
     {
-        tell(
-            cx,
-            PromptLevel::Info,
-            "別のコマンドを実行中です。終了してから実行してください。",
-            None,
-        )
-        .await;
+        tell(cx, PromptLevel::Info, tr!("exec-busy"), None).await;
         return;
     }
 
@@ -249,9 +243,10 @@ pub(crate) async fn run_command(
         Ok(run) => run,
         Err(error) => {
             // STR_EDITVIEW_EXECCMD_ERR, with the command line
-            let message = format!(
-                "コマンド実行は失敗しました。\n\n{}\n\n{error}",
-                prepared.command
+            let message = tr!(
+                "exec-failed",
+                command = prepared.command.as_str(),
+                reason = error.to_string(),
             );
             tell(cx, PromptLevel::Warning, &message, None).await;
             return;

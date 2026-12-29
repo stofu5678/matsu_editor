@@ -14,6 +14,7 @@ use matsu_i18n::tr;
 
 use super::ask::{confirm, document_title, open_error_message, reload_message, tell};
 use super::windows::{self, LoadRequest};
+use crate::boxes::BoxButton;
 use crate::document::SharedDocument;
 use crate::file_dialog::{self, Ask};
 use crate::history::view::{code_change_message, encoding_of, remembered};
@@ -42,10 +43,12 @@ pub(crate) fn progress_text(path: &Path, done: u64, total: u64) -> String {
         |n| n.to_string_lossy().into_owned(),
     );
     let percent = (done * 100).checked_div(total).unwrap_or(0);
-    format!(
-        "{name} を読み込み中 {percent}% ({} / {} MB)",
-        done / MB,
-        total / MB
+    tr!(
+        "files-open-progress",
+        name = name,
+        percent = percent,
+        done = done / MB,
+        total = total / MB,
     )
 }
 
@@ -65,7 +68,17 @@ async fn read_file(
             encoding: found,
         }) => {
             let (message, detail) = whole_read_message(path, len, found);
-            if confirm(cx, &message, Some(&detail), ["読み込む(Y)", "キャンセル"]).await {
+            if confirm(
+                cx,
+                &message,
+                Some(&detail),
+                [
+                    BoxButton::Other(tr!("files-open-whole-yes")),
+                    BoxButton::cancel(),
+                ],
+            )
+            .await
+            {
                 read_file_asking(view, cx, path, encoding, saved_type, false).await
             } else {
                 Err(FileError::Cancelled)
@@ -80,14 +93,13 @@ async fn read_file(
 pub(crate) fn whole_read_message(path: &Path, len: u64, encoding: Encoding) -> (String, String) {
     let mb = len.div_ceil(1024 * 1024);
     (
-        format!(
-            "'{}'\nは {mb} MB の {} のファイルです。",
-            path.display(),
-            encoding.short_name()
+        tr!(
+            "files-open-whole-question",
+            path = path.display().to_string(),
+            size = mb,
+            encoding = encoding.short_name(),
         ),
-        "この文字コードは範囲ごとに読めないので、全体を読み込んで変換します。\
-         時間がかかり、ファイルの大きさの 2〜3 倍のメモリを使います。読み込みますか？"
-            .to_owned(),
+        tr!("files-open-whole-cost").to_owned(),
     )
 }
 
@@ -181,7 +193,7 @@ async fn settle_encoding(
             cx,
             &code_change_message(path, file.encoding, old),
             None,
-            [tr!("common-box-yes"), tr!("common-box-no")],
+            BoxButton::yes_no(),
         )
         .await
     } else {
@@ -307,9 +319,9 @@ async fn load_here_inner(
             }
             let replaced = view.update(cx, |view, cx| {
                 if Some(view.document().read(cx).version()) != started {
-                    view.notice = Some(format!(
-                        "読み込み中に文書が変更されたので、{} は開かなかった",
-                        path.display()
+                    view.notice = Some(tr!(
+                        "files-open-changed-meanwhile",
+                        path = path.display().to_string(),
                     ));
                     cx.notify();
                     return false;
@@ -631,7 +643,10 @@ pub(crate) async fn reopen(
                 cx,
                 &reload_message(&title),
                 None,
-                ["再読み込みする", "キャンセル"],
+                [
+                    BoxButton::Other(tr!("files-reload-yes")),
+                    BoxButton::cancel(),
+                ],
             )
             .await
         {

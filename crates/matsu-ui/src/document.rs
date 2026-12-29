@@ -31,10 +31,10 @@ use crate::settings::NewDocumentDefaults;
 
 mod scan;
 
-pub(crate) use scan::ScanTick;
 use scan::ScanWatch;
 #[cfg(test)]
 pub(crate) use scan::ScanWindowInfo;
+pub(crate) use scan::{Refused, ScanTick};
 
 /// `m_nNonameSequences`: how many numbers were given to untitled windows.
 #[cfg(not(test))]

@@ -15,6 +15,7 @@ use crate::ui_command::{UiCommand, register_ui_command};
 use crate::view::EditorView;
 use gpui::{Context, Window};
 use matsu_commands::command::{Arg, Result};
+use matsu_i18n::tr;
 
 #[derive(Default)]
 pub struct ProfileMgr;
@@ -31,7 +32,7 @@ impl UiCommand for ProfileMgr {
         cx: &mut Context<EditorView>,
     ) -> Result {
         let Some(store) = Store::for_process() else {
-            view.notice = Some("プロファイルの一覧を置く場所がありません".to_owned());
+            view.notice = Some(tr!("files-no-profile-place").to_owned());
             return Ok(());
         };
         profile_manager::open(

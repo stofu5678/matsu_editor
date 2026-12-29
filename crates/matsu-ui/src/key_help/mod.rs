@@ -39,6 +39,7 @@ use gpui::{
 use matsu_commands::text::complete;
 use matsu_config::settings::DocumentTypes;
 use matsu_core::tag_jump::TagTarget;
+use matsu_i18n::{Key, key};
 
 use crate::menu_label::MenuLabel;
 use crate::view::EditorView;
@@ -57,9 +58,9 @@ actions!(
 const REST: Duration = Duration::from_millis(300);
 
 /// `STR_MENU_KEYWORDINFO` and its access key.
-const COPY_LABEL: &str = "キーワードの説明をクリップボードにコピー";
+const COPY_LABEL: Key = key!("keyhelp-copy");
 /// `STR_MENU_OPENKEYWORDDIC` and its access key.
-const OPEN_LABEL: &str = "キーワード辞書を開く";
+const OPEN_LABEL: Key = key!("keyhelp-open");
 
 /// `EKeyHelpRMenuType`
 const RMENU_NONE: i32 = 0;
@@ -423,11 +424,11 @@ impl EditorView {
         let parentheses = crate::doc_types::with_user(cx, |user| user.key_parentheses());
         let items = vec![
             MenuItem::action(
-                MenuLabel::with_key(COPY_LABEL, Some('K'), parentheses).marked(),
+                MenuLabel::with_key(COPY_LABEL.text(), Some('K'), parentheses).marked(),
                 CopyKeyHelp,
             ),
             MenuItem::action(
-                MenuLabel::with_key(OPEN_LABEL, Some('L'), parentheses).marked(),
+                MenuLabel::with_key(OPEN_LABEL.text(), Some('L'), parentheses).marked(),
                 OpenKeyHelpDict,
             ),
         ];

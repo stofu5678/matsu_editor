@@ -25,6 +25,7 @@ use matsu_i18n::tr;
 
 use super::command::{self, Shell};
 use super::pick::{Choice, PickRequest};
+use crate::boxes::BoxButton;
 use crate::exec::flow::{Request, run_command};
 use crate::file_ops::ask::{Answer, ask, confirm, tell};
 use crate::file_ops::save::{SaveRequest, save};
@@ -198,7 +199,8 @@ async fn offer_example(cx: &mut AsyncWindowContext, path: &std::path::Path) {
         [
             tr!("database-example-create"),
             tr!("database-example-dont-create"),
-        ],
+        ]
+        .map(BoxButton::Other),
     )
     .await
     {
@@ -387,7 +389,7 @@ async fn prepare_file(
     let (path, modified) = state(view, cx)?;
     if modified {
         let title = path.as_ref().map_or_else(
-            || crate::file_names::NO_TITLE.to_owned(),
+            || crate::file_names::NO_TITLE.text().to_owned(),
             |p| p.display().to_string(),
         );
         let message = tr!("database-save-question", title = title);
@@ -397,9 +399,9 @@ async fn prepare_file(
             &message,
             None,
             [
-                tr!("database-save-yes"),
-                tr!("database-save-no"),
-                tr!("common-box-cancel"),
+                BoxButton::Other(tr!("database-save-yes")),
+                BoxButton::Other(tr!("database-save-no")),
+                BoxButton::cancel(),
             ],
         )
         .await

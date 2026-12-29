@@ -18,6 +18,7 @@ use crate::ui_command::{UiCommand, register_ui_command};
 use crate::view::EditorView;
 use gpui::{Context, Window};
 use matsu_commands::command::{Arg, Result};
+use matsu_i18n::tr;
 
 #[derive(Default)]
 pub struct OpenHeaderSource;
@@ -39,7 +40,7 @@ impl UiCommand for OpenHeaderSource {
             .path()
             .and_then(|path| counterpart(path, std::path::Path::is_file));
         let Some(target) = target else {
-            view.notice = Some("対応するヘッダー(ソース)ファイルがない".to_owned());
+            view.notice = Some(tr!("files-open-no-counterpart").to_owned());
             cx.notify();
             return Ok(());
         };

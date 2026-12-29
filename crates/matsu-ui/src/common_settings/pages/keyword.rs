@@ -26,6 +26,7 @@ mod entry;
 mod store;
 mod transfer;
 
+use crate::boxes::BoxButton;
 use gpui::{Context, PromptLevel, Window};
 use matsu_config::settings::keywords::MAX_KEYWORD_SETS;
 use matsu_i18n::{Key, key, tr};
@@ -436,7 +437,7 @@ impl CommonSettingsDialog {
             PromptLevel::Info,
             CLEAN_QUESTION.text(),
             None,
-            &[tr!("settings-box-yes"), tr!("settings-box-no")],
+            &[tr!("settings-box-yes"), tr!("settings-box-no")].map(BoxButton::Other),
             cx,
         );
         cx.spawn_in(window, async move |this, cx| {

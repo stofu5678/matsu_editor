@@ -5,6 +5,7 @@
 //! written to the file (see the module documentation of [`crate::settings`]).
 
 use gpui::{App, Context};
+use matsu_i18n::tr;
 use matsu_layout::{Widths, Wrap};
 
 use super::{EditorView, font_widths};
@@ -195,14 +196,16 @@ impl EditorView {
         // The status bar of the file is the start value of the window.
         self.prefs.show_status_bar = self.prefs.settings.show_status_bar;
         if let Some(first) = user.warnings.first() {
-            self.notice = Some(format!(
-                "matsu.ini: {first}{}",
-                if user.warnings.len() > 1 {
-                    format!(" (ほか {} 件)", user.warnings.len() - 1)
-                } else {
-                    String::new()
-                }
-            ));
+            let others = user.warnings.len() - 1;
+            self.notice = Some(if others > 0 {
+                tr!(
+                    "files-settings-problems",
+                    first = first.clone(),
+                    count = others,
+                )
+            } else {
+                format!("matsu.ini: {first}")
+            });
         }
         cx.notify();
     }

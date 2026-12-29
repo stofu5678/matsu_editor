@@ -17,6 +17,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::Duration;
 
+use crate::boxes::BoxButton;
 use crate::input_select::input_field;
 use crate::radio_group::{Group, Ring};
 use gpui::{
@@ -760,7 +761,8 @@ impl CommonSettingsDialog {
                             PromptLevel::Info,
                             question.text(),
                             None,
-                            &[tr!("settings-box-no"), tr!("settings-box-yes")],
+                            &[tr!("settings-box-no"), tr!("settings-box-yes")]
+                                .map(BoxButton::Other),
                             cx,
                         );
                         cx.spawn_in(window, async move |this, cx| {

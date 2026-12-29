@@ -4191,6 +4191,7 @@ dependencies = [
 name = "matsu-print"
 version = "0.33.0"
 dependencies = [
+ "matsu-i18n",
  "matsu-layout",
 ]
 

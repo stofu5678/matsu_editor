@@ -3,10 +3,11 @@
 //!
 //! The messages are Sakura's (`STR_PLGMGR_*` and `STR_PROPCOMPLG_*` of `sakura_core/sakura_rc.rc`).
 
+use crate::boxes::BoxButton;
 use gpui::{
     AnyElement, App, ClickEvent, Context, InteractiveElement as _, IntoElement as _,
-    ParentElement as _, PromptButton, PromptLevel, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Window, div, prelude::FluentBuilder as _, px, rgb,
+    ParentElement as _, PromptLevel, SharedString, StatefulInteractiveElement as _, Styled as _,
+    Window, div, prelude::FluentBuilder as _, px, rgb,
 };
 use gpui_component::{h_flex, v_flex};
 use matsu_config::plugins::{DEFAULT_LANGUAGE, InstallError, RESERVED_CHARS, SearchDirs};
@@ -249,8 +250,7 @@ pub(super) fn notice(window: &mut Window, cx: &mut App, message: &str) {
     crate::boxes::tell(window, PromptLevel::Info, message, None, cx);
 }
 
-/// Asks with the buttons `choices` and キャンセル, which is the last one. As `boxes::ok_or_cancel`, it says which button
-/// is the cancel button and does not leave that to the label, which is in the language of the program.
+/// Asks with the buttons `choices` and キャンセル, which is the last one.
 fn ask_or_cancel(
     window: &mut Window,
     message: &str,
@@ -258,15 +258,16 @@ fn ask_or_cancel(
     choices: &[&str],
     cx: &mut App,
 ) -> impl Future<Output = Result<usize, crate::boxes::Closed>> + use<> {
-    let cancel = tr!("common-box-cancel");
-    let mut buttons: Vec<PromptButton> = choices.iter().map(|c| PromptButton::new(*c)).collect();
-    buttons.push(if cfg!(windows) {
-        PromptButton::cancel(cancel)
-    } else {
-        PromptButton::new(cancel)
-    });
-    let answer = window.prompt(PromptLevel::Info, message, Some(detail), &buttons, cx);
-    async move { answer.await.map_err(|_| crate::boxes::Closed) }
+    let mut buttons: Vec<BoxButton> = choices.iter().copied().map(BoxButton::Other).collect();
+    buttons.push(BoxButton::cancel());
+    crate::boxes::prompt(
+        window,
+        PromptLevel::Info,
+        message,
+        Some(detail),
+        &buttons,
+        cx,
+    )
 }
 
 /// Why the files of a plugin could not be compared with the ones that the user agreed to.
@@ -397,7 +398,8 @@ pub(super) fn search_new(
                         &[
                             tr!("settings-plugin-box-yes"),
                             tr!("settings-plugin-box-no"),
-                        ],
+                        ]
+                        .map(BoxButton::Other),
                         cx,
                     )
                 }) else {
@@ -588,7 +590,8 @@ pub(super) fn remove(
         &[
             tr!("settings-plugin-box-yes"),
             tr!("settings-plugin-box-no"),
-        ],
+        ]
+        .map(BoxButton::Other),
         cx,
     );
     cx.spawn_in(window, async move |this, cx| {

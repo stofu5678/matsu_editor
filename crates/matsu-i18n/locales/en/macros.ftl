@@ -53,7 +53,6 @@ macro-box-no = No
 macro-box-try-again = Try again
 macro-box-continue = Continue
 # The dialogs that choose a file: the title and the button
-macro-open-title = Open a file
 macro-open-button = Open
 macro-save-title = Save the key macro
 macro-save-button = Save
@@ -62,7 +61,6 @@ macro-load-button = Load
 macro-run-title = Run a macro
 macro-run-button = Run
 # The types of files in these dialogs
-macro-type-all = All files
 macro-type-every-macro = All supported macros
 macro-type-key-macro = Key macro
 # The panel with what a macro prints

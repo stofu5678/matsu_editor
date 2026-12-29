@@ -67,20 +67,24 @@ use std::sync::Arc;
 
 use gpui::{App, Global};
 use matsu_config::dialog_dir::{MetaSource, expand_meta};
+use matsu_i18n::{Key, Language, key};
 
 use crate::common_settings::table::Row;
 
-/// `STR_NO_TITLE1`: the name of a document that has no file.
-pub(crate) const NO_TITLE: &str = "(無題)";
+/// `STR_NO_TITLE1`: the name of a document that has no file. Only shown: whether a document has a file is asked of the
+/// document.
+pub(crate) const NO_TITLE: Key = key!("common-no-title");
 
 /// 「(無題)」 and the number of the window, as the window list and the question before closing
 /// show it (`CFileNameManager::GetMenuFullLabel`, `CEditDoc::OnFileClose`). A window with no number
 /// yet (`m_nId == -1`) is 「(無題)」 alone.
 pub(crate) fn untitled_name(number: Option<u32>) -> String {
-    match number {
-        Some(number) => format!("{NO_TITLE}{number}"),
-        None => NO_TITLE.to_owned(),
-    }
+    untitled_name_in(matsu_i18n::language(), number)
+}
+
+fn untitled_name_in(language: Language, number: Option<u32>) -> String {
+    let name = NO_TITLE.text_for(language);
+    number.map_or_else(|| name.to_owned(), |number| format!("{name}{number}"))
 }
 
 /// The settings of 「ファイル名表示」, ready to use: the replacements have their meta folders

@@ -7,9 +7,11 @@
 
 use matsu_core::buffer::Pos;
 use matsu_core::model::eol_text;
+use matsu_i18n::tr;
 
 use super::CommandContext;
 use super::boxsel::Corner;
+use crate::clipboard::RangeWork;
 use crate::command::Result;
 use crate::layout::X;
 
@@ -97,7 +99,7 @@ impl CommandContext<'_> {
         let Some((first, end)) = self.selected_whole_lines()? else {
             return Ok(());
         };
-        self.refuse_big_lines(first, end, "並べ替え")?;
+        self.refuse_big_lines(first, end, RangeWork::Sort)?;
         let caret_at_start = self.caret().line == first;
         let mut keyed: Vec<(Vec<u16>, String)> = self
             .lines_with_eol(first, end)?
@@ -148,7 +150,7 @@ impl CommandContext<'_> {
         if end <= first {
             return Ok(());
         }
-        self.refuse_big_lines(first, end, "並べ替え")?;
+        self.refuse_big_lines(first, end, RangeWork::Sort)?;
         self.refuse_in_view_mode()?;
         let new_line = eol_text(self.new_line());
         // Sakura restores the screen rows of the corners (`sRangeA`). The lines before the first
@@ -272,7 +274,7 @@ impl CommandContext<'_> {
         let Some((first, end)) = self.selected_whole_lines()? else {
             return Ok(());
         };
-        self.refuse_big_lines(first, end, "マージ")?;
+        self.refuse_big_lines(first, end, RangeWork::Merge)?;
         let caret_at_start = self.caret().line == first;
         let lines_before = self.doc().line_count();
         let mut merged: Vec<String> = Vec::new();
@@ -286,9 +288,9 @@ impl CommandContext<'_> {
         // difference of the line counts of the document (`j` in `Command_MERGE`).
         let merged_lines = lines_before.saturating_sub(self.doc().line_count());
         self.changes.message_box = Some(if merged_lines > 0 {
-            format!("{merged_lines}行をマージしました。")
+            tr!("edit-merged", count = merged_lines)
         } else {
-            "マージ可能な行がみつかりませんでした。".to_owned()
+            tr!("edit-nothing-to-merge").to_owned()
         });
         Ok(())
     }
@@ -323,7 +325,7 @@ impl CommandContext<'_> {
         };
         // The text is read only from `from` to `to`: not the lines as wholes, which can be
         // very long.
-        self.refuse_big_work(self.doc().raw_len_between(from, to)?, "トリム")?;
+        self.refuse_big_work(self.doc().raw_len_between(from, to)?, RangeWork::Trim)?;
         let mut trimmed = String::new();
         for line_no in from.line..=to.line {
             // no line: the empty line after a final line ending

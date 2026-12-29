@@ -30,12 +30,14 @@
 //! The special characters of the header and the footer: `$f`, `$p`, `${U?...$:...$}` and the
 //! like (`ExpandParameter`).
 
+use matsu_i18n::{Key, key};
+
 /// Sakura's `STR_NO_TITLE1`.
-const NO_TITLE: &str = "(無題)";
+const NO_TITLE: Key = key!("common-no-title");
 /// Sakura's `STR_NOT_SAVED`.
-const NOT_SAVED: &str = "(保存されていません)";
+const NOT_SAVED: Key = key!("print-not-saved");
 /// Sakura's `STR_PREVIEW_ONLY`.
-const PREVIEW_ONLY: &str = "(印刷プレビューでのみ使用できます)";
+const PREVIEW_ONLY: Key = key!("print-preview-only");
 
 /// What kind of window the document is in (`$w`, `$n`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -299,7 +301,8 @@ fn expand(
 /// The text of `$c`, or none when `c` is not a special character.
 fn expand_one(c: char, ctx: &HeaderContext, page: Option<&PageInfo<'_>>) -> Option<String> {
     let path = ctx.file_path.as_deref();
-    let or_no_title = |f: &dyn Fn(&str) -> String| path.map_or_else(|| NO_TITLE.to_string(), f);
+    let or_no_title =
+        |f: &dyn Fn(&str) -> String| path.map_or_else(|| NO_TITLE.text().to_owned(), f);
     Some(match c {
         'A' => ctx.app_name.clone(),
         'F' => or_no_title(&|p| p.to_string()),
@@ -337,10 +340,16 @@ fn expand_one(c: char, ctx: &HeaderContext, page: Option<&PageInfo<'_>>) -> Opti
         'y' => ctx.caret_y.to_string(),
         'd' => ctx.date.clone(),
         't' => ctx.time.clone(),
-        'p' => page.map_or_else(|| PREVIEW_ONLY.to_string(), |p| p.number.to_string()),
-        'P' => page.map_or_else(|| PREVIEW_ONLY.to_string(), |p| p.total.to_string()),
-        'D' => ctx.file_date.clone().unwrap_or_else(|| NOT_SAVED.into()),
-        'T' => ctx.file_time.clone().unwrap_or_else(|| NOT_SAVED.into()),
+        'p' => page.map_or_else(|| PREVIEW_ONLY.text().to_owned(), |p| p.number.to_string()),
+        'P' => page.map_or_else(|| PREVIEW_ONLY.text().to_owned(), |p| p.total.to_string()),
+        'D' => ctx
+            .file_date
+            .clone()
+            .unwrap_or_else(|| NOT_SAVED.text().to_owned()),
+        'T' => ctx
+            .file_time
+            .clone()
+            .unwrap_or_else(|| NOT_SAVED.text().to_owned()),
         'V' => ctx.version.clone(),
         'h' => limit_grep_key(&ctx.grep_key),
         'S' => ctx.exe_path.clone(),

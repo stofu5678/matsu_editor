@@ -67,7 +67,6 @@ oneliner-not-registered = One-liner { $number } is not registered.
 # 「枠」 is a numbered place for a one-liner in the settings, as in settings-oneliner-state-ai
 oneliner-ai-slot = This is a generative AI slot. Move it to the generative AI settings.
 oneliner-cannot-edit = This window cannot be edited, so the one-liner is not run.
-oneliner-busy = Another command is running. Wait until it has ended, and then run this.
 oneliner-canceled = The one-liner was stopped.
 # $line: the command line
 oneliner-failed =

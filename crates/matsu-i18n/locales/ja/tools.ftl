@@ -66,7 +66,6 @@ oneliner-not-registered = ワンライナー { $number } は登録されてい�
 # 「枠」 is a numbered place for a one-liner in the settings, as in settings-oneliner-state-ai
 oneliner-ai-slot = この枠は生成 AI の枠です。生成 AI の設定に移してください。
 oneliner-cannot-edit = このウィンドウは編集できないので、ワンライナーを実行しません。
-oneliner-busy = 別のコマンドを実行中です。終了してから実行してください。
 oneliner-canceled = ワンライナーを中断しました。
 # $line: the command line
 oneliner-failed =

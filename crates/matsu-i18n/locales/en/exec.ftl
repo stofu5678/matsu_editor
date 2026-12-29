@@ -54,3 +54,17 @@ exec-dialog-command-history = Command history
 exec-dialog-cur-dir-history = Current directory history
 exec-dialog-browse-command = Browse for a command
 exec-dialog-browse-cur-dir = Browse for the current directory
+
+## The box while a command runs (the first text is its name for a screen reader), and what stops a command from running
+
+exec-running-name = Running a command
+exec-running-title = Running a command...
+exec-running-stopping = Stopping...
+exec-busy = Another command is running. Wait until it has ended, and then run this.
+# STR_EDITVIEW_EXECCMD_ERR, with the command line and an error
+exec-failed =
+    Failed to execute command.
+
+    { $command }
+
+    { $reason }

@@ -16,6 +16,7 @@ use gpui::{
 use gpui_component::Root;
 use matsu_config::plugins::def::Jack;
 use matsu_core::encoding::Encoding;
+use matsu_i18n::tr;
 
 use crate::app::Workspace;
 use crate::document::SharedDocument;
@@ -325,7 +326,7 @@ fn should_close(
     // it is closed without the question about saving (`CEditDoc::OnFileClose`).
     if let Some(busy) = views.iter().find(|v| v.read(cx).is_grep_running()) {
         busy.update(cx, |view, cx| {
-            view.notice = Some("Grepの処理中です。".to_owned());
+            view.notice = Some(tr!("files-close-grep-running").to_owned());
             cx.notify();
         });
         // The close is given up: the next one asks about the shells again.

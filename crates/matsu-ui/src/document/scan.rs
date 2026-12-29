@@ -12,6 +12,7 @@ use std::time::{Duration, Instant};
 
 use gpui::Context;
 use matsu_core::buffer::{Document, ScanJob, ScanState, WINDOW_BYTES};
+use matsu_i18n::tr;
 
 use super::SharedDocument;
 
@@ -103,6 +104,13 @@ pub(crate) enum ScanTick {
     Failed,
 }
 
+/// What a document that shows only a start of its file refuses.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Refused {
+    Edit,
+    Save,
+}
+
 /// `1234567` as `1,234,567`.
 fn grouped(n: u64) -> String {
     let digits = n.to_string();
@@ -172,32 +180,30 @@ impl SharedDocument {
     pub(crate) fn scan_text(&self) -> Option<String> {
         let scan = self.scan.as_ref()?;
         if let Some(why) = &scan.failure {
-            return Some(format!(
-                "改行位置を調べられなかったので、読み取り専用のままです ({why})"
-            ));
+            return Some(tr!("files-scan-failed", reason = why.as_str()));
         }
         let p = scan.job.progress();
         // The last line has no line ending when the file does not end with one: one more line
         // than the endings, which the estimate cannot know; it is "about" anyway.
-        Some(format!(
-            "改行位置を調べています {}% (約 {} 行)",
-            p.percent(),
-            grouped(p.estimated_breaks())
+        Some(tr!(
+            "files-scan-progress",
+            percent = u32::from(p.percent()),
+            lines = grouped(p.estimated_breaks()),
         ))
     }
 
-    /// Why `what` (「編集」 or 「保存」) is refused when the document shows only a start of its file,
-    /// for the status bar and the message of a save.
-    pub(crate) fn partial_reason(&self, what: &str) -> Option<String> {
+    /// Why `refused` is refused when the document shows only a start of its file, for the status bar
+    /// (an edit) and the message of a save.
+    pub(crate) fn partial_reason(&self, refused: Refused) -> Option<&'static str> {
         if !self.is_partial() {
-            None
-        } else if self.is_scanning() {
-            Some(format!("改行位置を調べている間は{what}できません"))
-        } else {
-            Some(format!(
-                "ファイルを最後まで読めなかったので{what}できません"
-            ))
+            return None;
         }
+        Some(match (refused, self.is_scanning()) {
+            (Refused::Edit, true) => tr!("files-scan-edit-refused"),
+            (Refused::Edit, false) => tr!("files-scan-edit-incomplete"),
+            (Refused::Save, true) => tr!("files-scan-save-refused"),
+            (Refused::Save, false) => tr!("files-scan-save-incomplete"),
+        })
     }
 
     /// Looks at the scan of number `id` and brings the document up to date: a document over the
@@ -259,7 +265,7 @@ impl SharedDocument {
                 let message = scan
                     .job
                     .failure()
-                    .map_or_else(|| "中断された".to_owned(), |f| f.message);
+                    .map_or_else(|| tr!("files-scan-stopped").to_owned(), |f| f.message);
                 self.scan_failed(message, cx);
                 ScanTick::Failed
             }

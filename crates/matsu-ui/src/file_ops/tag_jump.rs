@@ -20,6 +20,7 @@ use std::time::Duration;
 use gpui::{AsyncWindowContext, Context, Global, WeakEntity};
 use matsu_core::buffer::Pos;
 use matsu_core::tag_jump::{TagTarget, find_target};
+use matsu_i18n::{Key, key};
 
 use super::close::confirm_and_close_window;
 use super::load::load_here;
@@ -39,9 +40,9 @@ fn function_code(name: &str) -> u16 {
 const MAX_ENTRIES: usize = 100;
 
 /// `STR_ERR_TAGJMP1`.
-const CANNOT_JUMP: &str = "タグジャンプできません";
+const CANNOT_JUMP: Key = key!("files-tag-jump-failed");
 /// `STR_ERR_TAGJMPBK1`.
-const CANNOT_JUMP_BACK: &str = "タグジャンプバックできません";
+const CANNOT_JUMP_BACK: Key = key!("files-tag-jump-back-failed");
 
 /// Where the tag jumps came from, the newest last.
 #[derive(Default)]
@@ -165,7 +166,7 @@ impl EditorView {
                 // only a regular file (a pipe or a device would stop the window; a path that
                 // starts like a network path never gets here, `is_safe_jump_path`)
                 if !is_plain_local_file(&target.path, cfg!(windows)) {
-                    self.notice = Some(CANNOT_JUMP.to_owned());
+                    self.notice = Some(CANNOT_JUMP.text().to_owned());
                     cx.notify();
                     return;
                 }
@@ -261,7 +262,7 @@ pub(crate) async fn jump_to_target(
 /// `STR_ERR_TAGJMP1` in the status bar.
 pub(crate) fn say_cannot_jump(view: &WeakEntity<EditorView>, cx: &mut AsyncWindowContext) {
     view.update(cx, |view, cx| {
-        view.notice = Some(CANNOT_JUMP.to_owned());
+        view.notice = Some(CANNOT_JUMP.text().to_owned());
         cx.notify();
     })
     .ok();
@@ -373,7 +374,7 @@ pub(crate) fn tag_jump_back(view: &WeakEntity<EditorView>, cx: &mut AsyncWindowC
     });
     let Some((handle, pos, editor)) = target else {
         view.update(cx, |view, cx| {
-            view.notice = Some(CANNOT_JUMP_BACK.to_owned());
+            view.notice = Some(CANNOT_JUMP_BACK.text().to_owned());
             cx.notify();
         })
         .ok();

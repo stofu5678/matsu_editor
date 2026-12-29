@@ -28,11 +28,15 @@ use gpui::{AsyncWindowContext, PromptLevel, WeakEntity};
 use matsu_core::buffer::Eol;
 use matsu_core::encoding::Encoding;
 use matsu_core::file::{FileError, SaveOptions};
+use matsu_i18n::tr;
 
 use super::ask::{
     Answer, ask, save_error_message, tell, unify_line_endings_message, unmappable_message,
 };
 use super::save_as_dialog::{SaveChoice, ask_options};
+use super::save_job::Work;
+use crate::boxes::BoxButton;
+use crate::document::Refused;
 use crate::file_dialog::save_fields::SaveFields;
 use crate::file_dialog::{self, Ask};
 use crate::plugin_events::{fire_and_wait, fire_and_wait_for};
@@ -209,12 +213,12 @@ pub(crate) async fn save(
     // 0. A document that shows only the scanned start of its file (ADR-0020) would lose the rest.
     let partial = view
         .read_with(cx, |view, app| {
-            view.document().read(app).partial_reason("保存")
+            view.document().read(app).partial_reason(Refused::Save)
         })
         .ok()
         .flatten();
     if let Some(why) = partial {
-        tell(cx, PromptLevel::Critical, &format!("{why}。"), None).await;
+        tell(cx, PromptLevel::Critical, why, None).await;
         return SaveOutcome::Cancelled;
     }
 
@@ -237,7 +241,7 @@ pub(crate) async fn save(
             .update(cx, |view, cx| {
                 let busy = view.save_as_dialog.is_some();
                 if busy {
-                    view.notice = Some("別の名前を付けて保存の設定を選んでいる途中".to_owned());
+                    view.notice = Some(tr!("files-save-dialog-open").to_owned());
                     cx.notify();
                 }
                 busy
@@ -291,7 +295,7 @@ pub(crate) async fn save(
         .unwrap_or(false);
     if plain && on_disk && !modified && !overwrite_unmodified {
         view.update(cx, |view, cx| {
-            view.notice = Some("変更がないので保存しなかった".to_owned());
+            view.notice = Some(tr!("files-save-not-needed").to_owned());
             cx.notify();
         })
         .ok();
@@ -308,13 +312,7 @@ pub(crate) async fn save(
             .as_deref()
             .is_some_and(|current| super::windows::same_file(current, &path))
     {
-        tell(
-            cx,
-            PromptLevel::Critical,
-            "ビューモードでは同一ファイルへの保存はできません。",
-            None,
-        )
-        .await;
+        tell(cx, PromptLevel::Critical, tr!("files-save-view-mode"), None).await;
         return SaveOutcome::Cancelled;
     }
 
@@ -478,7 +476,7 @@ pub(crate) async fn save(
     let write = super::save_job::run(
         view,
         cx,
-        "保存",
+        Work::Save,
         &path,
         &mut hold,
         move |snapshot, progress| snapshot.write(&on_path, &to_write, progress),
@@ -510,7 +508,7 @@ pub(crate) async fn save(
         Some(Err(FileError::Cancelled)) => {
             super::lock::report_failure(view, cx).await;
             view.update(cx, |view, cx| {
-                view.notice = Some("保存を中止した".to_owned());
+                view.notice = Some(tr!("files-save-stopped").to_owned());
                 cx.notify();
             })
             .ok();
@@ -518,18 +516,21 @@ pub(crate) async fn save(
         }
         Some(Ok(report)) => {
             super::lock::report_failure(view, cx).await;
-            let mut notice = format!("{} に保存した", path.display());
+            let mut notice = tr!("files-save-done", path = path.display().to_string());
             if report.substituted > 0 {
-                notice.push_str(&format!("（{} 文字を ? にした）", report.substituted));
+                notice.push_str(&tr!(
+                    "files-save-note-substituted",
+                    count = report.substituted
+                ));
             }
             if report.other_names_keep_old {
                 // A huge file is replaced, not written into (ADR-0005, 2026-11-30): the other
                 // names of a file with hard links are left with the old content. Type F.
-                notice.push_str("（ハードリンクの別の名前のファイルは、古い内容のまま）");
+                notice.push_str(tr!("files-save-note-hard-links"));
             }
             // Windows: the replace fell back to a rename, or left a copy (core/file/replace.rs).
             for note in replace_notes(&report.replace) {
-                notice.push_str(&format!("（{note}）"));
+                notice.push_str(&tr!("files-save-note", note = note));
             }
             view.update(cx, |view, cx| {
                 view.notice = Some(notice);
@@ -605,7 +606,7 @@ pub(super) fn said_cancelled(
     let generation = hold.generation();
     view.update(cx, |view, cx| {
         if view.document().read(cx).generation() == generation {
-            view.notice = Some("保存を中止した".to_owned());
+            view.notice = Some(tr!("files-save-stopped").to_owned());
             cx.notify();
         }
     })
@@ -632,15 +633,16 @@ async fn confirm_restored_file(
     if !crate::unsaved::restore::file_changed(path, check) {
         return None;
     }
-    let message = format!(
-        "{}\nこのファイルは外部のエディタ等で変更されています。",
-        super::ask::document_title(Some(path), None)
-    );
+    let title = super::ask::document_title(Some(path), None);
+    let message = tr!("files-changed-outside", title = title);
     let overwrite = super::ask::confirm(
         cx,
         &message,
-        Some("前回の未保存の内容で上書きしますか?"),
-        ["上書きする(Y)", "キャンセル"],
+        Some(tr!("files-save-restored-question")),
+        [
+            BoxButton::Other(tr!("files-save-restored-yes")),
+            BoxButton::cancel(),
+        ],
     )
     .await;
     if overwrite {
@@ -675,10 +677,7 @@ async fn check_target(
             tell(
                 cx,
                 PromptLevel::Critical,
-                &format!(
-                    "'{}'\nファイルを保存できません。\n他のウィンドウで使用中です。",
-                    path.display()
-                ),
+                &tr!("files-save-other-window", path = path.display().to_string()),
                 None,
             )
             .await;
@@ -705,10 +704,7 @@ async fn check_target(
         tell(
             cx,
             PromptLevel::Critical,
-            &format!(
-                "'{}'\nファイルを保存できません。\nパスが存在しないか、他のアプリケーションで使用されている可能性があります。",
-                path.display()
-            ),
+            &tr!("files-save-other-app", path = path.display().to_string()),
             None,
         )
         .await;
@@ -736,11 +732,15 @@ async fn confirm_content(
         let Some(mut hold) = super::save_job::JobEnd::for_view(view, cx, flow) else {
             return Err(SaveOutcome::Cancelled);
         };
-        let mixed =
-            super::save_job::run(view, cx, "検査", path, &mut hold, |snapshot, progress| {
-                snapshot.has_mixed_line_endings(progress)
-            })
-            .await;
+        let mixed = super::save_job::run(
+            view,
+            cx,
+            Work::Check,
+            path,
+            &mut hold,
+            |snapshot, progress| snapshot.has_mixed_line_endings(progress),
+        )
+        .await;
         match mixed.map_err(|e| (!matches!(e, FileError::Cancelled)).then_some(e)) {
             Ok(true) => {
                 let name = view
@@ -754,7 +754,11 @@ async fn confirm_content(
                     PromptLevel::Warning,
                     &message,
                     None,
-                    ["統一する(Y)", "そのまま保存(N)", "キャンセル"],
+                    [
+                        BoxButton::Other(tr!("files-save-eol-unify")),
+                        BoxButton::Other(tr!("files-save-eol-keep")),
+                        BoxButton::cancel(),
+                    ],
                 )
                 .await
                 {
@@ -788,7 +792,7 @@ async fn confirm_content(
     let checked = super::save_job::run(
         view,
         cx,
-        "検査",
+        Work::Check,
         path,
         &mut hold,
         move |snapshot, progress| snapshot.check_save(&for_check, progress),
@@ -803,7 +807,12 @@ async fn confirm_content(
                 PromptLevel::Warning,
                 &message,
                 Some(&detail),
-                ["続行(Y)", "中断(N)", "該当位置に移動"],
+                [
+                    tr!("files-save-unmappable-continue"),
+                    tr!("files-save-unmappable-stop"),
+                    tr!("files-save-unmappable-go"),
+                ]
+                .map(BoxButton::Other),
             )
             .await
             {
@@ -862,10 +871,13 @@ async fn fail(
 pub(crate) fn replace_notes(report: &matsu_core::file::ReplaceReport) -> Vec<String> {
     let mut notes = Vec::new();
     if report.attributes_lost {
-        notes.push("作成日時・名前つきストリーム・ACL は、引き継げなかった".to_owned());
+        notes.push(tr!("files-save-note-attributes").to_owned());
     }
     if let Some(left) = &report.leftover {
-        notes.push(format!("一時の控え {} を消せなかった", left.display()));
+        notes.push(tr!(
+            "files-save-note-leftover",
+            path = left.display().to_string()
+        ));
     }
     notes
 }

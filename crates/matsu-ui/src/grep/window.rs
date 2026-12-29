@@ -17,6 +17,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use crate::a11y::Labelled as _;
+use crate::boxes::BoxButton;
 use gpui::{
     App, Context, Entity, Global, InteractiveElement, IntoElement, ParentElement, PromptLevel,
     Styled, Window, div, px, rgb,
@@ -714,7 +715,7 @@ impl EditorView {
             PromptLevel::Warning,
             title,
             Some(&error.message),
-            &["OK"],
+            &[BoxButton::ok()],
             cx,
         );
         crate::macros::keep_box(answer, window, cx);
@@ -739,7 +740,7 @@ impl EditorView {
                     PromptLevel::Critical,
                     BOX_TITLE,
                     Some(message),
-                    &["OK"],
+                    &[BoxButton::ok()],
                     cx,
                 );
                 crate::macros::keep_box(answer, window, cx);
@@ -774,7 +775,7 @@ impl EditorView {
             PromptLevel::Warning,
             title,
             Some(&error.message()),
-            &["OK"],
+            &[BoxButton::ok()],
             cx,
         );
         crate::macros::keep_box(answer, window, cx);

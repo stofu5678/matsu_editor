@@ -23,6 +23,7 @@ use matsu_commands::context::CommandContext;
 use matsu_core::buffer::Document;
 use matsu_core::encoding::Encoding;
 use matsu_core::file::{FileError, OpenOptions, TextFile, open_file};
+use matsu_i18n::tr;
 
 use super::putfile::encoding_of;
 use super::{int_arg, text_arg};
@@ -136,7 +137,7 @@ pub(super) fn open_error(path: &Path, error: &FileError) -> String {
     if not_opened {
         format!("file open error [{}]", path.display())
     } else {
-        "ファイルの読み込み中にエラーが発生しました。".to_owned()
+        tr!("files-insert-read-error").to_owned()
     }
 }
 

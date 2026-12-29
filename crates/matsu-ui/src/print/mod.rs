@@ -92,7 +92,7 @@ impl EditorView {
     /// The document, the print setting and what the header shows, as they are now.
     pub(crate) fn print_job(&self, cx: &App) -> PrintJob {
         let shared = self.document.read(cx);
-        let title = shared.file_name().unwrap_or_else(|| NO_TITLE.into());
+        let title = shared.file_name().unwrap_or_else(|| NO_TITLE.text().into());
         PrintJob {
             source: std::sync::Arc::new(DocLines(shared.doc().clone())),
             setting: self.current_print_setting(cx),

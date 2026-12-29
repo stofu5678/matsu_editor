@@ -20,11 +20,24 @@ use matsu_plugin::functions::window::{self, Deferred, Icon, Pending};
 use matsu_plugin::host::{HostEnv, ViewInfo};
 
 use super::{EditorView, dialog_error};
+use crate::boxes::BoxButton;
 use crate::file_dialog::{self, Answer, Ask};
 use crate::input_dialog::InputRequest;
 
 /// The caption of the message boxes (Sakura shows "sakura macro").
 pub(super) const CAPTION: Key = key!("macro-box-title");
+
+/// The buttons of a box that a macro shows. Their results tell what they do: the labels are the user's language.
+fn box_buttons(buttons: window::Buttons) -> Vec<BoxButton<'static>> {
+    let labels = buttons.labels().into_iter().enumerate();
+    labels
+        .map(|(at, label)| match buttons.result(Some(at)) {
+            1 => BoxButton::Ok(label),     // IDOK
+            2 => BoxButton::Cancel(label), // IDCANCEL
+            _ => BoxButton::Other(label),
+        })
+        .collect()
+}
 
 impl EditorView {
     /// The environment for one call: what the window reports. `message` is the line of the call,
@@ -154,7 +167,7 @@ impl EditorView {
                 let ask = Ask::open(false)
                     .start(folder)
                     .name(name)
-                    .titled(tr!("macro-open-title"), tr!("macro-open-button"));
+                    .titled(tr!("files-dialog-open"), tr!("macro-open-button"));
                 let answer = file_dialog::ask(window, cx, ask);
                 self.wait_for(serial, pending, window, cx, path_answer(answer));
             }
@@ -228,8 +241,14 @@ impl EditorView {
             Icon::Warning => PromptLevel::Warning,
             Icon::Question | Icon::Information | Icon::None => PromptLevel::Info,
         };
-        let labels = buttons.labels();
-        let answer = crate::boxes::prompt(window, level, CAPTION.text(), Some(text), &labels, cx);
+        let answer = crate::boxes::prompt(
+            window,
+            level,
+            CAPTION.text(),
+            Some(text),
+            &box_buttons(buttons),
+            cx,
+        );
         async move { answer.await.ok() }
     }
 

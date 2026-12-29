@@ -26,6 +26,7 @@ use matsu_config::unsaved::{DocFile, DocInfo, REJECTED_KEEP, Store, unsaved_dir}
 use matsu_core::buffer::{Document, Eol, Pos};
 use matsu_core::encoding::Encoding;
 use matsu_core::file::TextFile;
+use matsu_i18n::tr;
 
 use super::keeper::{Adopted, adopt_restored, settings_path};
 use super::prefs::prefs;
@@ -59,26 +60,23 @@ impl Restored {
         if self.documents == 0 && self.rejected == 0 {
             return None;
         }
-        let mut text = String::new();
+        let mut sentences = Vec::new();
         if self.documents > 0 {
-            text.push_str(&format!(
-                "前回の未保存の文書を{}件戻しました。",
-                self.documents
-            ));
+            sentences.push(tr!("files-unsaved-restored", count = self.documents));
         }
         if self.changed_files > 0 {
-            text.push_str(&format!(
-                "{}件はディスク上のファイルが変わっています。",
-                self.changed_files
+            sentences.push(tr!(
+                "files-unsaved-restored-changed",
+                count = self.changed_files
             ));
         }
         if self.rejected > 0 {
-            text.push_str(&format!(
-                "{}件は読めなかったため rejected フォルダーに移しました。",
-                self.rejected
+            sentences.push(tr!(
+                "files-unsaved-restored-rejected",
+                count = self.rejected
             ));
         }
-        Some(text)
+        Some(sentences.join(tr!("files-unsaved-restored-separator")))
     }
 }
 

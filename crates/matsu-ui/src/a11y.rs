@@ -14,19 +14,20 @@ use gpui::{
     InspectorElementId, InteractiveElement, IntoElement, LayoutId, Pixels, Role, Stateful,
     StatefulInteractiveElement, Window,
 };
+use matsu_i18n::{Key, key};
 
 use crate::common_settings::model::parse_label;
 use crate::menu_label::BEFORE_SHORTCUT;
 
 /// The name of the text view.
-pub(crate) const EDITOR_NAME: &str = "テキストエディタ";
+pub(crate) const EDITOR_NAME: Key = key!("a11y-editor");
 
 /// The text view: a multi-line text field. Its text runs, the caret and the selection are written
 /// by the hook `a11y_synthetic_children` of the node (`view/a11y_text.rs`), which the caller sets.
 pub(crate) fn editor(element: Stateful<Div>) -> Stateful<Div> {
     element
         .role(Role::MultilineTextInput)
-        .aria_label(EDITOR_NAME)
+        .aria_label(EDITOR_NAME.text())
 }
 
 /// The text view as the keyboard focus of the window for a screen reader. GPUI reports an element
@@ -153,7 +154,9 @@ pub(crate) fn tree_row(
 /// as a menu item is read.
 pub(crate) fn function_row_name(label: &str, shortcut: Option<&str>) -> String {
     match shortcut {
-        Some(shortcut) if !shortcut.is_empty() => format!("{}、{shortcut}", label_name(label)),
+        Some(shortcut) if !shortcut.is_empty() => {
+            format!("{}{}{shortcut}", label_name(label), SEPARATOR.text())
+        }
         _ => label_name(label),
     }
 }
@@ -380,8 +383,10 @@ pub(crate) fn split_menu_label(label: &str) -> (String, Option<String>) {
 }
 
 /// What a screen reader says of a checked popup menu item, and of a gray one.
-const CHECKED: &str = "チェック済み";
-const UNAVAILABLE: &str = "使用不可";
+const CHECKED: Key = key!("a11y-checked");
+const UNAVAILABLE: Key = key!("a11y-unavailable");
+/// Between the name, the shortcut and the state of an item.
+const SEPARATOR: Key = key!("a11y-separator");
 
 /// The content of a popup menu item that MATSU draws itself (`menu_icons::item_element`), as a node
 /// inside the item. gpui-component gives the item node (`MenuItem`) a name only when it draws
@@ -402,10 +407,10 @@ pub(crate) fn popup_item_content(
     for part in shortcut
         .iter()
         .map(String::as_str)
-        .chain(checked.then_some(CHECKED))
-        .chain(disabled.then_some(UNAVAILABLE))
+        .chain(checked.then_some(CHECKED.text()))
+        .chain(disabled.then_some(UNAVAILABLE.text()))
     {
-        spoken.push('、');
+        spoken.push_str(SEPARATOR.text());
         spoken.push_str(part);
     }
     let element = element
@@ -419,7 +424,7 @@ pub(crate) fn popup_item_content(
     if checked {
         element
             .aria_toggled(gpui::Toggled::True)
-            .aria_description(CHECKED)
+            .aria_description(CHECKED.text())
     } else {
         element
     }
@@ -493,7 +498,7 @@ mod tests {
     fn the_text_view_is_a_named_multi_line_text_field() {
         let node = node_of(&editor(gpui::div().id("editor"))).unwrap();
         assert_eq!(node.role(), Role::MultilineTextInput);
-        assert_eq!(node.label(), Some(EDITOR_NAME));
+        assert_eq!(node.label(), Some(EDITOR_NAME.text()));
         // The text is in the children of the node (`view/a11y_text.rs`), not in its value.
         assert_eq!(node.value(), None);
     }
@@ -522,7 +527,7 @@ mod tests {
         let json = cx.update(|window, _| window.debug_a11y_tree_json());
         if let Some(json) = json {
             assert!(json.contains("MultilineTextInput"), "{json}");
-            assert!(json.contains(EDITOR_NAME), "{json}");
+            assert!(json.contains(EDITOR_NAME.text()), "{json}");
         }
     }
 
@@ -544,7 +549,7 @@ mod tests {
         let handle = cx.update(|cx| cx.focus_handle());
         let node = node_of(&focusable_editor(gpui::div().id("editor"), &handle)).unwrap();
         assert_eq!(node.role(), Role::MultilineTextInput);
-        assert_eq!(node.label(), Some(EDITOR_NAME));
+        assert_eq!(node.label(), Some(EDITOR_NAME.text()));
 
         let (_, cx) = cx.add_window_view({
             let handle = handle.clone();
@@ -563,7 +568,7 @@ mod tests {
         let node = node_of(&on).unwrap();
         assert!(node.is_disabled());
         assert_eq!(node.role(), Role::MultilineTextInput);
-        assert_eq!(node.label(), Some(EDITOR_NAME));
+        assert_eq!(node.label(), Some(EDITOR_NAME.text()));
         let off = disabled(editor(gpui::div().id("e")), false);
         assert!(!node_of(&off).unwrap().is_disabled());
         // No id: not in the tree, disabled or not.
@@ -596,7 +601,7 @@ mod tests {
         assert_eq!(checked.role(), Role::Label);
         assert_eq!(checked.label(), Some("折り返し"));
         assert_eq!(checked.value(), Some("折り返し、チェック済み、使用不可"));
-        assert_eq!(checked.description(), Some(CHECKED));
+        assert_eq!(checked.description(), Some(CHECKED.text()));
         assert_eq!(checked.keyboard_shortcut(), None);
         assert_eq!(checked.toggled(), Some(gpui::Toggled::True));
     }

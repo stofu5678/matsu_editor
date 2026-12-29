@@ -7,8 +7,10 @@ use gpui::{App, Context};
 use matsu_commands::command::{Arg, Registration};
 use matsu_config::history::FileEntry;
 use matsu_core::buffer::Pos;
+use matsu_i18n::tr;
 
 use super::EditorView;
+use crate::document::Refused;
 use crate::document::ScanTick;
 use crate::history::HistoryOptions;
 
@@ -107,7 +109,7 @@ impl EditorView {
         }
         self.notice = if tick == ScanTick::Finished {
             let lines = self.document.read(cx).doc().line_count();
-            Some(format!("改行位置を調べ終えました ({lines} 行)"))
+            Some(tr!("files-scan-done", lines = lines))
         } else {
             None
         };
@@ -181,7 +183,7 @@ impl EditorView {
         // that the jump moves to, and the edits are refused until the scan is done.
         let hold = crate::macros::wait::track(cx);
         self.pending_scan_jump = Some((id, reg, args.to_vec(), hold));
-        self.notice = Some("改行位置を調べ終えてから移動します".to_owned());
+        self.notice = Some(tr!("files-scan-jump-waits").to_owned());
         cx.notify();
         true
     }
@@ -190,9 +192,9 @@ impl EditorView {
     /// the status bar says why (an edit beeps and does nothing otherwise).
     pub(super) fn say_why_refused(&mut self, cx: &App) {
         if std::mem::take(&mut self.refused_edit)
-            && let Some(why) = self.document.read(cx).partial_reason("編集")
+            && let Some(why) = self.document.read(cx).partial_reason(Refused::Edit)
         {
-            self.notice = Some(why);
+            self.notice = Some(why.to_owned());
         }
     }
 

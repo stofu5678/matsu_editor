@@ -101,16 +101,16 @@ fn dropping_the_owner_of_a_job_stops_it() {
 
 #[test]
 fn the_status_text_names_the_file_and_the_way_to_stop() {
-    let text = progress_text("保存", Path::new("/work/a.txt"), 3 << 20, 12 << 20);
+    let text = progress_text(Work::Save, Path::new("/work/a.txt"), 3 << 20, 12 << 20);
     assert_eq!(text, "a.txt を保存中 25% (3 / 12 MB) Esc で中止");
     // an unknown total: no percentage and no size, never 100% before anything is done
-    let unknown = progress_text("検査", Path::new("a.txt"), 46 << 20, 0);
+    let unknown = progress_text(Work::Check, Path::new("a.txt"), 46 << 20, 0);
     assert_eq!(unknown, "a.txt を検査中 Esc で中止");
     // a part is never more than the whole
-    let over = progress_text("保存", Path::new("a.txt"), 20 << 20, 10 << 20);
+    let over = progress_text(Work::Save, Path::new("a.txt"), 20 << 20, 10 << 20);
     assert_eq!(over, "a.txt を保存中 100% (10 / 10 MB) Esc で中止");
     // nothing done yet is 0%
-    let start = progress_text("保存", Path::new("a.txt"), 0, 92 << 20);
+    let start = progress_text(Work::Save, Path::new("a.txt"), 0, 92 << 20);
     assert_eq!(start, "a.txt を保存中 0% (0 / 92 MB) Esc で中止");
 }
 
@@ -649,7 +649,7 @@ fn the_wait_goes_on_when_the_view_that_started_the_save_is_gone(cx: &mut TestApp
                         &document,
                         &state,
                         task,
-                        "保存",
+                        Work::Save,
                         &path,
                         (version, generation),
                     )
@@ -954,7 +954,7 @@ fn run_phase(
                 .spawn(cx, async move |cx| {
                     let mut hold = JobEnd::for_view(&weak, cx, &flag).expect("a hold");
                     let seen = called.clone();
-                    let said = super::run(&weak, cx, "検査", &path, &mut hold, move |_, _| {
+                    let said = super::run(&weak, cx, Work::Check, &path, &mut hold, move |_, _| {
                         seen.store(true, Ordering::Relaxed);
                         Ok(())
                     })

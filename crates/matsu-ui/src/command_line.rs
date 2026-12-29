@@ -77,6 +77,8 @@
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 
+use matsu_i18n::tr;
+
 /// The longest type name of `-TYPE=` (`MAX_DOCTYPE_LEN` in `sakura_core/config/maxdata.h`); a
 /// longer name is cut (`CCommandLine::SetDocType`).
 pub(crate) const MAX_DOC_TYPE_LEN: usize = 7;
@@ -559,9 +561,7 @@ pub(crate) fn has_invalid_filename_char(path: &str) -> bool {
 /// `STR_CMDLINE_PARSECMD1`, the box for a file name that was refused (its title is
 /// `FileNameError`).
 pub(crate) fn invalid_name_message(name: &str) -> String {
-    format!(
-        "{name}\r\n上記のファイル名は不正です。ファイル名に \\ / : * ? \" < > | の文字は使えません。 "
-    )
+    format!("{name}\r\n{}", tr!("files-open-invalid-name"))
 }
 
 /// `ParseKanjiCodeFromFileName` (`CCommandLine.cpp`): the digits just before the last `.` of the

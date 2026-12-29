@@ -9,6 +9,8 @@
 //! and `CClipboard::SetText` in `sakura_core/_os/CClipboard.cpp`): a line copy
 //! (`MSDEVLineSelect`) and a box copy (`MSDEVColumnSelect`). [`ClipKind`] is that mark.
 
+use matsu_i18n::tr;
+
 /// The most bytes of the document that one copy or cut takes (ADR-0020, chapter 5 and 9-8): the
 /// selection of a huge file is a range, but the clipboard and the string that carries it into it
 /// are not, so a bigger selection is refused with [`too_big_message`] and nothing is deleted. The
@@ -49,29 +51,34 @@ pub fn mib(bytes: usize) -> usize {
 /// What the editor says when a copy or a cut of `bytes` bytes is refused (Sakura has no limit and
 /// no text for it, ADR-0018 type F; the ADR asks for a refusal that tells the way out).
 pub fn too_big_message(bytes: usize, cut: bool) -> String {
-    format!(
-        "選択範囲が大きすぎる（{} MB。上限は {} MB）ので、{}できません。{}範囲を小さくしてやり直してください。",
-        mib(bytes),
-        mib(copy_limit()),
-        if cut { "切り取り" } else { "コピー" },
-        if cut {
-            "文字は削除していません。"
-        } else {
-            ""
-        },
-    )
+    let (size, max) = (mib(bytes), mib(copy_limit()));
+    if cut {
+        tr!("edit-cut-too-big", size = size, max = max)
+    } else {
+        tr!("edit-copy-too-big", size = size, max = max)
+    }
+}
+
+/// The work of a command that needs the text of a range.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RangeWork {
+    Sort,
+    Merge,
+    Trim,
+    Convert,
 }
 
 /// What the editor says when a command that needs the text of a range, to sort it or to convert
 /// it, is refused because the range has `bytes` bytes or more (the limit is the one of a copy,
-/// ADR-0020; Sakura has no limit and no text for it, ADR-0018 type F). `what` is the name of the
-/// work, for example `並べ替え`.
-pub fn too_big_to_work_on_message(bytes: usize, what: &str) -> String {
-    format!(
-        "対象の範囲が大きすぎる（{} MB。上限は {} MB）ので、{what}できません。文字は変更していません。範囲を小さくしてやり直してください。",
-        mib(bytes),
-        mib(copy_limit()),
-    )
+/// ADR-0020; Sakura has no limit and no text for it, ADR-0018 type F).
+pub fn too_big_to_work_on_message(bytes: usize, work: RangeWork) -> String {
+    let (size, max) = (mib(bytes), mib(copy_limit()));
+    match work {
+        RangeWork::Sort => tr!("edit-sort-too-big", size = size, max = max),
+        RangeWork::Merge => tr!("edit-merge-too-big", size = size, max = max),
+        RangeWork::Trim => tr!("edit-trim-too-big", size = size, max = max),
+        RangeWork::Convert => tr!("edit-convert-too-big", size = size, max = max),
+    }
 }
 
 /// How the text on the clipboard was copied.

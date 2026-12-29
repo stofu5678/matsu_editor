@@ -3,8 +3,8 @@
 //! Two things are decided here for every box, so that the call sites do not have to:
 //!
 //! * The buttons. GPUI's Windows box lets Esc and the close button of the title bar through only
-//!   when one of its buttons is a [`PromptButton::Cancel`], and it makes a plain label (a `&str`)
-//!   an ordinary button. Windows' `MessageBox`, which Sakura uses everywhere
+//!   when one of its buttons is a [`PromptButton::Cancel`]. The call site says which button that is
+//!   ([`BoxButton`]). Windows' `MessageBox`, which Sakura uses everywhere
 //!   (`sakura_core/util/MessageBoxF.cpp`), closes a box with Esc and the close button when it has
 //!   a cancel button (the result is `IDCANCEL`) or only an OK button (the result is `IDOK`), and
 //!   keeps it open when it has Yes / No or Abort / Retry / Ignore. [`windows_buttons`] gives the
@@ -21,9 +21,37 @@ use matsu_i18n::tr;
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Closed;
 
-/// Whether `label` is the label of a cancel button (`キャンセル`, `キャンセル(C)`, `Cancel`).
-fn is_cancel(label: &str) -> bool {
-    label.starts_with("キャンセル") || label.eq_ignore_ascii_case("cancel")
+/// A button of a box: what it does to Esc and the close button, and its label. The label decides nothing: it is in the
+/// language of the program.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum BoxButton<'a> {
+    Ok(&'a str),
+    /// The button that Esc presses (on Windows).
+    Cancel(&'a str),
+    Other(&'a str),
+}
+
+impl BoxButton<'_> {
+    /// OK
+    pub(crate) fn ok() -> Self {
+        Self::Ok(tr!("common-button-ok"))
+    }
+
+    /// キャンセル
+    pub(crate) fn cancel() -> Self {
+        Self::Cancel(tr!("common-box-cancel"))
+    }
+
+    /// はい(Y) and いいえ(N)
+    pub(crate) fn yes_no() -> [Self; 2] {
+        [tr!("common-box-yes"), tr!("common-box-no")].map(Self::Other)
+    }
+
+    /// はい(Y), いいえ(N) and キャンセル
+    pub(crate) fn yes_no_cancel() -> [Self; 3] {
+        let [yes, no] = Self::yes_no();
+        [yes, no, Self::cancel()]
+    }
 }
 
 /// The buttons of a box on Windows. The rules of `MessageBox`:
@@ -32,34 +60,32 @@ fn is_cancel(label: &str) -> bool {
 /// * a box with the OK button only is closed by Esc and the close button as OK (its button is
 ///   given as the cancel one, so that GPUI lets them through; the answer is its index, 0);
 /// * the other boxes (Yes / No, ...) have no Esc.
-pub(crate) fn windows_buttons(labels: &[&str]) -> Vec<PromptButton> {
-    if let [only] = labels
-        && only.eq_ignore_ascii_case("ok")
-    {
-        return vec![PromptButton::cancel(*only)];
+fn windows_buttons(buttons: &[BoxButton<'_>]) -> Vec<PromptButton> {
+    if let [BoxButton::Ok(only)] = *buttons {
+        return vec![PromptButton::cancel(only)];
     }
-    labels
+    buttons
         .iter()
-        .map(|label| {
-            if is_cancel(label) {
-                PromptButton::cancel(*label)
-            } else {
-                PromptButton::from(*label)
-            }
+        .map(|button| match *button {
+            BoxButton::Ok(label) => PromptButton::ok(label),
+            BoxButton::Cancel(label) => PromptButton::cancel(label),
+            BoxButton::Other(label) => PromptButton::new(label),
         })
         .collect()
 }
 
 /// The buttons of a box on this system.
-pub(crate) fn buttons(labels: &[&str]) -> Vec<PromptButton> {
+fn system_buttons(buttons: &[BoxButton<'_>]) -> Vec<PromptButton> {
     if cfg!(windows) {
-        windows_buttons(labels)
-    } else {
-        labels
-            .iter()
-            .map(|label| PromptButton::from(*label))
-            .collect()
+        return windows_buttons(buttons);
     }
+    buttons
+        .iter()
+        .map(|button| match *button {
+            BoxButton::Ok(label) => PromptButton::ok(label),
+            BoxButton::Cancel(label) | BoxButton::Other(label) => PromptButton::new(label),
+        })
+        .collect()
 }
 
 /// Shows a box in `window`. The answer is the index of the button that was pressed.
@@ -68,10 +94,10 @@ pub(crate) fn prompt(
     level: PromptLevel,
     message: &str,
     detail: Option<&str>,
-    labels: &[&str],
+    buttons: &[BoxButton<'_>],
     cx: &mut App,
 ) -> impl Future<Output = Result<usize, Closed>> + use<> {
-    let answer = window.prompt(level, message, detail, &buttons(labels), cx);
+    let answer = window.prompt(level, message, detail, &system_buttons(buttons), cx);
     async move { answer.await.map_err(|_| Closed) }
 }
 
@@ -81,25 +107,10 @@ pub(crate) fn prompt_async(
     level: PromptLevel,
     message: &str,
     detail: Option<&str>,
-    labels: &[&str],
+    buttons: &[BoxButton<'_>],
 ) -> impl Future<Output = Result<usize, Closed>> + use<> {
-    let answer = cx.prompt(level, message, detail, &buttons(labels));
+    let answer = cx.prompt(level, message, detail, &system_buttons(buttons));
     async move { answer.await.map_err(|_| Closed) }
-}
-
-/// The buttons OK (the answer 0) and キャンセル (1) of [`ok_or_cancel`], the same as [`buttons`] makes of the Japanese
-/// labels. Which one is the cancel button is said here and not read from its label, which is in the language of the
-/// program.
-fn ok_and_cancel() -> [PromptButton; 2] {
-    let cancel = tr!("common-box-cancel");
-    [
-        PromptButton::ok(tr!("common-button-ok")),
-        if cfg!(windows) {
-            PromptButton::cancel(cancel)
-        } else {
-            PromptButton::new(cancel)
-        },
-    ]
 }
 
 /// Shows a box with OK and キャンセル in `window`. The answer is 0 for OK.
@@ -110,8 +121,8 @@ pub(crate) fn ok_or_cancel(
     detail: Option<&str>,
     cx: &mut App,
 ) -> impl Future<Output = Result<usize, Closed>> + use<> {
-    let answer = window.prompt(level, message, detail, &ok_and_cancel(), cx);
-    async move { answer.await.map_err(|_| Closed) }
+    let buttons = [BoxButton::ok(), BoxButton::cancel()];
+    prompt(window, level, message, detail, &buttons, cx)
 }
 
 /// The caption of a message box (Sakura shows its own name).
@@ -125,7 +136,7 @@ pub(crate) fn tell(
     detail: Option<&str>,
     cx: &mut App,
 ) {
-    let answer = prompt(window, level, message, detail, &["OK"], cx);
+    let answer = prompt(window, level, message, detail, &[BoxButton::ok()], cx);
     hold(answer, cx);
 }
 
@@ -168,42 +179,52 @@ mod tests {
     }
 
     #[test]
-    fn a_cancel_label_is_the_cancel_button() {
-        for label in ["キャンセル", "キャンセル(C)", "キャンセル(&X)", "Cancel"] {
+    fn the_cancel_button_is_the_one_that_the_caller_says() {
+        for label in ["キャンセル", "キャンセル(C)", "Cancel", "Abbrechen"] {
             assert_eq!(
-                kinds(&windows_buttons(&["保存する(Y)", label])),
+                kinds(&windows_buttons(&[
+                    BoxButton::Other("保存する(Y)"),
+                    BoxButton::Cancel(label)
+                ])),
                 [kind("other", "保存する(Y)"), kind("cancel", label)],
             );
         }
         // The cancel button that is not the last one, too.
         assert_eq!(
-            kinds(&windows_buttons(&["キャンセル", "再実行", "続行"])),
+            kinds(&windows_buttons(&[
+                BoxButton::cancel(),
+                BoxButton::Other("再実行"),
+                BoxButton::Other("続行")
+            ])),
             [
                 kind("cancel", "キャンセル"),
                 kind("other", "再実行"),
                 kind("other", "続行")
             ]
         );
+        // A label alone does not make one.
+        assert_eq!(
+            kinds(&windows_buttons(&[
+                BoxButton::Other("Cancel"),
+                BoxButton::Other("OK")
+            ])),
+            [kind("other", "Cancel"), kind("other", "OK")]
+        );
     }
 
     #[test]
     fn a_box_with_the_ok_button_only_is_closed_by_esc() {
-        assert_eq!(kinds(&windows_buttons(&["OK"])), [kind("cancel", "OK")]);
+        assert_eq!(
+            kinds(&windows_buttons(&[BoxButton::ok()])),
+            [kind("cancel", "OK")]
+        );
     }
 
     #[test]
     fn ok_with_cancel_keeps_its_ok() {
         assert_eq!(
-            kinds(&windows_buttons(&["OK", "キャンセル"])),
+            kinds(&windows_buttons(&[BoxButton::ok(), BoxButton::cancel()])),
             [kind("ok", "OK"), kind("cancel", "キャンセル")]
-        );
-    }
-
-    #[test]
-    fn the_box_with_ok_and_cancel_has_the_buttons_of_their_labels() {
-        assert_eq!(
-            kinds(&ok_and_cancel()),
-            kinds(&buttons(&["OK", "キャンセル"]))
         );
     }
 
@@ -215,13 +236,18 @@ mod tests {
             &["中止", "再試行", "無視"],
             &["消す", "残す"],
         ] {
+            let buttons: Vec<BoxButton> = labels.iter().copied().map(BoxButton::Other).collect();
             assert!(
-                kinds(&windows_buttons(labels))
+                kinds(&windows_buttons(&buttons))
                     .iter()
                     .all(|(kind, _)| *kind == "other"),
                 "{labels:?}"
             );
         }
+        assert_eq!(
+            BoxButton::yes_no(),
+            [BoxButton::Other("はい(Y)"), BoxButton::Other("いいえ(N)")]
+        );
     }
 
     #[test]
@@ -230,7 +256,7 @@ mod tests {
             return;
         }
         assert_eq!(
-            kinds(&buttons(&["OK", "キャンセル"])),
+            kinds(&system_buttons(&[BoxButton::ok(), BoxButton::cancel()])),
             [kind("ok", "OK"), kind("other", "キャンセル")]
         );
     }

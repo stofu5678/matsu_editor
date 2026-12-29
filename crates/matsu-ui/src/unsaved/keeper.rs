@@ -17,6 +17,7 @@ use gpui::{
 };
 use matsu_config::unsaved::{DocInfo, Session, SessionWindow, Store, StoreError};
 use matsu_core::buffer::Eol;
+use matsu_i18n::tr;
 
 use super::prefs::{KeepPrefs, prefs};
 use super::writer::{RETRY_STUCK, Revision, Shared, Snapshot, Writer};
@@ -248,10 +249,7 @@ impl Keeper {
             if !self.told_failure {
                 self.told_failure = true;
                 view.update(cx, |view, cx| {
-                    view.notice = Some(
-                        "保存していない文書のコピーを書けない、または消せないものがあります。"
-                            .to_owned(),
-                    );
+                    view.notice = Some(tr!("files-unsaved-copy-failed").to_owned());
                     cx.notify();
                 });
             }
@@ -394,14 +392,10 @@ impl Keeper {
             None => (State::Unavailable, None),
             Some(path) => match Writer::start(&matsu_config::unsaved::unsaved_dir(path)) {
                 Ok(writer) => (State::Running(writer), None),
-                Err(StoreError::Locked) => (
-                    State::Unavailable,
-                    Some("別のマツエディタが使っているため、保存していない文書を残しません。"),
-                ),
-                Err(StoreError::Io(_)) => (
-                    State::Unavailable,
-                    Some("保存していない文書を残すフォルダーを使えません。"),
-                ),
+                Err(StoreError::Locked) => (State::Unavailable, Some(tr!("files-unsaved-locked"))),
+                Err(StoreError::Io(_)) => {
+                    (State::Unavailable, Some(tr!("files-unsaved-no-folder")))
+                }
             },
         };
         self.state = state;
@@ -433,22 +427,20 @@ pub(crate) fn clear_copies(cx: &mut App) -> Option<&'static str> {
     }
     let ini_path = settings_path(cx);
     cx.update_global::<Keeper, _>(|keeper, _| {
-    keeper.ensure_started(ini_path.as_deref());
-    let mut problem = None;
-    match &keeper.state {
-        State::Running(writer) => writer.clear(),
-        _ => {
-            problem = Some(
-                "別のマツエディタが使っているか、フォルダーを使えないため、残したコピーを消せませんでした。",
-            );
+        keeper.ensure_started(ini_path.as_deref());
+        let mut problem = None;
+        match &keeper.state {
+            State::Running(writer) => writer.clear(),
+            _ => {
+                problem = Some(tr!("files-unsaved-clear-failed"));
+            }
         }
-    }
-    for entry in keeper.entries.values_mut() {
-        entry.forget_copy();
-    }
-    keeper.windows.clear();
-    keeper.last_session = Some(Session::default());
-    problem
+        for entry in keeper.entries.values_mut() {
+            entry.forget_copy();
+        }
+        keeper.windows.clear();
+        keeper.last_session = Some(Session::default());
+        problem
     })
 }
 
@@ -914,8 +906,7 @@ pub(crate) fn tick_window_at(
                 }
                 if plan.warn_too_big {
                     view.update(cx, |view, cx| {
-                        view.notice =
-                            Some("大きいため、保存していない内容を残しません。".to_owned());
+                        view.notice = Some(tr!("files-unsaved-too-big").to_owned());
                         cx.notify();
                     });
                 }
