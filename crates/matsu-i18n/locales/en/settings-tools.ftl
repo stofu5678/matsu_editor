@@ -60,7 +60,7 @@ settings-macro-on-save = Before saving(&S)
 settings-macro-list-number = No.
 settings-macro-list-name = Macro Name
 settings-macro-list-file = File Name
-settings-macro-list-reload = On Run
+settings-macro-list-reload = Reload on Run
 settings-macro-list-auto-run = Auto Run
 
 # The title of the dialog that chooses the folder

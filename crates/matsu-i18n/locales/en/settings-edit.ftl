@@ -296,7 +296,7 @@ settings-support-migemo-dll-ref = (&3)...
 settings-support-migemo-dict = Dict(&I)
 settings-support-migemo-dict-ref = (&4)...
 # The title of the dialog that the button opens
-settings-support-migemo-dict-title = Please select the folder
+settings-support-migemo-dict-title = Please select the folder of the dictionary
 
 ## Texts of MATSU Editor
 

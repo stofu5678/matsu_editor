@@ -163,9 +163,9 @@ plugin-now-stopped = 失敗が続いたので、このプラグインを止め�
 
 plugin-zip-not-zip = ZIPファイルとして読めません
 plugin-zip-zip64 = ZIP64のZIPファイルは扱えません
-plugin-zip-split = 複数に分かれたのZIPファイルは扱えません
-plugin-zip-encrypted = 暗号化されたのZIPファイルは扱えません
-plugin-zip-method = 圧縮方式に対応していないのZIPファイルは扱えません
+plugin-zip-split = 複数に分かれたZIPファイルは扱えません
+plugin-zip-encrypted = 暗号化されたZIPファイルは扱えません
+plugin-zip-method = このZIPファイルの圧縮方式には対応していません
 plugin-zip-too-large = ZIPファイルが大きすぎます（{ $size } MiB まで）
 plugin-zip-too-many-files = ZIPファイルの中のファイルが多すぎます（{ $count } 個まで）
 # $size: for one file; $total: for all of them

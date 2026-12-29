@@ -119,7 +119,7 @@ ai-send-cannot-read =
     送る文字を読めませんでした。
     { $reason }
 ai-send-no-folder =
-    作業用のフォルダを作れませんでした。
+    作業用のフォルダーを作れませんでした。
     { $reason }
 ai-send-declined = 生成 AI に送らないので、送信しませんでした。
 # Another dialog is open. In the AI log too
@@ -151,7 +151,7 @@ ai-confirm-destination = 送り先: { $name }
 ai-confirm-command = コマンド: { $command }
 # The counts, as texts (`12,345`, `24 KB`); the second when there are at least $chars characters
 ai-confirm-counts = { $chars } 文字 / { $lines } 行 / { $size }
-ai-confirm-counts-at-least = { $chars } 以上 文字 / { $lines } 行 / { $size }
+ai-confirm-counts-at-least = { $chars } 文字以上 / { $lines } 行 / { $size }
 # $button: ai-confirm-dont-send
 ai-confirm-large = テキストが大きい（{ $size } を超えています）。本当に全部を送るか確かめてください。初めに選ばれているのは「{ $button }」です。
 # $count: a number as a text (`1,234`)
@@ -177,7 +177,7 @@ ai-confirm-empty = （空）
 # Between the beginning and the end of the text. $count: a number as a text (`1,234`)
 ai-confirm-omitted = （{ $count } 行を省略）
 ai-confirm-partly-checked = 大きいので、秘密に見える行の検査は先頭の一部だけです。文字数は少なく数えています。
-ai-confirm-tools-note = MATSU は、このコマンドのフラグが AI のツールを本当に切るかを確かめられません。
+ai-confirm-tools-note = MATSU Editor は、このコマンドのフラグが AI のツールを本当に切るかを確かめられません。
 ai-confirm-secrets-note = 秘密に見える行の検査は形によるものです。見つけられない秘密もあります。
 # Said by a screen reader
 ai-confirm-text-name = 送る文字

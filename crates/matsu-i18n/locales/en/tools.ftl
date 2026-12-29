@@ -187,7 +187,7 @@ ai-confirm-empty = (empty)
 # Between the beginning and the end of the text. $count: a number as a text (`1,234`)
 ai-confirm-omitted = (lines left out: { $count })
 ai-confirm-partly-checked = The text is large, so only a part at its beginning was checked for lines that look like secrets. The number of characters is counted too low.
-ai-confirm-tools-note = MATSU cannot check whether the flags of this command really turn off the tools of the AI.
+ai-confirm-tools-note = MATSU Editor cannot check whether the flags of this command really turn off the tools of the AI.
 ai-confirm-secrets-note = The check for lines that look like secrets goes by their form. There are also secrets that it cannot find.
 # Said by a screen reader
 ai-confirm-text-name = Text to send
