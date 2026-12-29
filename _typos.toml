@@ -30,6 +30,15 @@ extend-exclude = [
     "crates/matsu-plugin/src/boot/api_gen.el",
     # Files that the oracle opens in other encodings (JIS escape sequences, Latin1 bytes are not words).
     "crates/matsu/tests/sakura_oracle/inputs/",
+    # The texts in languages whose words look like misspelled English ("contient", "exemple"), and their terms.
+    "crates/matsu-i18n/locales/de/",
+    "crates/matsu-i18n/locales/es-ES/",
+    "crates/matsu-i18n/locales/fr/",
+    "crates/matsu-i18n/locales/pt-BR/",
+    "docs/translation/de.md",
+    "docs/translation/es-ES.md",
+    "docs/translation/fr.md",
+    "docs/translation/pt-BR.md",
 ]
 
 [default.extend-words]
