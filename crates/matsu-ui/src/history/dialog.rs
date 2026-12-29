@@ -493,6 +493,8 @@ mod labels {
     use matsu_i18n::{Key, key};
 
     pub(super) const ADD: Key = key!("history-button-add");
+    /// The text before the buttons that delete.
+    pub(super) const DELETE: Key = key!("history-delete");
     pub(super) const ALL: Key = key!("history-button-all");
     pub(super) const NON_FAVORITES: Key = key!("history-button-non-favorites");
     pub(super) const MISSING: Key = key!("history-button-missing");
@@ -1507,18 +1509,6 @@ impl Render for FavoriteDialog {
             })
             .collect();
 
-        let button = |id: &'static str, text: &'static str| {
-            crate::a11y::button(div().id(id), text)
-                .px_3()
-                .h(px(28.))
-                .flex()
-                .items_center()
-                .border_1()
-                .border_color(rgb(0xaaaaaa))
-                .bg(rgb(0xf4f4f4))
-                .cursor_pointer()
-                .child(text)
-        };
         let tab_button = |tab: Tab, active: bool| {
             let mut tab_div = div()
                 .id(("favorite-tab", tab as usize))
@@ -1596,62 +1586,7 @@ impl Render for FavoriteDialog {
                             .context_menu(move |menu, _, cx| right_menu(menu, &menu_owner, cx)),
                     ),
             )
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    // The row is wider than the window at its first size. The Japanese buttons keep the
-                    // picture they had, squeezed into one line.
-                    .when(matsu_i18n::language() != Language::Japanese, |row| {
-                        row.flex_wrap()
-                    })
-                    .when(self.tab.is_editable(), |row| {
-                        row.child(button("add", labels::ADD.text()).on_click(cx.listener(
-                            |this, _: &ClickEvent, window, cx| this.begin_add(window, cx),
-                        )))
-                    })
-                    .child(tr!("history-delete"))
-                    .child(
-                        button("delete-all", labels::ALL.text()).on_click(cx.listener(
-                            |this, _: &ClickEvent, window, cx| this.ask_delete_all(window, cx),
-                        )),
-                    )
-                    .when(self.tab.has_favorites(), |row| {
-                        row.child(
-                            button("delete-non-favorites", labels::NON_FAVORITES.text()).on_click(
-                                cx.listener(|this, _: &ClickEvent, window, cx| {
-                                    this.ask_delete_non_favorites(window, cx);
-                                }),
-                            ),
-                        )
-                    })
-                    .when(self.tab.is_path_list(), |row| {
-                        row.child(button("delete-missing", labels::MISSING.text()).on_click(
-                            cx.listener(|this, _: &ClickEvent, window, cx| {
-                                this.ask_delete_missing(window, cx);
-                            }),
-                        ))
-                    })
-                    .child(button("delete-selected", labels::SELECTED.text()).on_click(
-                        cx.listener(|this, _: &ClickEvent, _, cx| this.delete_selected_rows(cx)),
-                    ))
-                    .when(self.tab.can_add_except(), |row| {
-                        row.child(button("add-except", labels::ADD_EXCEPT.text()).on_click(
-                            cx.listener(|this, _: &ClickEvent, window, cx| {
-                                this.add_selected_to_except(window, cx);
-                            }),
-                        ))
-                    })
-                    .child(div().flex_1())
-                    .child(button("close", labels::CLOSE.text()).on_click(
-                        cx.listener(|this, _: &ClickEvent, window, _| this.close(window)),
-                    ))
-                    .child(
-                        button("help", labels::HELP.text())
-                            .on_click(|_: &ClickEvent, _, cx| open_help(cx)),
-                    ),
-            )
+            .child(self.render_buttons(matsu_i18n::language(), cx))
             .child(
                 div()
                     .id("favorite-message")
@@ -1659,6 +1594,97 @@ impl Render for FavoriteDialog {
                     .child(self.notice.text().to_owned()),
             )
             .when_some(panel, |root, panel| root.child(panel))
+    }
+}
+
+impl FavoriteDialog {
+    /// The row of buttons under the list, in `language`. What does not fit goes to a second line; 閉じる and ヘルプ
+    /// stay together at the right edge of the line they are on.
+    pub(crate) fn render_buttons(
+        &self,
+        language: Language,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
+        let button = |id: &'static str, text: &'static str| {
+            crate::a11y::button(div().id(id), text)
+                .debug_selector(move || format!("favorite-button-{id}"))
+                .flex_none()
+                .px_3()
+                .h(px(28.))
+                .flex()
+                .items_center()
+                .border_1()
+                .border_color(rgb(0xaaaaaa))
+                .bg(rgb(0xf4f4f4))
+                .cursor_pointer()
+                .child(text)
+        };
+        div()
+            .flex()
+            .items_center()
+            .gap_2()
+            .flex_wrap()
+            .when(self.tab.is_editable(), |row| {
+                row.child(button("add", labels::ADD.text_for(language)).on_click(
+                    cx.listener(|this, _: &ClickEvent, window, cx| this.begin_add(window, cx)),
+                ))
+            })
+            .child(labels::DELETE.text_for(language))
+            .child(
+                button("delete-all", labels::ALL.text_for(language)).on_click(
+                    cx.listener(|this, _: &ClickEvent, window, cx| this.ask_delete_all(window, cx)),
+                ),
+            )
+            .when(self.tab.has_favorites(), |row| {
+                row.child(
+                    button(
+                        "delete-non-favorites",
+                        labels::NON_FAVORITES.text_for(language),
+                    )
+                    .on_click(cx.listener(
+                        |this, _: &ClickEvent, window, cx| {
+                            this.ask_delete_non_favorites(window, cx);
+                        },
+                    )),
+                )
+            })
+            .when(self.tab.is_path_list(), |row| {
+                row.child(
+                    button("delete-missing", labels::MISSING.text_for(language)).on_click(
+                        cx.listener(|this, _: &ClickEvent, window, cx| {
+                            this.ask_delete_missing(window, cx);
+                        }),
+                    ),
+                )
+            })
+            .child(
+                button("delete-selected", labels::SELECTED.text_for(language)).on_click(
+                    cx.listener(|this, _: &ClickEvent, _, cx| this.delete_selected_rows(cx)),
+                ),
+            )
+            .when(self.tab.can_add_except(), |row| {
+                row.child(
+                    button("add-except", labels::ADD_EXCEPT.text_for(language)).on_click(
+                        cx.listener(|this, _: &ClickEvent, window, cx| {
+                            this.add_selected_to_except(window, cx);
+                        }),
+                    ),
+                )
+            })
+            .child(
+                div()
+                    .flex()
+                    .flex_none()
+                    .gap_2()
+                    .ml_auto()
+                    .child(button("close", labels::CLOSE.text_for(language)).on_click(
+                        cx.listener(|this, _: &ClickEvent, window, _| this.close(window)),
+                    ))
+                    .child(
+                        button("help", labels::HELP.text_for(language))
+                            .on_click(|_: &ClickEvent, _, cx| open_help(cx)),
+                    ),
+            )
     }
 }
 

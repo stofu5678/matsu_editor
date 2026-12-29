@@ -519,7 +519,7 @@ impl OutlinePane {
         let mut tree = Vec::new();
         let clip_text;
         if java_tree {
-            prepare_append_texts(&mut analysis.items, matsu_i18n::language());
+            prepare_append_texts(&mut analysis.items, analysis.language);
             // COBOL is the same tree without the class texts (`SetTreeJava(..., FALSE)`)
             tree = build_java_tree(&analysis.items, kind != OutlineKind::Cobol);
             clip_text = clip_text_java(&analysis.items, file_path);
@@ -1477,11 +1477,10 @@ impl Render for OutlinePane {
             };
             let head =
                 |id: &'static str, text: String, column: ListColumn| {
-                    div()
-                        .id(id)
+                    list_column(div().id(id), column)
+                        .debug_selector(move || id.to_owned())
                         .role(gpui::Role::ColumnHeader)
                         .aria_label(plain_header(&text))
-                        .px_1()
                         .cursor_pointer()
                         .child(text)
                         .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
@@ -1491,42 +1490,30 @@ impl Render for OutlinePane {
             div()
                 .flex()
                 .bg(rgb(0xe8e8e8))
-                .child(
-                    head(
-                        "outline-col-row",
-                        format!("{}{}", tr!("outline-column-line"), sorted(ListColumn::Row)),
-                        ListColumn::Row,
-                    )
-                    .w(px(52.)),
-                )
-                .child(
-                    head(
-                        "outline-col-col",
-                        format!(
-                            "{}{}",
-                            tr!("outline-column-column"),
-                            sorted(ListColumn::Col)
-                        ),
-                        ListColumn::Col,
-                    )
-                    .w(px(40.)),
-                )
-                .child(
-                    head(
-                        "outline-col-name",
-                        format!("{name}{}", sorted(ListColumn::Name)),
-                        ListColumn::Name,
-                    )
-                    .flex_1(),
-                )
-                .child(
-                    head(
-                        "outline-col-remark",
-                        sorted(ListColumn::Remark).trim().to_owned(),
-                        ListColumn::Remark,
-                    )
-                    .w(px(120.)),
-                )
+                .child(head(
+                    "outline-col-row",
+                    format!("{}{}", tr!("outline-column-line"), sorted(ListColumn::Row)),
+                    ListColumn::Row,
+                ))
+                .child(head(
+                    "outline-col-col",
+                    format!(
+                        "{}{}",
+                        tr!("outline-column-column"),
+                        sorted(ListColumn::Col)
+                    ),
+                    ListColumn::Col,
+                ))
+                .child(head(
+                    "outline-col-name",
+                    format!("{name}{}", sorted(ListColumn::Name)),
+                    ListColumn::Name,
+                ))
+                .child(head(
+                    "outline-col-remark",
+                    sorted(ListColumn::Remark).trim().to_owned(),
+                    ListColumn::Remark,
+                ))
         });
 
         let count = self.rows.len();
@@ -1676,6 +1663,29 @@ impl Render for OutlinePane {
     }
 }
 
+/// The width of the column of the remarks: the longest usual ones (`■Package Specification`,
+/// `プロシージャ宣言（パブリック）`) fit. A narrow pane gives it [`REMARK_SHARE`] at most, so that the names
+/// keep a place.
+const REMARK_WIDTH: f32 = 208.;
+/// The most of the width of the pane that the remarks take.
+const REMARK_SHARE: f32 = 0.42;
+
+/// The place of a column of a list: the heads and the rows both take it from here. A name or a remark that does not
+/// fit is cut with an ellipsis and stays on its line.
+fn list_column<E: Styled>(element: E, column: ListColumn) -> E {
+    let element = element.px_1();
+    match column {
+        ListColumn::Row => element.w(px(52.)).flex_none(),
+        ListColumn::Col => element.w(px(40.)).flex_none(),
+        ListColumn::Name => element.flex_1().min_w_0().truncate(),
+        ListColumn::Remark => element
+            .w(px(REMARK_WIDTH))
+            .max_w(gpui::relative(REMARK_SHARE))
+            .flex_none()
+            .truncate(),
+    }
+}
+
 /// The name of a column header without the mark that shows it is the sort column (` *`); the
 /// remarks column has no title in the list, Sakura calls it 備考.
 fn plain_header(text: &str) -> String {
@@ -1733,21 +1743,22 @@ impl OutlinePane {
                 &list_row_name(line_no, col, &row.label, remark),
                 selected,
             )
-            .child(div().w(px(52.)).px_1().child(line_no.clone()))
-            .child(div().w(px(40.)).px_1().child(col.clone()))
-            .child(
-                div()
-                    .flex_1()
-                    .px_1()
-                    .overflow_hidden()
-                    .child(row.label.clone()),
-            )
-            .child(
-                div()
-                    .w(px(120.))
-                    .px_1()
-                    .overflow_hidden()
-                    .child(remark.clone()),
+            // A row of a `uniform_list` that is a flex box is only as wide as what is in it: without the width
+            // the columns are not under their heads.
+            .w_full()
+            .debug_selector(move || format!("outline-row-{index}"))
+            .children(
+                [
+                    (ListColumn::Row, line_no),
+                    (ListColumn::Col, col),
+                    (ListColumn::Name, &row.label),
+                    (ListColumn::Remark, remark),
+                ]
+                .map(|(column, text)| {
+                    list_column(div(), column)
+                        .debug_selector(move || format!("outline-row-{index}-{column:?}"))
+                        .child(text.clone())
+                }),
             ),
             None => {
                 let arrow = if !row.has_children {

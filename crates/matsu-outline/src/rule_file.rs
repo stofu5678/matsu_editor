@@ -58,7 +58,7 @@
 use std::ops::Range;
 
 use matsu_core::encoding::Encoding;
-use matsu_i18n::tr;
+use matsu_i18n::{Language, tr};
 use matsu_regex::{
     GroupNames, Onigmo, Options, PatternError, Regex, RegexEngine, ReplacementTemplate,
     ends_with_escape, make_pattern_alternate,
@@ -344,21 +344,22 @@ struct Compiled {
 }
 
 /// `STR_DOCOUTLINE_REGEX` of `sakura_rc.rc`.
-fn regex_error(rule: &Rule, message: &str) -> String {
+fn regex_error(rule: &Rule, message: &str, language: Language) -> String {
     let shown = if rule.replace_mode {
         format!("{}\n{}", rule.match_text, rule.replace)
     } else {
         rule.match_text.clone()
     };
-    tr!("outline-rule-regex-error", rule = shown, reason = message)
+    tr!("outline-rule-regex-error", rule = shown, reason = message; language)
 }
 
 /// `CBregexp::Compile` of a rule.
-fn compile(rule: &Rule) -> Result<Compiled, String> {
+fn compile(rule: &Rule, language: Language) -> Result<Compiled, String> {
     if ends_with_escape(&rule.match_text) {
         return Err(regex_error(
             rule,
             &PatternError::UnmatchedSeparator.to_string(),
+            language,
         ));
     }
     let prepared = make_pattern_alternate(&rule.match_text);
@@ -370,11 +371,11 @@ fn compile(rule: &Rule) -> Result<Compiled, String> {
     };
     let regex = Onigmo
         .compile(&prepared, options)
-        .map_err(|e| regex_error(rule, e.message()))?;
+        .map_err(|e| regex_error(rule, e.message(), language))?;
     let template = if rule.replace_mode {
         let names = GroupNames::scan(&prepared, options.extended, regex.capture_count());
         let template = ReplacementTemplate::parse(&rule.replace, &names, regex.capture_count())
-            .map_err(|e| regex_error(rule, &e.to_string()))?;
+            .map_err(|e| regex_error(rule, &e.to_string(), language))?;
         Some(template)
     } else {
         None
@@ -443,8 +444,12 @@ impl Compiled {
 }
 
 /// `MakeFuncList_RuleFile`: the outline of the lines by the rule file `file` (its bytes; `None` when
-/// the file cannot be opened).
-pub fn make_func_list_rule_file(src: &dyn LineSource, file: Option<&[u8]>) -> RuleFileOutline {
+/// the file cannot be opened). The message of an error is in `language`.
+pub fn make_func_list_rule_file(
+    src: &dyn LineSource,
+    file: Option<&[u8]>,
+    language: Language,
+) -> RuleFileOutline {
     let mut result = RuleFileOutline::default();
     let Some(file) = file else {
         return result;
@@ -466,7 +471,7 @@ pub fn make_func_list_rule_file(src: &dyn LineSource, file: Option<&[u8]>) -> Ru
                 compiled.push(None);
                 continue;
             }
-            match compile(rule) {
+            match compile(rule, language) {
                 Ok(c) => compiled.push(Some(c)),
                 Err(message) => {
                     result.error = Some(message);

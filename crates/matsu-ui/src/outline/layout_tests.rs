@@ -671,3 +671,59 @@ fn a_window_that_loads_a_file_restores_the_pane_of_the_type_of_that_file(cx: &mu
     assert!(pane(cx, handle).is_some(), "the pane of the type is open");
     let _ = std::fs::remove_file(&file);
 }
+
+/// The heads of a list and the columns of its rows, and a name and a remark that are too long for them.
+#[gpui::test]
+fn the_columns_of_a_list_are_under_their_heads(cx: &mut TestAppContext) {
+    let long = "x".repeat(120);
+    let text = format!(
+        "Private Sub A()\nEnd Sub\nPrivate Declare Function {long} Lib \"k\" () As Long\n\
+         Private Static Property Get B() As Long\nEnd Property\n"
+    );
+    let handle = window(cx, &text, "a.bas");
+    run(cx, handle, "F_OUTLINE");
+    let pane = pane(cx, handle).expect("the pane");
+    let count = pane.read_with(cx, |p, _| p.rows().len());
+    assert_eq!(count, 3);
+    for width in [1500., 700.] {
+        let vcx = visual(cx, handle);
+        vcx.simulate_resize(size(px(width), px(600.)));
+        vcx.run_until_parked();
+        let mut bounds = |selector: String| {
+            vcx.debug_bounds(selector.clone().leak())
+                .unwrap_or_else(|| panic!("{selector} is painted"))
+        };
+        let pane = bounds("outline-pane-box".to_owned());
+        for (id, column) in [
+            ("outline-col-row", ListColumn::Row),
+            ("outline-col-col", ListColumn::Col),
+            ("outline-col-name", ListColumn::Name),
+            ("outline-col-remark", ListColumn::Remark),
+        ] {
+            let head = bounds(id.to_owned());
+            for index in 0..count {
+                let cell = bounds(format!("outline-row-{index}-{column:?}"));
+                assert!(
+                    near(cell.left(), head.left()),
+                    "{width}: {column:?} {index}"
+                );
+                assert!(
+                    near(cell.right(), head.right()),
+                    "{width}: {column:?} {index}"
+                );
+                // one line of text: a second one would be drawn over the next row
+                assert!(cell.size.height <= px(22.), "{width}: {column:?} {index}");
+            }
+        }
+        for index in 0..count {
+            let row = bounds(format!("outline-row-{index}"));
+            assert_eq!(row.size.height, px(20.));
+            assert!(
+                f32::from(pane.right() - row.right()) < 8.,
+                "{width}: {index}"
+            );
+        }
+        let name = bounds("outline-col-name".to_owned());
+        assert!(name.size.width > px(60.), "{width}: the names keep a place");
+    }
+}

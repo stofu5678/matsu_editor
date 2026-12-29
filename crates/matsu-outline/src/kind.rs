@@ -249,6 +249,9 @@ pub struct Analysis {
     /// A message for the user (a regular expression of the rule file that cannot be compiled;
     /// `ErrorMessage( STR_DOCOUTLINE_REGEX )`). The list is empty then.
     pub error: Option<String>,
+    /// The language of the words in the names of the items ([`Request::language`]): what is added to the names
+    /// later (`prepare_append_texts`) is in it too.
+    pub language: Language,
 }
 
 /// Runs the analyzer of `request.kind` on the lines of `src`.
@@ -300,7 +303,11 @@ pub fn analyze(src: &dyn LineSource, request: &Request<'_>) -> Analysis {
         OutlineKind::Tex => crate::tex::make_topic_list_tex(src),
         OutlineKind::Erlang => crate::erlang::make_func_list_erlang(src),
         OutlineKind::RuleFile => {
-            let outline = crate::rule_file::make_func_list_rule_file(src, request.rule_file);
+            let outline = crate::rule_file::make_func_list_rule_file(
+                src,
+                request.rule_file,
+                request.language,
+            );
             title = outline.title;
             error = outline.error;
             outline.items
@@ -311,5 +318,6 @@ pub fn analyze(src: &dyn LineSource, request: &Request<'_>) -> Analysis {
         kind,
         title,
         error,
+        language: request.language,
     }
 }

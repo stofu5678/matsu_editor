@@ -4,9 +4,13 @@
 //! None of these tests touches a path of the operating system or a line ending: the paths are
 //! written in the text (`/x/c`) and only compared as text.
 
-use gpui::{Entity, Modifiers, MouseButton, TestAppContext, VisualTestContext};
+use gpui::{
+    Context, Entity, IntoElement, Modifiers, MouseButton, ParentElement as _, Render, Styled as _,
+    TestAppContext, VisualTestContext, Window, div, px, size,
+};
 use matsu_config::history::{FileEntry, History};
 use matsu_config::settings::EditableList as _;
+use matsu_i18n::Language;
 
 use super::dialog::{
     Column, FavoriteDialog, Notice, RightAct, RightRow, Row, Sort, Tab, display_order,
@@ -431,4 +435,84 @@ fn edit_takes_the_first_selected_row_as_the_list_shows_it(cx: &mut TestAppContex
         dialog.read_with(cx, |d, _| d.editing_text().map(str::to_owned)),
         Some("a".to_owned())
     );
+}
+
+// ---- the row of buttons ----
+
+/// The row of buttons as the window has it at its first size, in a language: the program of the tests is in
+/// Japanese.
+struct Buttons {
+    dialog: Entity<FavoriteDialog>,
+    language: Language,
+}
+
+impl Render for Buttons {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let language = self.language;
+        let row = self.dialog.update(cx, |dialog, cx| {
+            dialog.render_buttons(language, cx).into_any_element()
+        });
+        div().size_full().p_3().text_size(px(14.)).child(row)
+    }
+}
+
+/// Every button of the row is whole and in the window, and 閉じる and ヘルプ are at its right edge. Returns
+/// whether the row has one line.
+fn buttons_are_in_the_window(cx: &mut VisualTestContext, ids: &[&str], what: &str) -> bool {
+    let mut bounds = |id: &str| {
+        let selector: &'static str = format!("favorite-button-{id}").leak();
+        cx.debug_bounds(selector)
+            .unwrap_or_else(|| panic!("{what}: {id} is painted"))
+    };
+    let (close, help) = (bounds("close"), bounds("help"));
+    assert_eq!(close.top(), help.top(), "{what}");
+    assert_eq!(help.right(), px(760. - 12.), "{what}");
+    let mut one_line = true;
+    for id in ids {
+        let button = bounds(id);
+        assert!(button.left() >= px(12.), "{what}: {id}");
+        assert!(button.right() <= px(760. - 12.), "{what}: {id}");
+        assert_eq!(button.size.height, px(28.), "{what}: {id}");
+        assert!(button.bottom() <= px(460.), "{what}: {id}");
+        if button.top() == close.top() {
+            assert!(button.right() < close.left(), "{what}: {id}");
+        } else {
+            assert!(button.bottom() <= close.top(), "{what}: {id}");
+            one_line = false;
+        }
+    }
+    one_line
+}
+
+#[gpui::test]
+fn the_buttons_are_in_the_window_at_its_first_size(cx: &mut TestAppContext) {
+    let (dialog, cx) = setup(cx, sample());
+    let first_size = size(px(760.), px(460.));
+    let tabs: [(Tab, &[&str]); 2] = [
+        (
+            Tab::Files,
+            &[
+                "delete-all",
+                "delete-non-favorites",
+                "delete-missing",
+                "delete-selected",
+                "add-except",
+            ],
+        ),
+        (Tab::Search, &["add", "delete-all", "delete-selected"]),
+    ];
+    for (tab, ids) in tabs {
+        dialog.update(cx, |d, cx| d.select_tab(tab, cx));
+        cx.simulate_resize(first_size);
+        cx.run_until_parked();
+        buttons_are_in_the_window(cx, ids, &format!("the dialog, {tab:?}"));
+        for language in Language::ALL {
+            let dialog = dialog.clone();
+            let (_, cx) = cx.add_window_view(move |_, _| Buttons { dialog, language });
+            cx.simulate_resize(first_size);
+            cx.run_until_parked();
+            let one_line = buttons_are_in_the_window(cx, ids, &format!("{language:?}, {tab:?}"));
+            assert_eq!(one_line, tab == Tab::Search, "{language:?}, {tab:?}");
+        }
+    }
 }

@@ -105,6 +105,7 @@ impl OutlinePane {
                     kind: OutlineKind::List,
                     title: None,
                     error: Some(HUGE_FILE_MESSAGE.text().to_owned()),
+                    language: matsu_i18n::language(),
                 })
             } else {
                 run_plug(&this, &view, code, generation, cx).await
