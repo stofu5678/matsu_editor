@@ -446,7 +446,7 @@ fn encrypted_zip64_and_other_methods_are_refused() {
     bytes[eocd + 16..eocd + 20].copy_from_slice(&u32::MAX.to_le_bytes());
     assert_eq!(
         ZipPlugin::from_bytes(bytes).unwrap_err(),
-        ZipError::Unsupported("ZIP64")
+        ZipError::Unsupported(Unsupported::Zip64)
     );
 }
 

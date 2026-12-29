@@ -25,7 +25,7 @@ use gpui::{
     IntoElement, KeyDownEvent, ParentElement, Render, SharedString,
     StatefulInteractiveElement as _, Styled, WeakEntity, Window, div, px, rgb, rgba,
 };
-use matsu_core::ai_send::{LARGE_TEXT_BYTES, PreviewLine, TextPreview};
+use matsu_core::ai_send::{LARGE_TEXT_BYTES, PreviewLine, SecretKind, TextPreview};
 use matsu_i18n::{Key, key, tr};
 
 use crate::view::EditorView;
@@ -259,6 +259,23 @@ fn numbered(line: &PreviewLine) -> String {
     format!("{:>5} | {}", line.number, line.text)
 }
 
+/// The name of a kind of secret.
+fn secret_name(kind: SecretKind) -> &'static str {
+    match kind {
+        SecretKind::ApiKey => tr!("ai-confirm-secret-api-key"),
+        SecretKind::GitHubToken => tr!("ai-confirm-secret-github"),
+        SecretKind::GitLabToken => tr!("ai-confirm-secret-gitlab"),
+        SecretKind::AwsAccessKey => tr!("ai-confirm-secret-aws"),
+        SecretKind::PrivateKey => tr!("ai-confirm-secret-private-key"),
+        SecretKind::SlackToken => tr!("ai-confirm-secret-slack"),
+        SecretKind::GoogleApiKey => tr!("ai-confirm-secret-google"),
+        SecretKind::StripeKey => tr!("ai-confirm-secret-stripe"),
+        SecretKind::Jwt => tr!("ai-confirm-secret-jwt"),
+        SecretKind::BearerToken => tr!("ai-confirm-secret-bearer"),
+        SecretKind::UrlPassword => tr!("ai-confirm-secret-url-password"),
+    }
+}
+
 /// What the window shows of `request`, between its title and its buttons: the lead, the destination, the command,
 /// the counts, the warnings and the head and tail of the text. The window of mode b (`crate::ai_ask`) shows the same.
 pub(crate) fn details(request: &Request) -> gpui::Stateful<gpui::Div> {
@@ -330,7 +347,7 @@ pub(crate) fn details(request: &Request) -> gpui::Stateful<gpui::Div> {
                 count = count_text(preview.secret_lines_total),
             ));
         for line in &preview.secrets {
-            let kinds: Vec<&str> = line.kinds.iter().map(|k| k.label()).collect();
+            let kinds: Vec<&str> = line.kinds.iter().map(|&k| secret_name(k)).collect();
             warning = warning.child(tr!(
                 "ai-confirm-secret-line",
                 line = line.number,

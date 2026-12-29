@@ -29,6 +29,7 @@ use matsu_commands::plugin_commands::{self, plug_code};
 use matsu_config::plugins::consent::{Consent, ConsentFile};
 use matsu_config::plugins::def::Jack;
 use matsu_config::plugins::{DEFAULT_LANGUAGE, PluginState};
+use matsu_i18n::tr;
 use matsu_outline::{FuncInfo, FuncInfoArr, list_type};
 use matsu_plugin::Value;
 use matsu_plugin::plugin_host::Outcome;
@@ -200,8 +201,12 @@ impl Collected {
         let failure = match &self.ending {
             Some(Ending::Done(Outcome::Ok)) => None,
             Some(Ending::Done(outcome)) => Some(describe_failure(&self.label, outcome, limit)),
-            Some(Ending::Refused(reason)) => Some(format!("プラグイン {}: {reason}", self.label)),
-            None => Some(format!("プラグイン {}: 終わる前に中止しました", self.label)),
+            Some(Ending::Refused(reason)) => Some(tr!(
+                "plugin-message",
+                name = self.label.as_str(),
+                message = reason.as_str(),
+            )),
+            None => Some(tr!("plugin-ended-early", name = self.label.as_str())),
         };
         let kind = matsu_outline::OutlineKind::from_list_type(self.list_type);
         match failure {
@@ -313,9 +318,14 @@ fn describe_failure(label: &str, outcome: &Outcome, limit: std::time::Duration) 
     match outcome {
         Outcome::Failed(text) | Outcome::Died(text) => {
             let first = text.lines().next().unwrap_or_default();
-            format!("プラグイン {label}: {what}: {first}")
+            tr!(
+                "plugin-failed-because",
+                name = label,
+                result = what,
+                reason = first,
+            )
         }
-        _ => format!("プラグイン {label}: {what}"),
+        _ => tr!("plugin-message", name = label, message = what),
     }
 }
 

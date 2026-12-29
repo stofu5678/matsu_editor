@@ -52,6 +52,7 @@ use std::time::Duration;
 use gpui::{App, AsyncApp, AsyncWindowContext, Entity, EntityId, WeakEntity};
 use matsu_config::plugins::def::Jack;
 use matsu_config::plugins::{DEFAULT_LANGUAGE, PluginState};
+use matsu_i18n::tr;
 
 use crate::app::Workspace;
 use crate::macros::plugin_call::{self, Prepared, Turn};
@@ -62,9 +63,6 @@ const WAIT_NOTICE_AFTER: Duration = Duration::from_millis(300);
 
 /// How often the waits look again.
 const TICK: Duration = Duration::from_millis(10);
-
-/// What the window says while it waits for a plugin.
-const WAITING: &str = "プラグインを待っています";
 
 /// The plugins that may run, in the order of the table, with their folders. Empty when plugins are off.
 fn running_folders(cx: &mut App) -> Vec<String> {
@@ -206,25 +204,28 @@ async fn run_calls(
         }
         // The call is on its way; the window is free to paint meanwhile.
         let mut waited = Duration::ZERO;
-        let mut told = false;
+        // What the window says while it waits, once it says so.
+        let mut told: Option<&str> = None;
         while view
             .read_with(cx, |view, _| view.plugin_call_running())
             .unwrap_or(false)
         {
             cx.background_executor().timer(TICK).await;
             waited += TICK;
-            if !told && waited >= WAIT_NOTICE_AFTER {
-                told = true;
+            if told.is_none() && waited >= WAIT_NOTICE_AFTER {
+                let waiting = tr!("plugin-waiting");
+                told = Some(waiting);
                 view.update(cx, |view, cx| {
-                    view.notice = Some(WAITING.to_owned());
+                    view.notice = Some(waiting.to_owned());
                     cx.notify();
                 })
                 .ok();
             }
         }
-        if told {
+        if told.is_some() {
             view.update(cx, |view, cx| {
-                if view.notice.as_deref() == Some(WAITING) {
+                // Another message that came meanwhile stays.
+                if view.notice.as_deref() == told {
                     view.notice = None;
                     cx.notify();
                 }

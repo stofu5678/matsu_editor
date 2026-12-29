@@ -52,6 +52,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, ExitStatus, Stdio};
 use std::time::{Duration, Instant};
 
+use matsu_i18n::tr;
+
 use super::super::{Applied, Change, TypeState};
 use super::mime_map::{Mime, MimeDb, mimes_of_in, own_type_by_name, own_type_names, packages_xml};
 use super::mimeapps::{Edit, Section, edit, ids};
@@ -307,10 +309,7 @@ pub(crate) fn run_with_deadline(mut command: Command, limit: Duration) -> io::Re
 fn not_installed() -> io::Error {
     io::Error::new(
         io::ErrorKind::NotFound,
-        format!(
-            "{DESKTOP_ID} が見つかりません。.deb か .rpm で MATSU Editor を入れるか、tar.gz の README.txt の\
-             とおり、このファイルを ~/.local/share/applications/ に置いてください。"
-        ),
+        tr!("system-association-not-installed", file = DESKTOP_ID),
     )
 }
 
@@ -493,8 +492,7 @@ fn lock(dirs: &Dirs, wait: Duration) -> io::Result<fs::File> {
             Err(fs::TryLockError::WouldBlock) => {
                 return Err(io::Error::new(
                     io::ErrorKind::WouldBlock,
-                    "もう 1 つの MATSU Editor が、同じ関連付けを変えています。\
-                     終わってから、もう一度押してください。",
+                    tr!("system-association-busy"),
                 ));
             }
             Err(fs::TryLockError::Error(e)) => return Err(e),

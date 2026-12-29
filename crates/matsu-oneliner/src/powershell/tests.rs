@@ -112,9 +112,13 @@ fn the_script_has_the_parts_in_order_and_no_placeholder() {
     assert!(at("FromBase64String") < at(DECIDE));
     assert!(at(DECIDE) < at(RUN));
     assert!(at(RUN) < at("Out-Default"));
-    assert!(text.contains(HINT));
+    assert!(text.contains(HINT.text()));
     assert!(!text.contains("@@HINT@@"));
-    assert!(!HINT.contains('\''));
+    for language in matsu_i18n::Language::ALL {
+        // PowerShell takes the typographic ones for a quote too
+        let hint = HINT.text_for(language);
+        assert!(!hint.contains(['\'', '‘', '’', '‚', '‛']), "{hint}");
+    }
 }
 
 #[test]

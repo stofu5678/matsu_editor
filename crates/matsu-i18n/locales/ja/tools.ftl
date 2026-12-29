@@ -95,6 +95,9 @@ oneliner-error-cannot-insert =
 # Lines of the output window. The code writes a `#` before the first.
 oneliner-stderr = 標準エラー出力
 oneliner-truncated = (以降は省略しました)
+# A hint that PowerShell writes after the error of a line that does not use $input. The code of a script has it in single
+# quotation marks: no text can have a ' in it.
+oneliner-powershell-hint = 選択範囲は $input で読めます（例: $input | ForEach-Object {"{"} $_.ToUpper() {"}"}）
 oneliner-document-changed = 文書が変わったので、結果を入れませんでした。
 # Why a run has no answer, in the AI log
 oneliner-log-busy = 別のコマンドを実行中だったので、実行しませんでした。
@@ -150,6 +153,18 @@ ai-confirm-secrets = 警告: 秘密（API キー、トークン、秘密鍵な�
 # $kinds: names of kinds of secrets, with ai-confirm-secret-separator between them; $text: the line
 ai-confirm-secret-line = { $line } 行目 ({ $kinds }): { $text }
 ai-confirm-secret-separator = 、
+# The names of the kinds
+ai-confirm-secret-api-key = API キー (sk-)
+ai-confirm-secret-github = GitHub のトークン
+ai-confirm-secret-gitlab = GitLab のトークン
+ai-confirm-secret-aws = AWS のアクセスキー
+ai-confirm-secret-private-key = 秘密鍵
+ai-confirm-secret-slack = Slack のトークン
+ai-confirm-secret-google = Google の API キー
+ai-confirm-secret-stripe = Stripe のキー
+ai-confirm-secret-jwt = JWT
+ai-confirm-secret-bearer = Bearer トークン
+ai-confirm-secret-url-password = URL の中のパスワード
 ai-confirm-more-secrets = ほか { $count } 行
 ai-confirm-text = 送る文字（最初と最後。秘密に見える部分は伏せています）
 ai-confirm-empty = （空）

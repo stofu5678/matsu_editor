@@ -63,6 +63,8 @@
 //!   the standard error ([`HINT`]) that says the selection is read with `$input`. The standard
 //!   error is shown in the output window and never goes into the document.
 
+use matsu_i18n::{Key, key};
+
 /// What comes before the line of the user: the settings, and the text read into `$__matsu_lines`.
 pub const PRELUDE: &str = r#"$ProgressPreference = 'SilentlyContinue'
 try { if ($PSStyle) { $PSStyle.OutputRendering = 'PlainText' } } catch {}
@@ -136,9 +138,9 @@ exit 0
 "#;
 
 /// The hint written to the standard error when a line that does not use `$input` fails. The
-/// epilogue has it where `@@HINT@@` is. It has no single quote (the script writes it in one).
-pub const HINT: &str =
-    "選択範囲は $input で読めます（例: $input | ForEach-Object { $_.ToUpper() }）";
+/// epilogue has it where `@@HINT@@` is. It has no single quote in any language (the script writes it
+/// in one).
+pub const HINT: Key = key!("oneliner-powershell-hint");
 
 /// The commands, and their aliases in Windows PowerShell 5.1 and PowerShell 7, that only filter or
 /// reshape what they are piped, in lower case. A line whose first command is one of them is given
@@ -211,7 +213,7 @@ pub fn script(line: &str) -> String {
     text.push_str(")\n");
     text.push_str(DECIDE);
     text.push_str(RUN);
-    text.push_str(&EPILOGUE.replace("@@HINT@@", HINT));
+    text.push_str(&EPILOGUE.replace("@@HINT@@", HINT.text()));
     // PowerShell takes either; the line breaks of Windows are what its own files have
     text.replace("\r\n", "\n").replace('\n', "\r\n")
 }

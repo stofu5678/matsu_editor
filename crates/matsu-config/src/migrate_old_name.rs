@@ -24,6 +24,8 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use matsu_i18n::tr;
+
 use crate::location::{self, Environment, Os};
 
 /// The folder name UME Editor used for its settings.
@@ -99,6 +101,9 @@ pub(crate) fn settings_file(os: Os, env: &Environment) -> Option<PathBuf> {
     }
 }
 
+/// The name of the program before ADR-0021, for the messages.
+const OLD_NAME: &str = "UME Editor";
+
 /// What [`migrate`] did.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Outcome {
@@ -122,19 +127,28 @@ impl Outcome {
     pub fn notice(&self) -> Option<String> {
         match self {
             Outcome::NotNeeded | Outcome::NothingToMigrate => None,
-            Outcome::Migrated { from, to, skipped } => Some(format!(
-                "UME Editor の設定を引き継ぎました（{} から {} へコピー。古いファイルはそのまま残してあります）{}",
-                from.display(),
-                to.display(),
-                if *skipped == 0 {
-                    String::new()
-                } else {
-                    format!("。設定ファイル以外の {skipped} 個はコピーできませんでした")
-                }
+            Outcome::Migrated {
+                from,
+                to,
+                skipped: 0,
+            } => Some(tr!(
+                "system-settings-migrated",
+                old = OLD_NAME,
+                from = from.display().to_string(),
+                to = to.display().to_string(),
             )),
-            Outcome::Failed { from, error } => Some(format!(
-                "UME Editor の設定を引き継げませんでした: {error}（{} のファイルは変えていません）",
-                from.display()
+            Outcome::Migrated { from, to, skipped } => Some(tr!(
+                "system-settings-migrated-partly",
+                old = OLD_NAME,
+                from = from.display().to_string(),
+                to = to.display().to_string(),
+                count = *skipped,
+            )),
+            Outcome::Failed { from, error } => Some(tr!(
+                "system-settings-not-migrated",
+                old = OLD_NAME,
+                from = from.display().to_string(),
+                reason = error.as_str(),
             )),
         }
     }

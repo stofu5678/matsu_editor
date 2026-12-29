@@ -27,6 +27,7 @@ use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant};
 
+use matsu_i18n::tr;
 use serde_json::{Value, json};
 
 use crate::api;
@@ -171,8 +172,10 @@ pub enum BeginError {
     Outside { handler: String },
     /// A file is not the one the user agreed to (it changed, or was added, after the agreement).
     Changed { path: String },
-    /// The files that a Node.js plugin may import are too many or too large to hand over.
-    Bundle { reason: String },
+    /// The files that a Node.js plugin may import are together larger than `MAX_MODULE_BYTES`.
+    FilesTooLarge,
+    /// They are more than `MAX_MODULE_FILES`.
+    TooManyFiles,
     /// The process did not start.
     Start(StartError),
 }
@@ -180,22 +183,20 @@ pub enum BeginError {
 impl std::fmt::Display for BeginError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Stopped => write!(f, "失敗が続いたので止めています"),
-            Self::Busy => write!(f, "前の呼び出しがまだ終わっていません"),
-            Self::Outside { handler } => write!(
-                f,
-                "{handler} はプラグインのフォルダーの外にあります。フォルダーの中のファイルだけ動かせます"
-            ),
-            Self::Changed { path } => write!(
-                f,
-                "{path} が、同意したときのファイルと違います。もう一度「有効にする」を押してください"
-            ),
-            Self::Bundle { reason } => write!(f, "プラグインのファイルを渡せません: {reason}"),
-            Self::Handler { path, source } => write!(
-                f,
-                "{} を読めませんでした (UTF-8 で保存してください): {source}",
-                path.display()
-            ),
+            Self::Stopped => f.write_str(tr!("plugin-stopped-short")),
+            Self::Busy => f.write_str(tr!("plugin-call-running")),
+            Self::Outside { handler } => {
+                f.write_str(&tr!("plugin-handler-outside", handler = handler.as_str()))
+            }
+            Self::Changed { path } => {
+                f.write_str(&tr!("plugin-file-not-agreed", path = path.as_str()))
+            }
+            Self::FilesTooLarge => f.write_str(&tr!(
+                "plugin-files-too-large",
+                size = MAX_MODULE_BYTES >> 20,
+            )),
+            Self::TooManyFiles => f.write_str(tr!("plugin-files-too-many")),
+            Self::Handler { path, source } => f.write_str(&session::cannot_read(path, source)),
             Self::Start(error) => write!(f, "{error}"),
         }
     }
@@ -565,9 +566,7 @@ impl PluginHost {
                 })?;
             total += bytes.len();
             if total > MAX_MODULE_BYTES {
-                return Err(BeginError::Bundle {
-                    reason: format!("{} MiB を超えています", MAX_MODULE_BYTES >> 20),
-                });
+                return Err(BeginError::FilesTooLarge);
             }
             self.check_agreed(&relative, &bytes)?;
             let text = decode_handler(&bytes).map_err(|source| BeginError::Handler {
@@ -659,7 +658,7 @@ impl PluginHost {
                     }
                 },
                 Ok(PluginEvent::Host(HostEvent::Finished(finished))) => {
-                    let text = crate::describe(&finished, "");
+                    let text = crate::describe(&finished, session::PLUGIN_LIFETIME);
                     return Some(self.finish(Outcome::Died(text)));
                 }
                 Err(RecvTimeoutError::Timeout) => {
@@ -1017,9 +1016,7 @@ fn collect_module_files(
                 .is_some_and(|e| MODULE_EXTENSIONS.iter().any(|m| m.eq_ignore_ascii_case(e)))
         {
             if out.len() >= MAX_MODULE_FILES {
-                return Err(BeginError::Bundle {
-                    reason: "ファイルが多すぎます".into(),
-                });
+                return Err(BeginError::TooManyFiles);
             }
             out.push((relative, path));
         }

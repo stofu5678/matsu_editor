@@ -72,8 +72,10 @@ fn the_combo_boxes_show_the_choice_of_the_flags() {
 
 #[test]
 fn the_words_around_the_output_are_sakuras() {
-    assert_eq!(stopped_text("\r\n"), "\r\n中断しました。\r\n");
-    assert_eq!(exit_code_text(3, "\r\n"), "\r\n終了コード: 3\r\n");
+    assert_eq!(
+        closing_line("中断しました。", "\r\n"),
+        "\r\n中断しました。\r\n"
+    );
     assert_eq!(
         header_text("2026/10/17", "12:00:00", "dir", "\n"),
         "\n#============================================================\n\

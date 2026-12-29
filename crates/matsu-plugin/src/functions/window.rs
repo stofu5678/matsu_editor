@@ -12,6 +12,7 @@
 //!
 //! Sakura: `sakura_core/macro/CMacro.cpp`, `HandleFunction` (`F_MESSAGEBOX` and the others).
 
+use matsu_i18n::tr;
 use serde_json::Value;
 
 use super::menu::{self, MenuNode};
@@ -75,19 +76,11 @@ impl Buttons {
     }
 
     /// The labels, left to right.
-    pub fn labels(self) -> &'static [&'static str] {
-        match self {
-            Self::Ok => &["OK"],
-            Self::OkCancel => &["OK", "キャンセル"],
-            Self::AbortRetryIgnore => &["中止", "再試行", "無視"],
-            Self::YesNoCancel => &["はい", "いいえ", "キャンセル"],
-            Self::YesNo => &["はい", "いいえ"],
-            Self::RetryCancel => &["再試行", "キャンセル"],
-            Self::CancelTryContinue => &["キャンセル", "再実行", "続行"],
-        }
+    pub fn labels(self) -> Vec<&'static str> {
+        self.ids().iter().map(|&id| label(id)).collect()
     }
 
-    /// The result of each button (`IDOK`, ...), in the order of the labels.
+    /// The result of each button (`IDOK`, ...), left to right.
     fn ids(self) -> &'static [i64] {
         match self {
             Self::Ok => &[id::OK],
@@ -108,6 +101,21 @@ impl Buttons {
             .and_then(|i| ids.get(i).copied())
             .or_else(|| ids.iter().copied().find(|&i| i == id::CANCEL))
             .unwrap_or(ids[ids.len() - 1])
+    }
+}
+
+/// The label of the button with the result `id`.
+fn label(id: i64) -> &'static str {
+    match id {
+        id::CANCEL => tr!("common-box-cancel"),
+        id::ABORT => tr!("macro-box-abort"),
+        id::RETRY => tr!("macro-box-retry"),
+        id::IGNORE => tr!("macro-box-ignore"),
+        id::YES => tr!("macro-box-yes"),
+        id::NO => tr!("macro-box-no"),
+        id::TRY_AGAIN => tr!("macro-box-try-again"),
+        id::CONTINUE => tr!("macro-box-continue"),
+        _ => tr!("common-button-ok"),
     }
 }
 
@@ -439,6 +447,17 @@ mod tests {
         parse(&request(method, params))
             .expect("a call that waits")
             .expect("good arguments")
+    }
+
+    #[test]
+    fn each_button_has_the_label_of_its_result() {
+        let labels = |kind| Buttons::from_type(kind).labels();
+        assert_eq!(labels(0), ["OK"]);
+        assert_eq!(labels(1), ["OK", "キャンセル"]);
+        assert_eq!(labels(2), ["中止", "再試行", "無視"]);
+        assert_eq!(labels(3), ["はい", "いいえ", "キャンセル"]);
+        assert_eq!(labels(5), ["再試行", "キャンセル"]);
+        assert_eq!(labels(6), ["キャンセル", "再実行", "続行"]);
     }
 
     #[test]

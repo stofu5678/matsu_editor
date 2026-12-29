@@ -18,6 +18,7 @@ use krilla::geom::{PathBuilder, Point};
 use krilla::page::PageSettings;
 use krilla::paint::{Fill, Stroke};
 use krilla::text::{Font, TextDirection};
+use matsu_i18n::tr;
 use matsu_print::{CharMeasure, FontKind, HAlign, Paper, PrintSetting, Rgb, TextStyle};
 
 use super::draw::{DrawOp, font_spec, page_ops, points};
@@ -31,12 +32,12 @@ pub fn render(job: &PrintJob, paper: Paper) -> Result<(Vec<u8>, usize), Error> {
     let pages = layout.page_count();
     if pages == 0 {
         // Sakura's STR_ERR_DLGPRNPRVW7.
-        return Err("印刷するページがありません。".into());
+        return Err(tr!("windows-preview-no-pages").into());
     }
     let setting = layout.setting();
     let mut fonts = Fonts::new(&job.fonts.pdf);
     let settings = PageSettings::from_wh(points(paper.width), points(paper.height))
-        .ok_or("用紙の大きさが不正です")?;
+        .ok_or_else(|| tr!("system-print-bad-paper"))?;
     let mut document = Document::new();
     for page in job.pages(&layout, 0..pages) {
         let mut pdf_page = document.start_page_with(settings.clone());
@@ -144,7 +145,7 @@ pub fn render(job: &PrintJob, paper: Paper) -> Result<(Vec<u8>, usize), Error> {
     }
     let pdf = document
         .finish()
-        .map_err(|err| Error(format!("PDF を作れません: {err:?}")))?;
+        .map_err(|err| Error(tr!("system-print-no-pdf", reason = format!("{err:?}"))))?;
     Ok((pdf, pages))
 }
 
@@ -174,7 +175,7 @@ impl Loaded {
     fn font(&self) -> Result<&Font, Error> {
         self.font
             .as_ref()
-            .ok_or_else(|| Error("フォントを読めません".to_owned()))
+            .ok_or_else(|| Error(tr!("system-print-unreadable-font").to_owned()))
     }
 
     /// The size, in points, in which text of `kind` is drawn when the setting gives `height`
@@ -326,8 +327,10 @@ fn find_font(family: &str) -> Result<(PathBuf, u32), Error> {
         });
     }
     system_font(family).ok_or_else(|| {
-        Error(format!(
-            "印刷のフォント {family} が見つかりません（{FONT_ENV} で指定できます）"
+        Error(tr!(
+            "system-print-no-font",
+            font = family,
+            variable = FONT_ENV,
         ))
     })
 }

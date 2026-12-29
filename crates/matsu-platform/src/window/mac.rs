@@ -5,6 +5,7 @@
 //! module point down from its top left, as everywhere else, so every rectangle is flipped with
 //! the height of the primary screen.
 
+use matsu_i18n::tr;
 use objc2::MainThreadMarker;
 use objc2_app_kit::NSScreen;
 use objc2_foundation::{NSPoint, NSRect, NSSize};
@@ -18,15 +19,18 @@ const FLOATING_LEVEL: isize = 3;
 const NORMAL_LEVEL: isize = 0;
 
 fn window(handle: RawWindowHandle) -> Result<objc2::rc::Retained<objc2_app_kit::NSWindow>, Error> {
-    ns_window(handle).ok_or(Error::Failed("AppKit のウィンドウではない"))
+    ns_window(handle).ok_or_else(|| Error::Failed(tr!("system-window-not-appkit")))
 }
 
 /// The height of the primary screen, the one with the menu bar, which is the origin of Cocoa's
 /// coordinates.
 fn primary_height() -> Result<f64, Error> {
-    let mtm = MainThreadMarker::new().ok_or(Error::Failed("メインスレッドでの画面の取得"))?;
+    let mtm =
+        MainThreadMarker::new().ok_or_else(|| Error::Failed(tr!("system-window-main-thread")))?;
     let screens = NSScreen::screens(mtm);
-    let primary = screens.firstObject().ok_or(Error::Failed("画面の取得"))?;
+    let primary = screens
+        .firstObject()
+        .ok_or_else(|| Error::Failed(tr!("system-window-screen")))?;
     Ok(primary.frame().size.height)
 }
 
@@ -58,7 +62,9 @@ pub(super) fn unsupported() -> Option<&'static str> {
 pub(super) fn work_area(handle: RawWindowHandle) -> Result<Rect, Error> {
     let window = window(handle)?;
     let height = primary_height()?;
-    let screen = window.screen().ok_or(Error::Failed("画面の取得"))?;
+    let screen = window
+        .screen()
+        .ok_or_else(|| Error::Failed(tr!("system-window-screen")))?;
     Ok(to_rect(screen.visibleFrame(), height))
 }
 

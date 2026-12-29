@@ -14,6 +14,8 @@ sha2 = "0.11"
 tempfile = "3.27"
 matsu-commands = { path = "../matsu-commands" }
 matsu-core = { path = "../matsu-core" }
+# The messages about macros and plugins, in the language of the program (ADR-0036).
+matsu-i18n = { path = "../matsu-i18n" }
 matsu-print = { path = "../matsu-print" }
 
 [dev-dependencies]

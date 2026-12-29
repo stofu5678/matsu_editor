@@ -9,6 +9,7 @@
 
 use std::ptr::null_mut;
 
+use matsu_i18n::tr;
 use windows_sys::Win32::Foundation::{HWND, RECT};
 use windows_sys::Win32::Graphics::Gdi::{
     GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow,
@@ -25,7 +26,7 @@ use super::{Error, RawWindowHandle, Rect};
 fn hwnd(window: RawWindowHandle) -> Result<HWND, Error> {
     match window {
         RawWindowHandle::Win32(handle) => Ok(handle.hwnd.get() as HWND),
-        _ => Err(Error::Failed("Win32 のウィンドウではない")),
+        _ => Err(Error::Failed(tr!("system-not-win32-window"))),
     }
 }
 
@@ -47,7 +48,7 @@ pub(super) fn work_area(window: RawWindowHandle) -> Result<Rect, Error> {
     info.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
     // SAFETY: `info` is initialised with its size, as GetMonitorInfoW requires.
     if unsafe { GetMonitorInfoW(monitor, &mut info) } == 0 {
-        return Err(Error::Failed("作業領域の取得"));
+        return Err(Error::Failed(tr!("system-window-work-area")));
     }
     Ok(rect(info.rcWork))
 }
@@ -62,7 +63,7 @@ pub(super) fn frame(window: RawWindowHandle) -> Result<Rect, Error> {
     };
     // SAFETY: `r` is a RECT to write into.
     if unsafe { GetWindowRect(hwnd, &mut r) } == 0 {
-        return Err(Error::Failed("ウィンドウの位置の取得"));
+        return Err(Error::Failed(tr!("system-window-position")));
     }
     Ok(rect(r))
 }
@@ -97,7 +98,7 @@ pub(super) fn place(window: RawWindowHandle, to: Rect) -> Result<(), Error> {
         )
     };
     if ok == 0 {
-        return Err(Error::Failed("ウィンドウの移動"));
+        return Err(Error::Failed(tr!("system-window-move")));
     }
     Ok(())
 }
@@ -138,7 +139,7 @@ pub(super) fn set_topmost(window: RawWindowHandle, topmost: bool) -> Result<(), 
         )
     };
     if ok == 0 {
-        return Err(Error::Failed("常に手前に表示の切り替え"));
+        return Err(Error::Failed(tr!("system-window-change-topmost")));
     }
     Ok(())
 }

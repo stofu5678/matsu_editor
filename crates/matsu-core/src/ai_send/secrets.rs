@@ -22,7 +22,7 @@
 
 use std::ops::Range;
 
-/// The shape of a match.
+/// The shape of a match. The window has the names of the shapes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SecretKind {
     ApiKey,
@@ -36,25 +36,6 @@ pub enum SecretKind {
     Jwt,
     BearerToken,
     UrlPassword,
-}
-
-impl SecretKind {
-    /// A short name for the window (Japanese, as the window is).
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::ApiKey => "API キー (sk-)",
-            Self::GitHubToken => "GitHub のトークン",
-            Self::GitLabToken => "GitLab のトークン",
-            Self::AwsAccessKey => "AWS のアクセスキー",
-            Self::PrivateKey => "秘密鍵",
-            Self::SlackToken => "Slack のトークン",
-            Self::GoogleApiKey => "Google の API キー",
-            Self::StripeKey => "Stripe のキー",
-            Self::Jwt => "JWT",
-            Self::BearerToken => "Bearer トークン",
-            Self::UrlPassword => "URL の中のパスワード",
-        }
-    }
 }
 
 /// One finding in a line: the byte range of the secret part.

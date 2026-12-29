@@ -5,6 +5,7 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
+use matsu_i18n::tr;
 use raw_window_handle::RawWindowHandle;
 use zbus::zvariant::Value;
 
@@ -193,7 +194,7 @@ pub(super) async fn show(owner: Owner, request: Request) -> Result<Option<Chosen
         Err(Failure::Call(why)) => Err(Error::Unavailable(why)),
         Err(Failure::Answer(why)) => Err(Error::Failed(why)),
         Ok(Answer::Cancelled) => Ok(None),
-        Ok(Answer::Failed) => Err(Error::Failed("ポータルが失敗を返した".to_owned())),
+        Ok(Answer::Failed) => Err(Error::Failed(tr!("system-portal-failed").to_owned())),
         Ok(Answer::Done(results)) => Ok(paths_of(&results).map(|paths| {
             // the portal does not add the default extension, as the dialog of Windows does
             let paths = match (&request.default_extension, request.kind) {

@@ -55,6 +55,7 @@ use matsu_commands::key_macro::{KeyMacro, KeyMacroRecorder, Step};
 use matsu_commands::macro_names;
 use matsu_commands::registry::Registry;
 use matsu_commands::sakura::FUNCTIONS;
+use matsu_i18n::tr;
 use matsu_plugin::bridge;
 use matsu_plugin::session::{
     self, EndReason, HostEvent, Language, MacroConfig, Session, Sink, Stream,
@@ -163,7 +164,7 @@ struct TempScript {
 impl TempScript {
     fn create(ext: &str, code: &str) -> Result<Self, String> {
         let dir = matsu_plugin::boot::private_dir(None)
-            .map_err(|e| format!("一時フォルダーを作れません: {e}"))?;
+            .map_err(|e| tr!("macro-no-temporary-folder", reason = e.to_string()))?;
         let path = dir.path().join(format!("macro.{ext}"));
         std::fs::write(&path, code).map_err(|e| format!("{}: {e}", path.display()))?;
         Ok(Self { _dir: dir, path })
@@ -203,7 +204,7 @@ struct Running {
     name: String,
     /// The macro file (for `$M` of `ExpandParameter`).
     path: PathBuf,
-    timeout_text: String,
+    timeout: std::time::Duration,
 }
 
 /// What an `EditorView` keeps about macros.
@@ -521,12 +522,10 @@ impl EditorView {
         let file = file_dialog::key_macro_file(cx);
         set_shared_key_macro(cx, file.clone());
         let failure = file.and_then(|path| {
-            recorded.save(&path).err().map(|error| {
-                format!(
-                    "マクロファイルを作成できませんでした。{}: {error}",
-                    path.display()
-                )
-            })
+            recorded
+                .save(&path)
+                .err()
+                .map(|error| cannot_write(&path, &error))
         });
         self.macros.current = Some(CurrentMacro::Recorded(recorded));
         failure
@@ -626,7 +625,7 @@ impl EditorView {
             .start(file_dialog::macro_folder(cx))
             .file_types(file_types::key_macro())
             .name(Some("RecKey.mac".to_owned()))
-            .titled("キーマクロの保存", "保存");
+            .titled(tr!("macro-save-title"), tr!("macro-save-button"));
         let answer = file_dialog::ask(window, cx, ask);
         let tracked = track(cx);
         let fallback = window.window_handle();
@@ -658,17 +657,10 @@ impl EditorView {
                 KeyMacro::load(file).map_err(|e| format!("{}: {e}", file.display()))?
             }
             Some(CurrentMacro::File(_)) => {
-                return Err(
-                    "保存可能なマクロがありません。キーボードマクロ以外は保存できません。".into(),
-                );
+                return Err(tr!("macro-nothing-to-save").into());
             }
         };
-        key_macro.save(path).map_err(|e| {
-            format!(
-                "マクロファイルを作成できませんでした。{}: {e}",
-                path.display()
-            )
-        })
+        key_macro.save(path).map_err(|e| cannot_write(path, &e))
     }
 
     /// `F_LOADKEYMACRO`: asks for a file and makes it the key macro. Like Sakura, it is read
@@ -681,7 +673,7 @@ impl EditorView {
         let ask = Ask::open(false)
             .start(file_dialog::macro_folder(cx))
             .file_types(file_types::key_macro())
-            .titled("キーマクロの読み込み", "読み込み");
+            .titled(tr!("macro-load-title"), tr!("macro-load-button"));
         let answer = file_dialog::ask(window, cx, ask);
         let tracked = track(cx);
         let fallback = window.window_handle();
@@ -713,7 +705,7 @@ impl EditorView {
             self.macro_failed(message, window, cx);
         }
         if self.macros.busy() || self.plugin_in_call(cx) {
-            return Err(self.macro_error("マクロを実行中です".into(), window, cx));
+            return Err(self.macro_error(tr!("macro-busy").into(), window, cx));
         }
         let result = match self.macros.current_macro(cx) {
             // Nothing to play; Sakura greys the item out.
@@ -734,7 +726,7 @@ impl EditorView {
         let ask = Ask::open(false)
             .start(file_dialog::macro_folder(cx))
             .file_types(file_types::runnable())
-            .titled("マクロの実行", "実行");
+            .titled(tr!("macro-run-title"), tr!("macro-run-button"));
         let answer = file_dialog::ask(window, cx, ask);
         let tracked = track(cx);
         let fallback = window.window_handle();
@@ -766,7 +758,7 @@ impl EditorView {
         // A key macro that is playing may name a macro file: its calls go on in the middle. A call
         // of a plugin has the document and the undo block until it ends (`plugin_call`).
         if self.macros.running.is_some() || self.plugin_in_call(cx) {
-            return Err(self.macro_error("マクロを実行中です".into(), window, cx));
+            return Err(self.macro_error(tr!("macro-busy").into(), window, cx));
         }
         if self.macros.recorder.is_recording() && !self.macros.suspended {
             self.macros.recorder.record(
@@ -791,7 +783,7 @@ impl EditorView {
         cx: &mut Context<Self>,
     ) -> Result<(), CommandError> {
         if self.macros.running.is_some() || self.plugin_in_call(cx) {
-            return Err(self.macro_error("マクロを実行中です".into(), window, cx));
+            return Err(self.macro_error(tr!("macro-busy").into(), window, cx));
         }
         if self.macros.recorder.is_recording() && !self.macros.suspended {
             self.macros.recorder.record(
@@ -815,15 +807,13 @@ impl EditorView {
     ) -> Result<(), String> {
         let ext = ext.trim().trim_start_matches('.');
         if ext.eq_ignore_ascii_case("mac") {
-            let key_macro =
-                KeyMacro::from_text(code).map_err(|e| format!("マクロの文字列: {e}"))?;
+            let key_macro = KeyMacro::from_text(code)
+                .map_err(|e| tr!("macro-bad-text", reason = e.to_string()))?;
             return self.start_key_macro(key_macro.steps().to_vec(), None, window, cx);
         }
         let named = PathBuf::from(format!("macro.{ext}"));
         if !matches!(file_kind(&named), FileKind::Script(_)) {
-            return Err(format!(
-                "マクロの種類 {ext:?} は使えません。mac、mjs、js、cjs、ts、py、rb、php、ps1、pl、lua、mruby、upy のどれかにしてください"
-            ));
+            return Err(tr!("macro-unknown-kind", kind = format!("{ext:?}")));
         }
         let temp = TempScript::create(ext, code)?;
         self.start_script(&temp.path, window, cx)?;
@@ -847,9 +837,9 @@ impl EditorView {
                 self.start_key_macro(key_macro.steps().to_vec(), Some(path), window, cx)
             }
             FileKind::Script(_) => self.start_script(path, window, cx),
-            FileKind::Unknown => Err(format!(
-                "{}: マクロの拡張子は .mac、.mjs、.js、.cjs、.ts、.py、.rb、.php、.ps1、.pl、.el、.applescript、.lua、.mruby、.upy のどれかにしてください",
-                path.display()
+            FileKind::Unknown => Err(tr!(
+                "macro-unknown-extension",
+                path = path.display().to_string(),
             )),
         }
     }
@@ -870,15 +860,13 @@ impl EditorView {
         if let Some(file) = file {
             let id = std::fs::canonicalize(file).unwrap_or_else(|_| file.to_path_buf());
             if self.macros.active.contains(&id) {
-                return Err(format!(
-                    "{}: マクロが自分自身を呼んでいます",
-                    file.display()
-                ));
+                return Err(tr!("macro-calls-itself", path = file.display().to_string()));
             }
             if self.macros.active.len() >= MAX_NESTING {
-                return Err(format!(
-                    "{}: マクロの入れ子が深すぎます (最大 {MAX_NESTING})",
-                    file.display()
+                return Err(tr!(
+                    "macro-nested-too-deep",
+                    path = file.display().to_string(),
+                    max = MAX_NESTING,
                 ));
             }
             self.macros.active.push(id);
@@ -937,10 +925,11 @@ impl EditorView {
             if !ok {
                 let notice = self.notice.clone().unwrap_or_default();
                 self.clear_key_macro();
-                let message = format!(
-                    "キーマクロの {} 番目の呼び出し ({}) で止まりました: {notice}",
-                    self.macros.played,
-                    function_name(step.code)
+                let message = tr!(
+                    "macro-key-stopped-because",
+                    count = self.macros.played,
+                    name = function_name(step.code),
+                    reason = notice,
                 );
                 self.macros.output.show();
                 self.macros.output.push(Kind::Note, message);
@@ -992,7 +981,6 @@ impl EditorView {
         if let Some(timeout) = self.macros.script_timeout {
             config.timeout = timeout;
         }
-        let timeout_text = format!("{} 秒", config.timeout.as_secs_f64());
         // Bounded: a script that prints without end waits here (on the host's reader thread)
         // for the window to catch up, instead of piling up in memory.
         let (tx, rx) = async_channel::bounded::<HostEvent>(EVENT_BACKLOG);
@@ -1004,13 +992,13 @@ impl EditorView {
         self.macros.output.begin();
         self.macros
             .output
-            .push(Kind::Note, format!("マクロ {name} を開始します"));
+            .push(Kind::Note, tr!("macro-started", name = name.as_str()));
         self.macros.serial += 1;
         self.macros.running = Some(Running {
             session,
             name,
             path: path.to_path_buf(),
-            timeout_text,
+            timeout: config.timeout,
         });
         self.macros.suspended = true;
         self.ask_to_stop_after_wait(window, cx);
@@ -1060,9 +1048,9 @@ impl EditorView {
                     crate::boxes::prompt(
                         window,
                         gpui::PromptLevel::Info,
-                        "マクロ実行中・・・",
+                        tr!("macro-running"),
                         Some(&name),
-                        &["キャンセル", "続ける"],
+                        &[tr!("common-box-cancel"), tr!("macro-continue")],
                         cx,
                     )
                 })
@@ -1116,15 +1104,19 @@ impl EditorView {
                 self.macros.stop_question = None;
                 // A call of the script that was waiting gets no answer: the script is gone.
                 self.macros.waiting = None;
-                let (name, timeout_text) =
-                    running.map_or_else(Default::default, |r| (r.name, r.timeout_text));
-                let mut message = matsu_plugin::describe(&finished, &timeout_text);
+                let (name, timeout) =
+                    running.map_or_else(Default::default, |r| (r.name, r.timeout));
+                let mut message = matsu_plugin::describe(&finished, timeout);
                 // On Windows, `python` can be the Microsoft Store stub, which exits with 9009.
                 if finished.exit_code == Some(9009) {
-                    message.push_str("。Python が見つかりません。インストールを確かめてください");
+                    message = tr!("macro-result-no-python", result = message);
                 }
                 self.macros.output.push(Kind::Note, message.clone());
-                self.notice = Some(format!("マクロ {name}: {message}"));
+                self.notice = Some(tr!(
+                    "macro-ended",
+                    name = name.as_str(),
+                    result = message.as_str(),
+                ));
                 // A key macro that started this script goes on if the script succeeded, and
                 // stops there if it failed, timed out or was cancelled (like a call that fails).
                 let succeeded =
@@ -1134,7 +1126,7 @@ impl EditorView {
                     self.clear_key_macro();
                     self.macros.output.push(
                         Kind::Note,
-                        format!("キーマクロの {played} 番目の呼び出し ({name}) で止まりました"),
+                        tr!("macro-key-stopped", count = played, name = name),
                     );
                 }
                 self.drain_key_macro(window, cx);
@@ -1209,9 +1201,18 @@ impl EditorView {
     }
 }
 
+/// A key macro could not be written to its file (Sakura: `STR_ERR_CEDITVIEW_CMD25`, `STR_ERR_CEDITVIEW_CMD27`).
+fn cannot_write(path: &Path, error: &std::io::Error) -> String {
+    tr!(
+        "macro-cannot-write",
+        path = path.display().to_string(),
+        reason = error.to_string(),
+    )
+}
+
 /// On Linux a dialog needs xdg-desktop-portal, which WSLg does not have.
 fn dialog_error(error: &impl std::fmt::Display) -> String {
-    format!("ファイルを選べません: {error}")
+    tr!("macro-cannot-choose-file", reason = error.to_string())
 }
 
 #[cfg(test)]

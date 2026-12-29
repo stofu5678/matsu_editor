@@ -13,6 +13,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use gpui::{Context, PromptLevel, Window};
+use matsu_i18n::{Key, key, tr};
 use matsu_plugin::Value;
 use matsu_plugin::functions;
 use matsu_plugin::functions::window::{self, Deferred, Icon, Pending};
@@ -23,7 +24,7 @@ use crate::file_dialog::{self, Answer, Ask};
 use crate::input_dialog::InputRequest;
 
 /// The caption of the message boxes (Sakura shows "sakura macro").
-pub(super) const CAPTION: &str = "MATSU Editor マクロ";
+pub(super) const CAPTION: Key = key!("macro-box-title");
 
 impl EditorView {
     /// The environment for one call: what the window reports. `message` is the line of the call,
@@ -153,7 +154,7 @@ impl EditorView {
                 let ask = Ask::open(false)
                     .start(folder)
                     .name(name)
-                    .titled("ファイルを開く", "開く");
+                    .titled(tr!("macro-open-title"), tr!("macro-open-button"));
                 let answer = file_dialog::ask(window, cx, ask);
                 self.wait_for(serial, pending, window, cx, path_answer(answer));
             }
@@ -182,7 +183,7 @@ impl EditorView {
                 max_len,
             } => {
                 let request = InputRequest {
-                    title: CAPTION.to_owned(),
+                    title: CAPTION.text().to_owned(),
                     message,
                     default,
                     max_len,
@@ -227,7 +228,8 @@ impl EditorView {
             Icon::Warning => PromptLevel::Warning,
             Icon::Question | Icon::Information | Icon::None => PromptLevel::Info,
         };
-        let answer = crate::boxes::prompt(window, level, CAPTION, Some(text), buttons.labels(), cx);
+        let labels = buttons.labels();
+        let answer = crate::boxes::prompt(window, level, CAPTION.text(), Some(text), &labels, cx);
         async move { answer.await.ok() }
     }
 

@@ -14,6 +14,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::Path;
 
+use matsu_i18n::tr;
 use matsu_print::{FontKind, HAlign, Layout, Page, Paper, PrintSetting, Printer};
 use raw_window_handle::RawWindowHandle;
 use windows_sys::Win32::Foundation::{GlobalFree, HWND};
@@ -187,7 +188,10 @@ fn finish_failed(pd: &PRINTDLGW, err: u32) -> Result<(), Error> {
     free_handles(pd);
     match err {
         0 => Ok(()),
-        err => Err(Error(format!("印刷ダイアログのエラー {err:#x}"))),
+        err => Err(Error(tr!(
+            "system-print-dialog-error",
+            code = format!("{err:#x}")
+        ))),
     }
 }
 
@@ -376,7 +380,7 @@ pub fn print_to_file(printer: &str, output: &Path, job: &PrintJob) -> Result<usi
         )
     };
     if hdc.is_null() {
-        return Err(Error(format!("プリンター {printer} を開けません")));
+        return Err(Error(tr!("system-print-no-printer", printer = printer)));
     }
     let result = print_dc(hdc, job, Some(output));
     // SAFETY: `hdc` is the device context made above and is deleted once.
@@ -405,7 +409,7 @@ impl Device {
         let caps = |i| unsafe { GetDeviceCaps(hdc, i as i32) };
         let (dpi_x, dpi_y) = (caps(LOGPIXELSX), caps(LOGPIXELSY));
         if dpi_x <= 0 || dpi_y <= 0 {
-            return Err("プリンターの解像度を取得できません".into());
+            return Err(tr!("system-print-no-resolution").into());
         }
         Ok(Self {
             dpi_x,
@@ -506,7 +510,7 @@ impl Fonts {
             )
         };
         if font.is_null() {
-            return Err(format!("印刷のフォント {} を作れません", spec.face));
+            return Err(tr!("system-print-cannot-make-font", font = spec.face));
         }
         self.made.borrow_mut().insert(key, font);
         Ok(font)
@@ -534,7 +538,7 @@ fn print_dc(hdc: HDC, job: &PrintJob, output: Option<&Path>) -> Result<usize, St
     let pages = layout.page_count();
     if pages == 0 {
         // Sakura's STR_ERR_DLGPRNPRVW7.
-        return Err("印刷するページがありません。".into());
+        return Err(tr!("windows-preview-no-pages").into());
     }
     let fonts = Fonts::new(&layout, &device)?;
     let doc_name = wide(&job.title);
@@ -549,18 +553,18 @@ fn print_dc(hdc: HDC, job: &PrintJob, output: Option<&Path>) -> Result<usize, St
     // SAFETY: `info` and the strings it points to (`doc_name`, `output`) live until the call
     // returns; `hdc` is a device context of the printer.
     if unsafe { StartDocW(hdc, &info) } <= 0 {
-        return Err("印刷を始められません".into());
+        return Err(tr!("system-print-cannot-start").into());
     }
     for page in job.pages(&layout, 0..pages) {
         // SAFETY: `hdc` is the device context of the document started above.
         let started = unsafe { StartPage(hdc) } > 0;
         let printed = if !started {
-            Err("ページを始められません")
+            Err(tr!("system-print-cannot-start-page"))
         } else if !draw_page(hdc, &page, &layout, &fonts, &device) {
-            Err("文字を描けません")
+            Err(tr!("system-print-cannot-draw"))
         // SAFETY: the page was started above.
         } else if unsafe { EndPage(hdc) } <= 0 {
-            Err("ページを終えられません")
+            Err(tr!("system-print-cannot-end-page"))
         } else {
             Ok(())
         };
@@ -574,7 +578,7 @@ fn print_dc(hdc: HDC, job: &PrintJob, output: Option<&Path>) -> Result<usize, St
     if unsafe { EndDoc(hdc) } <= 0 {
         // SAFETY: the document was started above and `EndDoc` failed, so it is still open.
         unsafe { AbortDoc(hdc) };
-        return Err("印刷を終えられません".into());
+        return Err(tr!("system-print-cannot-end").into());
     }
     Ok(pages)
 }

@@ -818,7 +818,7 @@ mod powershell {
 
     #[test]
     fn a_failing_line_without_input_gets_the_hint() {
-        let hint = matsu_oneliner::powershell::HINT;
+        let hint = matsu_oneliner::powershell::HINT.text();
         // (an `exit` in the line ends the script before the hint: the user chose that code)
         for line in [
             "throw 'boom'",

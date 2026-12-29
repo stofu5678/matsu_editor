@@ -24,6 +24,8 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use matsu_i18n::tr;
+
 use crate::location::{self, Environment, Os};
 
 /// What [`copy_to_user_place`] did.
@@ -46,15 +48,16 @@ impl Outcome {
     pub fn notice(&self) -> Option<String> {
         match self {
             Outcome::NotNeeded => None,
-            Outcome::Copied { from, to } => Some(format!(
-                "プログラムの隣の設定を、利用者ごとの場所へコピーしました（{} から {} へ。元のファイルはそのまま残してあります）",
-                from.display(),
-                to.display()
+            Outcome::Copied { from, to } => Some(tr!(
+                "system-settings-copied",
+                from = from.display().to_string(),
+                to = to.display().to_string(),
             )),
-            Outcome::Failed { from, to, error } => Some(format!(
-                "プログラムの隣の設定（{}）を、利用者ごとの場所（{}）へ引き継げませんでした: {error}。初期の設定で始めます。必要なら、手でコピーしてください",
-                from.display(),
-                to.display()
+            Outcome::Failed { from, to, error } => Some(tr!(
+                "system-settings-not-copied",
+                from = from.display().to_string(),
+                to = to.display().to_string(),
+                reason = error.as_str(),
             )),
         }
     }
