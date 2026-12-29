@@ -15,7 +15,7 @@
 
 use std::collections::HashMap;
 
-use matsu_config::settings::{FontSetting, LogFont};
+use matsu_config::settings::{FontSetting, LogFont, TextDefault};
 use matsu_config::{Profile, ProfileError};
 use matsu_i18n::tr;
 
@@ -46,6 +46,20 @@ pub(crate) enum Def {
     Bool(bool),
     Int(i32),
     Text(&'static str),
+    /// A text that is another one in each language.
+    Language(TextDefault),
+}
+
+impl From<&'static str> for Def {
+    fn from(text: &'static str) -> Self {
+        Def::Text(text)
+    }
+}
+
+impl From<TextDefault> for Def {
+    fn from(text: TextDefault) -> Self {
+        Def::Language(text)
+    }
 }
 
 impl Def {
@@ -54,6 +68,7 @@ impl Def {
             Def::Bool(b) => Value::Bool(b),
             Def::Int(i) => Value::Int(i),
             Def::Text(t) => Value::Text(t.to_owned()),
+            Def::Language(t) => Value::Text(t.text()),
         }
     }
 }
@@ -336,9 +351,9 @@ impl Control {
         id: &'static str,
         label: impl Into<Label>,
         key: &'static str,
-        default: &'static str,
+        default: impl Into<Def>,
     ) -> Self {
-        Self::new(id, label, key, Def::Text(default), Kind::Text)
+        Self::new(id, label, key, default.into(), Kind::Text)
     }
 
     /// A list of numbers edited by a custom widget; `load` and `store` map it to the file.

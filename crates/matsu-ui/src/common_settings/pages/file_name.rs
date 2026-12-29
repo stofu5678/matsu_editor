@@ -7,6 +7,10 @@
 //! list ([`crate::common_settings::table`]); OK writes it and the windows show their paths with it
 //! ([`crate::file_names`]).
 
+use matsu_config::settings::language_defaults::{
+    FILE_NAME_COUNT, FILE_NAME_FROM, FILE_NAME_MAX_ROWS, FILE_NAME_SECTION, FILE_NAME_TO,
+    file_name_key, file_name_rows,
+};
 use matsu_i18n::key;
 
 use super::super::Env;
@@ -14,12 +18,6 @@ use super::super::label::Label;
 use super::super::model::{Control, Item, Values};
 use super::super::table::{Column, Op, Storage, TableSpec};
 use crate::file_names::{FileNames, Folders};
-
-/// `[Nickname]` of the settings file.
-const SECTION: &str = "Nickname";
-
-/// `MAX_TRANSFORM_FILENAME` (`sakura_core/config/maxdata.h`).
-const MAX_ROWS: usize = 16;
 
 /// The list: `STR_PROPCOMFNM_LIST1` and `LIST2` for the headings, the edit boxes
 /// `置換前(&F)` and `置換後(&R)` of `IDD_PROP_FNAME`. A column takes 60 and 35 percent of the
@@ -29,34 +27,30 @@ static LIST: TableSpec = TableSpec {
         Column {
             title: Label::Key(key!("settings-file-name-list-from-title")),
             edit_label: Label::Key(key!("settings-file-name-list-from")),
-            key: "From",
+            key: FILE_NAME_FROM,
             width: 60,
             max_chars: 259,
         },
         Column {
             title: Label::Key(key!("settings-file-name-list-to-title")),
             edit_label: Label::Key(key!("settings-file-name-list-to")),
-            key: "To",
+            key: FILE_NAME_TO,
             width: 35,
             max_chars: 259,
         },
     ],
-    max_rows: MAX_ROWS,
+    max_rows: FILE_NAME_MAX_ROWS,
     ops: &Op::ALL,
     // `CShareData::InitShareData`, 「ファイル名表示」.
-    defaults: &[
-        &["%DeskTop%\\", "デスクトップ\\"],
-        &["%Personal%\\", "マイドキュメント\\"],
-        &["%Cache%\\Content.IE5\\", "IEキャッシュ\\"],
-        &["%TEMP%\\", "TEMP\\"],
-        &["%Common DeskTop%\\", "共有デスクトップ\\"],
-        &["%Common Documents%\\", "共有ドキュメント\\"],
-        &["%AppData%\\", "アプリデータ\\"],
-    ],
+    defaults: || {
+        file_name_rows()
+            .map(|(from, to)| vec![from.to_owned(), to.to_owned()])
+            .collect()
+    },
     storage: Storage::Numbered {
-        section: SECTION,
-        count_key: "ArrNum",
-        digits: 2,
+        section: FILE_NAME_SECTION,
+        count_key: FILE_NAME_COUNT,
+        key: file_name_key,
     },
     // `STR_PROPCOMFNM_ERR_REG`
     full_message: Label::Key(key!("settings-file-name-list-full")),
@@ -73,7 +67,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                 "bShortPath",
                 true,
             )
-            .in_section(SECTION)
+            .in_section(FILE_NAME_SECTION)
             .into(),
             Control::number(
                 "short_path_max_width",
@@ -83,7 +77,7 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                 0,
                 9999,
             )
-            .in_section(SECTION)
+            .in_section(FILE_NAME_SECTION)
             .into(),
         ]),
         Item::group(

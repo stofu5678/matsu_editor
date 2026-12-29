@@ -19,7 +19,7 @@
 
 use crate::help_links::{Lines, options};
 use crate::matsu_extras::NUMBERED;
-use crate::render::{NUMBER, OUTPUT_DIR, TEXTS_FILE, read_texts};
+use crate::render::{DEFAULTS_FILE, NUMBER, OUTPUT_DIR, TEXTS_FILE, read_texts};
 use pulldown_cmark::{Event, Parser, Tag, TagEnd};
 use std::collections::HashMap;
 use std::fmt::Write as _;
@@ -306,19 +306,20 @@ impl Names {
 
 /// Reads the names from the generated tables of `crates/matsu-commands/src/sakura/`: the label of every function
 /// and the function groups, whose texts are in `crates/matsu-i18n/locales/ja/commands.ftl`, the names of the menu
-/// items that have one of their own, and every macro function. The text is read rather than linked so that
+/// items that have one of their own, whose texts are in `defaults.ftl` beside it, and every macro function. The text is read rather than linked so that
 /// regenerating the tables cannot break this crate's build.
 pub fn names_from_tables(root: &std::path::Path) -> Result<Names, String> {
     let read = |file: &str| {
         let path = root.join(file);
         std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))
     };
-    let texts = read(TEXTS_FILE)?;
-    let texts = read_texts(&texts);
+    let (labels, defaults) = (read(TEXTS_FILE)?, read(DEFAULTS_FILE)?);
+    let mut texts = read_texts(&labels);
+    texts.extend(read_texts(&defaults));
     let text_of = |key: &str| {
         texts
             .get(key)
-            .ok_or_else(|| format!("{TEXTS_FILE}: no {key}"))
+            .ok_or_else(|| format!("{TEXTS_FILE}, {DEFAULTS_FILE}: no {key}"))
     };
     let mut names = Names::default();
     for file in ["functions.rs", "main_menu.rs", "macro_functions.rs"] {
@@ -327,9 +328,7 @@ pub fn names_from_tables(root: &std::path::Path) -> Result<Names, String> {
             if line.trim_start().starts_with("//") {
                 continue;
             }
-            for name in strings_after(line, ", name: Some(\"")
-                .chain(strings_after(line, "MacroFunction { name: \""))
-            {
+            for name in strings_after(line, "MacroFunction { name: \"") {
                 add_label(&mut names, name);
             }
             for key in strings_after(line, "key!(\"") {

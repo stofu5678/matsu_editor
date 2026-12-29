@@ -49,7 +49,7 @@ static LIST: TableSpec = TableSpec {
     max_rows: MAX_PLUGIN,
     // The buttons of the page are its own.
     ops: &[],
-    defaults: &[],
+    defaults: Vec::new,
     storage: Storage::Custom { load, store },
     full_message: Label::Empty,
     prepare: None,
@@ -250,7 +250,7 @@ static AGREED: TableSpec = TableSpec {
     columns: &[hidden(), hidden()],
     max_rows: MAX_PLUGIN,
     ops: &[],
-    defaults: &[],
+    defaults: Vec::new,
     storage: Storage::Custom {
         load: |_| Some(Vec::new()),
         store: |_, _| Ok(false),

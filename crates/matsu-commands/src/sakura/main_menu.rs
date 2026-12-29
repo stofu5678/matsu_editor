@@ -44,6 +44,8 @@
 //    misrepresented as being the original software.
 // 3. This notice may not be removed or altered from any source distribution.
 
+use matsu_i18n::key;
+
 use super::{MenuItem, MenuKind::*};
 
 /// Whether the access keys are shown in parentheses, as in `File(F)`
@@ -313,13 +315,13 @@ pub static MAIN_MENU: &[MenuItem] = &[
     MenuItem { level: 1, kind: Leaf, code: 31254, access_key: Some('E'), name: None },
     MenuItem { level: 1, kind: Separator, code: 1, access_key: None, name: None },
     MenuItem { level: 1, kind: Leaf, code: 31270, access_key: Some('X'), name: None },
-    MenuItem { level: 1, kind: Node, code: 0, access_key: Some('O'), name: Some("ワンライナー") },
+    MenuItem { level: 1, kind: Node, code: 0, access_key: Some('O'), name: Some(key!("defaults-menu-oneliner")) },
     MenuItem { level: 2, kind: Special, code: 32761, access_key: None, name: None },
     MenuItem { level: 2, kind: Separator, code: 1, access_key: None, name: None },
     MenuItem { level: 2, kind: Leaf, code: 32762, access_key: Some('I'), name: None },
     MenuItem { level: 2, kind: Leaf, code: 32763, access_key: Some('S'), name: None },
-    MenuItem { level: 1, kind: Node, code: 0, access_key: Some('G'), name: Some("生成 AI") },
-    MenuItem { level: 2, kind: Node, code: 0, access_key: Some('P'), name: Some("そのまま送る") },
+    MenuItem { level: 1, kind: Node, code: 0, access_key: Some('G'), name: Some(key!("defaults-menu-ai")) },
+    MenuItem { level: 2, kind: Node, code: 0, access_key: Some('P'), name: Some(key!("defaults-menu-ai-plain")) },
     MenuItem { level: 3, kind: Special, code: 32650, access_key: None, name: None },
     MenuItem { level: 2, kind: Leaf, code: 32651, access_key: Some('I'), name: None },
     MenuItem { level: 2, kind: Separator, code: 1, access_key: None, name: None },

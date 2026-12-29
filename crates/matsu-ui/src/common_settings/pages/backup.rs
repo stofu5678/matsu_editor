@@ -18,6 +18,7 @@
 //! of the page ファイル (`file.rs`, `auto_save`).
 
 use gpui::{Context, Window};
+use matsu_config::settings::language_defaults::BACKUP_RECYCLE_BIN;
 use matsu_i18n::{Key, key, tr};
 
 use super::super::Env;
@@ -260,9 +261,8 @@ fn preview(values: &Values) -> String {
     let mut text = if values.bool("backup_folder_on") {
         String::new()
     } else if values.bool("backup_dust_box") {
-        // `STR_PROPCOMBK_DUSTBOX`. OK writes it into the file (`szBackUpPathAdvanced`), so it stays Japanese until
-        // stage 3 of ADR-0036.
-        "(ゴミ箱)\\".to_owned()
+        // OK writes it into the file (`szBackUpPathAdvanced`).
+        format!("{}\\", BACKUP_RECYCLE_BIN.text())
     } else {
         ".\\".to_owned()
     };

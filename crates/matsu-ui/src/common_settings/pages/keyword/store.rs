@@ -27,7 +27,7 @@ pub(super) static SETS: TableSpec = TableSpec {
     columns: COLUMNS,
     max_rows: MAX_KEYWORD_SETS,
     ops: &[],
-    defaults: &[],
+    defaults: Vec::new,
     storage: Storage::Custom { load, store },
     full_message: Label::Empty,
     prepare: None,
@@ -51,7 +51,7 @@ pub(super) static STAMP: TableSpec = TableSpec {
     }],
     max_rows: 1,
     ops: &[],
-    defaults: &[],
+    defaults: Vec::new,
     storage: Storage::Custom {
         load: load_stamp,
         store: store_stamp,

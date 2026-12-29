@@ -619,7 +619,7 @@ fn the_formats_come_from_the_file_when_the_application_starts(cx: &mut TestAppCo
     assert_eq!(format_options::get().date_picture(), "d.M.yy");
     assert_eq!(
         format_options::get().time_picture(),
-        matsu_commands::convert::datetime::DEFAULT_TIME_PICTURE
+        matsu_commands::convert::datetime::DEFAULT_TIME_PICTURE.text()
     );
     let quote = cx.update(|app| app.global::<crate::clipboard::QuoteString>().0.clone());
     assert_eq!(quote, "# ");

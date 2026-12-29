@@ -29,7 +29,7 @@ impl FormatOptions {
     /// The picture `F_INS_DATE` formats with (`MyGetDateFormat`: type 0 is the standard one).
     pub fn date_picture(&self) -> &str {
         if self.date_type == 0 {
-            DEFAULT_DATE_PICTURE
+            DEFAULT_DATE_PICTURE.text()
         } else {
             &self.date_picture
         }
@@ -38,7 +38,7 @@ impl FormatOptions {
     /// The picture `F_INS_TIME` formats with (`MyGetTimeFormat`).
     pub fn time_picture(&self) -> &str {
         if self.time_type == 0 {
-            DEFAULT_TIME_PICTURE
+            DEFAULT_TIME_PICTURE.text()
         } else {
             &self.time_picture
         }
@@ -50,9 +50,9 @@ impl Default for FormatOptions {
     fn default() -> Self {
         Self {
             date_type: 0,
-            date_picture: DEFAULT_DATE_PICTURE.to_owned(),
+            date_picture: DEFAULT_DATE_PICTURE.text().to_owned(),
             time_type: 0,
-            time_picture: DEFAULT_TIME_PICTURE.to_owned(),
+            time_picture: DEFAULT_TIME_PICTURE.text().to_owned(),
         }
     }
 }
@@ -84,8 +84,8 @@ mod tests {
             time_picture: "HH:mm".to_owned(),
             ..FormatOptions::default()
         };
-        assert_eq!(o.date_picture(), DEFAULT_DATE_PICTURE);
-        assert_eq!(o.time_picture(), DEFAULT_TIME_PICTURE);
+        assert_eq!(o.date_picture(), DEFAULT_DATE_PICTURE.text());
+        assert_eq!(o.time_picture(), DEFAULT_TIME_PICTURE.text());
         o.date_type = 1;
         o.time_type = 1;
         assert_eq!(o.date_picture(), "yyyy/MM/dd");

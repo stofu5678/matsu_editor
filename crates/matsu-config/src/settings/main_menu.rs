@@ -50,8 +50,11 @@
 //! a negative level is 0; a line that is missing is a blank row, where Sakura reuses the text of the line
 //! before it; `nMainMenuNum` of 0 or less leaves the default.
 
+use matsu_i18n::Key;
+
 use super::ai::{F_AI_ASK, F_AI_PROMPT_LIST, F_AI_SETTINGS};
 use super::custom_menu::{parse_function, unreadable_text};
+use super::language_defaults::{MENU_AI, MENU_AI_PLAIN, MENU_ONELINER};
 use super::oneliner::{F_AI_LOG_SHOW, F_ONELINER_DIALOG, F_ONELINER_LIST, F_ONELINER_SETTINGS};
 use crate::profile::{Profile, ProfileError};
 use crate::value::parse_long;
@@ -251,6 +254,20 @@ fn parse_row(line: &str, by_name: &dyn Fn(&str) -> Option<u16>) -> MenuRow {
     row
 }
 
+/// The line `MM[nnn]` with the name that `rename` gives for its name. `None` when the row is not a node with a name of
+/// its own ([`F_NODE`]), when the line is not as [`MainMenu::write_to_profile`] writes it, or when `rename` gives none.
+pub(super) fn rename_node(
+    line: &str,
+    rename: impl FnOnce(&str) -> Option<&'static str>,
+) -> Option<String> {
+    let mut row = parse_row(line, &|_| None);
+    if row.kind != RowKind::Node || row.function != F_NODE || row_text(&row, None) != line {
+        return None;
+    }
+    row.name = rename(&row.name)?.to_owned();
+    Some(row_text(&row, None))
+}
+
 /// The line of a row: `level,type,function,key,name` (the name only for a node that has its own).
 fn row_text(row: &MenuRow, name_of: Option<&dyn Fn(u16) -> Option<String>>) -> String {
     let function = match &row.text {
@@ -276,7 +293,8 @@ fn row_text(row: &MenuRow, name_of: Option<&dyn Fn(u16) -> Option<String>>) -> S
     )
 }
 
-fn row_key(index: usize) -> String {
+/// The key of the row `index`.
+pub(super) fn row_key(index: usize) -> String {
     format!("MM[{index:03}]")
 }
 
@@ -305,8 +323,8 @@ struct BlockRow {
     kind: RowKind,
     function: u16,
     key: Option<char>,
-    /// The name of a node (`F_NODE`).
-    name: &'static str,
+    /// The name of a node (`F_NODE`), which is put in in the language of the program.
+    name: Option<Key>,
 }
 
 impl Addition {
@@ -410,35 +428,35 @@ const ONELINER_SUBMENU: &[BlockRow] = &[
         kind: RowKind::Node,
         function: F_NODE,
         key: Some('O'),
-        name: "ワンライナー",
+        name: Some(MENU_ONELINER),
     },
     BlockRow {
         depth: 1,
         kind: RowKind::Special,
         function: F_ONELINER_LIST,
         key: None,
-        name: "",
+        name: None,
     },
     BlockRow {
         depth: 1,
         kind: RowKind::Separator,
         function: F_SEPARATOR,
         key: None,
-        name: "",
+        name: None,
     },
     BlockRow {
         depth: 1,
         kind: RowKind::Leaf,
         function: F_ONELINER_DIALOG,
         key: Some('I'),
-        name: "",
+        name: None,
     },
     BlockRow {
         depth: 1,
         kind: RowKind::Leaf,
         function: F_ONELINER_SETTINGS,
         key: Some('S'),
-        name: "",
+        name: None,
     },
 ];
 
@@ -450,49 +468,49 @@ const AI_SUBMENU: &[BlockRow] = &[
         kind: RowKind::Node,
         function: F_NODE,
         key: Some('G'),
-        name: "生成 AI",
+        name: Some(MENU_AI),
     },
     BlockRow {
         depth: 1,
         kind: RowKind::Node,
         function: F_NODE,
         key: Some('P'),
-        name: "そのまま送る",
+        name: Some(MENU_AI_PLAIN),
     },
     BlockRow {
         depth: 2,
         kind: RowKind::Special,
         function: F_AI_PROMPT_LIST,
         key: None,
-        name: "",
+        name: None,
     },
     BlockRow {
         depth: 1,
         kind: RowKind::Leaf,
         function: F_AI_ASK,
         key: Some('I'),
-        name: "",
+        name: None,
     },
     BlockRow {
         depth: 1,
         kind: RowKind::Separator,
         function: F_SEPARATOR,
         key: None,
-        name: "",
+        name: None,
     },
     BlockRow {
         depth: 1,
         kind: RowKind::Leaf,
         function: F_AI_LOG_SHOW,
         key: Some('L'),
-        name: "",
+        name: None,
     },
     BlockRow {
         depth: 1,
         kind: RowKind::Leaf,
         function: F_AI_SETTINGS,
         key: Some('S'),
-        name: "",
+        name: None,
     },
 ];
 
@@ -598,7 +616,9 @@ impl MainMenu {
                         kind: b.kind,
                         function: b.function,
                         key: b.key,
-                        name: b.name.to_owned(),
+                        name: b
+                            .name
+                            .map_or_else(String::new, |name| name.text().to_owned()),
                         text: None,
                     })
                     .collect();

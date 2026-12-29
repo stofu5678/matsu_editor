@@ -50,7 +50,7 @@ use gpui::{
 };
 use gpui_component::Root;
 use matsu_config::Profile;
-use matsu_config::settings::builtin_types::{BUILTIN_TYPE_COUNT, added_type_name};
+use matsu_config::settings::doc_types::is_unused_slot;
 use matsu_config::settings::type_rules::MAX_REGEX_KEYWORDS;
 use matsu_config::settings::{DocumentTypes, TypeSettings};
 use matsu_i18n::{Key, key};
@@ -142,27 +142,10 @@ pub(crate) fn current_profile(cx: &App) -> Profile {
         .unwrap_or_default()
 }
 
-/// Is `Types(index)` a number the file does not use for a type of its own (no section, or what
-/// Sakura writes for a number it does not use: the name `設定N` and no extensions)? The same rule
-/// as `DocumentTypes::from_profile`: the types of MATSU Editor's own (ADR-0017) go there.
-fn is_unused_slot(profile: &Profile, index: usize) -> bool {
-    let Ok(number) = i32::try_from(index) else {
-        return false;
-    };
-    if index < BUILTIN_TYPE_COUNT {
-        return false;
-    }
-    let section = TypeSettings::section_name(number);
-    if profile.entries(&section).next().is_none() {
-        return true;
-    }
-    let no_exts = profile
-        .get(&section, "szTypeExts")
-        .is_none_or(|v| v.trim().is_empty());
-    let placeholder = profile
-        .get(&section, "szTypeName")
-        .is_none_or(|v| v == added_type_name(number));
-    no_exts && placeholder
+/// Is `Types(index)` a number the file does not use for a type of its own? The types of MATSU Editor's own (ADR-0017)
+/// go there.
+fn is_unused(profile: &Profile, index: usize) -> bool {
+    i32::try_from(index).is_ok_and(|index| is_unused_slot(profile, index))
 }
 
 /// The names of the keyword sets the file has (`CKeyWordSetMgr::GetTypeName`), for the lists on the
@@ -192,7 +175,7 @@ pub(crate) fn sheet(profile: &Profile, index: usize) -> Option<TypeSheet> {
         values,
         target: TypeTarget {
             index,
-            unused_slot: is_unused_slot(profile, index),
+            unused_slot: is_unused(profile, index),
             original: Box::new(original),
         },
     })
@@ -376,7 +359,7 @@ fn write_by_id(
     let found = TypeTarget {
         index,
         original: target.original.clone(),
-        unused_slot: is_unused_slot(profile, index),
+        unused_slot: is_unused(profile, index),
     };
     write_type(profile, new, i32::try_from(index).unwrap_or(0), &found)?;
     Ok(Some(index))

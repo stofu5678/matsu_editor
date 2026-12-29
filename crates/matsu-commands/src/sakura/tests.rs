@@ -34,7 +34,7 @@ fn label(name: &str) -> Option<Cow<'static, str>> {
 /// The label that a menu item shows: its own name, or the label of its function.
 fn label_of(item: &MenuItem) -> Option<Cow<'static, str>> {
     let function = FUNCTIONS.iter().find(|f| f.code == item.code)?;
-    let own = item.name.map(Cow::Borrowed);
+    let own = item.name.map(|name| Cow::Borrowed(name.text()));
     own.or_else(|| Some(function.label?.text()))
 }
 
@@ -488,7 +488,10 @@ fn the_main_menu_has_the_ai_submenu_after_the_oneliners_in_the_tool_menu() {
     );
     // it follows the submenu of the one-liners
     assert_eq!(MAIN_MENU[at - 3].code, 32763);
-    assert_eq!(MAIN_MENU[at - 2].name, Some("生成 AI"));
+    assert_eq!(
+        MAIN_MENU[at - 2].name.map(matsu_i18n::Key::text),
+        Some("生成 AI")
+    );
     // G is free among the rows of the tool menu that it sits in
     let tool = MAIN_MENU[..at - 2]
         .iter()

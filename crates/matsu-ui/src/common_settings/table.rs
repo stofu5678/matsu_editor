@@ -89,13 +89,13 @@ impl Op {
 #[derive(Clone, Copy)]
 pub(crate) enum Storage {
     /// One key for each column and row, `<column key><row number>` in `section`, and the number
-    /// of rows in `count_key` (`ShareData_IO_Nickname`: `ArrNum`, `From00`, `To00` ...). The row
-    /// number has `digits` digits and starts at 0. When the file has no count the rows are the
+    /// of rows in `count_key` (`ShareData_IO_Nickname`: `ArrNum`, `From00`, `To00` ...). `key` makes
+    /// the key from the column key and the row number, which starts at 0. When the file has no count the rows are the
     /// page's defaults; a key the file lacks is the default of that row, or empty.
     Numbered {
         section: &'static str,
         count_key: &'static str,
-        digits: usize,
+        key: fn(&str, usize) -> String,
     },
     /// A page that keeps its rows its own way. `load` gives `None` when the file has none (the
     /// defaults then); `store` returns whether it changed the file.
@@ -113,9 +113,9 @@ pub(crate) struct TableSpec {
     pub max_rows: usize,
     /// The buttons the page has.
     pub ops: &'static [Op],
-    /// The rows when the file has none (`CShareData::InitShareData`). They go into the file, so they are not
-    /// [`Label`]s: they stay Japanese until stage 3 of ADR-0036 (the user's decision 7).
-    pub defaults: &'static [&'static [&'static str]],
+    /// The rows when the file has none (`CShareData::InitShareData`). They go into the file, so they are made when they are
+    /// asked for, in the language of the program.
+    pub defaults: fn() -> Vec<Row>,
     pub storage: Storage,
     /// What is said when a row cannot be added (`STR_PROPCOMFNM_ERR_REG`).
     pub full_message: Label,
@@ -153,10 +153,7 @@ pub(crate) enum Refused {
 impl TableSpec {
     /// The rows the page starts with.
     pub(crate) fn default_rows(&self) -> Vec<Row> {
-        self.defaults
-            .iter()
-            .map(|row| row.iter().map(|t| (*t).to_owned()).collect())
-            .collect()
+        (self.defaults)()
     }
 
     /// The rows of the file (`ShareData_IO_Nickname` in reading mode, `SetData`): a row whose first
@@ -166,7 +163,7 @@ impl TableSpec {
             Storage::Numbered {
                 section,
                 count_key,
-                digits,
+                key,
             } => {
                 let defaults = self.default_rows();
                 let count = profile
@@ -181,7 +178,7 @@ impl TableSpec {
                             .enumerate()
                             .map(|(c, column)| {
                                 profile
-                                    .get_string(section, &numbered_key(column.key, i, digits))
+                                    .get_string(section, &key(column.key, i))
                                     .or_else(|| defaults.get(i).and_then(|r| r.get(c).cloned()))
                                     .unwrap_or_default()
                             })
@@ -203,7 +200,7 @@ impl TableSpec {
             Storage::Numbered {
                 section,
                 count_key,
-                digits,
+                key,
             } => {
                 let mut changed = false;
                 let mut put = |profile: &mut Profile, key: &str, value: &str| {
@@ -216,12 +213,12 @@ impl TableSpec {
                 put(profile, count_key, &rows.len().to_string())?;
                 for (i, row) in rows.iter().enumerate() {
                     for (column, text) in self.columns.iter().zip(row) {
-                        put(profile, &numbered_key(column.key, i, digits), text)?;
+                        put(profile, &key(column.key, i), text)?;
                     }
                 }
                 for i in rows.len()..self.max_rows {
                     for column in self.columns {
-                        changed |= profile.remove(section, &numbered_key(column.key, i, digits));
+                        changed |= profile.remove(section, &key(column.key, i));
                     }
                 }
                 Ok(changed)
@@ -242,11 +239,6 @@ impl TableSpec {
             })
             .collect()
     }
-}
-
-/// `From%02d`: the key of a column in a row.
-pub(crate) fn numbered_key(prefix: &str, index: usize, digits: usize) -> String {
-    format!("{prefix}{index:0digits$}")
 }
 
 /// Does what the button `op` does (`CPropFileName::DispatchEvent`) to `rows`. `fields` are the
@@ -392,11 +384,15 @@ mod tests {
         columns: COLUMNS,
         max_rows: 4,
         ops: &Op::ALL,
-        defaults: &[&["%A%\\", "a"], &["%B%\\", "b"]],
+        defaults: || {
+            [["%A%\\", "a"], ["%B%\\", "b"]]
+                .map(|row| row.map(str::to_owned).to_vec())
+                .to_vec()
+        },
         storage: Storage::Numbered {
             section: "Nickname",
             count_key: "ArrNum",
-            digits: 2,
+            key: |column, row| format!("{column}{row:02}"),
         },
         full_message: Label::Name("これ以上登録できません。"),
         prepare: None,
@@ -662,12 +658,5 @@ mod tests {
         assert_eq!(p.get("Nickname", "ArrNum"), Some("1"));
         assert_eq!(p.get("Nickname", "From00"), Some("k"));
         assert_eq!(p.get("Nickname", "To00"), Some(""));
-    }
-
-    #[test]
-    fn the_key_of_a_row_has_the_digits_the_page_says() {
-        assert_eq!(numbered_key("From", 3, 2), "From03");
-        assert_eq!(numbered_key("Key", 12, 3), "Key012");
-        assert_eq!(numbered_key("K", 7, 0), "K7");
     }
 }

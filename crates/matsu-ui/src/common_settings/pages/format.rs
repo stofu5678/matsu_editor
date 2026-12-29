@@ -6,8 +6,8 @@
 //! `F_COPYLINESASPASSAGE` (`crate::clipboard::QuoteString`). Not drawn: the two boxes 「表示例」,
 //! which show the format of the moment.
 
-use matsu_commands::convert::datetime::{DEFAULT_DATE_PICTURE, DEFAULT_TIME_PICTURE};
 use matsu_commands::format_options::{self, FormatOptions};
+use matsu_config::settings::TextDefault;
 use matsu_i18n::key;
 use matsu_outline::text::DEFAULT_HEADING_MARKS;
 
@@ -52,8 +52,8 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                 Control::text(
                     "date_format",
                     key!("settings-format-date"),
-                    "szDateFormat",
-                    DEFAULT_DATE_PICTURE,
+                    TextDefault::DateFormat.ini_key(),
+                    TextDefault::DateFormat,
                 )
                 .when(custom_date)
                 .into(),
@@ -81,8 +81,8 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                 Control::text(
                     "time_format",
                     key!("settings-format-time"),
-                    "szTimeFormat",
-                    DEFAULT_TIME_PICTURE,
+                    TextDefault::TimeFormat.ini_key(),
+                    TextDefault::TimeFormat,
                 )
                 .when(custom_time)
                 .into(),

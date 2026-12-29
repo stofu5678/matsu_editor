@@ -61,7 +61,7 @@ pub(in crate::type_settings) static LIST: TableSpec = TableSpec {
     ],
     max_rows: MAX_REGEX_KEYWORDS,
     ops: &Op::ALL,
-    defaults: &[],
+    defaults: Vec::new,
     storage: Storage::Custom {
         load: |_: &Profile| None,
         store: |_, _| Ok(false),

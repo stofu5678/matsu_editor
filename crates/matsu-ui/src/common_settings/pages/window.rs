@@ -13,13 +13,14 @@
 //! Not available yet: the dark mode, the function keys and the language.
 
 use gpui::{App, Global};
+use matsu_config::settings::TextDefault;
 use matsu_i18n::{Key, key};
 
 use super::super::Env;
 use super::super::dialog::CommonSettingsDialog;
 use super::super::label::{Choices, Label};
 use super::super::model::{Control, Item, Values};
-use crate::file_names::title::{CAPTION_ACTIVE, CAPTION_INACTIVE, TitleFormats};
+use crate::file_names::title::TitleFormats;
 use crate::win_size_dialog::{self, WinSize};
 
 /// `IDC_SPIN_nRulerHeight_MIN` and `_MAX` (`sakura_core/_main/global.h`).
@@ -344,15 +345,15 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                 Control::text(
                     "win_caption_active",
                     key!("settings-window-win-caption-active"),
-                    "szWinCaptionActive",
-                    CAPTION_ACTIVE,
+                    TextDefault::ActiveTitle.ini_key(),
+                    TextDefault::ActiveTitle,
                 )
                 .into(),
                 Control::text(
                     "win_caption_inactive",
                     key!("settings-window-win-caption-inactive"),
-                    "szWinCaptionInactive",
-                    CAPTION_INACTIVE,
+                    TextDefault::InactiveTitle.ini_key(),
+                    TextDefault::InactiveTitle,
                 )
                 .into(),
             ],

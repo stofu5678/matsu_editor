@@ -15,14 +15,14 @@
 //! bar; the last three of the mode need the grouping too.
 
 use gpui::AnyWindowHandle;
-use matsu_config::settings::FontSetting;
+use matsu_config::settings::{FontSetting, TextDefault};
 use matsu_i18n::{Key, key, tr};
 
 use super::super::CommonSettingsDialog;
 use super::super::Env;
 use super::super::model::{Control, Item, Values};
 use crate::font_dialog::model::{Choice, Style, face_fits};
-use crate::tabs::caption::{self, TabCaption};
+use crate::tabs::caption::TabCaption;
 use crate::tabs::flows;
 use crate::tabs::settings::{self, DispTabClose, TabFont, TabOptions, TabPosition};
 
@@ -152,8 +152,8 @@ pub(in crate::common_settings) fn items() -> Vec<Item> {
                 Control::text(
                     "tab_caption",
                     key!("settings-tab-caption"),
-                    "szTabWndCaption",
-                    caption::DEFAULT,
+                    TextDefault::TabTitle.ini_key(),
+                    TextDefault::TabTitle,
                 )
                 .when(bar_is_shown)
                 .into(),

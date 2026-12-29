@@ -43,14 +43,13 @@ use std::path::Path;
 
 use matsu_core::buffer::Eol;
 use matsu_core::encoding::decode_cp932_strict;
-use matsu_i18n::Language;
 
 use crate::command::{Arg, CommandError};
 use crate::context::{BoxLock, CommandContext, macro_value_of_eol};
 use crate::macro_names;
 use crate::registry::Registry;
-use crate::sakura::FUNCTIONS;
 use crate::sakura::macro_functions::{ArgType, MacroFunction};
+use crate::sakura::{FUNCTIONS, FunctionLabel};
 
 /// The first line of a saved file (`STR_ERR_DLGKEYMACMGR1` in `sakura_core/sakura_rc.rc`).
 const FILE_HEADER: &str = "//キーボードマクロのファイル";
@@ -272,16 +271,14 @@ impl KeyMacro {
     }
 }
 
-/// The label that follows a saved call as a comment (`LS(nFuncID)` in `CMacro::Save`). What goes into a file is
-/// Japanese in every language for now (ADR-0036, stage 2); reading the file skips the comment.
+/// The label that follows a saved call as a comment (`LS(nFuncID)` in `CMacro::Save`). It is in the
+/// language of the program, as in Sakura; reading the file skips the comment.
 fn label(code: u16) -> Cow<'static, str> {
     FUNCTIONS
         .iter()
         .find(|f| f.code == code)
         .and_then(|f| f.label)
-        .map_or(Cow::Borrowed(""), |label| {
-            label.text_for(Language::Japanese)
-        })
+        .map_or(Cow::Borrowed(""), FunctionLabel::text)
 }
 
 /// Writes `text` the way `CMacro::Save` does: `\`, `'`, CR, LF and tab get a backslash, and

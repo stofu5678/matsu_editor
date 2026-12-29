@@ -30,7 +30,7 @@ static LIST: TableSpec = TableSpec {
     max_rows: MAX_CUSTMACRO,
     // The list has no buttons of its own: 設定 is the page's.
     ops: &[],
-    defaults: &[],
+    defaults: Vec::new,
     storage: Storage::Custom { load, store },
     full_message: Label::Empty,
     prepare: None,

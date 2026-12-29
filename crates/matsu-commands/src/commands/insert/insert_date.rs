@@ -9,7 +9,7 @@
 //! * Sakura's setting `m_nDateFormatType` is 0 by default, which means the date format of the
 //!   Windows locale (`DATE_LONGDATE`), and the picture `m_szDateFormat` is used only for type 1.
 //!   There is no such locale here, so type 0 uses Sakura's default *picture*,
-//!   `yyyy'年'M'月'd'日('dddd')'`, which gives `2026年10月15日(木曜日)`.
+//!   `yyyy'年'M'月'd'日('dddd')'`, which gives `2026年10月15日(木曜日)` (each language has its own).
 //!   Type 1 uses the picture of the common settings ([`crate::format_options`]).
 //! * A rectangular selection is not implemented.
 
@@ -68,7 +68,7 @@ mod tests {
     #[test]
     fn inserts_the_default_picture_at_the_caret() {
         assert_eq!(
-            run("ab|cd", DEFAULT_DATE_PICTURE),
+            run("ab|cd", DEFAULT_DATE_PICTURE.text()),
             "ab2026年10月15日(木曜日)|cd"
         );
     }

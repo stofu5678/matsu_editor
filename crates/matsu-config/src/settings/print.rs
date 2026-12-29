@@ -62,6 +62,7 @@
 use matsu_print::{HeaderFooterFont, Orientation, PrintSetting, Printer};
 
 use super::font::{FontSetting, LogFont};
+use super::language_defaults::print_setting_name;
 use super::{DocumentTypes, TypeSettings};
 use crate::profile::{Profile, ProfileError};
 use crate::value::scan_ints;
@@ -91,9 +92,9 @@ pub struct PrintSettings {
     slots: Vec<PrintSetting>,
 }
 
-/// The name Sakura gives the setting `index` (from 0): 「印刷設定 1」 and so on.
+/// The name Sakura gives the setting `index` (from 0): 「印刷設定 1」 and so on, in the language of the program.
 pub fn default_name(index: usize) -> String {
-    format!("印刷設定 {}", index + 1)
+    print_setting_name(index, matsu_i18n::language())
 }
 
 impl PrintSettings {
@@ -163,7 +164,7 @@ impl PrintSettings {
 }
 
 /// The key of an entry of the setting `index` (`PS[%02d]` and the entry's own name).
-fn key(index: usize, name: &str) -> String {
+pub(super) fn key(index: usize, name: &str) -> String {
     format!("PS[{index:02}].{name}")
 }
 

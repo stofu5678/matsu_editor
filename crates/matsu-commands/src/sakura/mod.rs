@@ -143,9 +143,10 @@ pub struct MenuItem {
     pub code: u16,
     /// Access key (the letter after `&` in Windows menus).
     pub access_key: Option<char>,
-    /// The name of a node that belongs to no function (`code` is 0). It is Japanese in every language: it goes
-    /// into the menu of the user in `matsu.ini`. The other items show the label of the function `code`.
-    pub name: Option<&'static str>,
+    /// The name of a node that belongs to no function (`code` is 0). It goes into the menu
+    /// of the user in `matsu.ini`, so it is one of the texts of the scope `defaults`. The other items show the label
+    /// of the function `code`.
+    pub name: Option<Key>,
 }
 
 #[cfg(test)]

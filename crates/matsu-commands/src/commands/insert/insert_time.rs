@@ -67,7 +67,10 @@ mod tests {
 
     #[test]
     fn inserts_the_default_picture_at_the_caret() {
-        assert_eq!(run("ab|cd", DEFAULT_TIME_PICTURE), "ab午前09時05分07秒|cd");
+        assert_eq!(
+            run("ab|cd", DEFAULT_TIME_PICTURE.text()),
+            "ab午前09時05分07秒|cd"
+        );
     }
 
     #[test]
