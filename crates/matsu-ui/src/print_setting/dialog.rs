@@ -1369,32 +1369,50 @@ impl Render for PrintSettingDialog {
                     .border_color(rgb(0xcccccc))
                     .child(tr!("windows-print-settings"))
                     .child(h_flex().gap_4().items_start().child(left).child(right)),
+            );
+        // Always in sight, also when the part above them scrolls: `scrolling` ends without a padding for them.
+        let buttons = h_flex()
+            .gap_2()
+            .justify_center()
+            .flex_wrap()
+            .flex_none()
+            .px_3()
+            .pt_2()
+            .pb_3()
+            .child(
+                Button::new("ps-ok")
+                    .label(tr!("common-button-ok"))
+                    .disabled(!ok_enabled)
+                    .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx))),
             )
             .child(
-                h_flex()
-                    .gap_2()
-                    .justify_center()
-                    .flex_wrap()
-                    .child(
-                        Button::new("ps-ok")
-                            .label(tr!("common-button-ok"))
-                            .disabled(!ok_enabled)
-                            .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx))),
-                    )
-                    .child(
-                        Button::new("ps-cancel")
-                            .label(labels::CANCEL.text())
-                            .on_click(cx.listener(|this, _, window, cx| this.cancel(window, cx))),
-                    )
-                    .child(
-                        Button::new("ps-help")
-                            .label(labels::HELP.text())
-                            .on_click(cx.listener(|this, _, _, cx| this.open_help(cx))),
-                    ),
+                Button::new("ps-cancel")
+                    .label(labels::CANCEL.text())
+                    .on_click(cx.listener(|this, _, window, cx| this.cancel(window, cx))),
+            )
+            .child(
+                Button::new("ps-help")
+                    .label(labels::HELP.text())
+                    .on_click(cx.listener(|this, _, _, cx| this.open_help(cx))),
             );
         // The scroll bar is a sibling of the scrolling part, not its child: inside it, the bar's
         // overlay itself made a dialog that fits overflow by its padding.
-        let scrolling =
+        let scrolling = v_flex()
+            .id("print-setting-body")
+            .debug_selector(|| "print-setting-body".to_owned())
+            .min_h_0()
+            .overflow_y_scroll()
+            .track_scroll(&self.scroll)
+            .px_3()
+            .pt_3()
+            .gap_2()
+            .child(
+                div()
+                    .font_weight(gpui::FontWeight::BOLD)
+                    .child(tr!("windows-print-title")),
+            )
+            .child(body);
+        let panel =
             crate::a11y::dialog(
                 v_flex().id("print-setting-dialog"),
                 tr!("windows-print-title"),
@@ -1413,38 +1431,31 @@ impl Render for PrintSettingDialog {
             .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
                 this.on_key_down(event, window, cx)
             }))
-            .min_h_0()
-            .overflow_y_scroll()
-            .track_scroll(&self.scroll)
-            .p_3()
-            .gap_2()
-            .text_color(rgb(0x222222))
-            .text_size(px(13.))
-            .child(
-                div()
-                    .font_weight(gpui::FontWeight::BOLD)
-                    .child(tr!("windows-print-title")),
-            )
-            .child(body);
-        let panel = v_flex()
-            .relative()
             .w(px(760.))
             .max_w_full()
             .max_h_full()
             .bg(rgb(0xf7f7f7))
+            .text_color(rgb(0x222222))
+            .text_size(px(13.))
             .border_1()
             .border_color(rgb(0x888888))
             .rounded_md()
             .shadow_md()
-            .child(scrolling)
-            // The dialog scrolls when the window is short; the bar shows that more is below. It
-            // is always drawn while the dialog overflows: the default fades out when idle.
             .child(
-                div()
-                    .absolute()
-                    .inset_0()
-                    .child(Scrollbar::vertical(&self.scroll).mode(ScrollbarMode::Always)),
-            );
+                v_flex()
+                    .relative()
+                    .min_h_0()
+                    .child(scrolling)
+                    // The dialog scrolls when the window is short; the bar shows that more is below.
+                    // It is always drawn while the dialog overflows: the default fades out when idle.
+                    .child(
+                        div()
+                            .absolute()
+                            .inset_0()
+                            .child(Scrollbar::vertical(&self.scroll).mode(ScrollbarMode::Always)),
+                    ),
+            )
+            .child(buttons);
         div()
             .id("print-setting-overlay")
             .absolute()

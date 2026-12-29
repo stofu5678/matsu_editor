@@ -406,7 +406,14 @@ struct Look<'a> {
 
 impl Look<'_> {
     fn at(&mut self, name: &str, window: AnyWindowHandle) {
-        self.look(name, window, false);
+        let texts = self.look(name, window, false);
+        // GPUI does not draw what is wholly outside: a button that is not in sight has to be missed
+        let cancel: String = key!("common-button-cancel").text().split(' ').collect();
+        let dialog = name.split(' ').next().unwrap();
+        if WITH_CANCEL.contains(&dialog) && !texts.iter().any(|text| text.contains(&cancel)) {
+            self.faults
+                .push(format!("{name}: the button to cancel is not in sight"));
+        }
     }
 
     /// Gives the texts that are there in their whole height.
@@ -675,6 +682,21 @@ const DIALOGS: [&str; 20] = [
     "F_ISEARCH_NEXT",
 ];
 
+/// Those of them that have the button キャンセル.
+const WITH_CANCEL: [&str; 11] = [
+    "F_CTRL_CODE_DIALOG",
+    "F_TAGS_MAKE",
+    "F_TAGJUMP_LIST",
+    "F_TYPE_LIST",
+    "F_COMPARE",
+    "F_DIFF_DIALOG",
+    "F_PRINT_PAGESETUP",
+    "F_GREP_DIALOG",
+    "F_GREP_REPLACE_DLG",
+    "F_EXECMD_DIALOG",
+    "F_ONELINER_DIALOG",
+];
+
 /// The panes, which every window has after one opened it: a dialog has less room then.
 const PANES: [&str; 3] = ["F_OUTLINE", "F_BOOKMARK_VIEW", "F_FILETREE"];
 
@@ -703,8 +725,6 @@ const CELLS: [(&str, &[Key]); 2] = [
 /// `…`.)
 fn is_fine(fault: &str) -> bool {
     let without_blanks = |text: &str| text.split(' ').collect::<String>();
-    let folder = std::env::current_dir().unwrap().display().to_string();
-    let folder: String = without_blanks(&folder).chars().take(8).collect();
     // what scrolls, and the ruler, which shows the top of its numbers
     let low = fault.split_once(": cut in its height: \"");
     let is_low = low.is_some_and(|(name, rest)| {
@@ -713,7 +733,11 @@ fn is_fine(fault: &str) -> bool {
             "common settings, Keys",
             "common settings, Plugin",
             "F_MENU_ALLFUNC",
+            "F_TYPE_LIST",
+            "type list with the association",
+            // the part above their buttons
             "F_GREP_",
+            "F_PRINT_PAGESETUP",
             "ai ask",
         ];
         scrolls.iter().any(|place| name.starts_with(place))
@@ -739,8 +763,6 @@ fn is_fine(fault: &str) -> bool {
         || is_low
         // the title of a window again, after a gap
         || (fault.starts_with("common settings, Window") && fault.contains("cut: \"["))
-        // the folder of the tags
-        || fault.contains(format!("cut: {folder:?}").trim_end_matches('"'))
         || cell.is_some_and(|(name, start)| {
             CELLS.iter().any(|(place, keys)| {
                 name.starts_with(place)
@@ -766,6 +788,9 @@ fn the_dialogs_have_room_for_the_texts_of_every_language_and_for_longer_ones() {
         });
         return;
     };
+    // the dialogs show the current folder, and the root is short on every machine
+    let folder = std::env::current_dir().unwrap();
+    std::env::set_current_dir(folder.ancestors().last().unwrap()).unwrap();
     // first of all: the settings take their default names, as those of the file types, when they are read
     if texts == LONG {
         matsu_i18n::set_language(Language::English);
