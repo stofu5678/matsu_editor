@@ -453,7 +453,7 @@ impl Render for WindowList {
                                 }),
                             ),
                         )
-                        .child(button("window-list-ok", "OK").on_click(
+                        .child(button("window-list-ok", tr!("common-button-ok")).on_click(
                             cx.listener(|this, _: &ClickEvent, window, cx| this.close(window, cx)),
                         ))
                         .child(

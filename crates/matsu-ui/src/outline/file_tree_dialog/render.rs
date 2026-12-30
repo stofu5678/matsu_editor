@@ -543,9 +543,13 @@ impl FileTreeDialog {
                         // names the button in the tests (nothing in release builds)
                         div()
                             .debug_selector(|| "ft-ok".to_owned())
-                            .child(self.button("ft-ok", "OK", true, cx, |this, window, cx| {
-                                this.ok(window, cx)
-                            })),
+                            .child(self.button(
+                                "ft-ok",
+                                tr!("common-button-ok"),
+                                true,
+                                cx,
+                                |this, window, cx| this.ok(window, cx),
+                            )),
                     )
                     .child(self.button(
                         "ft-cancel",
