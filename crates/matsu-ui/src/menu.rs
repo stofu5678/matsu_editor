@@ -374,6 +374,13 @@ mod tests {
     use matsu_i18n::Language;
 
     use super::*;
+
+    #[test]
+    fn the_keys_of_the_small_menus_are_shown_as_they_are_written() {
+        for keys in ["F5", "Esc", "Ctrl+A", "Ctrl+C", "Ctrl+F", "Ctrl+W"] {
+            assert_eq!(shown_keys(keys), keys);
+        }
+    }
     use crate::menu_label::{key_in, shown};
 
     fn keymap() -> KeyMap {

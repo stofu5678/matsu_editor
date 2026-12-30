@@ -306,9 +306,8 @@ impl Picture {
             let words = words_of(line);
             let last = words.last().unwrap();
             let text = text_of(last);
-            // a format (of a date, of a title) is a value in a box, which scrolls
-            let is_format = text.contains(['$', '(']);
-            if known.contains(&text) || !text.ends_with(of_a_word) || is_format {
+            // `$` is in the format of a title, a value in a box, which scrolls
+            if known.contains(&text) || !text.ends_with(of_a_word) || text.contains('$') {
                 continue;
             }
             let (first, end) = (last[0].place, last[last.len() - 1]);
@@ -333,7 +332,8 @@ impl Picture {
                 && end.mask.right() - end.place.right() < end.em()
                 && known_with(&|word| word.starts_with(&text))
             {
-                faults.push(format!("a word without its end: {text:?} at {at:?}"));
+                let line = text_of(line);
+                faults.push(format!("a word without its end: {line:?} at {at:?}"));
             }
         }
         faults
@@ -801,6 +801,13 @@ const CELLS: [(&str, &[Key]); 2] = [
     ),
 ];
 
+/// The boxes whose text may be cut, by the names of the pictures: a value, which scrolls, and a grey text that a label
+/// before the box says too.
+const IN_BOXES: [(&str, Key); 2] = [
+    ("common settings, Format", key!("defaults-date-format")),
+    ("F_REPLACE_DIALOG", key!("search-replacement-hint")),
+];
+
 /// What does not count: a value in a box that scrolls, and a cell of a list. (Our own texts have three dots and not
 /// `…`.)
 fn is_fine(fault: &str) -> bool {
@@ -828,6 +835,9 @@ fn is_fine(fault: &str) -> bool {
                 .next()
                 .is_some_and(|text| text.parse::<u32>().is_ok())
     });
+    let in_box = fault
+        .split_once(": a word without its end: \"")
+        .and_then(|(name, rest)| Some((name, rest.split_once("\" at ")?.0)));
     let cell = fault
         .split_once(": shortened: \"")
         .and_then(|(name, rest)| Some((name, rest.split_once('…')?.0)));
@@ -839,14 +849,17 @@ fn is_fine(fault: &str) -> bool {
         "F_MENU_ALLFUNC beside a pane: shortened",
         // the heading over the numbers of the columns is a short form (`Col`), which no language makes longer
         "F_BOOKMARK_VIEW: a broken word: \"Ceeo\"",
-        // the grey text in a box, whose name stands before the box
-        "F_REPLACE_DIALOG beside a pane: a word without its end",
         // a row of the tree
         "file tree: shortened: \"<",
     ]
     .iter()
     .any(|fine| fault.contains(fine))
         || is_low
+        || in_box.is_some_and(|(name, start)| {
+            IN_BOXES.iter().any(|(place, key)| {
+                name.starts_with(place) && without_blanks(key.text()).starts_with(start)
+            })
+        })
         // the title of a window again, after a gap
         || (fault.starts_with("common settings, Window") && fault.contains("cut: \"["))
         || cell.is_some_and(|(name, start)| {
