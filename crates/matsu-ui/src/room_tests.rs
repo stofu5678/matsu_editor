@@ -146,6 +146,14 @@ struct Drawn {
     mask: Bounds<f32>,
 }
 
+/// An icon that was drawn, as the arrow of a drop-down list.
+#[derive(Clone, Copy, Debug)]
+struct Icon {
+    place: Bounds<f32>,
+    /// What can be seen of the part it is in.
+    mask: Bounds<f32>,
+}
+
 /// A box that was drawn: a button, a panel, a field.
 #[derive(Clone, Copy, Debug)]
 struct Frame {
@@ -157,6 +165,7 @@ struct Frame {
 #[derive(Default)]
 struct Picture {
     letters: Vec<Drawn>,
+    icons: Vec<Icon>,
     frames: Vec<Frame>,
     size: Size<f32>,
 }
@@ -202,15 +211,24 @@ impl PlatformHeadlessRenderer for Letters {
     }
     fn render_scene(&mut self, scene: &Scene, size: Size<DevicePixels>) -> gpui::Result<()> {
         let numbers = |b: Bounds<gpui::ScaledPixels>| b.map(|v| v.0);
+        // an icon is a sprite too, with no letter
+        let is_icon = |s: &&gpui::MonochromeSprite| s.tile.tile_id.0 == 0;
+        let sprites = &scene.monochrome_sprites;
         *self.0.lock().unwrap() = Picture {
-            letters: scene
-                .monochrome_sprites
+            letters: sprites
                 .iter()
-                // an icon is one too
-                .filter(|s| s.tile.tile_id.0 != 0)
+                .filter(|s| !is_icon(s))
                 .map(|s| Drawn {
                     letter: letter(s.tile.tile_id.0),
                     order: s.order,
+                    place: numbers(s.bounds),
+                    mask: numbers(s.content_mask.bounds),
+                })
+                .collect(),
+            icons: sprites
+                .iter()
+                .filter(is_icon)
+                .map(|s| Icon {
                     place: numbers(s.bounds),
                     mask: numbers(s.content_mask.bounds),
                 })
@@ -420,6 +438,12 @@ impl Picture {
                 fault("wider than its box");
             }
         }
+        for icon in &self.icons {
+            if overlap(&icon.place, &icon.mask).width < icon.place.size.width - SLACK {
+                let at = icon.place.origin.map(|v| v / 2.);
+                faults.push(format!("an icon is cut at {at:?}"));
+            }
+        }
         let letters = self.seen();
         for (i, a) in letters.iter().enumerate() {
             let other = letters[i + 1..].iter().find(|b| {
@@ -452,10 +476,11 @@ impl Picture {
 fn context(letters: &Letters) -> TestAppContext {
     let text_system = Arc::new(Wide(NoopTextSystem, letters.1.clone()));
     let renderer = letters.clone();
-    let headless =
-        HeadlessAppContext::with_platform(text_system.clone(), Arc::new(()), move || {
-            Ok(Some(Box::new(renderer.clone())))
-        });
+    let headless = HeadlessAppContext::with_platform(
+        text_system.clone(),
+        Arc::new(gpui_kit_assets::Assets),
+        move || Ok(Some(Box::new(renderer.clone()))),
+    );
     let dispatcher = headless.background_executor.dispatcher();
     let dispatcher = dispatcher.as_test().unwrap().clone();
     let mut cx = TestAppContext::build_with_text_system(dispatcher, None, text_system);
@@ -1042,4 +1067,93 @@ fn in_a_process_of_its_own(texts: &str) {
     let out = String::from_utf8_lossy(&output.stdout);
     assert!(output.status.success(), "{texts}: {out}");
     assert!(out.contains("1 passed"), "{texts}: {out}");
+}
+
+/// The drop-down list `id` as it was drawn: its text, after a look at its arrow, which is whole, at the right end of
+/// the button and not on the text.
+fn list_with_arrow(
+    cx: &mut TestAppContext,
+    letters: &Letters,
+    window: AnyWindowHandle,
+    id: &'static str,
+) -> String {
+    let picture = picture_of(cx, letters, window);
+    let button = common::visual(cx, window)
+        .debug_bounds(id)
+        .unwrap_or_else(|| panic!("{id} is not drawn"))
+        .map(|v| f32::from(v) * 2.);
+    let icons = picture.icons.iter();
+    let arrows: Vec<_> = icons
+        .filter(|icon| button.contains(&icon.place.center()))
+        .collect();
+    let [arrow] = arrows[..] else {
+        panic!("{id} has not one arrow: {arrows:?}");
+    };
+    assert!(
+        overlap(&arrow.place, &arrow.mask).width >= arrow.place.size.width - SLACK,
+        "the arrow of {id} is cut: {arrow:?}"
+    );
+    // the padding of the button (`px_2p5`) and its border
+    let gap = button.right() - arrow.place.right();
+    assert!((0. ..=24.).contains(&gap), "{id}: {arrow:?} in {button:?}");
+    let mut text = picture.seen();
+    text.retain(|l| button.contains(&l.place.center()));
+    text.sort_by(|a, b| a.place.left().total_cmp(&b.place.left()));
+    for l in &text {
+        assert!(
+            l.place.right() <= arrow.place.left(),
+            "{id}: {l:?} is on the arrow {arrow:?}"
+        );
+    }
+    text.iter().map(|l| l.letter).collect()
+}
+
+/// The arrow is an icon and no letter of the label: a button without a name of its own is named by its label for a
+/// screen reader. A name that has no room ends with `…` before the arrow.
+#[test]
+fn the_lists_of_the_settings_have_an_arrow_that_is_not_in_their_text() {
+    use matsu_config::settings::keywords::{SetDraft, store_sets};
+    let letters = Letters::default();
+    let mut cx = context(&letters);
+    let long = "長い名前".repeat(8);
+    let mut profile = matsu_config::Profile::new();
+    let set = SetDraft {
+        name: long.clone(),
+        case_sensitive: true,
+        words: vec!["if".into()],
+    };
+    store_sets(&mut profile, &[set]).unwrap();
+    profile.set("CustMenu", "szCMN[00]", &long).unwrap();
+    // the number after 4 is the first keyword set of the type
+    let ints = "0,10240,0,4,0,-1,0,0,0,0,0,0";
+    profile.set("Types(0)", "nInts", ints).unwrap();
+    let ini = String::from_utf8(profile.to_bytes()).unwrap();
+    let (_ini, _) = common::setup(&mut cx, ini.trim_start_matches('\u{feff}'));
+    let mut text_of = |page: Page, id| {
+        cx.update(|app| crate::common_settings::open(app, Some(page), None));
+        let window = cx.update(|app| crate::common_settings::dialog_window(app));
+        list_with_arrow(&mut cx, &letters, window.unwrap(), id)
+    };
+    let kind = "ファイル操作系";
+    assert_eq!(text_of(Page::Toolbar, "toolbar-kind"), kind);
+    assert_eq!(text_of(Page::Keys, "keybind-kind"), kind);
+    assert_eq!(text_of(Page::CustomMenu, "custmenu-kind"), kind);
+    assert_eq!(text_of(Page::MainMenu, "mainmenu-kind"), kind);
+    assert_eq!(text_of(Page::Window, "window-language"), "日本語");
+    let is_long = |id: &str, text: String| {
+        let start = text.strip_suffix('…').unwrap_or(&text);
+        assert!(
+            start.len() > 12 && long.starts_with(start),
+            "{id}: {text:?}"
+        );
+    };
+    is_long("menu", text_of(Page::CustomMenu, "custmenu-menu"));
+    is_long("set", text_of(Page::Keyword, "keyword-set"));
+
+    // the color page of the basic type
+    cx.update(|app| crate::type_settings::open(app, 0, Some(1), None));
+    let window = cx.update(|app| crate::type_settings::dialog_window(app));
+    let text = list_with_arrow(&mut cx, &letters, window.unwrap(), "keyword-set-1");
+    is_long("set of the type", text);
+    cx.quit();
 }

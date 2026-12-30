@@ -76,7 +76,7 @@ impl WinSizeDialog {
         let look = Look {
             id: "win-kind",
             name: tr!("windows-size-name-kind"),
-            width: px(110.),
+            width: px(120.),
         };
         let hooks = Hooks {
             toggle: |this: &mut Self, window, cx| {

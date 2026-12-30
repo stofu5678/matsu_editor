@@ -41,6 +41,7 @@ pub(super) fn choosers(
             .max_w_full()
             .debug_selector(|| "custmenu-kind".into())
             .label(kind_name(kind))
+            .dropdown_caret(true)
             .dropdown_menu(move |menu, _, _| {
                 menu_kinds().fold(menu, |menu, (name, value)| {
                     let weak = weak.clone();
@@ -58,6 +59,7 @@ pub(super) fn choosers(
         .max_w_full()
         .debug_selector(|| "custmenu-menu".into())
         .label(menu_name)
+        .dropdown_caret(true)
         .dropdown_menu(move |menu, _, _| {
             names.iter().enumerate().fold(menu, |menu, (index, name)| {
                 let weak = weak.clone();
