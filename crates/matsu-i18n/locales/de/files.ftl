@@ -87,7 +87,7 @@ files-save-note-substituted =
     {" "}({ $count ->
         [one] { $count } Zeichen wurde
        *[other] { $count } Zeichen wurden
-    } durch „?“ ersetzt)
+    } durch ein Fragezeichen ersetzt)
 files-save-note-hard-links = {" "}(über die anderen Hardlinks der Datei bleibt der alte Inhalt erhalten)
 files-save-note = {" "}({ $note })
 files-save-note-attributes = Erstellungszeit, benannte Datenströme und ACL konnten nicht übernommen werden
@@ -108,7 +108,7 @@ files-save-restored-question = Möchten Sie die Datei mit dem nicht gespeicherte
 files-save-restored-yes = Überschreiben(Y)
 files-save-eol-question =
     Die Zeilenenden sind uneinheitlich.
-    Möchten Sie alle in das aktuelle Zeilenende bei Eingabe, { $name }, umwandeln?
+    Möchten Sie alle Zeilenenden in { $name } (das aktuelle Zeilenende bei Eingabe) umwandeln?
 files-save-eol-unify = Vereinheitlichen(Y)
 files-save-eol-keep = Unverändert speichern(N)
 files-save-unmappable-question =

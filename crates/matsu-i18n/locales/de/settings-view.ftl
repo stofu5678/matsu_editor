@@ -28,8 +28,8 @@ settings-general-close-all-confirm =
     Vor dem gleichzeitigen Schließen
     mehrerer Editorfenster fragen(&U)
 settings-general-exit-confirm =
-    Vor dem Schließen der Editorfenster beim
-    vollständigen Beenden von MATSU Editor fragen(&V)
+    Beim vollständigen Beenden vor dem
+    Schließen der Editorfenster fragen(&V)
 settings-general-group-scroll = Scrollen
 settings-general-repeated-scroll-lines = Zeilenzahl(&N)
 settings-general-repeated-scroll-smooth = Etwas weicher(&S)

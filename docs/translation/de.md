@@ -50,6 +50,8 @@
 | 右クリックメニュー | right-click menu | Kontextmenü | キーの「右クリック」は Rechtsklick |
 | 論理行（タイプ別設定のインデント） | logical line | logische Zeile | |
 | DIFF差分表示 | DIFF | Unterschiede mit DIFF anzeigen | ダイアログの題は DIFF-Vergleich |
+| 編集中のファイル、テキスト | current file、text | aktuelle Datei、aktueller Text | bearbeitet は「変更した」とも読める |
+| 文字コードの変換（SJIS→UTF-8） | SJIS to UTF-8 | SJIS in UTF-8 konvertieren | 矢印は使わない |
 | 巨大なファイル | huge file | sehr große Datei | riesig にしない |
 | 登録（一覧に足す） | register | hinzufügen | |
 | 登録済み、未登録（マクロ、ワンライナー、生成 AI の送り先） | registered、unregistered | definiert、nicht belegt | 一覧の題は Definierte Makros、空いた番号の枠は nicht belegt |
@@ -100,6 +102,8 @@
 - 長い複合語は、狭い所ではハイフンで分けるか（`Schlüsselwort-Hilfe`）、短い語にする。略して点を付けるのは、`Nr.`、`max.`、`Std.` のような普通の形だけ
 - 数と `%` の間、`z. B.` の間には、行を分けない空白 U+00A0 を置く。バイトは Byte、KB・MB・KiB・MiB はそのまま
 - 文には終わりの点を付ける。ラベルと、日本語に「。」のない短い知らせには付けない。省略の印は `...` で、日本語にあれば付ける
+- `:` や括弧の中に入る理由（`{ $reason }`）は、文になっているものは大文字で始める（`Das Portal antwortet nicht`）。数語だけのものは、名詞でなければ小文字のままにする（`kein AppKit-Fenster`、`abgebrochen`）。どちらも終わりの点は付けない
+- 1 文字だけを `„ “` で囲まない（macOS で、閉じる引用符だけが次の行に落ちた）。`Modus a`、`Prozentzeichen` のように書く
 - 括弧の前には空白を置く（アクセスキーの `(F)` を除く）
 - 「〜できませんでした」は `... konnte nicht ... werden`、`... fehlgeschlagen`。「見つかりません」は `... wurde nicht gefunden`
 - 問いは、何がどうなるかを先に言い、`Möchten Sie ...?` で終える

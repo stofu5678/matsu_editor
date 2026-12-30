@@ -97,7 +97,7 @@ settings-backup-advanced-help =
 
     %Y/%m/%d: Jahr, Monat, Tag; %y: Jahr zweistellig
     %H:%M:%S: Stunden, Minuten, Sekunden
-    %%: Zeichen „%“
+    %%: Prozentzeichen
 settings-backup-advanced-type-now = Datum und Uhrzeit des Speicherns verwenden
 settings-backup-advanced-type-previous = Datum und Uhrzeit der letzten Dateiänderung verwenden
 settings-backup-folder-on = In einem bestimmten Ordner erstellen(&P)

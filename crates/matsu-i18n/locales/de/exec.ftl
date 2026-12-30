@@ -6,7 +6,7 @@
 
 exec-dialog-title = Externen Befehl ausführen
 exec-dialog-name = Name(N)
-exec-dialog-note = [Hinweis] $F = Name der bearbeiteten Datei, $$ = $
+exec-dialog-note = [Hinweis] $F = Name der aktuellen Datei, $$ = $
 exec-dialog-get-stdout = Standardausgabe abfangen(S)
 exec-dialog-redirect = Ziel der Standardausgabe
 exec-dialog-to-output = Ausgabefenster(O)

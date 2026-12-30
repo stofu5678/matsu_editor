@@ -81,7 +81,7 @@ ai-send-cannot-read =
 ai-send-no-folder =
     Der Arbeitsordner konnte nicht erstellt werden.
     { $reason }
-ai-send-declined = Das Senden an die generative KI wurde abgelehnt. Es wurde nichts gesendet.
+ai-send-declined = Sie haben sich gegen das Senden an die generative KI entschieden. Es wurde nichts gesendet.
 ai-send-not-shown = Es wurde nichts gesendet, weil das Bestätigungsfenster nicht angezeigt werden konnte.
 ai-send-changed = Es wurde nichts gesendet, weil sich das Dokument oder die Einstellungen geändert haben.
 ai-send-document-changed = Es wurde nichts gesendet, weil sich das Dokument geändert hat.

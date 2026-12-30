@@ -103,7 +103,7 @@ outline-vb-public-static = Public Static
 ## DIFF差分表示: the dialog
 
 diff-title = DIFF-Vergleich
-diff-own-file = Bearbeitete Datei: { $file }
+diff-own-file = Aktuelle Datei: { $file }
 diff-compare-with = Vergleichsdatei
 diff-external-file = Externe Datei
 diff-other-window = Andere geöffnete Datei
@@ -113,7 +113,7 @@ diff-check-space = Leerraum ignorieren(W)
 diff-check-space-change = Änderungen am Leerraum ignorieren(B)
 diff-check-blank-lines = Leere Zeilen ignorieren(L)
 diff-check-tab-space = Tabulatoren in Leerzeichen umwandeln(T)
-diff-own-is = Die bearbeitete Datei ist...
+diff-own-is = Die aktuelle Datei ist...
 diff-radio-new = Die neue Datei(N)
 diff-radio-old = Die alte Datei(D)
 diff-jump = Beim Springen zum nächsten (vorherigen) Unterschied
@@ -329,7 +329,7 @@ history-tabs-name = Anzuzeigender Verlauf
 history-list-name = Liste
 history-favorite-name = Favorit: { $text }
 history-button-add-except = Zur Ausschlussliste hinzufügen(X)
-filetree-default-ini-browse-name = Standard-Einstellungsdatei auswählen
+filetree-default-ini-browse-name = Standard-INI-Datei auswählen
 filetree-path-browse-name = Pfad auswählen
 filetree-path-menu-name = In den Pfad einfügen
 filetree-browse-title = Wählen Sie den zu durchsuchenden Ordner aus

@@ -278,7 +278,7 @@ windows-assoc-cannot-read =
     { $reason }
 windows-assoc-chosen = { $list }: In den „Standard-Apps“ von Windows ist MATSU Editor ausgewählt. Unabhängig von diesem Kontrollkästchen öffnet ein Doppelklick daher MATSU Editor. Um das zu ändern, wählen Sie in den Windows-Einstellungen unter „Apps“, „Standard-Apps“ für jede Dateiendung eine andere App aus.
 windows-assoc-overridden = { $list }: In den „Standard-Apps“ von Windows ist eine andere App ausgewählt. Ein Doppelklick öffnet daher diese App. Um die Dateien mit MATSU Editor zu öffnen, wählen Sie in den Windows-Einstellungen unter „Apps“, „Standard-Apps“ für jede Dateiendung MATSU Editor aus.
-windows-assoc-inactive = { $list }: Die Dateitypen wurden gespeichert, sind aber noch nicht aktiv, weil update-mime-database nicht gefunden wurde. Installieren Sie shared-mime-info und klicken Sie dann erneut.
+windows-assoc-inactive = { $list }: Die Dateitypen wurden gespeichert, sind aber noch nicht aktiv, weil update-mime-database nicht gefunden wurde. Installieren Sie shared-mime-info und klicken Sie dann erneut auf „Per Doppelklick öffnen“.
 windows-assoc-no-default-app = { $type }: kein Standardprogramm
 windows-assoc-other-apps =
     Dateitypen, die beim Doppelklick mit einem anderen Programm als MATSU Editor geöffnet werden:

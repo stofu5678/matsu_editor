@@ -40,18 +40,18 @@ system-print-cannot-end = Der Druck kann nicht abgeschlossen werden
 
 ## Texts of MATSU Editor: the association of file types (Linux)
 
-system-association-not-installed = { $file } wurde nicht gefunden. Installieren Sie MATSU Editor aus der .deb- oder .rpm-Datei, oder legen Sie diese Datei wie in README.txt der tar.gz-Datei beschrieben in ~/.local/share/applications/ ab.
-system-association-busy = Eine andere Instanz von MATSU Editor ändert gerade dieselben Zuordnungen. Warten Sie, bis sie fertig ist, und klicken Sie dann erneut.
+system-association-not-installed = { $file } wurde nicht gefunden. Installieren Sie MATSU Editor aus der .deb- oder .rpm-Datei, oder legen Sie diese Datei wie in der Datei README.txt im tar.gz-Archiv beschrieben in ~/.local/share/applications/ ab.
+system-association-busy = Eine andere Instanz von MATSU Editor ändert gerade dieselben Zuordnungen. Warten Sie, bis sie fertig ist, und klicken Sie dann erneut auf „Per Doppelklick öffnen“.
 
 ## Texts of MATSU Editor: what the system cannot do with a window or an input method
 
 system-not-win32-window = kein Win32-Fenster
-system-doc-icon-unsupported = auf diesem Betriebssystem kann das Fenstersymbol nicht für jedes Dokument geändert werden
-system-ime-unsupported = auf diesem Betriebssystem kann ein Programm den IME nicht ein- oder ausschalten und den Eingabemodus nicht festlegen
-system-ime-no-context = der Eingabekontext kann nicht abgerufen werden
-system-reconvert-unsupported = auf diesem Betriebssystem kann ein Programm keine erneute Konvertierung starten (starten Sie diese über die japanische Eingabemethode)
-system-reconvert-not-accepted = die verwendete japanische Eingabemethode unterstützt keine erneute Konvertierung
-system-reconvert-refused = die japanische Eingabemethode hat die erneute Konvertierung abgelehnt
+system-doc-icon-unsupported = Auf diesem Betriebssystem kann das Fenstersymbol nicht für jedes Dokument geändert werden
+system-ime-unsupported = Auf diesem Betriebssystem kann ein Programm den IME nicht ein- oder ausschalten und den Eingabemodus nicht festlegen
+system-ime-no-context = Der Eingabekontext kann nicht abgerufen werden
+system-reconvert-unsupported = Auf diesem Betriebssystem kann ein Programm keine erneute Konvertierung starten (starten Sie diese über die japanische Eingabemethode)
+system-reconvert-not-accepted = Die verwendete japanische Eingabemethode unterstützt keine erneute Konvertierung
+system-reconvert-refused = Die japanische Eingabemethode hat die erneute Konvertierung abgelehnt
 system-window-placement = Anordnen von Fenstern (ein Wayland-Compositor erlaubt Programmen nicht, Fenster zu verschieben)
 system-window-topmost = Immer im Vordergrund
 system-window-restore = Wiederherstellen der Fenstergröße

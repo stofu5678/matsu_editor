@@ -209,7 +209,7 @@ settings-oneliner-problem-ai-slot = Dies ist noch ein KI-Platz und kann nicht ge
 ## 生成 AI
 
 settings-ai-modes-note =
-    Modus „a“ sendet den ausgewählten Text (ohne Auswahl das ganze Dokument) unverändert. Modus „b“ sendet ihn mit den eingegebenen Anweisungen.
+    Modus a sendet den ausgewählten Text (ohne Auswahl das ganze Dokument) unverändert. Modus b sendet ihn mit den eingegebenen Anweisungen.
     Geben Sie einen Befehl an, der den Prompt von der Standardeingabe lesen kann.
 settings-ai-name = Name(&N)
 settings-ai-id = ID:
