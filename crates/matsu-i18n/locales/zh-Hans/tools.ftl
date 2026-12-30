@@ -202,9 +202,9 @@ ai-ask-history-name = 以往的指令
 
 # The caption of the tab and the title of the window
 ai-log-caption = AI 日志
-ai-log-tooltip = AI 日志: 发送到生成式 AI 的文字和回答（仅保存在内存中，关闭后消失）
+ai-log-tooltip = AI 日志: 发送到生成式 AI 的文字和回答（仅保存在内存中，关闭标签页后消失）
 # The line above the records
-ai-log-header = AI 日志: 发送到生成式 AI 的文字及其回答（仅保存在内存中，不写入文件。关闭后消失）
+ai-log-header = AI 日志: 发送到生成式 AI 的文字及其回答（仅保存在内存中，不写入文件。关闭标签页后消失）
 # The records are Markdown, and the code writes its marks (`**`, `*`). So a text here has none of these characters, and
 # does not start like a list or a heading (tested in ai_log/records.rs).
 ai-log-empty = 还没有记录。

@@ -95,7 +95,8 @@ settings-file-no-filter-save-file = 新規以外から保存時は全ファイ�
 
 settings-file-group-open = ファイルオープン
 settings-file-drop-file-and-close = ファイルのドロップは「閉じて開く」にする(&L)
-settings-file-drop-file-and-close-note = ←注：ドロップファイルは1つのみ有効
+# Sakura has 「ドロップファイルは1つのみ有効」, but several can be dropped, and the first one is opened.
+settings-file-drop-file-and-close-note = ←注：最初の1ファイルだけ開きます
 settings-file-drop-file-num-max-before = ファイルのドロップは一度に&MAX
 settings-file-drop-file-num-max-after = 個までとする
 settings-file-restore-cur-position = ファイルを開いたときにカーソル位置を復元する(&C)

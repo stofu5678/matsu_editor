@@ -6,7 +6,7 @@
 
 use std::borrow::Cow;
 use std::collections::HashSet;
-use std::sync::{Arc, LazyLock, Mutex};
+use std::sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError};
 
 use gpui::{
     AnyWindowHandle, AppContext as _, AtlasKey, AtlasTextureId, AtlasTextureKind, AtlasTile,
@@ -1012,6 +1012,13 @@ const ALONE: &str = "MATSU_TEST_ROOM";
 /// English with longer words.
 const LONG: &str = "long";
 
+/// Held by the tests that set the language, which the whole process has.
+static LANGUAGE: Mutex<()> = Mutex::new(());
+
+fn only_one_language() -> MutexGuard<'static, ()> {
+    LANGUAGE.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
 /// To look at what was found, and at where each text is (`MATSU_TEST_ROOM_TEXTS=1`), run it with the variable set:
 /// `MATSU_TEST_ROOM=fr cargo test -p matsu-ui --lib the_dialogs_have_room -- --nocapture`.
 #[test]
@@ -1027,6 +1034,7 @@ fn the_dialogs_have_room_for_the_texts_of_every_language_and_for_longer_ones() {
     // the dialogs show the current folder, and the root is short on every machine
     let folder = std::env::current_dir().unwrap();
     std::env::set_current_dir(folder.ancestors().last().unwrap()).unwrap();
+    let _language = only_one_language();
     // first of all: the settings take their default names, as those of the file types, when they are read
     if texts == LONG {
         matsu_i18n::set_language(Language::English);
@@ -1155,6 +1163,9 @@ fn list_with_arrow(
 #[test]
 fn the_lists_of_the_settings_have_an_arrow_that_is_not_in_their_text() {
     use matsu_config::settings::keywords::{SetDraft, store_sets};
+    let _language = only_one_language();
+    // the names below are Japanese, and with `ALONE` the process may have another language
+    matsu_i18n::set_language(Language::Japanese);
     let letters = Letters::default();
     let mut cx = context(&letters);
     let long = "長い名前".repeat(8);

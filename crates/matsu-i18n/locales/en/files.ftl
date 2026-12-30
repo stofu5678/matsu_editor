@@ -304,7 +304,11 @@ files-property-attributes-read-only = File Attributes  /Read Only
 files-property-created = Created  { $time }
 files-property-updated = Modified  { $time }
 files-property-accessed = Accessed  { $time }
-files-property-size = File Size  { $size } Bytes
+files-property-size =
+    File Size  { $size ->
+        [one] { $size } Byte
+       *[other] { $size } Bytes
+    }
 # A time in the lines above: STR_DLGFLPROP_YMDHMS. The numbers of the day have no 0 before them, $time is 09:05:03
 files-property-time = { $year }/{ $month }/{ $day } { $time }
 
