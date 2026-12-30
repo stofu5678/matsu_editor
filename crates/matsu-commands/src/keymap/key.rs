@@ -227,8 +227,8 @@ impl Key {
         self.without_note(self.shown_name())
     }
 
-    /// The text of a key whose name in Sakura's table has Japanese in it. The other names (`Del`, `←`)
-    /// are the same in every language.
+    /// The text of a key whose name depends on the language. The names of the others (letters, digits, function
+    /// keys, `Tab`, `←` and the signs) are the same in every language.
     fn name_key(self) -> Option<TextKey> {
         Some(match self {
             Self::Mouse(action) => match action {
@@ -247,6 +247,16 @@ impl Key {
             Self::Caret => key!("keys-caret"),
             Self::At => key!("keys-at"),
             Self::AppMenu => key!("keys-app-menu"),
+            Self::Insert => key!("keys-insert"),
+            Self::Delete => key!("keys-delete"),
+            Self::Backspace => key!("keys-backspace"),
+            Self::Home => key!("keys-home"),
+            Self::End => key!("keys-end"),
+            Self::PageUp => key!("keys-page-up"),
+            Self::PageDown => key!("keys-page-down"),
+            Self::Escape => key!("keys-escape"),
+            Self::Enter => key!("keys-enter"),
+            Self::Space => key!("keys-space"),
             _ => return None,
         })
     }
@@ -254,7 +264,8 @@ impl Key {
     fn without_note(self, name: &'static str) -> &'static str {
         match name.find('(') {
             // "_(PC-98)" is a different key from "_"; keep its note.
-            Some(i) if i > 0 && self != Self::UnderscorePc98 => &name[..i],
+            // Some languages have a space before the note.
+            Some(i) if i > 0 && self != Self::UnderscorePc98 => name[..i].trim_end(),
             _ => name,
         }
     }
@@ -501,6 +512,10 @@ impl fmt::Display for Chord {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashSet;
+
+    use matsu_i18n::Language;
+
     use super::*;
 
     #[test]
@@ -515,16 +530,61 @@ mod tests {
         }
     }
 
+    /// [`Key::shown_name`] in a language that is not the one of the process.
+    fn shown_name_in(key: Key, language: Language) -> &'static str {
+        key.name_key()
+            .map_or_else(|| key.name(), |text| text.text_for(language))
+    }
+
+    fn keys_of_the_table() -> impl Iterator<Item = Key> {
+        KEY_BINDINGS
+            .iter()
+            .map(|b| Key::from_code(b.key_code).unwrap())
+    }
+
     #[test]
     fn the_shown_names_are_the_ones_of_the_table_in_japanese() {
-        for b in KEY_BINDINGS {
-            let key = Key::from_code(b.key_code).unwrap();
+        for key in keys_of_the_table() {
             assert_eq!(key.shown_name(), key.name());
             assert_eq!(key.shown_short_name(), key.short_name());
-            // a name that is not ASCII is translated, except for the arrows
-            let same_everywhere = b.key_name.is_ascii() || "←↑→↓".contains(b.key_name);
-            assert_eq!(key.name_key().is_none(), same_everywhere, "{}", b.key_name);
+            // The keys that have one name in every language: those with a single sign or letter on them, the
+            // function keys, Tab, and the key of the PC-98. A key with a word on it needs a text.
+            let same_everywhere = key.name().chars().count() == 1
+                || matches!(key, Key::Function(_) | Key::Tab | Key::UnderscorePc98);
+            assert_eq!(key.name_key().is_none(), same_everywhere, "{key}");
         }
+    }
+
+    #[test]
+    fn every_key_has_a_shown_name_of_its_own_in_every_language() {
+        for language in Language::ALL {
+            let mut names = HashSet::new();
+            let mut short_names = HashSet::new();
+            for key in keys_of_the_table() {
+                let name = shown_name_in(key, language);
+                let short = key.without_note(name);
+                assert!(!short.is_empty(), "{language:?}: {key}");
+                assert_eq!(short, short.trim(), "{language:?}: {key}");
+                // in any case of the letters: a list sorts them so, and a reader does not see the difference
+                assert!(names.insert(name.to_lowercase()), "{language:?}: {name}");
+                assert!(
+                    short_names.insert(short.to_lowercase()),
+                    "{language:?}: {short}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn only_japanese_has_the_names_of_the_pc_98_keyboard() {
+        for language in Language::ALL {
+            for key in [Key::End, Key::PageUp, Key::PageDown] {
+                let has_note = shown_name_in(key, language).contains('(');
+                assert_eq!(has_note, language == Language::Japanese, "{language:?}");
+            }
+        }
+        assert_eq!(shown_name_in(Key::Delete, Language::German), "Entf");
+        assert_eq!(shown_name_in(Key::Escape, Language::French), "Échap");
     }
 
     #[test]

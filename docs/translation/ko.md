@@ -71,6 +71,7 @@
 | 常駐 | resident | 상주 | |
 | 別のマツエディタ | another MATSU Editor | 실행 중인 다른 MATSU Editor | 同時に動いているもう 1 つ |
 | Shift、Ctrl、Alt | Shift、Ctrl、Alt | Shift、Ctrl、Alt | |
+| Ins、Del、BkSp、Home、End、PgUp、PgDn、Esc、Enter、Space | Ins、Del、Backspace、Home、End、PgUp、PgDn、Esc、Enter、Space | Ins、Del、Backspace、Home、End、PgUp、PgDn、Esc、Enter、스페이스바 | |
 | 枠（ワンライナー、生成 AI） | slot | 슬롯 | |
 | プラグイン、ジャック | plugin、jack | 플러그인、연결 지점 | |
 | 拡張子 | extension | 확장명 | |
@@ -85,6 +86,8 @@
 | 配布元 | distribution site | 배포 사이트 | 「信頼できる配布元」は 출처 |
 | 有効にする、無効にする | enable、disable | 사용、사용 안 함 | |
 | インポート、エクスポート | import、export | 가져오기、내보내기 | |
+
+キーの名前の出典: Microsoft の「キーボード ショートカット」のページ（[Windows](https://support.microsoft.com/ko-kr/accessibility/windows/keyboard-shortcuts-in-windows)、[Word](https://support.microsoft.com/ko-kr/accessibility/word/keyboard-shortcuts-in-word)、[Excel](https://support.microsoft.com/ko-kr/accessibility/excel/keyboard-shortcuts-in-excel)。2026-12-30 に見た）。名前だけを確かめ、文は写していない。ページは Backspace を 백스페이스、Ins を Insert と 삽입 と書いているが、英語の名前にそろえた。
 
 ## 形
 

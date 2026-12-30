@@ -71,6 +71,9 @@
 | 結果の置き場所 | place of the result | 结果的位置 | |
 | 配布元 | distribution site | 发布网站 | |
 | 有効にする、無効にする | enable、disable | 启用、禁用 | |
+| Ins、Del、BkSp、Home、End、PgUp、PgDn、Esc、Enter、Space | Ins、Del、Backspace、Home、End、PgUp、PgDn、Esc、Enter、Space | Ins、Del、Backspace、Home、End、PgUp、PgDn、Esc、Enter、空格键 | |
+
+キーの名前の出典: Microsoft の「キーボード ショートカット」のページ（[Windows](https://support.microsoft.com/zh-cn/accessibility/windows/keyboard-shortcuts-in-windows)、[Word](https://support.microsoft.com/zh-cn/accessibility/word/keyboard-shortcuts-in-word)、[Excel](https://support.microsoft.com/zh-cn/accessibility/excel/keyboard-shortcuts-in-excel)。2026-12-30 に見た）。名前だけを確かめ、文は写していない。ページは Ins を Insert と書いているが、英語の短い名前にそろえた。
 
 ## 形
 

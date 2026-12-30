@@ -712,6 +712,52 @@ fn the_exported_file_reads_back_to_the_same_table() {
     assert_eq!(transfer::read_key_file(&again, &other).unwrap(), base);
 }
 
+/// Set for the process that becomes German: the tests of this process stay in Japanese.
+const GERMAN: &str = "KEY_FILES_TEST_IN_GERMAN";
+
+/// The names of the keys on the screen are those of the language; `matsu.ini` and the key files have Sakura's.
+#[test]
+fn the_files_are_the_same_in_every_language() {
+    if std::env::var_os(GERMAN).is_none() {
+        crate::ai_confirm::tests::in_a_process_of_its_own(
+            "common_settings::pages::keys::tests::the_files_are_the_same_in_every_language",
+            GERMAN,
+        );
+        return;
+    }
+    // a function on every key, with modifiers and without
+    let mut edited = table(&Profile::new());
+    for row in 0..edited.rows.len() {
+        assert!(edited.set_function(row, 0, FILE_SAVE));
+        assert!(edited.set_function(row, SHIFT | CTRL, FILE_SAVE));
+    }
+    let shown = |t: &Bindings| -> Vec<String> {
+        let assigned = t.assigned_to(FILE_SAVE);
+        assigned.into_iter().map(|a| a.text).collect()
+    };
+    let saved = || {
+        let mut ini = profile("[Common]\r\nbA=1\r\n");
+        assert!(store(&edited.to_numbers(), &mut ini).unwrap());
+        let key_file = transfer::key_file(&edited);
+        (
+            ini.to_bytes(),
+            key_file.to_sakura_bytes(Some("SakuraKeyBind_Ver4")),
+        )
+    };
+    assert!(shown(&edited).contains(&"Shift+Ctrl+Del".to_owned()));
+    let in_japanese = saved();
+    matsu_i18n::set_language(matsu_i18n::Language::German);
+    assert!(shown(&edited).contains(&"Umschalt+Strg+Entf".to_owned()));
+    let in_german = saved();
+    assert_eq!(in_german, in_japanese);
+    // and a German program reads them
+    let ini = Profile::from_bytes(&in_german.0);
+    assert_eq!(table(&ini), edited);
+    let key_file = Profile::from_bytes(&in_german.1);
+    let sakuras = table(&Profile::new());
+    assert_eq!(transfer::read_key_file(&key_file, &sakuras), Some(edited));
+}
+
 #[gpui::test]
 fn the_dialogs_list_the_key_files_and_remember_the_folder(cx: &mut TestAppContext) {
     let _restore = RestoreEditOptions::new();

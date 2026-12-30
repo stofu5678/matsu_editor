@@ -2,7 +2,8 @@
 ###
 ### Sakura Editor has no French. All the texts were written for MATSU Editor (docs/translation/fr.md).
 
-## Keys and mouse actions (the names of the other keys are the same in every language)
+## Keys and mouse actions (letters, digits, function keys, the arrows, Tab and the signs have no text here: they are the
+## same in every language)
 
 keys-double-click = Double-clic
 keys-right-click = Clic droit
@@ -18,6 +19,16 @@ keys-wheel-right = Molette vers la droite
 keys-caret = ^(clavier anglais ')
 keys-at = @(clavier anglais `)
 keys-app-menu = Touche Application
+keys-insert = Insérer
+keys-delete = Suppr
+keys-backspace = Retour arrière
+keys-home = Origine
+keys-end = Fin
+keys-page-up = Pg. préc
+keys-page-down = Pg. suiv
+keys-escape = Échap
+keys-enter = Entrée
+keys-space = Espace
 keys-shift = Maj
 keys-ctrl = Ctrl
 keys-alt = Alt
