@@ -8,8 +8,8 @@ menus-outline-update = Aktualisieren(U)
 menus-outline-copy = Kopieren(C)
 menus-outline-expand-all = Alles aufklappen(E)
 menus-outline-collapse-all = Alles zuklappen(O)
-menus-outline-delete-bookmark = Lesezeichen löschen(D)
-menus-outline-delete-all-bookmarks = Alle Lesezeichen löschen(A)
+menus-outline-delete-bookmark = Lesezeichen entfernen(D)
+menus-outline-delete-all-bookmarks = Alle Lesezeichen entfernen(A)
 menus-outline-position = Fensterposition(W)
 menus-outline-close = Schließen(X)
 menus-outline-dock-left = Links andocken(L)
@@ -17,11 +17,11 @@ menus-outline-dock-right = Rechts andocken(R)
 menus-outline-dock-top = Oben andocken(T)
 menus-outline-dock-bottom = Unten andocken(B)
 menus-outline-float = Frei schwebend(F)
-menus-outline-no-docking = Andocken verbieten(I)
+menus-outline-no-docking = Andocken verhindern(I)
 menus-outline-sync = Andockposition synchronisieren(S)
 menus-outline-inherit-common = Andockposition aus den allgemeinen Einstellungen übernehmen(C)
 menus-outline-inherit-type = Andockposition aus den Dateityp-Einstellungen übernehmen(Y)
-menus-outline-unify = Übernahme vereinheitlichen(U)
+menus-outline-unify = Andockposition vereinheitlichen(U)
 
 ## The tab bar and its list
 
@@ -44,7 +44,7 @@ menus-windows-close = Fenster schließen(C)
 
 ## The names of custom menus that the user has not named
 
-menus-custom-right-click = Rechtsklickmenü
+menus-custom-right-click = Kontextmenü
 menus-custom-tab = Tab-Menü
 menus-custom-numbered = Menü { $number }
 

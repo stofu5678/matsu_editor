@@ -54,7 +54,7 @@ outline-name-def-pos = (Definitionsstelle)
 outline-name-unnamed = (unbenannt)
 outline-name-undefined = (Name nicht festgelegt)
 outline-name-python-class = (Klasse)
-outline-name-no-title = (Unbenannt)
+outline-name-no-title = (Ohne Titel)
 outline-append-declare = {"\u00A0"}(Deklaration)
 outline-append-class = (Klasse)
 outline-append-struct = (Struktur)
@@ -102,11 +102,11 @@ outline-vb-public-static = Public Static
 
 ## DIFF差分表示: the dialog
 
-diff-title = DIFF-Unterschiede
+diff-title = DIFF-Vergleich
 diff-own-file = Bearbeitete Datei: { $file }
-diff-compare-with = Vergleichen mit
-diff-external-file = Externer Datei
-diff-other-window = Anderer geöffneter Datei
+diff-compare-with = Vergleichsdatei
+diff-external-file = Externe Datei
+diff-other-window = Andere geöffnete Datei
 diff-button-browse = Durchsuchen(R)...
 diff-check-case = Groß-/Kleinschreibung ignorieren(C)
 diff-check-space = Leerraum ignorieren(W)
@@ -114,8 +114,8 @@ diff-check-space-change = Änderungen am Leerraum ignorieren(B)
 diff-check-blank-lines = Leere Zeilen ignorieren(L)
 diff-check-tab-space = Tabulatoren in Leerzeichen umwandeln(T)
 diff-own-is = Die bearbeitete Datei ist...
-diff-radio-new = Neue Datei(N)
-diff-radio-old = Alte Datei(D)
+diff-radio-new = Die neue Datei(N)
+diff-radio-old = Die alte Datei(D)
 diff-jump = Beim Springen zum nächsten (vorherigen) Unterschied
 diff-check-notify = Meldung anzeigen, wenn nichts gefunden wird(M)
 diff-check-wrap = Am Anfang (Ende) weitersuchen(Z)
@@ -147,15 +147,15 @@ diff-compare-found-difference = Es wurden Unterschiede gefunden.
 ## 履歴とお気に入りの管理: the dialog
 
 history-title = Verlauf und Favoriten verwalten
-history-tab-files = Datei
+history-tab-files = Dateien
 history-tab-folders = Ordner
 history-tab-except = Ausgeschlossene Dateien/Ordner
-history-tab-search = Suchen
-history-tab-replace = Ersetzen
+history-tab-search = Suchtexte
+history-tab-replace = Ersatztexte
 history-tab-grep-file = GREP-Dateien
 history-tab-grep-folder = GREP-Ordner
-history-tab-command = Befehl
-history-tab-cur-dir = Arbeitsverzeichnis
+history-tab-command = Befehle
+history-tab-cur-dir = Arbeitsverzeichnisse
 history-column-favorite = Favorit
 history-hidden = (ausgeblendet)
 history-button-add = Hinzufügen(I)
@@ -233,7 +233,7 @@ history-confirm-missing-grep-folder =
 history-confirm-missing-cur-dir =
     Nicht vorhandene Pfade werden aus dem Verlauf der zuletzt verwendeten Arbeitsverzeichnisse gelöscht.
     Möchten Sie fortfahren?
-history-refreshed = Der Verlauf ({ $lists }) wurde aktualisiert. Die laufende Bearbeitung wurde verworfen und die Liste neu angezeigt.
+history-refreshed = Der Verlauf ({ $lists }) wurde aktualisiert. Die noch nicht übernommenen Änderungen wurden verworfen und die Liste wurde neu angezeigt.
 history-separator = {", "}
 history-except-full = Die Ausschlussliste ist voll. Hinzufügen nicht möglich.
 history-code-change-question =
@@ -249,13 +249,13 @@ history-code-change-question =
 ## ファイルツリー設定: the dialog
 
 filetree-title = Dateibaum-Einstellungen
-filetree-from-common = Einstellungen: Allgemein
-filetree-from-common-file = Einstellungen: Allgemein+Datei
-filetree-from-type = Einstellungen: Dateityp
-filetree-from-type-file = Einstellungen: Dateityp+Datei
-filetree-from-file = Einstellungen: { $path }
+filetree-from-common = Quelle: Allgemeine Einstellungen
+filetree-from-common-file = Quelle: Allgemeine Einstellungen + Datei
+filetree-from-type = Quelle: Dateityp-Einstellungen
+filetree-from-type-file = Quelle: Dateityp-Einstellungen + Datei
+filetree-from-file = Quelle: { $path }
 filetree-check-load-ini = Einstellungen jedes Ordners laden(&I)
-filetree-default-ini = Standard-Einstellungsdatei(&J)
+filetree-default-ini = Name der Standard-INI-Datei(&J)
 filetree-button-load = Laden(&V)
 filetree-group-kind = Art
 filetree-radio-file = Datei(&F)
@@ -301,7 +301,7 @@ outline-remember-name = Position und Größe merken
 outline-column-remark-name = Hinweis
 outline-row-name = Zeile { $line }, Spalte { $column }: { $text }
 outline-analyzing = Wird analysiert...
-outline-huge-file = Die Gliederung ist nicht verfügbar, weil die Datei riesig ist
+outline-huge-file = Die Gliederung ist nicht verfügbar, weil die Datei sehr groß ist
 outline-plugin-unavailable = Das Plugin dieser Gliederung ist zurzeit nicht verfügbar (deaktiviert oder nicht in der Liste)
 outline-no-settings-folder = Der Speicherort der Einstellungsdatei ist unbekannt
 outline-unify-question =
@@ -313,24 +313,24 @@ diff-still-scanning =
         [own-window] Der Text dieses Fensters
         [other-window] Der Vergleichstext
        *[other-file] Die Vergleichsdatei
-    } wird noch auf Zeilenenden untersucht, daher ist DIFF nicht möglich. Versuchen Sie es nach Abschluss der Untersuchung erneut.
+    } wird noch auf Zeilenwechsel untersucht, daher ist DIFF nicht möglich. Versuchen Sie es nach Abschluss der Untersuchung erneut.
 diff-too-big =
     { $what ->
         [own-window] Der Text dieses Fensters
         [other-window] Der Vergleichstext
        *[other-file] Die Vergleichsdatei
     } ist zu groß ({ $size } MB, höchstens { $limit } MB), daher ist DIFF nicht möglich. Für den Vergleich müssen beide Texte vollständig in den Arbeitsspeicher geladen werden.
-diff-text-changed = Das Dokument wurde während DIFF geändert. Die Unterschiede werden daher nicht angezeigt
+diff-text-changed = Das Dokument wurde während des DIFF-Vergleichs geändert. Die Unterschiede werden daher nicht angezeigt
 diff-compare-own-file = Quelldatei: { $file }
 diff-compare-list-name = Vergleichsdatei
-diff-compare-scanning = Ein Fenster wird noch auf Zeilenenden untersucht, daher ist kein Vergleich möglich. Versuchen Sie es nach Abschluss der Untersuchung erneut.
-diff-compare-failed = Vergleich nicht möglich: { $reason }
+diff-compare-scanning = Der Text eines Fensters wird noch auf Zeilenwechsel untersucht, daher ist kein Vergleich möglich. Versuchen Sie es nach Abschluss der Untersuchung erneut.
+diff-compare-failed = Vergleich fehlgeschlagen: { $reason }
 history-tabs-name = Anzuzeigender Verlauf
 history-list-name = Liste
 history-favorite-name = Favorit: { $text }
 history-button-add-except = Zur Ausschlussliste hinzufügen(X)
-filetree-default-ini-browse-name = Standard-Einstellungsdatei suchen
-filetree-path-browse-name = Pfad suchen
+filetree-default-ini-browse-name = Standard-Einstellungsdatei auswählen
+filetree-path-browse-name = Pfad auswählen
 filetree-path-menu-name = In den Pfad einfügen
 filetree-browse-title = Wählen Sie den zu durchsuchenden Ordner aus
 filetree-cannot-write =

@@ -35,12 +35,12 @@ settings-general-repeated-scroll-lines = Zeilenzahl(&N)
 settings-general-repeated-scroll-smooth = Etwas weicher(&S)
 settings-general-wheel-page-scroll =
     Mausrad scrollt seitenweise
-    zusammen mit(&J)
+    in Kombination mit(&J)
 settings-general-wheel-hscroll =
     Mausrad scrollt waagerecht
-    zusammen mit(&H)
+    in Kombination mit(&H)
 settings-general-mem-dc = Bildschirm-Cache verwenden(&G)
-settings-general-wheel-none = Ohne
+settings-general-wheel-none = Keine Kombination
 settings-general-wheel-middle-button = Mittlere Maustaste
 settings-general-wheel-side-button-1 = Maus-Seitentaste 1
 settings-general-wheel-side-button-2 = Maus-Seitentaste 2
@@ -102,7 +102,7 @@ settings-main-menu-functions = Funktion(&F)
 settings-main-menu-tree = Menü(&M)
 settings-main-menu-parentheses = Zugriffstaste immer in ( ) anzeigen(&P)
 settings-main-menu-delete = Löschen(&D)
-settings-main-menu-node = +(&N)
+settings-main-menu-node = Neuer Knoten(&N)
 settings-main-menu-separator = ---(&S)
 settings-main-menu-above = Davor(&Q)
 settings-main-menu-below = Danach(&A)
@@ -120,7 +120,7 @@ settings-main-menu-clear = Leeren(&C)
 settings-main-menu-initialize = Standard(&E)
 settings-main-menu-separator-row = --------------------
 settings-main-menu-clear-question =
-    Die Menüeinstellungen werden geleert.
+    Alle Menüeinträge werden entfernt.
     Möchten Sie fortfahren?
 settings-main-menu-initialize-question =
     Die Menüeinstellungen werden auf den Standard zurückgesetzt.
@@ -153,7 +153,7 @@ settings-toolbar-up = ↑(&U)
 settings-toolbar-down = ↓(&O)
 settings-toolbar-wrap = Umbruch(&W)
 settings-toolbar-separator-row = ---------------------
-settings-toolbar-wrap-row = -- Umbruch der Leiste --
+settings-toolbar-wrap-row = -- Umbruch der Symbolleiste --
 settings-toolbar-unknown-row = ----- unbekannt -----
 
 ## タブバー (the dialog IDD_PROP_TAB)
@@ -163,7 +163,7 @@ settings-tab-group-mode = Verhalten
 settings-tab-grouped = Fenster in einer Tab-Gruppe zusammenfassen(&B)
 settings-tab-retain-empty = Nach dem Schließen der letzten Datei ein unbenanntes Dokument behalten(&R)
 settings-tab-close-one-win = Schließen-Schaltfläche des Fensters schließt nur die aktuelle Datei(&C)
-settings-tab-open-new-win = Bei Start von außen in neuem Fenster öffnen(&O)
+settings-tab-open-new-win = Bei externem Start in einem neuen Fenster öffnen(&O)
 settings-tab-group-appearance = Aussehen der Tabs
 settings-tab-icon = Symbole anzeigen(&I)
 settings-tab-same-width = Gleiche Breite(&E)
@@ -190,7 +190,7 @@ settings-status-bar-disp-unicode-in-euc = Zeichencode bei EUC als Unicode anzeig
 settings-status-bar-disp-utf8-codepoint = Bei UTF-8 und CESU-8 den Codepunkt anzeigen(&8)
 settings-status-bar-disp-sp-codepoint = Bei Surrogatpaaren den Codepunkt anzeigen(&P)
 settings-status-bar-group-char-count = Anzeige der Zeichenzahl
-settings-status-bar-disp-sel-count-by-byte = Ausgewählte Zeichenzahl in Byte statt in Zeichen anzeigen(&B)   * Hohe Last, nicht empfohlen
+settings-status-bar-disp-sel-count-by-byte = Länge der Auswahl in Byte statt in Zeichen anzeigen(&B)   * Hohe Last, nicht empfohlen
 settings-status-bar-disp-col-by-char = Aktuelle Spalte in Zeichen statt in Linealeinheiten anzeigen(&C)
 
 ## カスタムメニュー (the dialog IDD_PROP_CUSTMENU)
@@ -225,7 +225,7 @@ settings-main-menu-set-key = Festlegen(&G)
 settings-main-menu-unknown-row = (unbekannt) { $text }
 settings-main-menu-import-title = Hauptmenü-Einstellungen importieren
 settings-main-menu-import-choose = Importieren
-settings-tab-blocked = Die Anzeige der Tabs kann nicht umgeschaltet werden, solange eine Datei gelesen wird
+settings-tab-blocked = Die Tab-Leiste kann nicht ein- oder ausgeblendet werden, solange eine Datei gelesen wird
 settings-custom-menu-key = Zugriffstaste(&Y)
 settings-custom-menu-set-key = Festlegen(&G)
 settings-custom-menu-unknown-row = (unbekannt) { $text }

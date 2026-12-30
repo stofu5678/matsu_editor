@@ -8,7 +8,7 @@ defaults-title-output = Ausgabe
 defaults-title-modified = (geändert)
 defaults-title-view-mode = (Ansichtsmodus)
 defaults-title-read-only = (schreibgeschützt)
-defaults-title-recording = [Makroaufzeichnung]
+defaults-title-recording = [Tastaturmakro-Aufzeichnung]
 defaults-title-tab-grep = [Grep]
 defaults-title-tab-output = [Ausgabe]
 
@@ -29,7 +29,7 @@ defaults-folder-app-data = Anwendungsdaten\
 
 ## The print settings, the document types, the backup and the dictionaries of the keyword help
 
-defaults-print-setting = Druckeinstellungen { $number }
+defaults-print-setting = Druckprofil { $number }
 defaults-type-basic = Standard
 defaults-type-text = Text
 defaults-type-assembler = Assembler
@@ -39,7 +39,7 @@ defaults-type-ini = Einstellungsdatei
 defaults-type-numbered = Einstellungen { $number }
 defaults-backup-recycle-bin = (Papierkorb)
 defaults-dictionary-not-found = [Wörterbuchdatei nicht gefunden]
-defaults-menu-new-node = Bitte bearbeiten
+defaults-menu-new-node = Namen bearbeiten
 
 ## MATSU's own: a document type and the submenus of the main menu
 

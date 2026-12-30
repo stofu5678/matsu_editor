@@ -26,7 +26,7 @@ search-area-selection = Auswahl(S)
 search-area-all = Ganze Datei(O)
 search-prev = Aufwärts suchen(U)
 search-next = Abwärts suchen(D)
-search-mark = Lesezeichen setzen(B)
+search-mark = Lesezeichen an Trefferzeilen(B)
 search-replace-one = Ersetzen(R)
 search-replace-all = Alle ersetzen(A)
 search-before = Suchen nach(N)
@@ -61,7 +61,7 @@ search-modified-line-not-found-next = Abwärts (↓) wurde keine geänderte Zeil
 search-modified-line-not-found-prev = Aufwärts (↑) wurde keine geänderte Zeile gefunden.
 search-isearch-not-found = (Nicht gefunden)
 search-migemo-no-library = MIGEMO.DLL kann nicht verwendet werden.
-search-migemo-no-dictionary = MIGEMO ist nicht verfügbar.
+search-migemo-no-dictionary = Migemo ist nicht verfügbar.
 
 ## The dialogs Grep and Grep置換
 
@@ -84,7 +84,7 @@ grep-whole-word = Nur ganze Wörter suchen(W)
 grep-regex = Regulärer Ausdruck(E)
 grep-except-regex = Dateien per Regex ausschließen(Q)
 grep-default-folder = Aktuellen Ordner vorgeben(D)
-grep-paste = Durch Zwischenablage ersetzen(V)
+grep-paste = Durch Inhalt der Zwischenablage ersetzen(V)
 grep-backup = Sicherung erstellen(B)
 grep-output = Ausgabe
 grep-output-line = Trefferzeilen(1)
@@ -140,7 +140,7 @@ grep-result-sub-folder-no = (Unterordner nicht durchsuchen)
 grep-result-except-regex = (Dateiausschluss per regulärem Ausdruck)
 grep-result-whole-word = (Nur ganze Wörter suchen)
 grep-result-case-yes = (Groß-/Kleinschreibung beachten)
-grep-result-case-no = (Groß-/Kleinschreibung nicht beachten)
+grep-result-case-no = (Groß-/Kleinschreibung ignorieren)
 grep-result-regex = (Regulärer Ausdruck: { $version })
 grep-result-charset-auto = (Codierung automatisch erkennen)
 grep-result-charset = (Codierung: { $name })
@@ -162,7 +162,7 @@ grep-result-replace-count =
     }
 grep-result-delete-failed = Die Datei konnte nicht gelöscht werden. [{ $path }]
 grep-result-replace-failed = Die Datei konnte nicht ausgetauscht werden. [{ $path }]
-grep-result-write-failed = Schreiben nicht möglich. [{ $path }]
+grep-result-write-failed = Die Datei konnte nicht geschrieben werden. [{ $path }]
 grep-result-read-failed = Beim Lesen der Datei ist ein Fehler aufgetreten. [{ $path }]
 
 ## The dialog of the tag jump
@@ -212,10 +212,10 @@ search-before-history = Verlauf von „Suchen nach“
 search-after-name = Ersetzen durch
 search-after-history = Verlauf von „Ersetzen durch“
 search-line-name = Zeilennummer
-search-failed = Suche nicht möglich: { $reason }
-search-replace-failed = Ersetzen nicht möglich: { $reason }
+search-failed = Suche fehlgeschlagen: { $reason }
+search-replace-failed = Ersetzen fehlgeschlagen: { $reason }
 search-no-start-position = Es gibt noch keinen Startpunkt der Suche
-search-migemo-dictionary-path = Der Pfad des MIGEMO-Wörterbuchs enthält Zeichen, die in der Codierung des Systems nicht darstellbar sind.
+search-migemo-dictionary-path = Der Pfad des Migemo-Wörterbuchs enthält Zeichen, die in der Codierung des Systems nicht darstellbar sind.
 grep-key-hint = Suchtext (leer: nur Dateinamen suchen)
 grep-folder-hint = Zu durchsuchende Ordner
 grep-exclude-file-hint = Auszuschließende Dateien
@@ -233,12 +233,12 @@ grep-exclude-folder-name = Ordner ausschließen
 grep-exclude-folder-history = Verlauf von „Ordner ausschließen“
 grep-after-name = Ersetzen durch
 grep-after-history = Verlauf von „Ersetzen durch“
-grep-progress = Grep läuft  { $hits } gefunden  { $file }
+grep-progress = Grep läuft  { $hits } Treffer  { $file }
 grep-stop = Abbrechen
 grep-no-result-window = Das Fenster für das Grep-Ergebnis konnte nicht geöffnet werden: { $reason }
 grep-result-not-written = Das Grep-Ergebnis konnte nicht geschrieben werden
 grep-text-changed = Der bearbeitete Text wurde während der Suche geändert. Es wurde nichts ersetzt. Führen Sie den Vorgang erneut aus.
-grep-error-scanning = Grep-Ersetzen ist im bearbeiteten Text erst möglich, wenn die riesige Datei vollständig geladen ist.
+grep-error-scanning = Das Ersetzen mit Grep ist im aktuellen Text erst möglich, wenn die sehr große Datei vollständig geladen ist.
 grep-result-changed = Nicht ersetzt, weil die Datei während des Ersetzens geändert wurde. [{ $path }]
 grep-result-no-temp = Nicht ersetzt, weil im Ordner keine temporäre Datei erstellt werden kann. [{ $path }]
 grep-result-links = Über die anderen Hardlinks der Datei bleibt der alte Inhalt erhalten. [{ $path }]
@@ -254,11 +254,11 @@ tags-list-row = { $keyword }, Zeile { $line }, { $kind }, { $file }
 tags-list-row-with-note = { $keyword }, Zeile { $line }, { $kind }, { $file }, { $note }
 tags-list-keyword-name = Schlüsselwort
 tags-list-keyword-history = Verlauf der Schlüsselwörter
-tags-make-browse = Ordner für die Tag-Datei suchen
+tags-make-browse = Ordner für die Tag-Datei auswählen
 tags-make-stop = Abbrechen(X)
 tags-make-no-ctags =
     Der Befehl zum Erstellen der Tags ist fehlgeschlagen.
 
     { $command } wurde nicht gefunden.
 
-    Installieren Sie ctags (z. B. Universal Ctags) in einem Ordner aus PATH oder im selben Ordner wie MATSU Editor. ctags ist in MATSU Editor nicht enthalten.
+    Installieren Sie ctags (z. B. Universal Ctags) in einem Ordner, der in PATH steht, oder im selben Ordner wie MATSU Editor. ctags ist in MATSU Editor nicht enthalten.

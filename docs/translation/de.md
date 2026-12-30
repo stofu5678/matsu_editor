@@ -46,7 +46,11 @@
 | 上書き | overwrite | überschreiben | 入力のモードは Überschreibmodus。ステータスバーは EINF と ÜBER |
 | 開き直す、再読み込み（再ロード） | Re-Open、reload | neu öffnen、neu laden | |
 | 控え、一時の控え | copy、temporary copy | Kopie、temporäre Kopie | バックアップの設定で作るものは Sicherung |
-| 参照（ボタン） | Browse | Durchsuchen | |
+| 参照（ボタン） | Browse | Durchsuchen | `...` だけのボタンの読み上げは「〜 auswählen」。suchen は検索に聞こえる |
+| 右クリックメニュー | right-click menu | Kontextmenü | キーの「右クリック」は Rechtsklick |
+| 論理行（タイプ別設定のインデント） | logical line | logische Zeile | |
+| DIFF差分表示 | DIFF | Unterschiede mit DIFF anzeigen | ダイアログの題は DIFF-Vergleich |
+| 巨大なファイル | huge file | sehr große Datei | riesig にしない |
 | 登録（一覧に足す） | register | hinzufügen | |
 | 登録済み、未登録（マクロ、ワンライナー、生成 AI の送り先） | registered、unregistered | definiert、nicht belegt | 一覧の題は Definierte Makros、空いた番号の枠は nicht belegt |
 | 枠（ワンライナー、生成 AI） | slot | Platz | 生成 AI の枠は KI-Platz |

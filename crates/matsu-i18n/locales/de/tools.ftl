@@ -10,7 +10,7 @@ oneliner-run = Ausführen(E)
 oneliner-register = Hinzufügen...(T)
 oneliner-place = Ausgabeort
 oneliner-replace = Ersetzen(R)
-oneliner-next-line = In die nächste Zeile einfügen(N)
+oneliner-next-line = Nächste Zeile(N)
 oneliner-output = Ausgabefenster(O)
 oneliner-input-note = Der ausgewählte Text (sonst das ganze Dokument) wird an die Standardeingabe übergeben.
 oneliner-line-hint = Einzeiler (z. B. sort -u)
@@ -32,8 +32,8 @@ oneliner-error-cannot-register = Hinzufügen nicht möglich: { $reason }
 ## ワンライナー: the messages of a run
 
 oneliner-not-registered = Einzeiler { $number } ist nicht belegt.
-oneliner-ai-slot = Dieser Platz gehört zur generativen KI. Übertragen Sie seinen Inhalt in die Einstellungen der generativen KI.
-oneliner-cannot-edit = Dieses Fenster kann nicht bearbeitet werden. Der Einzeiler wird daher nicht ausgeführt.
+oneliner-ai-slot = Dieser Platz ist ein KI-Platz. Übertragen Sie seinen Inhalt in die Einstellungen der generativen KI.
+oneliner-cannot-edit = In diesem Fenster ist keine Bearbeitung möglich. Der Einzeiler wird daher nicht ausgeführt.
 oneliner-canceled = Der Einzeiler wurde abgebrochen.
 oneliner-failed =
     Der Einzeiler konnte nicht ausgeführt werden.
@@ -62,7 +62,7 @@ oneliner-stderr = Standardfehlerausgabe
 oneliner-truncated = (Rest ausgelassen)
 oneliner-powershell-hint = Die Auswahl kann mit $input gelesen werden (Beispiel: $input | ForEach-Object {"{"} $_.ToUpper() {"}"})
 oneliner-document-changed = Das Dokument wurde geändert. Das Ergebnis wurde daher nicht eingefügt.
-oneliner-log-busy = Abgebrochen, weil ein anderer Befehl ausgeführt wurde.
+oneliner-log-busy = Abgebrochen, weil bereits ein anderer Befehl lief.
 oneliner-log-closed = Abgebrochen, weil das Dokument geschlossen wurde.
 oneliner-log-canceled = Mit „Abbrechen“ abgebrochen.
 
@@ -72,8 +72,8 @@ ai-send-plain-menu = Unverändert senden
 ai-send-plain-notice = Der ausgewählte Text wird unverändert als Prompt gesendet
 ai-send-plain-notice-document = Das ganze Dokument wird unverändert als Prompt gesendet
 ai-send-not-registered = Sendeziel { $number } für generative KI ist nicht belegt.
-ai-send-no-destination = Es ist kein Sendeziel für generative KI eingerichtet.
-ai-send-cannot-edit = Dieses Fenster kann nicht bearbeitet werden. Daher wird nichts an die generative KI gesendet.
+ai-send-no-destination = Es ist kein Sendeziel für generative KI definiert.
+ai-send-cannot-edit = In diesem Fenster ist keine Bearbeitung möglich. Daher wird nichts an die generative KI gesendet.
 ai-send-no-text = Es gibt keinen Text zum Senden. An die generative KI wurde nichts gesendet.
 ai-send-cannot-read =
     Der zu sendende Text konnte nicht gelesen werden.
@@ -81,7 +81,7 @@ ai-send-cannot-read =
 ai-send-no-folder =
     Der Arbeitsordner konnte nicht erstellt werden.
     { $reason }
-ai-send-declined = Es wurde nichts gesendet, weil nicht an die generative KI gesendet werden soll.
+ai-send-declined = Das Senden an die generative KI wurde abgelehnt. Es wurde nichts gesendet.
 ai-send-not-shown = Es wurde nichts gesendet, weil das Bestätigungsfenster nicht angezeigt werden konnte.
 ai-send-changed = Es wurde nichts gesendet, weil sich das Dokument oder die Einstellungen geändert haben.
 ai-send-document-changed = Es wurde nichts gesendet, weil sich das Dokument geändert hat.
@@ -90,17 +90,17 @@ ai-send-recorded = Im KI-Protokoll aufgezeichnet („{ $command }“)
 ai-send-recorded-part = Nur der Anfang wurde im KI-Protokoll aufgezeichnet („{ $command }“)
 ai-send-not-recorded = Im KI-Protokoll gibt es keinen Eintrag dazu.
 ai-send-log-declined = Nicht gesendet. Im Bestätigungsfenster wurde „{ $button }“ gewählt, oder das Fenster wurde geschlossen.
-ai-send-move-failed = Die KI-Plätze der Einzeiler konnten nicht zu den Sendezielen für generative KI ([AI]) verschoben werden: { $reason }. Diese Plätze werden erst wieder ausgeführt, wenn sie verschoben werden können.
+ai-send-move-failed = Die KI-Plätze der Einzeiler konnten nicht zu den Sendezielen für generative KI ([AI]) verschoben werden: { $reason }. Diese KI-Plätze können erst wieder verwendet werden, wenn sie verschoben werden können.
 ai-send-moved =
     { $count ->
         [one] { $count } KI-Platz der Einzeiler wurde
        *[other] { $count } KI-Plätze der Einzeiler wurden
-    } zu den Sendezielen für generative KI ([AI]) verschoben. Tastenbelegungen, eigene Menüs, Symbolleisten und Makros (F_ONELINER_n, OneLinern), die einen verschobenen Platz aufgerufen haben, erreichen ihn nicht mehr.
+    } zu den Sendezielen für generative KI ([AI]) verschoben. Tastenbelegungen, eigene Menüs, Symbolleisten und Makros (F_ONELINER_n, OneLinern), über die ein verschobener KI-Platz aufgerufen wurde, funktionieren für diesen Platz nicht mehr.
 ai-send-move-full =
     Alle Sendeziele für generative KI ([AI]) sind belegt. { $count ->
         [one] { $count } KI-Platz der Einzeiler konnte
        *[other] { $count } KI-Plätze der Einzeiler konnten
-    } nicht verschoben werden. Nicht verschobene Plätze werden erst wieder ausgeführt, wenn ein Sendeziel frei wird.
+    } nicht verschoben werden. Nicht verschobene KI-Plätze können erst wieder verwendet werden, wenn ein Sendeziel frei wird.
 
 ## 生成 AI: the window before sending
 
@@ -132,8 +132,8 @@ ai-confirm-text = Zu sendender Text (Anfang und Ende; möglicherweise vertraulic
 ai-confirm-empty = (leer)
 ai-confirm-omitted = (ausgelassene Zeilen: { $count })
 ai-confirm-partly-checked = Der Text ist groß. Daher wurde nur der Anfang auf Zeilen geprüft, die vertrauliche Daten enthalten könnten. Die angegebene Zeichenzahl ist niedriger als die tatsächliche.
-ai-confirm-tools-note = MATSU Editor kann nicht prüfen, ob die Optionen dieses Befehls die Tools der KI wirklich ausschalten.
-ai-confirm-secrets-note = Vertrauliche Daten werden anhand ihrer Form gesucht. Manche werden nicht erkannt.
+ai-confirm-tools-note = MATSU Editor kann nicht prüfen, ob die Optionen dieses Befehls die Tools der KI wirklich deaktivieren.
+ai-confirm-secrets-note = Zeilen, die vertrauliche Daten enthalten könnten, werden anhand von Mustern gesucht. Manche vertraulichen Daten werden dabei nicht erkannt.
 ai-confirm-text-name = Zu sendender Text
 ai-confirm-secrets-name = Zeilen, die vertrauliche Daten enthalten könnten
 
@@ -144,9 +144,9 @@ ai-ask-instructions = Anweisungen (was zu tun ist)
 ai-ask-hint = Beschreiben Sie, was zu tun ist (z. B. Ins Englische übersetzen)
 ai-ask-history = Bisherige Anweisungen (per Klick einfügen; im leeren Feld auch mit ↑ ↓ wählbar)
 ai-ask-destinations = Ziel
-ai-ask-lead = Anweisungen und ausgewählter Text werden zusammengefügt und genau so an die Standardeingabe gesendet
+ai-ask-lead = Die Anweisungen und der ausgewählte Text werden zusammengefügt und unverändert über die Standardeingabe gesendet
 ai-ask-lead-empty = Es gibt noch keine Anweisungen. Sobald Sie welche eingeben, erscheint hier der zu sendende Inhalt (zurzeit nur der ausgewählte Text)
-ai-ask-lead-document = Anweisungen und ganzes Dokument werden zusammengefügt und genau so an die Standardeingabe gesendet
+ai-ask-lead-document = Die Anweisungen und das ganze Dokument werden zusammengefügt und unverändert über die Standardeingabe gesendet
 ai-ask-lead-empty-document = Es gibt noch keine Anweisungen. Sobald Sie welche eingeben, erscheint hier der zu sendende Inhalt (zurzeit nur das ganze Dokument)
 ai-ask-instructions-name = Anweisungen
 ai-ask-history-name = Bisherige Anweisungen
@@ -225,7 +225,7 @@ database-cannot-use =
 
     { $reason }
 database-problem-name = Der Verbindungsname { $name } kann nicht verwendet werden.
-database-problem-kind = Kind={ $value } der Verbindung { $name } ist keine bekannte Art.
+database-problem-kind = Der Verbindungstyp Kind={ $value } der Verbindung { $name } ist unbekannt.
 database-problem-encoding = Die Codierung { $value } der Verbindung { $name } ist nicht bekannt.
 database-problem-no-command = Bei der Verbindung { $name } fehlt Command=.
 database-problem-no-default = Die in Default={ $name } angegebene Verbindung steht nicht in der Datei.
@@ -295,5 +295,5 @@ terminal-link-question =
     Möchten Sie diesen Link im Browser öffnen?
     { $address }
 terminal-link-refused =
-    Dieser Link kann nicht geöffnet werden. Geöffnet werden nur Links mit http und https (Adressen mit Benutzernamen ebenfalls nicht).
+    Dieser Link kann nicht geöffnet werden. Geöffnet werden nur Links mit http und https, jedoch keine Adressen mit Benutzernamen.
     { $address }

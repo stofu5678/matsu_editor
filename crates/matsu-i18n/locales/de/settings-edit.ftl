@@ -13,7 +13,7 @@ settings-edit-enable-line-mode-paste = Zeilenweises Einfügen erlauben(&L)
 settings-edit-convert-eol-paste = Zeilenenden beim Einfügen konvertieren(&P)
 settings-edit-group-drag-drop = Drag && Drop
 settings-edit-use-ole-drag-drop = Bearbeiten per Drag && Drop(&D)
-settings-edit-use-ole-drop-source = Text aus dem Fenster ziehen lassen(&S)
+settings-edit-use-ole-drop-source = Ziehen von Text aus dem Fenster erlauben(&S)
 settings-edit-group-overwrite = Überschreibmodus
 settings-edit-not-overwrite-crlf = Zeilenenden nicht überschreiben(&N)
 settings-edit-overwrite-fix-mode = Unterschiedliche Zeichenbreiten mit Leerzeichen ausgleichen(&F)
@@ -28,8 +28,8 @@ settings-edit-open-dialog-sel-dir-browse = ...
 settings-edit-open-dialog-sel-dir-title = Startordner der Dateidialoge auswählen
 settings-edit-vista-style-file-dialog = Dateidialoge im Vista-Stil(&I)
 settings-edit-group-other = Sonstiges
-settings-edit-enable-ext-eol = Zeilenenden NEL, PS und LS verwenden(&O)
-settings-edit-box-select-lock = Auswahl beim Bewegen in der Rechteckauswahl sperren(&B)
+settings-edit-enable-ext-eol = Zeilenenden NEL, PS und LS aktivieren(&O)
+settings-edit-box-select-lock = Auswahl bei Bewegungen der Rechteckauswahl sperren(&B)
 
 ## ファイル (the dialog IDD_PROP_FILE)
 
@@ -51,15 +51,15 @@ settings-file-no-filter-save-new = Bei neuen Dokumenten alle Dateien anzeigen(&O
 settings-file-no-filter-save-file = Bei vorhandenen Dateien alle Dateien anzeigen(&F)
 settings-file-group-open = Datei öffnen
 settings-file-drop-file-and-close = Beim Ablegen einer Datei „Schließen und öffnen“(&L)
-settings-file-drop-file-and-close-note = ← Hinweis: Gilt nur für 1 abgelegte Datei
+settings-file-drop-file-and-close-note = ← Hinweis: Nur die erste abgelegte Datei wird geöffnet
 settings-file-drop-file-num-max-before = Höchstens(&M)
 settings-file-drop-file-num-max-after = Dateien auf einmal ablegen
 settings-file-restore-cur-position = Beim Öffnen die Cursorposition wiederherstellen(&C)
 settings-file-restore-bookmarks = Beim Öffnen die Lesezeichen wiederherstellen(&B)
 settings-file-auto-mime-decode = Beim Öffnen MIME-codierte Header decodieren(&D)
-settings-file-query-if-code-change = Nachfragen, wenn die Codierung vom letzten Mal abweicht(&Q)
+settings-file-query-if-code-change = Nachfragen, wenn die Codierung von der zuletzt verwendeten abweicht(&Q)
 settings-file-alert-if-file-not-exist = Warnen, wenn die zu öffnende Datei nicht existiert(&E)
-settings-file-alert-if-large-file = Beim Öffnen großer Dateien warnen, ab(&T)
+settings-file-alert-if-large-file = Beim Öffnen von Dateien warnen ab(&T)
 settings-file-alert-file-size-after = MB
 
 ## ファイル名表示 (the dialog IDD_PROP_FNAME)
@@ -92,15 +92,15 @@ settings-backup-min = Min.(&I)
 settings-backup-sec = Sek.(&S)
 settings-backup-advanced-help =
     Detaillierte Einstellungen
-    $x : Name des x-ten übergeordneten Ordners (0-9)
-    {"*"} : Dateiendung
+    $x: Name des x-ten übergeordneten Ordners (0-9)
+    {"*"}: Dateiendung
 
-    %Y/%m/%d : Jahr, Monat, Tag; %y: Jahr zweistellig
+    %Y/%m/%d: Jahr, Monat, Tag; %y: Jahr zweistellig
     %H:%M:%S: Stunden, Minuten, Sekunden
-    %% : Zeichen '%'
+    %%: Zeichen „%“
 settings-backup-advanced-type-now = Datum und Uhrzeit des Speicherns verwenden
 settings-backup-advanced-type-previous = Datum und Uhrzeit der letzten Dateiänderung verwenden
-settings-backup-folder-on = In bestimmtem Ordner erstellen(&P)
+settings-backup-folder-on = In einem bestimmten Ordner erstellen(&P)
 settings-backup-folder-removable = Nur bei Wechselmedien(&L)
 settings-backup-folder = Ordnername(&F)
 settings-backup-folder-browse = &...
@@ -124,7 +124,7 @@ settings-format-group-quote-string = Zitatzeichen(&Q)
 
 settings-search-group-search = Suchen/Ersetzen/Grep
 settings-search-caret-text-for-search = Text am Cursor als Suchtext vorgeben(&C)
-settings-search-inherit-key-other-view = Beim Weitersuchen geänderte Suchbedingungen anderer Ansichten übernehmen(&I)
+settings-search-inherit-key-other-view = Bei der Suche nach dem nächsten/vorherigen Treffer geänderte Suchbedingungen anderer Ansichten übernehmen(&I)
 settings-search-regexp-lib = Bibliothek für reguläre Ausdrücke(&L)
 settings-search-group-grep = Grep
 settings-search-grep-exit-confirm = Im Grep-Modus fragen, ob gespeichert werden soll(&V)
@@ -183,11 +183,11 @@ settings-keyword-clean-question = Möchten Sie die Schlüsselwörter löschen, d
 settings-keyword-import-full = Einige Schlüsselwörter konnten nicht hinzugefügt werden, weil die maximale Anzahl an Schlüsselwörtern erreicht ist.
 settings-keyword-delete-set-question =
     Die Gruppe „{ $name }“ wird gelöscht.
-    Möchten Sie fortfahren?
-    Die Gruppe ist den folgenden Dateitypen zugewiesen.
-    Nach dem Löschen ist sie dort nicht mehr wirksam.
+    Sie ist den folgenden Dateitypen zugewiesen und dort danach nicht mehr wirksam.
 
     { $types }
+
+    Möchten Sie fortfahren?
 
 ## 支援 (the dialog IDD_PROP_HELPER)
 
@@ -234,17 +234,17 @@ settings-support-ext-help-title = Externe Hilfedatei auswählen
 settings-support-ext-html-help-title = Externe HTML-Hilfedatei auswählen
 settings-support-migemo-dll-title = Migemo-Bibliothek auswählen
 settings-edit-open-dialog-sel-dir-name = Bestimmter Ordner
-settings-edit-open-dialog-sel-dir-browse-name = Bestimmten Ordner suchen
+settings-edit-open-dialog-sel-dir-browse-name = Bestimmten Ordner auswählen
 settings-file-alert-file-size-name = Dateigröße, ab der gewarnt wird (MB)
 settings-file-huge-file-size-mb-name = Dateigröße, ab der abschnittsweise gelesen wird (MB)
 settings-file-name-list-name = Vereinfachte Anzeige der Dateinamen
 settings-backup-file-name = Format der detaillierten Einstellungen
-settings-backup-folder-browse-name = Sicherungsordner suchen
+settings-backup-folder-browse-name = Sicherungsordner auswählen
 settings-format-heading-marks-name = Überschriftszeichen
 settings-format-quote-string-name = Zitatzeichen
 settings-support-ext-help-name = Einstellungen der externen Hilfe
-settings-support-ext-help-ref-name = Externe Hilfedatei suchen
+settings-support-ext-help-ref-name = Externe Hilfedatei auswählen
 settings-support-ext-html-help-name = Einstellungen der externen HTML-Hilfe
-settings-support-ext-html-help-ref-name = Externe HTML-Hilfedatei suchen
-settings-support-migemo-dll-ref-name = DLL suchen
-settings-support-migemo-dict-ref-name = Wörterbuch suchen
+settings-support-ext-html-help-ref-name = Externe HTML-Hilfedatei auswählen
+settings-support-migemo-dll-ref-name = DLL auswählen
+settings-support-migemo-dict-ref-name = Wörterbuchordner auswählen

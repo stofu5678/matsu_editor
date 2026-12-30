@@ -55,7 +55,7 @@ macro-nested-too-deep = { $path }: Die Makros sind zu tief verschachtelt (höchs
 macro-only-on-macos = { $language }-Makros können nur unter macOS ausgeführt werden (osascript ist erforderlich)
 macro-cannot-prepare = Das Makro konnte nicht vorbereitet werden: { $reason }
 macro-cannot-read = { $path } konnte nicht gelesen werden (speichern Sie die Datei in UTF-8): { $reason }
-macro-cannot-start = { $language } konnte nicht gestartet werden ({ $program }): { $reason }. Prüfen Sie, ob es installiert ist und ob der angegebene Ort stimmt
+macro-cannot-start = { $language } konnte nicht gestartet werden ({ $program }): { $reason }. Prüfen Sie, ob das Programm installiert und der angegebene Pfad korrekt ist
 macro-cannot-choose-file = Es kann keine Datei ausgewählt werden: { $reason }
 
 ## Texts of MATSU Editor: the run of a macro, in the panel and the status bar
@@ -66,7 +66,7 @@ macro-result-timed-out = Wegen Zeitüberschreitung abgebrochen ({ $seconds } s)
 macro-result-stopped = Abgebrochen
 macro-result-ended = Normal beendet (Exitcode 0)
 macro-result-failed = Mit Fehler beendet (Exitcode { $code })
-macro-result-crashed = Abnormal beendet ({ $status })
+macro-result-crashed = Unerwartet beendet ({ $status })
 macro-result-no-python = { $result }. Python wurde nicht gefunden. Prüfen Sie, ob es installiert ist
 macro-key-stopped = Das Tastaturmakro wurde beim { $count }. Aufruf ({ $name }) abgebrochen
 macro-key-stopped-because = Das Tastaturmakro wurde beim { $count }. Aufruf ({ $name }) abgebrochen: { $reason }
@@ -90,7 +90,7 @@ plugin-stopped = Wegen wiederholter Fehler angehalten. Klicken Sie erneut auf �
 plugin-stopped-short = Wegen wiederholter Fehler angehalten
 plugin-call-running = Der vorherige Aufruf ist noch nicht beendet
 plugin-handler-outside = { $handler } liegt außerhalb des Plugin-Ordners. Nur Dateien in diesem Ordner können ausgeführt werden
-plugin-file-not-agreed = { $path } stimmt nicht mit der Datei überein, der Sie zugestimmt haben. Klicken Sie erneut auf „Aktivieren“
+plugin-file-not-agreed = { $path } entspricht nicht mehr dem Stand, dem Sie zugestimmt haben. Klicken Sie erneut auf „Aktivieren“
 plugin-files-too-large = Die Dateien des Plugins können nicht übergeben werden: Sie sind größer als { $size } MiB
 plugin-files-too-many = Die Dateien des Plugins können nicht übergeben werden: Es sind zu viele
 

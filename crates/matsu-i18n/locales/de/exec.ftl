@@ -8,10 +8,10 @@ exec-dialog-title = Externen Befehl ausführen
 exec-dialog-name = Name(N)
 exec-dialog-note = [Hinweis] $F = Name der bearbeiteten Datei, $$ = $
 exec-dialog-get-stdout = Standardausgabe abfangen(S)
-exec-dialog-redirect = Standardausgabe umleiten nach
+exec-dialog-redirect = Ziel der Standardausgabe
 exec-dialog-to-output = Ausgabefenster(O)
-exec-dialog-to-window = Aktuelles Fenster(C)
-exec-dialog-send-stdin = An Standardeingabe senden(I)
+exec-dialog-to-window = Aktuelles Editorfenster(C)
+exec-dialog-send-stdin = An die Standardeingabe senden(I)
 exec-dialog-cur-dir = Arbeitsverzeichnis(R)
 exec-dialog-run = Ausführen(E)
 
@@ -23,8 +23,8 @@ exec-dialog-history = Verlauf
 exec-dialog-no-history = (Kein Verlauf)
 exec-dialog-command-history = Befehlsverlauf
 exec-dialog-cur-dir-history = Verlauf der Arbeitsverzeichnisse
-exec-dialog-browse-command = Befehl suchen
-exec-dialog-browse-cur-dir = Arbeitsverzeichnis suchen
+exec-dialog-browse-command = Befehl auswählen
+exec-dialog-browse-cur-dir = Arbeitsverzeichnis auswählen
 
 ## The box while a command runs (the first text is its name for a screen reader), and what stops a command from running
 

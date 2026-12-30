@@ -40,7 +40,7 @@ types-color-string-csharp = C#       @""
 types-color-string-python = Python   """
 types-color-string-line-only = Nur innerhalb der Zeile(&\)
 types-color-string-end-line = Ohne Endzeichen bis zum Zeilenende einfärben(&N)
-types-color-vert-lines = Senkrechte Linien an Spalten(&3)
+types-color-vert-lines = Spalten für senkrechte Linien(&3)
 types-color-vert-lines-note = * Spalten oder Step(Begin, End), durch Kommas getrennt
 
 ## The names of the colors (the strings STR_COLOR_*), in the order of the list. The key ends with the
@@ -53,7 +53,7 @@ types-color-item-ime = Cursor (IME ein)
 types-color-item-cbk = Hintergrund der Cursorzeile
 types-color-item-und = Unterstreichung der Cursorzeile
 types-color-item-cvl = Senkrechte Linie am Cursor
-types-color-item-not = Notizlinie
+types-color-item-not = Schreiblinie
 types-color-item-lno = Zeilennummer
 types-color-item-mod = Zeilennummer (geänderte Zeile)
 types-color-item-ebk = Hintergrund gerader Zeilen
@@ -63,7 +63,7 @@ types-color-item-zen = Japanisches Leerzeichen
 types-color-item-ctl = Steuerzeichen
 types-color-item-eol = Zeilenwechselzeichen
 types-color-item-rap = Umbruchzeichen
-types-color-item-ver = Senkrechte Linien an Spalten
+types-color-item-ver = Senkrechte Linien an angegebenen Spalten
 types-color-item-eof = EOF-Zeichen
 types-color-item-num = Halbbreite Zahlen
 types-color-item-brc = Zugehörige Klammern
@@ -108,8 +108,8 @@ types-color-item-pgv = Sichtbarer Bereich (Minimap)
 
 types-color-same-title-text = Textfarbe vereinheitlichen
 types-color-same-title-back = Hintergrundfarbe vereinheitlichen
-types-color-same-color = Neue Farbe
-types-color-same-targets = Wählen Sie die Farben(C) aus, die geändert werden sollen
+types-color-same-color = Einheitliche Farbe
+types-color-same-targets = Setzen Sie bei den Farben(C), die geändert werden sollen, ein Häkchen
 types-color-same-all = Alle auswählen(A)
 types-color-same-none = Alle abwählen(N)
 

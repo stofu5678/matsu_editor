@@ -108,7 +108,7 @@ files-save-restored-question = Möchten Sie die Datei mit dem nicht gespeicherte
 files-save-restored-yes = Überschreiben(Y)
 files-save-eol-question =
     Die Zeilenenden sind uneinheitlich.
-    Möchten Sie alle in { $name } umwandeln, das aktuelle Zeilenende bei Eingabe?
+    Möchten Sie alle in das aktuelle Zeilenende bei Eingabe, { $name }, umwandeln?
 files-save-eol-unify = Vereinheitlichen(Y)
 files-save-eol-keep = Unverändert speichern(N)
 files-save-unmappable-question =
@@ -118,10 +118,10 @@ files-save-unmappable-question =
 files-save-unmappable-first =
     Erste Stelle: Zeile { $line }, Spalte { $column }, Zeichen [{ $char }] { $code }
     Zeichen insgesamt: { $total }
-    „Zur Stelle springen“ springt dorthin, ohne zu speichern
+    Mit „Zur Stelle springen“ gelangen Sie dorthin, ohne zu speichern
 files-save-unmappable-total = Zeichen insgesamt: { $total }
 files-save-unmappable-continue = Fortfahren(Y)
-files-save-unmappable-stop = Nicht speichern(N)
+files-save-unmappable-stop = Abbrechen(N)
 files-save-unmappable-go = Zur Stelle springen
 files-save-failed =
     '{ $path }'
@@ -131,7 +131,7 @@ files-save-error-no-space =
     Auf dem Datenträger ist nicht genug Speicherplatz frei (bis zu { $needed } MiB nötig, { $available } MiB frei)
     Die Originaldatei wurde nicht verändert
 files-save-error-no-temp =
-    Speichern nicht möglich, weil im Ordner dieser Datei keine temporäre Datei erstellt werden kann (bei dieser Art des Speicherns, etwa bei riesigen Dateien oder beim Schreiben von Bytefolgen, wird nie direkt in die Originaldatei geschrieben)
+    Speichern nicht möglich, weil im Ordner dieser Datei keine temporäre Datei erstellt werden kann (bei dieser Art des Speicherns, etwa bei sehr großen Dateien oder beim Schreiben von Bytefolgen, wird nie direkt in die Originaldatei geschrieben)
     Die Originaldatei wurde nicht verändert. Speichern Sie unter einem anderen Namen
 files-save-error-put-back =
     Schreiben fehlgeschlagen ({ $cause })
@@ -196,7 +196,7 @@ files-watch-reload-modified = Wenn Sie die Datei neu laden, gehen die Änderunge
 files-watch-reload = Möchten Sie die Datei neu laden?
 files-watch-button-reload = Neu laden(R)
 files-watch-button-close = Meldung schließen(C)
-files-watch-button-auto-load = Künftig neu laden, wenn nicht bearbeitet(L)
+files-watch-button-auto-load = Künftig automatisch neu laden, sofern keine ungespeicherten Änderungen vorliegen(L)
 files-watch-button-notify = Künftig nur eine Meldung anzeigen(M)
 files-watch-button-stop = Künftig nicht mehr überwachen(N)
 files-watch-updated = ★Datei aktualisiert: { $time }
@@ -244,7 +244,7 @@ files-unsaved-clear-keep = Aufbewahren
 files-unsaved-copy-failed = Einige Kopien nicht gespeicherter Dokumente können nicht geschrieben oder gelöscht werden.
 files-unsaved-locked = Nicht gespeicherte Dokumente werden nicht aufbewahrt: Eine andere Instanz von MATSU Editor verwendet den Ordner.
 files-unsaved-no-folder = Der Ordner für nicht gespeicherte Dokumente kann nicht verwendet werden.
-files-unsaved-clear-failed = Aufbewahrte Kopien nicht gelöscht: Eine andere Instanz von MATSU Editor verwendet den Ordner, oder er ist nicht verfügbar.
+files-unsaved-clear-failed = Die aufbewahrten Kopien konnten nicht gelöscht werden: Eine andere Instanz von MATSU Editor verwendet den Ordner, oder er ist nicht verfügbar.
 files-unsaved-too-big = Der nicht gespeicherte Inhalt wird nicht aufbewahrt, weil er zu groß ist.
 files-unsaved-restored =
     { $count ->
@@ -270,11 +270,15 @@ files-no-file = Nicht verfügbar: Das Dokument hat keine Datei
 files-shell-unavailable = In dieser Umgebung nicht verfügbar: { $what }
 files-shell-failed = Öffnen fehlgeschlagen: { $reason }
 files-shell-tab-failed = Die Shell kann nicht gestartet werden: { $reason }
-files-settings-problems = matsu.ini: { $first } (und { $count } weitere)
+files-settings-problems =
+    { $count ->
+        [one] matsu.ini: { $first } (und { $count } weiteres Problem)
+       *[other] matsu.ini: { $first } (und { $count } weitere Probleme)
+    }
 files-tag-jump-failed = Tag-Sprung nicht möglich
 files-tag-jump-back-failed = Rückkehr vom Tag-Sprung nicht möglich
-files-reconvert-failed = Erneutes Konvertieren nicht möglich: { $reason }
-files-pane-macro-running = Diese Teilung kann nicht aufgehoben werden, solange darin ein Makro läuft
+files-reconvert-failed = Erneute Konvertierung nicht möglich: { $reason }
+files-pane-macro-running = Die Teilung kann nicht aufgehoben werden, solange in diesem Bereich ein Makro läuft
 files-no-profile-place = Es gibt keinen Speicherort für die Liste der Profile
 files-codes-character = Zeichen:
 
@@ -292,8 +296,8 @@ edit-copy-too-big = Die Auswahl ist zu groß zum Kopieren ({ $size } MB, höchst
 edit-cut-too-big = Die Auswahl ist zu groß zum Ausschneiden ({ $size } MB, höchstens { $max } MB). Es wurde kein Text gelöscht. Verkleinern Sie den Bereich und versuchen Sie es erneut.
 edit-copy-html-long-line = Die Auswahl enthält eine zu lange Zeile ({ $size } MB, höchstens { $max } MB) und kann daher nicht als farbiges HTML kopiert werden. Verkleinern Sie den Bereich und versuchen Sie es erneut.
 edit-sort-too-big = Der Bereich ist zu groß zum Sortieren ({ $size } MB, höchstens { $max } MB). Der Text wurde nicht geändert. Verkleinern Sie den Bereich und versuchen Sie es erneut.
-edit-merge-too-big = Der Bereich ist zu groß zum Zusammenfassen doppelter Zeilen ({ $size } MB, höchstens { $max } MB). Der Text wurde nicht geändert. Verkleinern Sie den Bereich und versuchen Sie es erneut.
-edit-trim-too-big = Der Bereich ist zu groß zum Löschen des Leerraums ({ $size } MB, höchstens { $max } MB). Der Text wurde nicht geändert. Verkleinern Sie den Bereich und versuchen Sie es erneut.
+edit-merge-too-big = Der Bereich ist zu groß zum Löschen doppelter Zeilen ({ $size } MB, höchstens { $max } MB). Der Text wurde nicht geändert. Verkleinern Sie den Bereich und versuchen Sie es erneut.
+edit-trim-too-big = Der Bereich ist zu groß zum Löschen des Leerraums am Anfang oder Ende der Zeilen ({ $size } MB, höchstens { $max } MB). Der Text wurde nicht geändert. Verkleinern Sie den Bereich und versuchen Sie es erneut.
 edit-convert-too-big = Der Bereich ist zu groß zum Konvertieren ({ $size } MB, höchstens { $max } MB). Der Text wurde nicht geändert. Verkleinern Sie den Bereich und versuchen Sie es erneut.
 edit-merged =
     { $count ->

@@ -28,5 +28,5 @@ keys-list-key = Taste
 keys-list-function = Funktion
 keys-list-macro-name = Makrofunktion
 keys-list-number = Funktionsnr.
-keys-list-recordable = Im Tastaturmakro aufzeichenbar?
+keys-list-recordable = Aufzeichnung im Tastaturmakro möglich?
 keys-list-no-name = ---Name nicht definiert-----

@@ -42,14 +42,14 @@ windows-print-rename-message = Geben Sie einen Namen für das Druckprofil ein.
 ## The print preview
 
 windows-preview-print = Drucken
-windows-preview-prev = Zurück
-windows-preview-next = Weiter
+windows-preview-prev = Vorherige Seite
+windows-preview-next = Nächste Seite
 windows-preview-zoom-out = Verkleinern
 windows-preview-zoom-in = Vergrößern
 windows-preview-printer = Drucker
 windows-preview-page-setup = Seite einrichten
 windows-preview-help = Hilfe
-windows-preview-close = Schließen
+windows-preview-close = Zurück
 windows-preview-page = Seite { $page }/{ $pages }
 windows-preview-portrait = Hochformat
 windows-preview-landscape = Querformat
@@ -84,7 +84,7 @@ windows-ctrl-code-symbol = Form
 windows-ctrl-code-name = Name
 windows-ctrl-code-description = Beschreibung
 windows-ctrl-code-00 = Nullzeichen
-windows-ctrl-code-01 = Beginn des Kopfes
+windows-ctrl-code-01 = Beginn des Kopfteils
 windows-ctrl-code-02 = Beginn des Textes
 windows-ctrl-code-03 = Ende des Textes
 windows-ctrl-code-04 = Ende der Übertragung
@@ -120,11 +120,11 @@ windows-ctrl-code-7f = Löschen
 ## The help functions and the completion
 
 windows-help-ext-not-set =
-    Externe Hilfe 1 ist nicht eingestellt.
-    Möchten Sie sie jetzt einstellen?
+    Externe Hilfe 1 ist nicht eingerichtet.
+    Möchten Sie sie jetzt einrichten?
 windows-help-ext-html-not-set =
-    Die externe HTML-Hilfe ist nicht eingestellt.
-    Möchten Sie sie jetzt einstellen?
+    Die externe HTML-Hilfe ist nicht eingerichtet.
+    Möchten Sie sie jetzt einrichten?
 windows-completion-none = Keine Vorschläge
 
 ## The list of the document types
@@ -142,7 +142,7 @@ windows-type-list-delete = Löschen(D)
 windows-type-list-ask-delete = Der Typ „{ $name }“ wird gelöscht. Möchten Sie fortfahren?
 windows-type-list-ask-reset = Der Typ „{ $name }“ wird auf die Standardeinstellungen zurückgesetzt. Möchten Sie fortfahren?
 windows-type-list-was-reset = Der Typ „{ $name }“ wurde auf die Standardeinstellungen zurückgesetzt.
-windows-assoc-menu = Zum Rechtsklickmenü hinzufügen
+windows-assoc-menu = Zum Kontextmenü hinzufügen
 windows-assoc-default = Per Doppelklick öffnen
 windows-assoc-ask-windows =
     Sie sind dabei, die Dateizuordnungen von Windows zu ändern.
@@ -250,7 +250,7 @@ windows-about-description =
     Er läuft plattformübergreifend unter Windows, Mac und Linux
 windows-help-search-in-page = Die gesamte Hilfe wurde als eine Seite geöffnet. Suchen Sie mit der Suchfunktion des Browsers ({ $key })
 windows-help-no-keyword-lookup = In dieser Umgebung kann die Hilfe nicht nach Schlüsselwörtern durchsucht werden. Daher wurde die Datei geöffnet
-windows-type-list-thirty = Es können nicht genau 30 Typen sein, weil nTypesCount=30 in der Einstellungsdatei als 36 Typen gelesen wird.
+windows-type-list-thirty = Die Anzahl der Typen kann nicht 30 sein, weil nTypesCount=30 in der Einstellungsdatei als 36 gelesen wird.
 windows-type-list-cannot-write =
     In die Einstellungsdatei konnte nicht geschrieben werden.
 
@@ -263,11 +263,11 @@ windows-type-list-export-gone = Der zu exportierende Typ ist nicht mehr vorhande
 windows-import-gone = Der Zieltyp für den Import oder der Typ, aus dem die Farben übernommen werden, ist nicht mehr vorhanden.
 windows-assoc-ask-linux =
     Sie sind dabei, die Dateizuordnungen (mimeapps.list) zu ändern.
-    Sie gelten je MIME-Typ. Dies kann sich daher auch auf andere Dateiendungen desselben Typs und auf andere Programme auswirken.
+    Die Zuordnungen gelten jeweils für einen ganzen MIME-Typ. Dies kann sich daher auch auf andere Dateiendungen desselben Typs und auf andere Programme auswirken.
     Möchten Sie fortfahren?
 windows-assoc-ask-mac =
     Sie sind dabei, die Dateizuordnungen (Standardprogramme) zu ändern.
-    Sie gelten je Typ. Dies kann sich daher auch auf andere Dateiendungen desselben Typs und auf andere Programme auswirken.
+    Die Zuordnungen gelten jeweils für einen ganzen Dateityp. Dies kann sich daher auch auf andere Dateiendungen desselben Typs und auf andere Programme auswirken.
     macOS fragt möglicherweise nach einer Bestätigung der Änderung.
     Möchten Sie fortfahren?
 windows-assoc-not-off-mac =
@@ -278,10 +278,10 @@ windows-assoc-cannot-read =
     { $reason }
 windows-assoc-chosen = { $list }: In den „Standard-Apps“ von Windows ist MATSU Editor ausgewählt. Unabhängig von diesem Kontrollkästchen öffnet ein Doppelklick daher MATSU Editor. Um das zu ändern, wählen Sie in den Windows-Einstellungen unter „Apps“, „Standard-Apps“ für jede Dateiendung eine andere App aus.
 windows-assoc-overridden = { $list }: In den „Standard-Apps“ von Windows ist eine andere App ausgewählt. Ein Doppelklick öffnet daher diese App. Um die Dateien mit MATSU Editor zu öffnen, wählen Sie in den Windows-Einstellungen unter „Apps“, „Standard-Apps“ für jede Dateiendung MATSU Editor aus.
-windows-assoc-inactive = { $list }: Die Typen wurden geschrieben, sind aber noch nicht wirksam, weil update-mime-database nicht gefunden wurde. Installieren Sie shared-mime-info und klicken Sie dann erneut.
+windows-assoc-inactive = { $list }: Die Dateitypen wurden gespeichert, sind aber noch nicht aktiv, weil update-mime-database nicht gefunden wurde. Installieren Sie shared-mime-info und klicken Sie dann erneut.
 windows-assoc-no-default-app = { $type }: kein Standardprogramm
 windows-assoc-other-apps =
-    Typen, die ein Doppelklick mit einem anderen Programm als MATSU Editor öffnet:
+    Dateitypen, die beim Doppelklick mit einem anderen Programm als MATSU Editor geöffnet werden:
     { $lines }
 windows-assoc-done =
     Typen, für die MATSU Editor jetzt das Standardprogramm ist:
@@ -295,7 +295,7 @@ windows-assoc-other-default =
     { $lines }
     MATSU Editor ändert keine Einstellungsdateien einzelner Desktopumgebungen oder des Systems.
 windows-assoc-not-installed-mac = MATSU Editor wurde nicht aus „MATSU Editor.app“ gestartet. macOS kennt MATSU Editor daher nicht als Programm, das Dateien öffnen kann. Starten Sie MATSU Editor aus der App, die z. B. in /Applications liegt.
-windows-assoc-not-installed-linux = { $file } wurde nicht gefunden. Installieren Sie MATSU Editor aus der .deb- oder .rpm-Datei, oder legen Sie diese Datei wie in README.txt der tar.gz-Datei beschrieben in ~/.local/share/applications/ ab.
+windows-assoc-not-installed-linux = { $file } wurde nicht gefunden. Installieren Sie MATSU Editor aus der .deb- oder .rpm-Datei, oder legen Sie diese Datei wie in der Datei README.txt im tar.gz-Archiv beschrieben in ~/.local/share/applications/ ab.
 windows-profile-in-use =
     Dieses Profil wird gerade verwendet.
     Ein verwendetes Profil kann nicht umbenannt oder gelöscht werden.
