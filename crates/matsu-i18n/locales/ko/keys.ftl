@@ -2,7 +2,8 @@
 ###
 ### Sakura Editor has no Korean. All the texts were written for MATSU Editor (docs/translation/ko.md).
 
-## Keys and mouse actions (the names of the other keys are the same in every language)
+## Keys and mouse actions (letters, digits, function keys, the arrows, Tab and the signs have no text here: they are the
+## same in every language)
 
 keys-double-click = 두 번 클릭
 keys-right-click = 오른쪽 클릭
@@ -18,6 +19,16 @@ keys-wheel-right = 휠 오른쪽
 keys-caret = ^(영어 자판 ')
 keys-at = @(영어 자판 `)
 keys-app-menu = 메뉴 키
+keys-insert = Ins
+keys-delete = Del
+keys-backspace = Backspace
+keys-home = Home
+keys-end = End
+keys-page-up = PgUp
+keys-page-down = PgDn
+keys-escape = Esc
+keys-enter = Enter
+keys-space = 스페이스바
 keys-shift = Shift
 keys-ctrl = Ctrl
 keys-alt = Alt

@@ -193,7 +193,7 @@ settings-keyword-delete-set-question =
 
 settings-support-group-hokan = Vervollständigung
 settings-support-hokan-keys = Vorschlag übernehmen mit
-settings-support-hokan-return = Enter(&E)
+settings-support-hokan-return = Eingabe(&E)
 settings-support-hokan-tab = Tab(&T)
 settings-support-hokan-right = →(&R)
 settings-support-group-ext-help = Einstellungen der externen Hilfe(&L)

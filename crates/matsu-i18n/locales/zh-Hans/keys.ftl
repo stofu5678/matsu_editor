@@ -27,7 +27,8 @@
 ###    misrepresented as being the original software.
 ### 3. This notice may not be removed or altered from any source distribution.
 
-## Keys and mouse actions (the names of the other keys are the same in every language)
+## Keys and mouse actions (letters, digits, function keys, the arrows, Tab and the signs have no text here: they are the
+## same in every language)
 
 keys-double-click = 双击
 keys-right-click = 右键点击
@@ -46,6 +47,16 @@ keys-wheel-right = 滚轮右滚
 keys-caret = ^(英文键盘 ')
 keys-at = @(英文键盘 `)
 keys-app-menu = 应用程序键
+keys-insert = Ins
+keys-delete = Del
+keys-backspace = Backspace
+keys-home = Home
+keys-end = End
+keys-page-up = PgUp
+keys-page-down = PgDn
+keys-escape = Esc
+keys-enter = Enter
+keys-space = 空格键
 # The modifier keys, as they are written on a keyboard of the language. The program writes them with a + before the
 # name of a key.
 keys-shift = Shift

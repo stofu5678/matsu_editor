@@ -2,7 +2,8 @@
 ###
 ### Sakura Editor has no Spanish. All the texts were written for MATSU Editor (docs/translation/es-ES.md).
 
-## Keys and mouse actions (the names of the other keys are the same in every language)
+## Keys and mouse actions (letters, digits, function keys, the arrows, Tab and the signs have no text here: they are the
+## same in every language)
 
 keys-double-click = Doble clic
 keys-right-click = Clic derecho
@@ -18,6 +19,16 @@ keys-wheel-right = Rueda hacia la derecha
 keys-caret = ^(teclado inglés ')
 keys-at = @(teclado inglés `)
 keys-app-menu = Tecla de menú
+keys-insert = Insert
+keys-delete = Supr
+keys-backspace = Retroceso
+keys-home = Inicio
+keys-end = Fin
+keys-page-up = Re Pág
+keys-page-down = Av Pág
+keys-escape = Esc
+keys-enter = Entrar
+keys-space = Barra espaciadora
 keys-shift = Mayús
 keys-ctrl = Ctrl
 keys-alt = Alt

@@ -24,7 +24,8 @@
 ###    misrepresented as being the original software.
 ### 3. This notice may not be removed or altered from any source distribution.
 
-## Keys and mouse actions (the names of the other keys are the same in every language)
+## Keys and mouse actions (letters, digits, function keys, the arrows, Tab and the signs have no text here: they are the
+## same in every language)
 
 keys-double-click = ダブルクリック
 keys-right-click = 右クリック
@@ -43,6 +44,18 @@ keys-wheel-right = ホイール右
 keys-caret = ^(英語')
 keys-at = @(英語`)
 keys-app-menu = アプリキー
+# The notes in brackets are the names on the keyboard of a PC-98. The menus of macOS leave them out, and the other
+# languages do not have them. The settings files have these names in every language, but not from here.
+keys-insert = Ins
+keys-delete = Del
+keys-backspace = BkSp
+keys-home = Home
+keys-end = End(Help)
+keys-page-up = PgUp(RollDn)
+keys-page-down = PgDn(RollUp)
+keys-escape = Esc
+keys-enter = Enter
+keys-space = Space
 # The modifier keys, as they are written on a keyboard of the language. The program writes them with a + before the
 # name of a key.
 keys-shift = Shift

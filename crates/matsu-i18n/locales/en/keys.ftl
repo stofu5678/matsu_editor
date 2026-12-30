@@ -25,7 +25,8 @@
 ###    misrepresented as being the original software.
 ### 3. This notice may not be removed or altered from any source distribution.
 
-## Keys and mouse actions (the names of the other keys are the same in every language)
+## Keys and mouse actions (letters, digits, function keys, the arrows, Tab and the signs have no text here: they are the
+## same in every language)
 
 keys-double-click = Double-Click
 keys-right-click = Right-Click
@@ -44,6 +45,16 @@ keys-wheel-right = Wheel-Right
 keys-caret = ^(EN KBD ')
 keys-at = @(EN KBD `)
 keys-app-menu = Application Key
+keys-insert = Ins
+keys-delete = Del
+keys-backspace = Backspace
+keys-home = Home
+keys-end = End
+keys-page-up = PgUp
+keys-page-down = PgDn
+keys-escape = Esc
+keys-enter = Enter
+keys-space = Spacebar
 # The modifier keys, as they are written on a keyboard of the language. The program writes them with a + before the
 # name of a key.
 keys-shift = Shift
