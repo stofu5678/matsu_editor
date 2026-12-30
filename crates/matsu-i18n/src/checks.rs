@@ -186,10 +186,22 @@ const FRENCH: &[Rule] = &[
 ];
 
 /// `docs/translation/es-ES.md`
-const SPANISH: &[Rule] = &[JAPANESE_OR_CHINESE, TWO_BLANKS];
+const SPANISH: &[Rule] = &[
+    JAPANESE_OR_CHINESE,
+    TWO_BLANKS,
+    BLANK_BEFORE_A_MARK,
+    QUESTION_WITHOUT_BOTH_MARKS,
+    OTHER_QUOTES_THAN_SPANISH,
+];
 
 /// `docs/translation/ko.md`
-const KOREAN: &[Rule] = &[JAPANESE_OR_CHINESE, TWO_BLANKS];
+const KOREAN: &[Rule] = &[
+    JAPANESE_OR_CHINESE,
+    TWO_BLANKS,
+    BLANK_BEFORE_A_MARK,
+    CURLY_QUOTES,
+    PARTICLE_AFTER_A_VALUE,
+];
 
 /// `docs/translation/pt-BR.md`
 const PORTUGUESE: &[Rule] = &[JAPANESE_OR_CHINESE, TWO_BLANKS];
@@ -263,6 +275,27 @@ const OTHER_TYPOGRAPHY_THAN_FRENCH: Rule = Rule {
     breaks: |text| text.contains(|c: char| "\u{202f}“”‘’".contains(c)),
 };
 
+const CURLY_QUOTES: Rule = Rule {
+    what: "curly quotation marks",
+    breaks: |text| text.contains(|c: char| "“”‘’".contains(c)),
+};
+
+/// The Korean particles whose form depends on the sound before them. Behind a value, which can end with any sound, only
+/// both forms together are right (`{ $name }을(를)`), or a sentence that needs none. Behind a value in brackets, the word
+/// before the bracket decides.
+const PARTICLE_AFTER_A_VALUE: Rule = Rule {
+    what: "a particle that depends on the value",
+    breaks: |text| {
+        text.split('}').skip(1).any(|behind| {
+            let word = behind.trim_start_matches(['\'', '"']);
+            let end = word.find(|c: char| !c.is_alphabetic());
+            let (word, rest) = word.split_at(end.unwrap_or(word.len()));
+            let particles = ["은", "는", "이", "가", "을", "를", "과", "와", "로", "으로"];
+            particles.contains(&word) && !rest.starts_with('(')
+        })
+    },
+};
+
 /// The quotation marks of other languages, the narrow blank and the capital ß, which some fonts do not have.
 const OTHER_TYPOGRAPHY_THAN_GERMAN: Rule = Rule {
     what: "U+202F, a capital ß or other quotation marks than „“",
@@ -299,6 +332,39 @@ const TWO_BLANKS: Rule = Rule {
                 && (before.is_alphanumeric() && after.is_alphanumeric()
                     || ".,:;?!".contains(before) && (after.is_alphanumeric() || after == '"'))
         })
+    },
+};
+
+/// A Spanish question or exclamation has a mark at its beginning too. (A mark that ends no word is a sign that the text is
+/// about, as in the characters that a file name cannot have.)
+const QUESTION_WITHOUT_BOTH_MARKS: Rule = Rule {
+    what: "a question or an exclamation without one of its two marks",
+    breaks: |text| {
+        [('¿', '?'), ('¡', '!')].iter().any(|&(first, last)| {
+            let mut is_open = false;
+            let mut before = ' ';
+            for c in text.chars() {
+                if c == first || c == last && (ends_a_word(before) || "».".contains(before)) {
+                    if is_open == (c == first) {
+                        return true;
+                    }
+                    is_open = c == first;
+                }
+                before = c;
+            }
+            is_open
+        })
+    },
+};
+
+/// `«` and `»` stand directly at their words, without the blanks of French.
+const OTHER_QUOTES_THAN_SPANISH: Rule = Rule {
+    what: "a blank inside of the quotation marks, or curly ones",
+    breaks: |text| {
+        text.contains(|c: char| "“”‘’".contains(c))
+            || any_pair(text, |a, b| {
+                a == '«' && b.is_whitespace() || a.is_whitespace() && b == '»'
+            })
     },
 };
 
@@ -765,6 +831,60 @@ fn a_wrong_form_of_french_is_found() {
         "L’aide",
         "Ne  pas",
         "削除",
+    ] {
+        assert_eq!(wrong(bad).len(), 1, "{bad}");
+    }
+}
+
+#[test]
+fn a_wrong_form_of_spanish_is_found() {
+    let wrong = |text| wrong_form(Language::Spanish, &Written::from([("key", text)]));
+    for good in [
+        "Archivos recientes(&F):",
+        "¿Desea eliminar «{ $name }»?",
+        "Prohibidos: \\ / : * ? \" < > |{\" \"}",
+        "Sustituido por «?»",
+        "¿Desea crearla?  [No(N)] guarda sin crearla.",
+        "¡No hay datos! ¿Desea salir (sin guardar)?",
+        "%H:%M:%S: horas",
+    ] {
+        assert_eq!(wrong(good), NOTHING, "{good}");
+    }
+    for bad in [
+        "Codificación : { $name }",
+        "Desea continuar?",
+        "¿Desea continuar",
+        "¿Desea salir? Desea guardar?",
+        "No hay datos!",
+        "« Grep»",
+        "«Grep\u{a0}»",
+        "“Grep”",
+        "No  guardar",
+        "削除",
+    ] {
+        assert_eq!(wrong(bad).len(), 1, "{bad}");
+    }
+}
+
+#[test]
+fn a_wrong_form_of_korean_is_found() {
+    let wrong = |text| wrong_form(Language::Korean, &Written::from([("key", text)]));
+    for good in [
+        "연결 이름 { $name }은(는) 사용할 수 없습니다.",
+        "'{ $name }' 플러그인을 추가하시겠습니까?  [아니요(N)]",
+        "문자({ $character })가 있습니다",
+        "{ $old }의 설정, { $count }개, { $path }에 저장",
+        "{ $kind ->\n [a] 이 창의 텍스트는\n *[b] 파일은\n } 너무 큽니다",
+    ] {
+        assert_eq!(wrong(good), NOTHING, "{good}");
+    }
+    for bad in [
+        "{ $name }을 삭제합니다.",
+        "'{ $name }'이 없습니다",
+        "{ $path }로",
+        "인코딩 : { $name }",
+        "계속하시겠습니까 ?",
+        "‘저장’을 누르십시오",
     ] {
         assert_eq!(wrong(bad).len(), 1, "{bad}");
     }

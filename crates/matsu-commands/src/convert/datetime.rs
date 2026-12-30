@@ -352,6 +352,22 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn the_names_and_the_default_pictures_in_korean() {
+        const KOREAN: Language = Language::Korean;
+        let date = |picture: &str| format_picture(&thursday_morning(), picture, Kind::Date, KOREAN);
+        let time = |t: &LocalTime, picture: &str| format_picture(t, picture, Kind::Time, KOREAN);
+        assert_eq!(
+            date(DEFAULT_DATE_PICTURE.text_for(KOREAN)),
+            "2026년 10월 15일 목요일"
+        );
+        assert_eq!(
+            time(&at(15), DEFAULT_TIME_PICTURE.text_for(KOREAN)),
+            "오후 3:05:07"
+        );
+        assert_eq!(date("ddd MMM MMMM"), "목 10월 10월");
+    }
+
+    #[test]
     fn the_names_and_the_default_pictures_in_french() {
         const FRENCH: Language = Language::French;
         let date = |picture: &str| format_picture(&thursday_morning(), picture, Kind::Date, FRENCH);
@@ -365,6 +381,21 @@ pub(crate) mod tests {
             "15:05:07"
         );
         assert_eq!(date("ddd d MMM"), "jeu. 15 oct.");
+    }
+
+    #[test]
+    fn the_names_and_the_default_pictures_in_spanish() {
+        const SPANISH: Language = Language::Spanish;
+        let date =
+            |picture: &str| format_picture(&thursday_morning(), picture, Kind::Date, SPANISH);
+        let time = |picture: &str| format_picture(&at(15), picture, Kind::Time, SPANISH);
+        assert_eq!(
+            date(DEFAULT_DATE_PICTURE.text_for(SPANISH)),
+            "jueves, 15 de octubre de 2026"
+        );
+        assert_eq!(time(DEFAULT_TIME_PICTURE.text_for(SPANISH)), "15:05:07");
+        assert_eq!(time("t tt"), "p p. m.");
+        assert_eq!(date("ddd d MMM"), "jue 15 oct");
     }
 
     #[test]
