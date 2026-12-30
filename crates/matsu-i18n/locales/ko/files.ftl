@@ -274,7 +274,7 @@ preview-too-large = 크기가 커서 미리 볼 수 없습니다({ $max } MiB �
 
 edit-copy-too-big = 선택 영역이 너무 커서({ $size } MB, 상한 { $max } MB) 복사할 수 없습니다. 범위를 줄여서 다시 시도하십시오.
 edit-cut-too-big = 선택 영역이 너무 커서({ $size } MB, 상한 { $max } MB) 잘라낼 수 없습니다. 텍스트는 삭제되지 않았습니다. 범위를 줄여서 다시 시도하십시오.
-edit-copy-html-long-line = 선택 영역에 너무 긴 줄({ $size } MB, 상한 { $max } MB)이 있어 색이 있는 HTML을 복사할 수 없습니다. 범위를 줄여서 다시 시도하십시오.
+edit-copy-html-long-line = 선택 영역에 너무 긴 줄({ $size } MB, 상한 { $max } MB)이 있어 색 정보가 포함된 HTML을 복사할 수 없습니다. 범위를 줄여서 다시 시도하십시오.
 edit-sort-too-big = 대상 범위가 너무 커서({ $size } MB, 상한 { $max } MB) 정렬할 수 없습니다. 텍스트는 변경되지 않았습니다. 범위를 줄여서 다시 시도하십시오.
 edit-merge-too-big = 대상 범위가 너무 커서({ $size } MB, 상한 { $max } MB) 중복 줄을 삭제할 수 없습니다. 텍스트는 변경되지 않았습니다. 범위를 줄여서 다시 시도하십시오.
 edit-trim-too-big = 대상 범위가 너무 커서({ $size } MB, 상한 { $max } MB) 공백을 삭제할 수 없습니다. 텍스트는 변경되지 않았습니다. 범위를 줄여서 다시 시도하십시오.

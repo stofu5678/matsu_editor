@@ -245,7 +245,7 @@ windows-about-or = 또는
 windows-about-description =
     라이선스: { $license }
     SAKURA Editor를 바탕으로 Rust로 재구현한 텍스트 편집기입니다
-    SAKURA Editor의 설계를 바탕으로 하되 일부는 독자 사양입니다
+    SAKURA Editor의 설계를 바탕으로 하되 일부는 자체 사양입니다
     코드의 일부는 zlib License에 따라 이식했습니다
     Windows, Mac, Linux 등 여러 플랫폼을 지원합니다
 windows-help-search-in-page = 도움말 전체를 한 페이지로 열었습니다. 브라우저의 검색({ $key })으로 찾으십시오
