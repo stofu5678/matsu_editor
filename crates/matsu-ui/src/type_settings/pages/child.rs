@@ -12,11 +12,12 @@ use gpui::{
 };
 use gpui_component::button::Button;
 use gpui_component::menu::{DropdownMenu as _, PopupMenuItem};
+use gpui_component::v_flex;
 use matsu_i18n::Key;
 
 use crate::common_settings::CommonSettingsDialog;
 
-/// The least width of a drop-down list of keyword sets.
+/// The width of a drop-down list of keyword sets whose names are not longer.
 const CHOOSER_WIDTH: f32 = 180.;
 
 /// How often the dialog looks whether the sheet it belongs to is still there.
@@ -139,16 +140,13 @@ pub(super) fn set_dropdown(
     };
     let pick: Pick = Rc::new(pick);
     let id = id.into();
-    let selector = id.to_string();
+    let selector = id.clone();
     let button = Button::new(id)
-        .debug_selector(move || selector)
+        .debug_selector(move || selector.to_string())
         .label(label)
         .dropdown_caret(true)
         // A screen reader reads the slot and the set (the label alone may be blank).
         .accessibility_label(name)
-        // A blank label must not shrink the list to a small square: it keeps the width of the other
-        // drop-down lists of the settings.
-        .min_w(px(CHOOSER_WIDTH))
         // where there is no room for the whole name, it ends with "…" before the arrow
         .max_w_full()
         .dropdown_menu(move |menu, _, _| {
@@ -168,5 +166,12 @@ pub(super) fn set_dropdown(
                     )
                 })
         });
-    div().min_w_0().child(button).into_any_element()
+    // A blank label must not shrink the list to a small square: it keeps the width of the other drop-down lists of the
+    // settings, where there is room for it. The button is as wide as the column, which gives way (a least width of the
+    // button would not).
+    v_flex()
+        .min_w_0()
+        .child(div().w(px(CHOOSER_WIDTH)))
+        .child(button)
+        .into_any_element()
 }

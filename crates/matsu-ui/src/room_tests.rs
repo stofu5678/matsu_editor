@@ -26,10 +26,10 @@ use crate::view::EditorView;
 
 /// How much wider the letters are here than on average: the fonts differ, and those of macOS are wider.
 /// The words of [`LONG`] are a reserve themselves.
-static RESERVE: LazyLock<f32> = LazyLock::new(|| {
-    let is_long = std::env::var(ALONE).is_ok_and(|texts| texts == LONG);
-    if is_long { 1. } else { 1.08 }
-});
+static RESERVE: LazyLock<f32> = LazyLock::new(|| if *IS_LONG { 1. } else { 1.08 });
+
+static IS_LONG: LazyLock<bool> =
+    LazyLock::new(|| std::env::var(ALONE).is_ok_and(|texts| texts == LONG));
 
 /// How wide a letter is, in em: about what the fonts of the systems have on average, and [`RESERVE`].
 fn width_of(letter: char) -> f32 {
@@ -158,7 +158,10 @@ struct Icon {
 #[derive(Clone, Copy, Debug)]
 struct Frame {
     order: u32,
+    /// What is seen of it.
     place: Bounds<f32>,
+    /// Its right side, which may be cut.
+    right: f32,
     opaque: bool,
 }
 
@@ -239,6 +242,7 @@ impl PlatformHeadlessRenderer for Letters {
                 .map(|q| Frame {
                     order: q.order,
                     place: numbers(q.bounds.intersect(&q.content_mask.bounds)),
+                    right: q.bounds.right().0,
                     opaque: q.background.as_solid().is_some_and(|c| c.is_opaque()),
                 })
                 .collect(),
@@ -370,6 +374,25 @@ impl Picture {
             }
         }
         faults
+    }
+
+    /// The buttons and fields that go over the right side of the frame they are in, with that frame. Only for a window
+    /// where nothing lies on something else: a dialog and the pane behind it look the same.
+    fn out_of_frames(&self) -> impl Iterator<Item = (&Frame, &Frame)> {
+        let height = |f: &Frame| f.place.size.height / 2.;
+        let is_small = move |f: &&Frame| (16.0..48.).contains(&height(f));
+        self.frames.iter().filter(is_small).filter_map(|inner| {
+            let outer = self.frames.iter().find(|outer| {
+                let (i, o) = (&inner.place, &outer.place);
+                outer.order < inner.order
+                    && i.top() >= o.top()
+                    && i.bottom() <= o.bottom()
+                    && i.left() >= o.left()
+                    && i.left() < o.right() - SLACK
+                    && inner.right > o.right() + SLACK
+            });
+            Some((inner, outer?))
+        })
     }
 
     /// What is wrong with the places of the texts, in a window whose part at the top was scrolled or was not.
@@ -545,6 +568,23 @@ impl Look<'_> {
             }
         }
         let mut faults = picture.faults(scrolled);
+        // a button does not break its text, and with the longer words one is wider than its column: a real language
+        // has to find shorter ones
+        let is_settings = name.starts_with("common settings") || name.starts_with("type settings");
+        if is_settings && !*IS_LONG {
+            faults.extend(picture.out_of_frames().map(|(inner, outer)| {
+                let on = |l: &&Drawn| inner.place.contains(&l.place.center());
+                let text: String = picture
+                    .letters
+                    .iter()
+                    .filter(on)
+                    .map(|l| l.letter)
+                    .collect();
+                let at = inner.place.origin.map(|v| v / 2.);
+                let by = (inner.right - outer.place.right()) / 2.;
+                format!("a box out of its frame by {by}: {text:?} at {at:?}")
+            }));
+        }
         if !scrolled {
             // Windows has these often. A column is rounded to whole pixels of the screen, and a word may break.
             for scale in [1.25, 1.5] {
@@ -973,7 +1013,7 @@ const ALONE: &str = "MATSU_TEST_ROOM";
 const LONG: &str = "long";
 
 /// To look at what was found, and at where each text is (`MATSU_TEST_ROOM_TEXTS=1`), run it with the variable set:
-/// `MATSU_TEST_ROOM=fr cargo test -p matsu-ui --lib room_tests -- --nocapture`.
+/// `MATSU_TEST_ROOM=fr cargo test -p matsu-ui --lib the_dialogs_have_room -- --nocapture`.
 #[test]
 fn the_dialogs_have_room_for_the_texts_of_every_language_and_for_longer_ones() {
     let Ok(texts) = std::env::var(ALONE) else {
@@ -1089,8 +1129,10 @@ fn list_with_arrow(
     let [arrow] = arrows[..] else {
         panic!("{id} has not one arrow: {arrows:?}");
     };
+    let seen = overlap(&arrow.place, &arrow.mask);
     assert!(
-        overlap(&arrow.place, &arrow.mask).width >= arrow.place.size.width - SLACK,
+        seen.width >= arrow.place.size.width - SLACK
+            && seen.height >= arrow.place.size.height - SLACK,
         "the arrow of {id} is cut: {arrow:?}"
     );
     // the padding of the button (`px_2p5`) and its border
@@ -1141,11 +1183,9 @@ fn the_lists_of_the_settings_have_an_arrow_that_is_not_in_their_text() {
     assert_eq!(text_of(Page::MainMenu, "mainmenu-kind"), kind);
     assert_eq!(text_of(Page::Window, "window-language"), "日本語");
     let is_long = |id: &str, text: String| {
-        let start = text.strip_suffix('…').unwrap_or(&text);
-        assert!(
-            start.len() > 12 && long.starts_with(start),
-            "{id}: {text:?}"
-        );
+        let is_start = |start: &str| start.len() > 12 && long.starts_with(start);
+        let is_right = text == long || text.strip_suffix('…').is_some_and(is_start);
+        assert!(is_right, "{id}: {text:?}");
     };
     is_long("menu", text_of(Page::CustomMenu, "custmenu-menu"));
     is_long("set", text_of(Page::Keyword, "keyword-set"));
