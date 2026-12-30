@@ -21,13 +21,11 @@ settings-general-caret-type-dos = Estilo MS-DOS(&D)
 settings-general-group-tray = Área de notificación
 settings-general-use-tray-icon = Usar el área de notificación(&T)
 settings-general-stay-task-tray = Permanecer residente en el área de notificación(&R)
-settings-general-tray-menu-hot-key = Atajo del menú del clic izquierdo(&K)
+settings-general-tray-menu-hot-key = Atajo del menú del botón izquierdo(&K)
 settings-general-close-all-confirm =
     Confirmar al cerrar varias
     ventanas de edición a la vez(&U)
-settings-general-exit-confirm =
-    Confirmar el cierre de las ventanas de edición
-    al salir de MATSU Editor por completo(&V)
+settings-general-exit-confirm = Confirmar el cierre de las ventanas al salir de MATSU Editor por completo(&V)
 settings-general-group-scroll = Desplazamiento
 settings-general-repeated-scroll-lines = Número de líneas(&N)
 settings-general-repeated-scroll-smooth = Un poco más suave(&S)
@@ -72,9 +70,7 @@ settings-window-disp-funckey-wnd = Mostrar las teclas de función(&K)
 settings-window-disp-status-bar = Mostrar la barra de estado(&S)
 settings-window-scroll-bar-horz = Barra de desplazamiento horizontal(&R)
 settings-window-dark-mode = Modo oscuro(&D)
-settings-window-tab-bar-note =
-    La barra de pestañas se muestra desde
-    la página [Barra de pestañas]
+settings-window-tab-bar-note = Las opciones de la barra de pestañas están en la página [Barra de pestañas]
 settings-window-menu-icon = Iconos en los menús(&I)
 settings-window-win-size = Posición y tamaño(&W)...
 settings-window-group-ruler = Regla / Números de línea
@@ -100,7 +96,7 @@ settings-main-menu-functions = Función(&F)
 settings-main-menu-tree = Menú(&M)
 settings-main-menu-parentheses = Mostrar siempre la tecla de acceso entre ( )(&P)
 settings-main-menu-delete = Eliminar(&D)
-settings-main-menu-node = +(&N)
+settings-main-menu-node = Nuevo nodo(&N)
 settings-main-menu-separator = ---(&S)
 settings-main-menu-above = Encima⇒(&Q)
 settings-main-menu-below = Debajo⇒(&A)
@@ -118,7 +114,7 @@ settings-main-menu-clear = Vaciar(&C)
 settings-main-menu-initialize = Restablecer(&E)
 settings-main-menu-separator-row = --------------------
 settings-main-menu-clear-question =
-    Se va a vaciar la configuración del menú.
+    Se van a eliminar todos los elementos del menú.
     ¿Desea continuar?
 settings-main-menu-initialize-question =
     La configuración del menú va a volver a su estado inicial.
@@ -181,13 +177,13 @@ settings-tab-change-by-wheel = Cambiar de pestaña con la rueda del ratón(&W)
 
 ## ステータスバー (the dialog IDD_PROP_STATUSBAR)
 
-settings-status-bar-group-char-code = Código del carácter mostrado
+settings-status-bar-group-char-code = Visualización del código del carácter
 settings-status-bar-disp-unicode-in-sjis = En SJIS, Latin1, etc., mostrar el código del carácter en Unicode(&S)
 settings-status-bar-disp-unicode-in-jis = En JIS, mostrar el código del carácter en Unicode(&J)
 settings-status-bar-disp-unicode-in-euc = En EUC, mostrar el código del carácter en Unicode(&E)
 settings-status-bar-disp-utf8-codepoint = En UTF-8 y CESU-8, mostrar el punto de código(&8)
 settings-status-bar-disp-sp-codepoint = Mostrar cada par suplente como un punto de código(&P)
-settings-status-bar-group-char-count = Número de caracteres mostrado
+settings-status-bar-group-char-count = Visualización del número de caracteres
 settings-status-bar-disp-sel-count-by-byte = Mostrar el tamaño de la selección en bytes y no en caracteres(&B)   * Carga elevada: no recomendado
 settings-status-bar-disp-col-by-char = Mostrar la columna actual en caracteres y no en unidades de la regla(&C)
 

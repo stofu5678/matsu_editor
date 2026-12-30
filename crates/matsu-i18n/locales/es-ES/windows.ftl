@@ -80,7 +80,7 @@ windows-size-help = Ayuda(&H)
 
 windows-ctrl-code-title = Carácter de control
 windows-ctrl-code-code = Código
-windows-ctrl-code-symbol = Signo
+windows-ctrl-code-symbol = Notación
 windows-ctrl-code-name = Nombre
 windows-ctrl-code-description = Descripción
 windows-ctrl-code-00 = Carácter nulo
@@ -132,7 +132,7 @@ windows-completion-none = No hay sugerencias
 windows-type-list-title = Tipos de archivo
 windows-type-list-choose = Seleccione un tipo de la lista:
 windows-type-list-settings = Configurar(S)...
-windows-type-list-apply = Aplicar por ahora(R)
+windows-type-list-apply = Uso temporal(R)
 windows-type-list-import = Importar(I)...
 windows-type-list-export = Exportar(E)...
 windows-type-list-reset = Restablecer(N)
@@ -163,13 +163,12 @@ windows-import-add = Tipo nuevo(A)
 windows-import-type-name = Nombre del tipo nuevo: { $name }
 windows-import-color = Colores(C):
 windows-import-color-as-is = --Importar tal cual--
-windows-import-ask = Se va a importar con las opciones anteriores. ¿Desea continuar?
+windows-import-ask = Se va a importar con las opciones de arriba. ¿Desea continuar?
 windows-import-not-a-type-file =
     El formato no es válido.
     Se detiene la importación
 windows-import-other-version =
-    El archivo se exportó con otra versión de MATSU Editor ({ $version }/{ $structure }).
-
+    El archivo se ha exportado con otra versión de MATSU Editor ({ $version }/{ $structure }).
     ¿Desea importarlo?
 windows-import-done =
     Se ha importado el archivo.
@@ -186,7 +185,7 @@ windows-profile-create = Nuevo(N)
 windows-profile-rename = Cambiar nombre(R)
 windows-profile-delete = Eliminar(D)
 windows-profile-set-default = Establecer como predeterminado(F)
-windows-profile-clear-default = Anular el predeterminado(C)
+windows-profile-clear-default = Quitar como predeterminado(C)
 windows-profile-create-title = Nombre del perfil nuevo
 windows-profile-create-message = Escriba el nombre del perfil
 windows-profile-rename-title = Cambiar el nombre del perfil
@@ -222,7 +221,7 @@ windows-type-list-name-choose = Seleccione un tipo de la lista
 windows-import-name-color = Colores
 windows-profile-name-list = Lista de perfiles
 windows-profile-name-default = { $name }, predeterminado
-windows-print-done = Impresión terminada
+windows-print-done = Se ha impreso el documento
 windows-print-cancelled = Se ha cancelado la impresión
 windows-print-no-window = No se puede obtener la ventana que se va a imprimir
 windows-preview-wait = Espere a que termine la maquetación de las páginas.
@@ -276,12 +275,12 @@ windows-assoc-not-off-mac =
 windows-assoc-cannot-read =
     No se ha podido leer el estado de la asociación
     { $reason }
-windows-assoc-chosen = { $list }: MATSU Editor está elegido en «Aplicaciones predeterminadas» de Windows, por lo que el doble clic abre MATSU Editor, sea cual sea el estado de esta casilla. Para cambiarlo, elija otra aplicación para cada extensión en la Configuración de Windows, en «Aplicaciones» > «Aplicaciones predeterminadas».
-windows-assoc-overridden = { $list }: hay otra aplicación elegida en «Aplicaciones predeterminadas» de Windows, por lo que el doble clic abre esa aplicación. Para usar MATSU Editor, elíjalo para cada extensión en la Configuración de Windows, en «Aplicaciones» > «Aplicaciones predeterminadas».
+windows-assoc-chosen = { $list }: MATSU Editor está seleccionado en «Aplicaciones predeterminadas» de Windows, por lo que el doble clic abre MATSU Editor, sea cual sea el estado de esta casilla. Para cambiarlo, elija otra aplicación para cada extensión en la Configuración de Windows, en «Aplicaciones» > «Aplicaciones predeterminadas».
+windows-assoc-overridden = { $list }: hay otra aplicación seleccionada en «Aplicaciones predeterminadas» de Windows, por lo que el doble clic abre esa aplicación. Para usar MATSU Editor, elíjalo para cada extensión en la Configuración de Windows, en «Aplicaciones» > «Aplicaciones predeterminadas».
 windows-assoc-inactive = { $list }: se han escrito los tipos, pero aún no están activos porque no se ha encontrado update-mime-database. Instale shared-mime-info y vuelva a hacer clic en la casilla.
 windows-assoc-no-default-app = { $type }: sin aplicación predeterminada
 windows-assoc-other-apps =
-    Tipos que el doble clic abre con una aplicación distinta de MATSU Editor:
+    Tipos que, al hacer doble clic, se abren con una aplicación distinta de MATSU Editor:
     { $lines }
 windows-assoc-done =
     Tipos para los que MATSU Editor es ahora la aplicación predeterminada:

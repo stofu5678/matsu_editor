@@ -28,7 +28,7 @@ files-open-big-no = No abrir(N)
 files-open-whole-question =
     '{ $path }'
     es un archivo de { $size } MB en { $encoding }.
-files-open-whole-cost = Con esta codificación, el archivo no se puede leer por partes: se leerá y se convertirá entero. Esto lleva tiempo y requiere en memoria entre 2 y 3 veces el tamaño del archivo. ¿Desea leerlo?
+files-open-whole-cost = Con esta codificación, el archivo no se puede leer por partes: se leerá y se convertirá entero. Esto lleva tiempo y requiere una cantidad de memoria de entre 2 y 3 veces el tamaño del archivo. ¿Desea leerlo?
 files-open-whole-yes = Leer(Y)
 files-open-changed-meanwhile = No se ha abierto { $path } porque el documento ha cambiado durante la lectura
 files-reload-question =
@@ -160,7 +160,7 @@ files-write-error = Se ha producido un error al escribir el archivo.
 
 files-backup-question =
     Se va a crear una copia de seguridad antes de modificar el archivo.
-    ¿Desea crearla?  [No(N)] guarda sin crearla: el archivo se sobrescribe (o se guarda con el nombre nuevo).
+    Si elige [No(N)], el archivo se sobrescribirá (o se guardará con el nombre nuevo) sin copia de seguridad. ¿Desea crearla?
 files-backup-to-trash = La copia de seguridad creada se enviará a la Papelera de reciclaje.
 files-backup-bad-path =
     Se ha producido un error al crear la ruta de la copia de seguridad.
@@ -253,12 +253,12 @@ files-unsaved-restored = { $count ->
    *[other] Se han restaurado { $count } documentos sin guardar de la última sesión.
 }
 files-unsaved-restored-changed = { $count ->
-    [one] En { $count } de ellos ha cambiado el archivo del disco.
-   *[other] En { $count } de ellos han cambiado los archivos del disco.
+    [one] El archivo del disco de { $count } documento ha cambiado.
+   *[other] Los archivos del disco de { $count } documentos han cambiado.
 }
 files-unsaved-restored-rejected = { $count ->
-    [one] { $count } no se ha podido leer y se ha movido a la carpeta rejected.
-   *[other] { $count } no se han podido leer y se han movido a la carpeta rejected.
+    [one] No se ha podido leer { $count } documento y se ha movido a la carpeta «rejected».
+   *[other] No se han podido leer { $count } documentos y se han movido a la carpeta «rejected».
 }
 files-unsaved-restored-separator = {" "}
 
@@ -271,7 +271,7 @@ files-shell-failed = No se ha podido abrir: { $reason }
 files-shell-tab-failed = No se puede iniciar el shell: { $reason }
 files-settings-problems = matsu.ini: { $first } (y { $count } más)
 files-tag-jump-failed = No se puede saltar al tag
-files-tag-jump-back-failed = No se puede volver del salto a tag
+files-tag-jump-back-failed = No se puede volver a la posición anterior al salto a tag
 files-reconvert-failed = No se puede reconvertir: { $reason }
 files-pane-macro-running = No se puede quitar esta división mientras se ejecuta una macro en ella
 files-no-profile-place = No hay ningún lugar donde guardar la lista de perfiles
@@ -287,19 +287,19 @@ preview-too-large = No hay vista previa porque el archivo es grande (solo se mue
 
 ## Editing: the message boxes and the status bar
 
-edit-copy-too-big = La selección es demasiado grande para copiarla ({ $size } MB; el límite es { $max } MB). Redúzcala y vuelva a intentarlo.
-edit-cut-too-big = La selección es demasiado grande para cortarla ({ $size } MB; el límite es { $max } MB). No se ha eliminado ningún texto. Redúzcala y vuelva a intentarlo.
-edit-copy-html-long-line = La selección contiene una línea demasiado larga ({ $size } MB; el límite es { $max } MB), por lo que no se puede copiar como HTML con colores. Redúzcala y vuelva a intentarlo.
-edit-sort-too-big = El intervalo es demasiado grande para ordenarlo ({ $size } MB; el límite es { $max } MB). No se ha modificado ningún texto. Redúzcalo y vuelva a intentarlo.
-edit-merge-too-big = El intervalo es demasiado grande para eliminar las líneas repetidas ({ $size } MB; el límite es { $max } MB). No se ha modificado ningún texto. Redúzcalo y vuelva a intentarlo.
-edit-trim-too-big = El intervalo es demasiado grande para eliminar los espacios iniciales o finales ({ $size } MB; el límite es { $max } MB). No se ha modificado ningún texto. Redúzcalo y vuelva a intentarlo.
-edit-convert-too-big = El intervalo es demasiado grande para convertirlo ({ $size } MB; el límite es { $max } MB). No se ha modificado ningún texto. Redúzcalo y vuelva a intentarlo.
+edit-copy-too-big = La selección es demasiado grande para copiarla ({ $size } MB; el límite es { $max } MB). Reduzca la selección y vuelva a intentarlo.
+edit-cut-too-big = La selección es demasiado grande para cortarla ({ $size } MB; el límite es { $max } MB). No se ha eliminado ningún texto. Reduzca la selección y vuelva a intentarlo.
+edit-copy-html-long-line = La selección contiene una línea demasiado larga ({ $size } MB; el límite es { $max } MB), por lo que no se puede copiar como HTML con colores. Reduzca la selección y vuelva a intentarlo.
+edit-sort-too-big = El intervalo es demasiado grande para ordenarlo ({ $size } MB; el límite es { $max } MB). No se ha modificado ningún texto. Reduzca el intervalo y vuelva a intentarlo.
+edit-merge-too-big = El intervalo es demasiado grande para eliminar las líneas repetidas ({ $size } MB; el límite es { $max } MB). No se ha modificado ningún texto. Reduzca el intervalo y vuelva a intentarlo.
+edit-trim-too-big = El intervalo es demasiado grande para eliminar los espacios iniciales o finales ({ $size } MB; el límite es { $max } MB). No se ha modificado ningún texto. Reduzca el intervalo y vuelva a intentarlo.
+edit-convert-too-big = El intervalo es demasiado grande para convertirlo ({ $size } MB; el límite es { $max } MB). No se ha modificado ningún texto. Reduzca el intervalo y vuelva a intentarlo.
 edit-merged = { $count ->
     [one] Se ha eliminado { $count } línea repetida.
    *[other] Se han eliminado { $count } líneas repetidas.
 }
 edit-nothing-to-merge = No se han encontrado líneas repetidas seguidas.
-edit-unindent-selection-only = ★Reducir sangría solo funciona con texto seleccionado
+edit-unindent-selection-only = ★Solo se puede reducir la sangría si hay texto seleccionado
 
 ## The right-click menu of the help for keywords
 
@@ -318,5 +318,5 @@ print-layout-stopped = Se ha detenido la maquetación
 a11y-editor = Editor de texto
 a11y-print-preview = Vista previa de impresión
 a11y-separator = {", "}
-a11y-checked = activado
+a11y-checked = marcado
 a11y-unavailable = no disponible

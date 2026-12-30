@@ -17,7 +17,7 @@
 | 折り返し、折り返し桁数 | wrap、Wrap Width | ajuste de línea、ancho de línea | 「改行」の salto de línea と分ける |
 | 改行単位、折り返し単位 | whole lines、wrapped lines | líneas completas、líneas visuales | 省かない |
 | 桁 | column | columna | 狭い所は Col |
-| 行番号 | Line Number | número de línea | 狭い所は Ln |
+| 行番号 | Line Number | número de línea | 狭い所は N.º de línea、Ln |
 | 番号（一覧の見出し） | No. | N.º | |
 | 改行、改行コード | line break、line ending | salto de línea、fin de línea | |
 | 入力改行コード | Input Line Ending | fin de línea al escribir | Enter で入る改行 |
@@ -46,7 +46,7 @@
 | 控え、一時の控え | copy、temporary copy | copia、copia temporal | バックアップの設定で作るものは copia de seguridad |
 | 参照（ボタン） | Browse | Examinar | |
 | 登録（一覧に足す） | register | añadir | registrar にしない |
-| 登録済み、未登録（マクロ、ワンライナー、生成 AI の送り先） | registered、unregistered | definido、no definido | 番号の枠に中身があるかどうか |
+| 登録済み、未登録（マクロ、ワンライナー、生成 AI の送り先） | registered、unregistered | definido、no definido | 番号の枠に中身があるかどうか。前の名詞に合わない所は sin definir |
 | 排他制御 | Exclusive | bloqueo | ファイルのロック |
 | インデント、逆インデント | indent、unindent | sangría、reducir sangría | |
 | マージ（重複行の削除） | merge | eliminar las líneas repetidas | combinar は行をつなぐことに読める |
@@ -70,7 +70,7 @@
 | 印刷ページ設定 | Page Setup | Configurar página | |
 | 常駐 | resident | residente | |
 | 別のマツエディタ | another MATSU Editor | otra instancia de MATSU Editor | 同時に動いているもう 1 つ |
-| Shift、Ctrl、Alt | Shift、Ctrl、Alt | Mayús、Ctrl、Alt | Shift Out などの制御文字の名前は別 |
+| Shift、Ctrl、Alt | Shift、Ctrl、Alt | Mayús、Ctrl、Alt | macOS の Option は Opción。Shift Out などの制御文字の名前は別 |
 | 枠（ワンライナー、生成 AI） | slot | posición | 番号の付いた置き場所 |
 | プラグイン、ジャック | plugin、jack | plugin、punto de extensión | 複数形は plugins |
 | フォルダー、カレントフォルダー、カレントディレクトリ | folder、current folder、Current Directory | carpeta、carpeta actual、directorio actual | 外部コマンドの作業場所だけ directorio |
@@ -80,8 +80,9 @@
 | 秘密、トークン | secret、token | secreto、token | 「秘密に見える行」は líneas que podrían contener secretos |
 | 送り先 | destination | destino | |
 | 指示、ひな形 | instructions、template | instrucciones、plantilla | |
-| 結果の置き場所 | place of the result | ubicación del resultado | |
+| 結果の置き場所 | place of the result | ubicación del resultado | 狭い所は Ubicación |
 | 配布元 | distribution site | sitio de distribución | 「信頼できる配布元」は origen |
+| 常に手前に表示 | Always on Top | mostrar siempre en primer plano | |
 | 有効にする、無効にする | enable、disable | activar、desactivar | |
 
 ## 形

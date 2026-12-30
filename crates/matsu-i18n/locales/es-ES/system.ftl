@@ -53,20 +53,20 @@ system-reconvert-unsupported = en este sistema operativo, un programa no puede i
 system-reconvert-not-accepted = el método de entrada japonés en uso no admite la reconversión
 system-reconvert-refused = el método de entrada japonés no ha aceptado la reconversión
 system-window-placement = colocación de las ventanas (un compositor de Wayland no permite que un programa mueva sus ventanas)
-system-window-topmost = mostrar siempre encima
+system-window-topmost = mantener la ventana siempre en primer plano
 system-window-restore = devolver la ventana a su tamaño original
 system-window-work-area = obtener el área de trabajo
 system-window-position = obtener la posición de la ventana
 system-window-move = mover la ventana
-system-window-change-topmost = activar o desactivar la opción de mantener la ventana siempre encima
+system-window-change-topmost = activar o desactivar la opción de mantener la ventana siempre en primer plano
 system-window-not-appkit = una ventana que no es de AppKit
 system-window-main-thread = obtener la pantalla en el hilo principal
 system-window-screen = obtener la pantalla
 
 ## Texts of MATSU Editor: the settings of an older place, told once at the start
 
-system-settings-copied = La configuración que estaba junto al programa se ha copiado en la ubicación propia del usuario (de { $from } a { $to }; el archivo original se ha dejado como estaba)
-system-settings-not-copied = La configuración que está junto al programa ({ $from }) no se ha podido llevar a la ubicación propia del usuario ({ $to }): { $reason }. MATSU Editor se inicia con la configuración inicial. Si la necesita, cópiela a mano
+system-settings-copied = La configuración que estaba en la carpeta del programa se ha copiado en la carpeta de configuración del usuario (de { $from } a { $to }; el archivo original se ha dejado como estaba)
+system-settings-not-copied = No se ha podido copiar la configuración de la carpeta del programa ({ $from }) en la carpeta de configuración del usuario ({ $to }): { $reason }. MATSU Editor se inicia con la configuración inicial. Si la necesita, cópiela a mano
 system-settings-migrated = Se ha conservado la configuración de { $old } (copiada de { $from } a { $to }; los archivos antiguos se han dejado como estaban)
 system-settings-migrated-partly = Se ha conservado la configuración de { $old } (copiada de { $from } a { $to }; los archivos antiguos se han dejado como estaban). Archivos que no son de configuración y no se han podido copiar: { $count }
-system-settings-not-migrated = No se ha podido conservar la configuración de { $old }: { $reason } (los archivos de { $from } no han cambiado)
+system-settings-not-migrated = No se ha podido importar la configuración de { $old }: { $reason } (los archivos de { $from } no han cambiado)

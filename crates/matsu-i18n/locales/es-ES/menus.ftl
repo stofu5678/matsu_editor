@@ -21,7 +21,7 @@ menus-outline-no-docking = No permitir el acoplamiento(I)
 menus-outline-sync = Sincronizar la posición de acoplamiento(S)
 menus-outline-inherit-common = Heredar la posición de acoplamiento de la configuración común(C)
 menus-outline-inherit-type = Heredar la posición de acoplamiento de la configuración del tipo(Y)
-menus-outline-unify = Unificar la configuración heredada(U)
+menus-outline-unify = Unificar la configuración de herencia(U)
 
 ## The tab bar and its list
 

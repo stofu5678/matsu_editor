@@ -176,7 +176,7 @@ history-menu-delete-selected = Eliminar la selección
 history-add-title = Añadir
 history-add-message = Escriba el texto que desea añadir.
 history-edit-title = Editar
-history-edit-message = Escriba el texto modificado.
+history-edit-message = Edite el texto.
 
 ## 履歴とお気に入りの管理: the messages
 
@@ -201,11 +201,11 @@ history-confirm-all-replace =
     ¿Desea continuar?
     {""}
 history-confirm-all-grep-file =
-    Se va a borrar el historial de archivos de Grep recientes.
+    Se va a borrar el historial de archivos usados recientemente en Grep.
     ¿Desea continuar?
     {""}
 history-confirm-all-grep-folder =
-    Se va a borrar el historial de carpetas de Grep recientes.
+    Se va a borrar el historial de carpetas usadas recientemente en Grep.
     ¿Desea continuar?
     {""}
 history-confirm-all-command =
@@ -229,12 +229,12 @@ history-confirm-missing-folders =
     Se van a eliminar del historial de carpetas recientes las rutas que no existen.
     ¿Desea continuar?
 history-confirm-missing-grep-folder =
-    Se van a eliminar del historial de carpetas de Grep recientes las rutas que no existen.
+    Se van a eliminar del historial de carpetas usadas recientemente en Grep las rutas que no existen.
     ¿Desea continuar?
 history-confirm-missing-cur-dir =
     Se van a eliminar del historial de directorios usados como directorio actual las rutas que no existen.
     ¿Desea continuar?
-history-refreshed = El historial ({ $lists }) se ha actualizado: se han descartado los cambios en curso y se ha vuelto a mostrar.
+history-refreshed = El historial ({ $lists }) se ha actualizado: se han descartado los cambios en curso y se ha vuelto a mostrar la lista.
 history-separator = {", "}
 history-except-full = No se ha podido añadir porque la lista de exclusión está llena.
 history-code-change-question =
@@ -256,7 +256,7 @@ filetree-from-type = Origen: configuración del tipo
 filetree-from-type-file = Origen: configuración del tipo + archivo
 filetree-from-file = Origen: { $path }
 filetree-check-load-ini = Cargar la config. de cada carpeta(&I)
-filetree-default-ini = Config. predeterminada(&J)
+filetree-default-ini = Archivo INI predeterminado(&J)
 filetree-button-load = Cargar(&V)
 filetree-group-kind = Tipo
 filetree-radio-file = Archivo(&F)

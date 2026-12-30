@@ -36,8 +36,8 @@ macro-output-stop = Detener
 macro-output-close = Cerrar
 macro-output-lines = Salida
 macro-output-line-rest = { $count ->
-    [one] … (queda { $count } carácter)
-   *[other] … (quedan { $count } caracteres)
+    [one] ... (queda { $count } carácter)
+   *[other] ... (quedan { $count } caracteres)
 }
 
 ## Texts of MATSU Editor: why a macro does not run
@@ -74,14 +74,14 @@ macro-key-stopped-because = La macro de teclado se ha detenido en la llamada n.�
 plugin-waiting = Esperando a un plugin
 plugin-command-unusable = Este comando de plugin no se puede usar ahora (el plugin no está activado o no se ha cargado)
 plugin-not-registered = Este plugin ya no está en la lista
-plugin-not-saved = Este plugin aún no se ha guardado. Guárdelo con Aceptar y vuelva a intentarlo
+plugin-not-saved = Este plugin aún no se ha guardado. Haga clic en «Aceptar» para guardarlo y vuelva a intentarlo
 plugin-no-definition = No se puede leer plugin.def
-plugin-not-enabled = No está activado. Haga clic en «Activar», guarde con Aceptar y vuelva a intentarlo
+plugin-not-enabled = No está activado. Haga clic en «Activar», guarde los cambios con el botón «Aceptar» y vuelva a intentarlo
 plugin-files-changed = Está detenido porque sus archivos han cambiado. Vuelva a hacer clic en «Activar»
 plugin-no-command = Este plugin no tiene comandos
 plugin-jack-gone = Este plugin ya no usa este punto de extensión
 plugin-jack-needs-resident = Solo los plugins residentes (UseCache=1 en [Wsh] o Resident=1 en [Matsu] de plugin.def) pueden usar este punto de extensión
-plugin-unknown-handler = No se puede ejecutar { $handler }. El controlador de un plugin debe ser .js, .cjs, .mjs, .ts, .py, .rb, .php, .ps1, .pl, .el, .applescript (solo en macOS), .lua, .mruby o .upy
+plugin-unknown-handler = No se puede ejecutar { $handler }. El archivo del controlador de un plugin debe tener una de estas extensiones: .js, .cjs, .mjs, .ts, .py, .rb, .php, .ps1, .pl, .el, .applescript (solo en macOS), .lua, .mruby o .upy
 plugin-stopped = Está detenido porque ha fallado varias veces seguidas. Vuelva a hacer clic en «Activar» para reanudarlo
 plugin-stopped-short = Está detenido porque ha fallado varias veces seguidas
 plugin-call-running = La llamada anterior aún no ha terminado

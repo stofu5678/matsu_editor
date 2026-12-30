@@ -15,7 +15,7 @@ settings-edit-use-ole-drag-drop = Editar arrastrando y colocando(&D)
 settings-edit-use-ole-drop-source = Permitir arrastrar desde aquí(&S)
 settings-edit-group-overwrite = Modo de sobrescritura
 settings-edit-not-overwrite-crlf = No sobrescribir los fines de línea(&N)
-settings-edit-overwrite-fix-mode = Ajustar los espacios al ancho del carácter(&F)
+settings-edit-overwrite-fix-mode = Reducir los espacios según el ancho del carácter(&F)
 settings-edit-overwrite-box-delete = Eliminar la selección rectangular al escribir en ella(&G)
 settings-edit-group-clickable-url = URL seleccionables
 settings-edit-select-clicked-url = Seleccionar la URL al hacer clic en ella(&U)
@@ -50,7 +50,7 @@ settings-file-no-filter-save-new = Mostrar todos los archivos al guardar un docu
 settings-file-no-filter-save-file = Mostrar todos los archivos al guardar un documento ya existente(&F)
 settings-file-group-open = Apertura de archivos
 settings-file-drop-file-and-close = Al soltar un archivo, cerrar el actual y abrir el nuevo(&L)
-settings-file-drop-file-and-close-note = ← Nota: solo se puede soltar un archivo
+settings-file-drop-file-and-close-note = ← Nota: solo se abre el primer archivo que se suelta
 settings-file-drop-file-num-max-before = Soltar como máximo(&M)
 settings-file-drop-file-num-max-after = archivos a la vez
 settings-file-restore-cur-position = Restaurar la posición del cursor al abrir un archivo(&C)
@@ -81,8 +81,8 @@ settings-backup-type-bak = Cambiar la extensión a .bak (una sola copia)(&B)
 settings-backup-type-numbered = Cambiar la extensión a un número correlativo (.b00 a .b98)(&G)
 settings-backup-retain-ext = Conservar la extensión original(&R)
 settings-backup-generations = Número de copias que se conservan (1-99)(&N)
-settings-backup-type-date = Añadir al nombre la fecha y la hora del guardado(&E)
-settings-backup-type-previous-date = Añadir al nombre la fecha y la hora del guardado anterior(&U)
+settings-backup-type-date = Añadir al final del nombre la fecha y la hora del guardado(&E)
+settings-backup-type-previous-date = Añadir al final del nombre la fecha y la hora del guardado anterior(&U)
 settings-backup-year = Año(&Y)
 settings-backup-month = Mes(&M)
 settings-backup-day = Día(&D)
@@ -91,12 +91,11 @@ settings-backup-min = Min.(&I)
 settings-backup-sec = Seg.(&S)
 settings-backup-advanced-help =
     Configuración detallada
-    $x : nombre de la carpeta x niveles más arriba (0-9)
-    {"*"} : extensión
-
-    %Y/%m/%d : año, mes y día; %y: año (2 cifras)
+    $x: nombre de la carpeta x niveles más arriba (0-9)
+    {"*"}: extensión
+    %Y/%m/%d: año, mes y día; %y: año (2 cifras)
     %H:%M:%S: hora, minutos y segundos
-    %% : el signo '%'
+    %%: el signo '%'
 settings-backup-advanced-type-now = Usar la fecha y la hora del guardado
 settings-backup-advanced-type-previous = Usar la fecha y la hora de la última modificación del archivo
 settings-backup-folder-on = Crear en la carpeta indicada(&P)
@@ -123,12 +122,12 @@ settings-format-group-quote-string = Prefijo de cita(&Q)
 
 settings-search-group-search = Buscar / Reemplazar / Grep
 settings-search-caret-text-for-search = Usar el texto bajo el cursor como texto de búsqueda predeterminado(&C)
-settings-search-inherit-key-other-view = Buscar siguiente/anterior: usar las condiciones cambiadas en otras vistas(&I)
+settings-search-inherit-key-other-view = Buscar siguiente/anterior: adoptar los criterios de búsqueda cambiados en otras vistas(&I)
 settings-search-regexp-lib = Biblioteca de expresiones regulares(&L)
 settings-search-group-grep = Grep
 settings-search-grep-exit-confirm = Preguntar si se desea guardar en el modo Grep(&V)
 settings-search-grep-real-time = Mostrar en tiempo real(&R)
-settings-search-group-grep-tag-jump = Salto a tag desde el resultado de Grep
+settings-search-group-grep-tag-jump = Salto a tag desde los resultados de Grep
 settings-search-gtjw-return = Saltar con la tecla Entrar(&E)
 settings-search-gtjw-ldblclk = Saltar con doble clic(&W)
 settings-search-group-tag-jump = Salto a tag
@@ -161,7 +160,7 @@ settings-keys-wrong-format =
 
 ## 強調キーワード (the dialog IDD_PROP_KEYWORD)
 
-settings-keyword-set = Conjunto actual
+settings-keyword-set = Nombre del conjunto
 settings-keyword-add-set = Añadir conjunto(&M)
 settings-keyword-rename-set = Cambiar nombre(&H)
 settings-keyword-delete-set = Eliminar conjunto(&R)...
@@ -182,10 +181,8 @@ settings-keyword-clean-question = ¿Desea eliminar las palabras clave que no se 
 settings-keyword-import-full = No se han podido añadir algunas palabras clave porque se ha alcanzado el número máximo.
 settings-keyword-delete-set-question =
     Se va a eliminar el conjunto «{ $name }».
+    Dejará de tener efecto en los tipos de archivo a los que está asignado (se indican abajo).
     ¿Desea continuar?
-    Este conjunto está asignado a los tipos de archivo siguientes.
-    El conjunto eliminado dejará de tener efecto.
-
     { $types }
 
 ## 支援 (the dialog IDD_PROP_HELPER)

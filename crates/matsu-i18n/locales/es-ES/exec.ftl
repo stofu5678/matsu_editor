@@ -22,7 +22,7 @@ exec-dialog-cur-dir-hint = Directorio actual
 exec-dialog-history = Historial
 exec-dialog-no-history = (Historial vacío)
 exec-dialog-command-history = Historial de comandos
-exec-dialog-cur-dir-history = Historial del directorio actual
+exec-dialog-cur-dir-history = Historial de directorios
 exec-dialog-browse-command = Examinar para elegir el comando
 exec-dialog-browse-cur-dir = Examinar para elegir el directorio actual
 

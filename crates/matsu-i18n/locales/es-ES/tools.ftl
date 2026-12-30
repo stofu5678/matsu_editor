@@ -10,9 +10,9 @@ oneliner-run = Ejecutar(E)
 oneliner-register = Añadir(T)...
 oneliner-place = Ubicación del resultado
 oneliner-replace = Reemplazar(R)
-oneliner-next-line = En la línea siguiente(N)
+oneliner-next-line = Línea siguiente(N)
 oneliner-output = Ventana de salida(O)
-oneliner-input-note = El texto seleccionado (o, si no hay, todo el documento) se pasa a la entrada estándar.
+oneliner-input-note = El texto seleccionado (o todo el documento, si no hay selección) se pasa a la entrada estándar.
 oneliner-line-hint = Comando de una línea (ej.: sort -u)
 oneliner-name-hint = Nombre
 oneliner-history = Historial
@@ -22,7 +22,7 @@ oneliner-register-back = Volver
 oneliner-no-line = Escriba un comando de una línea.
 oneliner-no-line-to-register = Escriba el comando de una línea que desea añadir.
 oneliner-registered = Se ha añadido como comando de una línea { $number }.
-oneliner-error-full = Todas las posiciones de comandos de una línea ({ $max }) están ocupadas. Deje sitio en la configuración.
+oneliner-error-full = Todas las posiciones de comandos de una línea ({ $max }) están ocupadas. Libere una posición en la configuración.
 oneliner-error-empty = El comando de una línea está vacío.
 oneliner-error-line-break = El nombre y el comando deben ocupar una sola línea cada uno.
 oneliner-error-name-too-long = El nombre es demasiado largo.
@@ -64,7 +64,7 @@ oneliner-powershell-hint = La selección se puede leer con $input (ejemplo: $inp
 oneliner-document-changed = No se ha puesto el resultado porque el documento ha cambiado.
 oneliner-log-busy = Se ha detenido porque se estaba ejecutando otro comando.
 oneliner-log-closed = Se ha detenido porque se ha cerrado el documento.
-oneliner-log-canceled = Se ha detenido con Cancelar.
+oneliner-log-canceled = Se ha detenido con el botón «Cancelar».
 
 ## 生成 AI: the menu and the messages
 
@@ -73,7 +73,7 @@ ai-send-plain-notice = El texto seleccionado se envía tal cual, como prompt
 ai-send-plain-notice-document = Todo el documento se envía tal cual, como prompt
 ai-send-not-registered = El destino de IA generativa { $number } no está definido.
 ai-send-no-destination = No hay ningún destino de IA generativa definido.
-ai-send-cannot-edit = No se envía a la IA generativa porque esta ventana no se puede editar.
+ai-send-cannot-edit = No se ha enviado nada a la IA generativa porque esta ventana no se puede editar.
 ai-send-no-text = No hay texto que enviar. No se ha enviado nada a la IA generativa.
 ai-send-cannot-read =
     No se ha podido leer el texto que se iba a enviar.
@@ -81,7 +81,7 @@ ai-send-cannot-read =
 ai-send-no-folder =
     No se ha podido crear la carpeta de trabajo.
     { $reason }
-ai-send-declined = No se ha enviado nada: se ha elegido no enviar a la IA generativa.
+ai-send-declined = No se ha enviado nada porque se ha elegido no enviar el texto a la IA generativa.
 ai-send-not-shown = No se ha enviado nada porque no se ha podido mostrar la ventana de confirmación.
 ai-send-changed = No se ha enviado nada porque el documento o la configuración han cambiado.
 ai-send-document-changed = No se ha enviado nada porque el documento ha cambiado.
@@ -89,7 +89,7 @@ ai-send-no-log = No se ha enviado nada porque no se puede abrir el registro de l
 ai-send-recorded = Anotado en el registro de la IA («{ $command }»)
 ai-send-recorded-part = Anotado solo el principio en el registro de la IA («{ $command }»)
 ai-send-not-recorded = No queda constancia en el registro de la IA.
-ai-send-log-declined = No se ha enviado. En la ventana de confirmación se ha elegido «{ $button }» o se ha cerrado la ventana.
+ai-send-log-declined = No se ha enviado nada. En la ventana de confirmación se ha elegido «{ $button }» o se ha cerrado la ventana.
 ai-send-move-failed = No se han podido mover las posiciones de IA generativa de los comandos de una línea a los destinos de IA generativa ([AI]): { $reason }. Esas posiciones no funcionarán hasta que se puedan mover.
 ai-send-moved =
     { $count ->
@@ -97,7 +97,7 @@ ai-send-moved =
        *[other] Se han movido { $count } posiciones de IA generativa de los comandos de una línea
     } a los destinos de IA generativa ([AI]). Los atajos de teclado, menús personalizados, barras de herramientas y macros (F_ONELINER_n, OneLinern) que llamaban a una posición movida ya no la encuentran.
 ai-send-move-full =
-    Los destinos de IA generativa ([AI]) están llenos y { $count ->
+    No quedan posiciones libres para los destinos de IA generativa ([AI]) y { $count ->
         [one] no se ha podido mover { $count } posición
        *[other] no se han podido mover { $count } posiciones
     } de IA generativa de los comandos de una línea. Lo que no se ha movido no funcionará hasta que haya sitio.
@@ -133,7 +133,7 @@ ai-confirm-empty = (vacío)
 ai-confirm-omitted = (líneas omitidas: { $count })
 ai-confirm-partly-checked = El texto es grande: la búsqueda de líneas que podrían contener secretos solo abarca una parte del principio. El número de caracteres indicado es inferior al real.
 ai-confirm-tools-note = MATSU Editor no puede comprobar que las opciones de este comando desactiven de verdad las herramientas de la IA.
-ai-confirm-secrets-note = Las líneas que podrían contener secretos se buscan por su forma. Hay secretos que no se detectan.
+ai-confirm-secrets-note = La detección de líneas que podrían contener secretos se basa en patrones. Hay secretos que no se detectan.
 ai-confirm-text-name = Texto que se envía
 ai-confirm-secrets-name = Líneas que podrían contener secretos
 
@@ -217,7 +217,7 @@ database-cannot-read =
 
     { $reason }
 database-no-default =
-    No se ha definido qué conexión a la base de datos se usa.
+    No se ha definido la conexión predeterminada a la base de datos.
     { $path }
     En este archivo, escriba en Default= de [Database] el nombre que aparece en [Connection.nombre].
     Si solo desea elegir una conexión y ejecutar, puede usar «{ $command }» del menú Herramientas.
@@ -258,7 +258,7 @@ database-choose-password = (parece que contiene una contraseña: { $word }; no s
 database-choose-problems = Hay conexiones que no se pueden usar. { $problems }
 database-choose-row-name = { $name }, { $kind }, { $command }
 database-choose-none =
-    No hay ninguna conexión que elegir.
+    No hay conexiones disponibles.
     { $path }
     Escriba una sección [Connection.nombre] en este archivo.
 database-password = Parece que el comando de la conexión { $name } contiene una contraseña ({ $word }).
@@ -272,8 +272,7 @@ database-save-no = No
 database-not-saved = Para ejecutar el SQL en la base de datos, antes hay que guardarlo en un archivo.
 database-file-name-unreadable = No se puede ejecutar porque el nombre del archivo no se puede leer como texto.
 database-cannot-run =
-    No se puede ejecutar en la conexión { $name }.
-
+    No se puede ejecutar con la conexión { $name }.
     { $reason }
 database-error-no-file = No hay ningún archivo que ejecutar.
 database-error-file-name = El nombre del archivo contiene un carácter que no se puede pasar al comando de forma segura ({ $character }). Cambie el nombre antes de ejecutarlo. Si el comando de la conexión es un único comando que empieza por un programa cliente como psql o mysql, también se pueden usar nombres con espacios y otros caracteres.

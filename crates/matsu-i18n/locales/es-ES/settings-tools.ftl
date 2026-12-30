@@ -11,7 +11,7 @@ settings-macro-id = Id:
 settings-macro-file = Archivo(&F)
 settings-macro-register = Aplicar(&A)
 settings-macro-reload = Recargar el archivo cada vez que se ejecuta la macro(&L)
-settings-macro-cancel-timer = Preguntar si se cancela tras
+settings-macro-cancel-timer = Preguntar si se cancela la macro tras
 settings-macro-cancel-timer-after = s
 settings-macro-auto-run = Ejecución automática:
 settings-macro-on-opened = Tras crear o abrir un archivo(&O)
@@ -123,14 +123,14 @@ settings-plugin-files-unreadable =
     Motivo: { $reason }
 settings-plugin-files-changed = Los archivos del plugin han cambiado durante la confirmación. Vuelva a hacer clic en «Activar»
 settings-plugin-test-no-window = No hay ninguna ventana de documento en la que ejecutar el plugin
-settings-plugin-test-not-enabled = La casilla «Activar los plugins» no está marcada. Márquela, guarde con Aceptar y vuelva a intentarlo
-settings-plugin-test-not-saved = Guarde «Activar los plugins» con Aceptar y vuelva a intentarlo
+settings-plugin-test-not-enabled = La casilla «Activar los plugins» no está marcada. Márquela, haga clic en «Aceptar» para guardar los cambios y vuelva a intentarlo
+settings-plugin-test-not-saved = Haga clic en «Aceptar» para guardar la opción «Activar los plugins» y vuelva a intentarlo
 settings-plugin-confirm-name = Nombre: { $value }
 settings-plugin-confirm-author = Autor: { $value }
 settings-plugin-confirm-version = Versión: { $value }
 settings-plugin-confirm-url = Sitio de distribución: { $value }
 settings-plugin-confirm-folder = Carpeta: { $value }
-settings-plugin-confirm-none = (no hay)
+settings-plugin-confirm-none = (sin especificar)
 settings-plugin-confirm-folder-not-found = (no encontrada)
 settings-plugin-confirm-when = Cuándo se ejecuta:
 settings-plugin-confirm-languages = Lenguajes que usa (intérpretes):
@@ -168,10 +168,10 @@ settings-terminal-new-tabs-note =
     El shell y el número de líneas se aplican a las pestañas de shell que se abran a partir de ahora.
     Las pestañas ya abiertas no cambian.
 settings-terminal-group-keyboard = Teclado
-settings-terminal-option-as-meta = Usar Option como Meta(&M)
+settings-terminal-option-as-meta = Usar Opción como Meta(&M)
 settings-terminal-option-as-meta-note =
-    Activado: Option + una tecla envía ESC seguido de esa tecla.
-    Desactivado: escribe el carácter que se obtiene con Option.
+    Si se activa, Opción + una tecla envía ESC seguido de esa tecla.
+    Si se desactiva, se introduce el carácter que se obtiene con Opción.
 settings-terminal-problem-quote = Hay una comilla sin cerrar. Si lo deja así, se usará el shell predeterminado.
 settings-terminal-problem-no-program = Falta el programa. Si lo deja así, se usará el shell predeterminado.
 
@@ -183,7 +183,7 @@ settings-oneliner-command = Comando(&C)
 settings-oneliner-register = Aplicar(&A)
 settings-oneliner-output = Ubicación del resultado(&O)
 settings-oneliner-output-replace = Reemplazar
-settings-oneliner-output-next-line = En la línea siguiente
+settings-oneliner-output-next-line = Línea siguiente
 settings-oneliner-output-window = Ventana de salida
 settings-oneliner-note =
     El texto seleccionado (o todo el documento, si no hay selección) se pasa a la entrada estándar, y la salida se pone en la ubicación del resultado.
@@ -195,7 +195,7 @@ settings-oneliner-list = Comandos de una línea definidos
 settings-oneliner-list-number = N.º
 settings-oneliner-list-name = Nombre
 settings-oneliner-list-command = Comando
-settings-oneliner-list-output = Resultado
+settings-oneliner-list-output = Ubicación
 settings-oneliner-list-state = Estado
 settings-oneliner-state-ai = Posición de IA generativa
 settings-oneliner-problem-name-break = El nombre no puede contener saltos de línea.
@@ -216,7 +216,7 @@ settings-ai-command = Comando(&C)
 settings-ai-register = Aplicar(&A)
 settings-ai-output = Ubicación del resultado(&O)
 settings-ai-output-replace = Reemplazar
-settings-ai-output-next-line = En la línea siguiente
+settings-ai-output-next-line = Línea siguiente
 settings-ai-output-log-only = Solo en la pestaña de registro
 settings-ai-ask = Confirmar antes de enviar(&K)
 settings-ai-template = Plantilla(&T)
@@ -225,7 +225,7 @@ settings-ai-template-claude-code = Claude Code
 settings-ai-template-codex-cli = Codex CLI
 settings-ai-put-template = Insertar la plantilla(&I)
 settings-ai-template-note =
-    La plantilla pone un ejemplo en «Comando» y cambia la ubicación del resultado a «En la línea siguiente». No contiene instrucciones.
+    La plantilla pone un ejemplo en «Comando» y cambia la ubicación del resultado a «Línea siguiente». No contiene instrucciones.
     El texto seleccionado se pasa tal cual, como prompt, a la entrada estándar.
     El contenido de la plantilla puede cambiar según la versión de la herramienta de IA.
 settings-ai-log-note =
@@ -236,7 +236,7 @@ settings-ai-list = Destinos de IA generativa
 settings-ai-list-number = N.º
 settings-ai-list-name = Nombre
 settings-ai-list-command = Comando
-settings-ai-list-output = Resultado
+settings-ai-list-output = Ubicación
 settings-ai-list-ask = Confirmar antes
 settings-ai-ask-yes = Sí
 settings-ai-ask-no = No
