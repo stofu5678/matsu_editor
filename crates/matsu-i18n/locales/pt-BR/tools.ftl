@@ -10,9 +10,9 @@ oneliner-run = Executar(E)
 oneliner-register = Adicionar(T)...
 oneliner-place = Local do resultado
 oneliner-replace = Substituir(R)
-oneliner-next-line = Inserir na próxima linha(N)
+oneliner-next-line = Próxima linha(N)
 oneliner-output = Janela de saída(O)
-oneliner-input-note = O texto selecionado (na falta dele, o documento inteiro) é enviado à entrada padrão.
+oneliner-input-note = O texto selecionado (ou o documento inteiro, se não houver seleção) é enviado à entrada padrão.
 oneliner-line-hint = One-liner (ex.: sort -u)
 oneliner-name-hint = Nome
 oneliner-history = Histórico
@@ -20,11 +20,11 @@ oneliner-no-history = (Sem histórico)
 oneliner-register-ok = Adicionar
 oneliner-register-back = Voltar
 oneliner-no-line = Digite um one-liner.
-oneliner-no-line-to-register = Digite o one-liner a adicionar.
+oneliner-no-line-to-register = Digite o one-liner que deseja adicionar.
 oneliner-registered = Adicionado como one-liner { $number }.
 oneliner-error-full = Todos os slots de one-liner ({ $max }) estão em uso. Libere espaço nas configurações.
 oneliner-error-empty = O one-liner está vazio.
-oneliner-error-line-break = Escreva o nome e o one-liner em uma única linha cada um.
+oneliner-error-line-break = Escreva o nome e o one-liner, cada um em uma única linha.
 oneliner-error-name-too-long = O nome é longo demais.
 oneliner-error-line-too-long = O one-liner é longo demais.
 oneliner-error-cannot-register = Não é possível adicionar: { $reason }
@@ -62,15 +62,15 @@ oneliner-stderr = Saída de erro padrão
 oneliner-truncated = (o restante foi omitido)
 oneliner-powershell-hint = A seleção pode ser lida com $input (exemplo: $input | ForEach-Object {"{"} $_.ToUpper() {"}"})
 oneliner-document-changed = O documento mudou e, por isso, o resultado não foi inserido.
-oneliner-log-busy = Outro comando estava em execução e, por isso, a execução foi interrompida.
+oneliner-log-busy = A execução deste comando foi interrompida porque outro comando já estava em execução.
 oneliner-log-closed = O documento foi fechado e, por isso, a execução foi interrompida.
-oneliner-log-canceled = Interrompido com Cancelar.
+oneliner-log-canceled = Execução interrompida pelo botão "Cancelar".
 
 ## 生成 AI: the menu and the messages
 
 ai-send-plain-menu = Enviar como está
-ai-send-plain-notice = O texto selecionado é enviado como está, como prompt
-ai-send-plain-notice-document = O documento inteiro é enviado como está, como prompt
+ai-send-plain-notice = O texto selecionado é enviado sem alterações, como prompt
+ai-send-plain-notice-document = O documento inteiro é enviado sem alterações, como prompt
 ai-send-not-registered = O destino de IA generativa { $number } não está definido.
 ai-send-no-destination = Nenhum destino de IA generativa está definido.
 ai-send-cannot-edit = Esta janela não pode ser editada e, por isso, nada será enviado à IA generativa.
@@ -81,7 +81,7 @@ ai-send-cannot-read =
 ai-send-no-folder =
     Não foi possível criar a pasta de trabalho.
     { $reason }
-ai-send-declined = O envio à IA generativa foi recusado. Nada foi enviado.
+ai-send-declined = Você optou por não enviar à IA generativa. Nada foi enviado.
 ai-send-not-shown = Não foi possível mostrar a janela de confirmação. Nada foi enviado.
 ai-send-changed = O documento ou as configurações mudaram. Nada foi enviado.
 ai-send-document-changed = O documento mudou. Nada foi enviado.
@@ -90,7 +90,7 @@ ai-send-recorded = Registrado no log da IA ("{ $command }")
 ai-send-recorded-part = Somente o início foi registrado no log da IA ("{ $command }")
 ai-send-not-recorded = Não restou nenhum registro disto no log da IA.
 ai-send-log-declined = Não enviado. "{ $button }" foi escolhido na janela de confirmação ou a janela foi fechada.
-ai-send-move-failed = Os slots de IA generativa dos one-liners não puderam ser movidos para os destinos de IA generativa ([AI]): { $reason }. Eles não funcionarão até que possam ser movidos.
+ai-send-move-failed = Não foi possível mover os slots de IA generativa dos one-liners para os destinos de IA generativa ([AI]): { $reason }. Eles não funcionarão até que possam ser movidos.
 ai-send-moved =
     { $count ->
         [one] { $count } slot de IA generativa dos one-liners foi movido
@@ -145,17 +145,17 @@ ai-ask-hint = Escreva o que fazer (ex.: Traduza para o inglês)
 ai-ask-history = Instruções anteriores (clique para inserir; no campo vazio, também é possível escolher com ↑ e ↓)
 ai-ask-destinations = Destino
 ai-ask-lead = As instruções e o texto selecionado são reunidos e enviados como estão pela entrada padrão
-ai-ask-lead-empty = As instruções estão vazias. Digite-as para ver aqui o que será enviado (por enquanto, só o texto selecionado é mostrado)
+ai-ask-lead-empty = O campo de instruções está vazio. Digite as instruções para ver aqui o que será enviado (por enquanto, só o texto selecionado é mostrado)
 ai-ask-lead-document = As instruções e o documento inteiro são reunidos e enviados como estão pela entrada padrão
-ai-ask-lead-empty-document = As instruções estão vazias. Digite-as para ver aqui o que será enviado (por enquanto, só o documento inteiro é mostrado)
+ai-ask-lead-empty-document = O campo de instruções está vazio. Digite as instruções para ver aqui o que será enviado (por enquanto, só o documento inteiro é mostrado)
 ai-ask-instructions-name = Instruções
 ai-ask-history-name = Instruções anteriores
 
 ## AI ログ
 
 ai-log-caption = Log da IA
-ai-log-tooltip = Log da IA: textos enviados à IA generativa e respostas (mantidos somente na memória e apagados ao fechar)
-ai-log-header = Log da IA: textos enviados à IA generativa e respostas (mantidos somente na memória, sem gravação em arquivo; apagados ao fechar)
+ai-log-tooltip = Log da IA: textos enviados à IA generativa e respostas (mantidos somente na memória e apagados ao fechar a guia)
+ai-log-header = Log da IA: textos enviados à IA generativa e respostas (mantidos somente na memória, sem gravação em arquivo; apagados ao fechar a guia)
 ai-log-empty = Ainda não há registros.
 ai-log-started = Início: { $time }
 ai-log-running = Estado: { $running }
@@ -275,7 +275,7 @@ database-save-no = Não
 database-not-saved = Não é possível executar o SQL no banco de dados sem salvá-lo em um arquivo.
 database-file-name-unreadable = Não é possível executar o arquivo, pois o nome dele não pode ser lido como texto.
 database-cannot-run =
-    Não é possível executar na conexão { $name }.
+    Não é possível executar usando a conexão { $name }.
 
     { $reason }
 database-error-no-file = Não há arquivo para executar.

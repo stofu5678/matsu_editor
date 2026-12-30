@@ -32,8 +32,8 @@ search-replace-all = Substituir tudo(A)
 search-before = Localizar(N)
 search-after = Substituir por(P)
 search-line = Número da linha(N)
-search-unit-rows = Número das linhas exibidas(R)
-search-unit-lines = Número das linhas inteiras(W)
+search-unit-rows = Número da linha exibida(R)
+search-unit-lines = Número da linha inteira(W)
 
 ## Messages of the search
 
@@ -53,15 +53,15 @@ search-wrapped-next = ▼A pesquisa recomeçou do início
 search-wrapped-prev = ▲A pesquisa recomeçou do fim
 search-not-found-next = ▽Nada encontrado
 search-not-found-prev = △Nada encontrado
-search-not-found-box-next = Nenhuma ocorrência de '{ $text }' foi encontrada para baixo (↓).
-search-not-found-box-prev = Nenhuma ocorrência de '{ $text }' foi encontrada para cima (↑).
-search-bookmark-not-found-next = Nenhum marcador foi encontrado para baixo (↓).
-search-bookmark-not-found-prev = Nenhum marcador foi encontrado para cima (↑).
-search-modified-line-not-found-next = Nenhuma linha modificada foi encontrada para baixo (↓).
-search-modified-line-not-found-prev = Nenhuma linha modificada foi encontrada para cima (↑).
+search-not-found-box-next = Nenhuma ocorrência de '{ $text }' foi encontrada abaixo (↓).
+search-not-found-box-prev = Nenhuma ocorrência de '{ $text }' foi encontrada acima (↑).
+search-bookmark-not-found-next = Nenhum marcador foi encontrado abaixo (↓).
+search-bookmark-not-found-prev = Nenhum marcador foi encontrado acima (↑).
+search-modified-line-not-found-next = Nenhuma linha modificada foi encontrada abaixo (↓).
+search-modified-line-not-found-prev = Nenhuma linha modificada foi encontrada acima (↑).
 search-isearch-not-found = (nada encontrado)
 search-migemo-no-library = Não é possível usar MIGEMO.DLL.
-search-migemo-no-dictionary = Não é possível usar o MIGEMO.
+search-migemo-no-dictionary = Não é possível usar o Migemo.
 
 ## The dialogs Grep and Grep置換
 
@@ -99,7 +99,7 @@ grep-separate-folder = Mostrar por pasta(8)
 grep-base-folder = Mostrar a pasta base(9)
 grep-charset = Codificação(A)
 grep-charset-auto = Detecção automática
-grep-find = Localizar(F)
+grep-find = Pesquisar(F)
 grep-replace = Substituir(R)
 grep-browse-title = Escolha a pasta em que deseja pesquisar
 grep-real-time = Mostrar em tempo real
@@ -167,7 +167,7 @@ grep-result-read-failed = Ocorreu um erro durante a leitura do arquivo. [{ $path
 
 ## The dialog of the tag jump
 
-tags-list-title-direct = Lista do salto de tag direto
+tags-list-title-direct = Destinos do salto de tag direto
 tags-list-keyword-label = Palavra-chave(K)
 tags-list-searching = Procurando a palavra-chave...
 tags-list-ignore-case = Não diferenciar maiúsculas de minúsculas(F)
@@ -215,9 +215,9 @@ search-line-name = Número da linha
 search-failed = Não foi possível pesquisar: { $reason }
 search-replace-failed = Não foi possível substituir: { $reason }
 search-no-start-position = Ainda não há uma posição inicial da pesquisa
-search-migemo-dictionary-path = O caminho do dicionário do MIGEMO contém um caractere que não pode ser escrito na codificação do sistema.
+search-migemo-dictionary-path = O caminho do dicionário do Migemo contém um caractere que não pode ser representado na codificação do sistema.
 grep-key-hint = Texto a localizar (vazio: só nomes de arquivos)
-grep-folder-hint = Pasta em que pesquisar
+grep-folder-hint = Pasta onde pesquisar
 grep-exclude-file-hint = Arquivos a ignorar
 grep-exclude-folder-hint = Pastas a ignorar
 grep-replacement-hint = Texto de substituição
@@ -233,15 +233,15 @@ grep-exclude-folder-name = Pastas ignoradas
 grep-exclude-folder-history = Histórico de pastas ignoradas
 grep-after-name = Texto de substituição
 grep-after-history = Histórico dos textos de substituição
-grep-progress = Grep em execução, encontrados: { $hits }  { $file }
+grep-progress = Grep em execução, itens encontrados: { $hits }  { $file }
 grep-stop = Interromper
 grep-no-result-window = Não foi possível abrir a janela de resultados do Grep: { $reason }
 grep-result-not-written = Não foi possível gravar os resultados do Grep
 grep-text-changed = O texto em edição mudou durante a pesquisa e nada foi substituído. Execute novamente.
-grep-error-scanning = O arquivo muito grande em edição ainda está sendo lido: o Grep com substituição ainda não pode ser usado nele.
+grep-error-scanning = Ainda não é possível usar o Grep com substituição no texto em edição: o arquivo é muito grande e ainda está sendo lido.
 grep-result-changed = O arquivo mudou durante a substituição e nada foi substituído nele. [{ $path }]
-grep-result-no-temp = Não é possível criar um arquivo temporário na pasta e nada foi substituído. [{ $path }]
-grep-result-links = Os arquivos ligados por hard links com outros nomes continuam com o conteúdo antigo. [{ $path }]
+grep-result-no-temp = Não foi possível criar um arquivo temporário na pasta e, por isso, nada foi substituído neste arquivo. [{ $path }]
+grep-result-links = Os outros hard links do arquivo continuam com o conteúdo antigo. [{ $path }]
 grep-result-attributes = A data e a hora de criação, os fluxos nomeados e as ACLs não puderam ser mantidos. [{ $path }]
 grep-result-leftover = Não foi possível excluir a cópia temporária { $left }. [{ $path }]
 grep-result-line-too-long = A linha { $line } é longa demais ({ $size } MB, limite: { $limit } MB) e não foi pesquisada. [{ $path }]
@@ -254,7 +254,7 @@ tags-list-row = { $keyword }, linha { $line }, { $kind }, { $file }
 tags-list-row-with-note = { $keyword }, linha { $line }, { $kind }, { $file }, { $note }
 tags-list-keyword-name = Palavra-chave
 tags-list-keyword-history = Histórico de palavras-chave
-tags-make-browse = Procurar a pasta do arquivo de tags
+tags-make-browse = Selecionar a pasta do arquivo de tags
 tags-make-stop = Interromper(X)
 tags-make-no-ctags =
     Falha ao executar o comando de criação de tags.

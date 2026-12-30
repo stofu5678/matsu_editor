@@ -23,13 +23,11 @@ settings-general-caret-type-dos = Estilo do MS-DOS(&D)
 settings-general-group-tray = Área de notificação
 settings-general-use-tray-icon = Usar a área de notificação(&T)
 settings-general-stay-task-tray = Permanecer residente na área de notificação(&R)
-settings-general-tray-menu-hot-key = Atalho do menu do clique esquerdo(&K)
+settings-general-tray-menu-hot-key = Atalho do menu do botão esquerdo(&K)
 settings-general-close-all-confirm =
     Confirmar antes de fechar várias
     janelas de edição ao mesmo tempo(&U)
-settings-general-exit-confirm =
-    Confirmar antes de fechar as janelas de edição
-    ao encerrar o MATSU Editor por completo(&V)
+settings-general-exit-confirm = Confirmar antes de fechar as janelas de edição ao encerrar o MATSU Editor por completo(&V)
 settings-general-group-scroll = Rolagem
 settings-general-repeated-scroll-lines = Número de linhas(&N)
 settings-general-repeated-scroll-smooth = Rolagem um pouco mais suave(&S)
@@ -74,9 +72,7 @@ settings-window-disp-funckey-wnd = Teclas de função(&K)
 settings-window-disp-status-bar = Barra de status(&S)
 settings-window-scroll-bar-horz = Barra de rolagem horizontal(&R)
 settings-window-dark-mode = Modo escuro(&D)
-settings-window-tab-bar-note =
-    A exibição da barra de guias
-    fica na página [Barra de guias]
+settings-window-tab-bar-note = A opção de mostrar a barra de guias fica na página [Barra de guias]
 settings-window-menu-icon = Ícones nos menus(&I)
 settings-window-win-size = Posição e tamanho(&W)...
 settings-window-group-ruler = Régua / números das linhas
@@ -102,7 +98,7 @@ settings-main-menu-functions = Função(&F)
 settings-main-menu-tree = Menu(&M)
 settings-main-menu-parentheses = Mostrar sempre as teclas de acesso entre ( )(&P)
 settings-main-menu-delete = Excluir(&D)
-settings-main-menu-node = +(&N)
+settings-main-menu-node = Novo nó(&N)
 settings-main-menu-separator = ---(&S)
 settings-main-menu-above = Acima⇒(&Q)
 settings-main-menu-below = Abaixo⇒(&A)
@@ -190,7 +186,7 @@ settings-status-bar-disp-unicode-in-euc = Mostrar o código em Unicode para EUC(
 settings-status-bar-disp-utf8-codepoint = Mostrar o ponto de código para UTF-8 e CESU-8(&8)
 settings-status-bar-disp-sp-codepoint = Mostrar o ponto de código para pares substitutos(&P)
 settings-status-bar-group-char-count = Número de caracteres
-settings-status-bar-disp-sel-count-by-byte = Contar a seleção em bytes, e não em caracteres(&B)   * Carga alta, não recomendado
+settings-status-bar-disp-sel-count-by-byte = Mostrar o tamanho da seleção em bytes, e não em caracteres(&B)   * Carga alta, não recomendado
 settings-status-bar-disp-col-by-char = Mostrar a coluna em caracteres, e não em unidades da régua(&C)
 
 ## カスタムメニュー (the dialog IDD_PROP_CUSTMENU)
@@ -225,7 +221,7 @@ settings-main-menu-set-key = Definir(&G)
 settings-main-menu-unknown-row = (desconhecido) { $text }
 settings-main-menu-import-title = Importar as configurações do menu principal
 settings-main-menu-import-choose = Importar
-settings-tab-blocked = Não é possível mostrar ou ocultar as guias durante a leitura de um arquivo
+settings-tab-blocked = Não é possível mostrar ou ocultar a barra de guias durante a leitura de um arquivo
 settings-custom-menu-key = Tecla de acesso(&Y)
 settings-custom-menu-set-key = Definir(&G)
 settings-custom-menu-unknown-row = (desconhecido) { $text }

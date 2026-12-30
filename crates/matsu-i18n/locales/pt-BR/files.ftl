@@ -88,7 +88,7 @@ files-save-note-substituted =
         [one] { $count } caractere substituído
        *[other] { $count } caracteres substituídos
     } por "?")
-files-save-note-hard-links = {" "}(os arquivos ligados por hard links com outros nomes continuam com o conteúdo antigo)
+files-save-note-hard-links = {" "}(os outros hard links do arquivo continuam com o conteúdo antigo)
 files-save-note = {" "}({ $note })
 files-save-note-attributes = A data e a hora de criação, os fluxos nomeados e as ACLs não puderam ser mantidos
 files-save-note-leftover = Não foi possível excluir a cópia temporária { $path }
@@ -196,7 +196,7 @@ files-watch-reload-modified = Se você o recarregar, as modificações serão pe
 files-watch-reload = Deseja recarregá-lo?
 files-watch-button-reload = Recarregar(R)
 files-watch-button-close = Fechar(C)
-files-watch-button-auto-load = A partir de agora, recarregar se não houver modificações(L)
+files-watch-button-auto-load = A partir de agora, recarregar se não houver modificações não salvas(L)
 files-watch-button-notify = A partir de agora, mostrar somente uma mensagem(M)
 files-watch-button-stop = Não monitorar mais as atualizações(N)
 files-watch-updated = ★Arquivo atualizado às { $time }
@@ -232,7 +232,11 @@ files-property-attributes-read-only = Atributos do arquivo  /Somente leitura
 files-property-created = Criado em  { $time }
 files-property-updated = Modificado em  { $time }
 files-property-accessed = Acessado em  { $time }
-files-property-size = Tamanho do arquivo  { $size } bytes
+files-property-size =
+    Tamanho do arquivo  { $size ->
+        [one] { $size } byte
+       *[other] { $size } bytes
+    }
 files-property-time = { $day }/{ $month }/{ $year } { $time }
 
 ## Keeping the documents that are not saved
@@ -243,7 +247,7 @@ files-unsaved-clear-delete = Excluir
 files-unsaved-clear-keep = Manter
 files-unsaved-copy-failed = Algumas cópias de documentos não salvos não podem ser gravadas ou excluídas.
 files-unsaved-locked = Os documentos não salvos não são mantidos: outra instância do MATSU Editor está usando a pasta.
-files-unsaved-no-folder = Não é possível usar a pasta que mantém os documentos não salvos.
+files-unsaved-no-folder = Não é possível usar a pasta onde ficam os documentos não salvos.
 files-unsaved-clear-failed = Não foi possível excluir as cópias mantidas: outra instância do MATSU Editor está usando a pasta ou ela não pode ser usada.
 files-unsaved-too-big = O conteúdo não salvo não é mantido, pois é grande demais.
 files-unsaved-restored =

@@ -49,9 +49,9 @@ system-not-win32-window = não é uma janela Win32
 system-doc-icon-unsupported = neste sistema, o ícone da janela não pode mudar conforme o documento
 system-ime-unsupported = neste sistema, um programa não pode ligar ou desligar o IME nem escolher o modo de entrada dele
 system-ime-no-context = não é possível obter o contexto de entrada
-system-reconvert-unsupported = neste sistema, um programa não pode iniciar uma reconversão (inicie-a pelo método de entrada do japonês)
-system-reconvert-not-accepted = o método de entrada do japonês em uso não aceita a reconversão
-system-reconvert-refused = o método de entrada do japonês não aceitou a reconversão
+system-reconvert-unsupported = neste sistema, um programa não pode iniciar uma reconversão (inicie-a pelo método de entrada em japonês)
+system-reconvert-not-accepted = o método de entrada em japonês em uso não aceita a reconversão
+system-reconvert-refused = o método de entrada em japonês não aceitou a reconversão
 system-window-placement = Disposição das janelas (um compositor Wayland não permite que um programa mova as próprias janelas)
 system-window-topmost = Sempre visível
 system-window-restore = Restauração do tamanho da janela
@@ -66,8 +66,8 @@ system-window-screen = Obtenção da tela
 ## Texts of MATSU Editor: the settings of an older place, told once at the start
 ## $from and $to: a file or a folder
 
-system-settings-copied = As configurações da pasta do programa foram copiadas para o local do usuário (de { $from } para { $to }; o arquivo original foi mantido como estava)
-system-settings-not-copied = Não foi possível migrar as configurações da pasta do programa ({ $from }) para o local do usuário ({ $to }): { $reason }. O MATSU Editor será iniciado com as configurações iniciais. Se necessário, copie-as manualmente
+system-settings-copied = As configurações da pasta do programa foram copiadas para a pasta de configurações do usuário (de { $from } para { $to }; o arquivo original foi mantido como estava)
+system-settings-not-copied = Não foi possível migrar as configurações da pasta do programa ({ $from }) para a pasta de configurações do usuário ({ $to }): { $reason }. O MATSU Editor será iniciado com as configurações iniciais. Se necessário, copie-as manualmente
 system-settings-migrated = As configurações de "{ $old }" foram migradas (copiadas de { $from } para { $to }; os arquivos antigos foram mantidos como estavam)
-system-settings-migrated-partly = As configurações de "{ $old }" foram migradas (copiadas de { $from } para { $to }; os arquivos antigos foram mantidos como estavam). Outros arquivos que não puderam ser copiados: { $count }
+system-settings-migrated-partly = As configurações de "{ $old }" foram migradas (copiadas de { $from } para { $to }; os arquivos antigos foram mantidos como estavam). Arquivos que não são de configurações e não puderam ser copiados: { $count }
 system-settings-not-migrated = Não foi possível migrar as configurações de "{ $old }": { $reason } (os arquivos de { $from } não foram alterados)

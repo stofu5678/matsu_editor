@@ -29,8 +29,8 @@ menus-tabs-show-all = Mostrar tudo(A)
 menus-tabs-show-names = Mudar para a lista de nomes das guias(W)
 menus-tabs-show-paths = Mudar para a lista de caminhos(W)
 menus-tabs-list-tip =
-    Clique esquerdo: lista de nomes das guias
-    Clique direito: lista de caminhos
+    Clique com o botão esquerdo: lista de nomes das guias
+    Clique com o botão direito: lista de caminhos
 menus-tabs-close = Fechar guia
 menus-tabs-close-group = Fechar grupo
 menus-tabs-close-all = Fechar todas as janelas de edição

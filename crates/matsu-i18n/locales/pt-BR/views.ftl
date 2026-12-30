@@ -23,8 +23,8 @@ outline-column-function = Nome da função
 
 ## アウトライン解析: the messages
 
-outline-next-not-found = Nenhuma função foi encontrada para baixo (↓).
-outline-prev-not-found = Nenhuma função foi encontrada para cima (↑).
+outline-next-not-found = Nenhuma função foi encontrada abaixo (↓).
+outline-prev-not-found = Nenhuma função foi encontrada acima (↑).
 outline-rule-regex-error =
     A regra de expressão regular
     { $rule }
@@ -113,7 +113,7 @@ diff-check-space = Ignorar espaços(W)
 diff-check-space-change = Ignorar mudanças na quantidade de espaços(B)
 diff-check-blank-lines = Ignorar linhas vazias(L)
 diff-check-tab-space = Converter tabulações em espaços(T)
-diff-own-is = O arquivo em edição é:
+diff-own-is = O arquivo em edição é...
 diff-radio-new = O arquivo novo(N)
 diff-radio-old = O arquivo antigo(D)
 diff-jump = Ao ir para a próxima diferença (ou a anterior)
@@ -133,8 +133,8 @@ diff-file-not-found =
     O arquivo a comparar não foi encontrado.
 diff-binary-file = O arquivo a comparar com o DIFF é um arquivo binário.
 diff-no-difference = O DIFF não encontrou nenhuma diferença.
-diff-next-not-found = Nenhuma diferença foi encontrada para baixo (↓).
-diff-prev-not-found = Nenhuma diferença foi encontrada para cima (↑).
+diff-next-not-found = Nenhuma diferença foi encontrada abaixo (↓).
+diff-prev-not-found = Nenhuma diferença foi encontrada acima (↑).
 
 ## ファイル内容比較
 
@@ -173,7 +173,7 @@ history-menu-delete-non-favorites = Limpar tudo, exceto os favoritos
 history-menu-delete-missing = Excluir os itens inexistentes
 history-menu-delete-selected = Excluir os itens selecionados
 history-add-title = Adicionar
-history-add-message = Digite o texto a adicionar.
+history-add-message = Digite o texto que deseja adicionar.
 history-edit-title = Editar
 history-edit-message = Edite o texto.
 
@@ -309,11 +309,11 @@ outline-unify-question =
     (As outras janelas abertas também passarão a usar a mesma disposição.)
     {""}
 diff-still-scanning =
-    { $what ->
-        [own-window] O texto desta janela
-        [other-window] O texto a comparar
-       *[other-file] O arquivo a comparar
-    } ainda não foi lido por inteiro: não é possível executar o DIFF. Tente novamente quando a leitura terminar.
+    As quebras de linha { $what ->
+        [own-window] do texto desta janela
+        [other-window] do texto a comparar
+       *[other-file] do arquivo a comparar
+    } ainda estão sendo identificadas e, por isso, não é possível executar o DIFF. Tente novamente quando a análise terminar.
 diff-too-big =
     { $what ->
         [own-window] O texto desta janela
@@ -323,14 +323,14 @@ diff-too-big =
 diff-text-changed = O documento mudou durante o DIFF e, por isso, as diferenças não foram mostradas
 diff-compare-own-file = Arquivo de origem: { $file }
 diff-compare-list-name = Arquivo a comparar
-diff-compare-scanning = O texto de uma das janelas ainda não foi lido por inteiro: não é possível comparar. Tente novamente quando a leitura terminar.
+diff-compare-scanning = As quebras de linha do texto de uma das janelas ainda estão sendo identificadas e, por isso, não é possível comparar. Tente novamente quando a análise terminar.
 diff-compare-failed = Não foi possível comparar: { $reason }
 history-tabs-name = Histórico a mostrar
 history-list-name = Lista
 history-favorite-name = Favorito: { $text }
 history-button-add-except = Adicionar à lista de ignorados(X)
-filetree-default-ini-browse-name = Procurar o arquivo de configurações padrão
-filetree-path-browse-name = Procurar o caminho
+filetree-default-ini-browse-name = Selecionar o arquivo de configurações padrão
+filetree-path-browse-name = Selecionar o caminho
 filetree-path-menu-name = Inserir no caminho
 filetree-browse-title = Escolha a pasta em que deseja pesquisar
 filetree-cannot-write =

@@ -22,9 +22,9 @@ exec-dialog-cur-dir-hint = Diretório atual
 exec-dialog-history = Histórico
 exec-dialog-no-history = (Sem histórico)
 exec-dialog-command-history = Histórico de comandos
-exec-dialog-cur-dir-history = Histórico de diretórios atuais
-exec-dialog-browse-command = Procurar um comando
-exec-dialog-browse-cur-dir = Procurar o diretório atual
+exec-dialog-cur-dir-history = Histórico dos diretórios atuais usados
+exec-dialog-browse-command = Selecionar um comando
+exec-dialog-browse-cur-dir = Selecionar o diretório atual
 
 ## The box while a command runs (the first text is its name for a screen reader), and what stops a command from running
 

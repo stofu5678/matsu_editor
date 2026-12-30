@@ -12,7 +12,7 @@ settings-macro-id = Id:
 settings-macro-file = Arquivo(&F)
 settings-macro-register = Definir(&A)
 settings-macro-reload = Recarregar o arquivo a cada execução da macro(&L)
-settings-macro-cancel-timer = Tempo até oferecer o cancelamento
+settings-macro-cancel-timer = Perguntar se deseja cancelar após
 settings-macro-cancel-timer-after = s
 settings-macro-auto-run = Execução automática:
 settings-macro-on-opened = Após criar/abrir(&O)
@@ -30,7 +30,7 @@ settings-macro-choose-dir = Selecionar a pasta das macros
 settings-plugin-enable = Ativar os plugins(&E)
 settings-plugin-open-folder = Abrir a pasta(&F)
 settings-plugin-search-new = Adicionar novos plugins(&I)
-settings-plugin-install-zip = Instalar de um arquivo ZIP(&Z)
+settings-plugin-install-zip = Instalar arquivo ZIP(&Z)
 settings-plugin-list = Lista de plugins
 settings-plugin-remove = Remover(&R)
 settings-plugin-option = Configurações(&P)
@@ -82,9 +82,9 @@ settings-plugin-error-same-id = Cancelado pelo usuário
 ## Texts of MATSU Editor: マクロ
 
 settings-macro-dir-ref = ...
-settings-macro-dir-ref-name = Procurar a pasta das macros
+settings-macro-dir-ref-name = Selecionar a pasta das macros
 settings-macro-python-ref = ...
-settings-macro-python-ref-name = Procurar a pasta do Python
+settings-macro-python-ref-name = Selecionar a pasta do Python
 settings-macro-list = Macros definidas
 
 ## Texts of MATSU Editor: プラグイン
@@ -123,7 +123,7 @@ settings-plugin-files-unreadable =
     Não foi possível verificar os arquivos do plugin
     Motivo: { $reason }
 settings-plugin-files-changed = Os arquivos do plugin mudaram enquanto você os verificava. Pressione "Ativar" novamente
-settings-plugin-test-no-window = Não há janela de documento em que executar o plugin
+settings-plugin-test-no-window = Não há janela de documento para executar o plugin
 settings-plugin-test-not-enabled = A opção "Ativar os plugins" não está marcada. Marque-a, salve com OK e tente novamente
 settings-plugin-test-not-saved = Salve "Ativar os plugins" com OK e tente novamente
 settings-plugin-confirm-name = Nome: { $value }
@@ -147,7 +147,7 @@ settings-plugin-when-document-close = Automaticamente antes de fechar um arquivo
 settings-plugin-when-before-save = Automaticamente antes de salvar um arquivo
 settings-plugin-when-after-save = Automaticamente depois de salvar um arquivo
 settings-plugin-when-outline = Durante a análise da estrutura
-settings-plugin-when-smart-indent = Automaticamente após inserir uma quebra de linha etc.
+settings-plugin-when-smart-indent = Automaticamente após inserir uma quebra de linha ou algo semelhante
 settings-plugin-when-complement = Ao procurar sugestões para o preenchimento automático
 settings-plugin-when-unknown = (a definição não informa quando)
 
@@ -184,7 +184,7 @@ settings-oneliner-command = Comando(&C)
 settings-oneliner-register = Definir(&A)
 settings-oneliner-output = Local do resultado(&O)
 settings-oneliner-output-replace = Substituir
-settings-oneliner-output-next-line = Inserir na próxima linha
+settings-oneliner-output-next-line = Próxima linha
 settings-oneliner-output-window = Janela de saída
 settings-oneliner-note =
     O texto selecionado (o documento inteiro, se nada estiver selecionado) é enviado à entrada padrão, e a saída é colocada no local do resultado.
@@ -217,7 +217,7 @@ settings-ai-command = Comando(&C)
 settings-ai-register = Definir(&A)
 settings-ai-output = Local do resultado(&O)
 settings-ai-output-replace = Substituir
-settings-ai-output-next-line = Inserir na próxima linha
+settings-ai-output-next-line = Próxima linha
 settings-ai-output-log-only = Somente na guia do log
 settings-ai-ask = Confirmar antes de enviar(&K)
 settings-ai-template = Modelo(&T)
@@ -226,8 +226,8 @@ settings-ai-template-claude-code = Claude Code
 settings-ai-template-codex-cli = Codex CLI
 settings-ai-put-template = Inserir modelo(&I)
 settings-ai-template-note =
-    O modelo insere um exemplo em "Comando" e muda o local do resultado para "Inserir na próxima linha". Ele não contém instruções.
-    O texto selecionado é passado como está, como prompt, para a entrada padrão.
+    O modelo insere um exemplo em "Comando" e muda o local do resultado para "Próxima linha". Ele não contém instruções.
+    O texto selecionado é passado sem alterações, como prompt, para a entrada padrão.
     O conteúdo do modelo pode mudar conforme a versão da ferramenta de IA.
 settings-ai-log-note =
     O conteúdo enviado e as respostas ficam em uma guia de log somente leitura. O texto pode ser enviado a um serviço externo.
@@ -238,6 +238,6 @@ settings-ai-list-number = Nº
 settings-ai-list-name = Nome
 settings-ai-list-command = Comando
 settings-ai-list-output = Local do resultado
-settings-ai-list-ask = Confirmação
+settings-ai-list-ask = Confirmar antes
 settings-ai-ask-yes = Sim
 settings-ai-ask-no = Não

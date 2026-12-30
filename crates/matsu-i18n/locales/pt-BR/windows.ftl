@@ -140,8 +140,8 @@ windows-type-list-copy = Duplicar(C)
 windows-type-list-add = Adicionar(A)
 windows-type-list-delete = Excluir(D)
 windows-type-list-ask-delete = O tipo { $name } será excluído. Deseja continuar?
-windows-type-list-ask-reset = O tipo { $name } será redefinido. Deseja continuar?
-windows-type-list-was-reset = O tipo { $name } foi redefinido.
+windows-type-list-ask-reset = O tipo { $name } voltará às configurações iniciais. Deseja continuar?
+windows-type-list-was-reset = O tipo { $name } voltou às configurações iniciais.
 windows-assoc-menu = Adicionar ao menu de contexto
 windows-assoc-default = Abrir com clique duplo
 windows-assoc-ask-windows =
@@ -224,7 +224,7 @@ windows-profile-name-list = Lista de perfis
 windows-profile-name-default = { $name }, padrão
 windows-print-done = Impressão concluída
 windows-print-cancelled = A impressão foi cancelada
-windows-print-no-window = Não é possível obter a janela a imprimir
+windows-print-no-window = Não é possível acessar a janela cujo conteúdo será impresso
 windows-preview-wait = Aguarde o término do layout das páginas.
 windows-preview-laying-out = Preparando o layout... { $percent } %
 windows-font-title = Fonte
@@ -271,7 +271,7 @@ windows-assoc-ask-mac =
     O macOS pode pedir que você confirme a alteração.
     Deseja continuar?
 windows-assoc-not-off-mac =
-    O macOS não tem uma operação para remover um aplicativo padrão e, por isso, não é possível desmarcar aqui.
+    O macOS não permite remover um aplicativo padrão e, por isso, não é possível desmarcar esta opção aqui.
     Para abrir esses arquivos com outro aplicativo, selecione no Finder um arquivo com essa extensão, escolha o aplicativo em "Abrir com" na janela "Obter Informações" e clique em "Alterar Tudo...".
 windows-assoc-cannot-read =
     Não foi possível ler o estado da associação
@@ -281,7 +281,7 @@ windows-assoc-overridden = { $list }: outro aplicativo está selecionado em "Apl
 windows-assoc-inactive = { $list }: as definições dos tipos foram gravadas, mas ainda não estão ativas, pois update-mime-database não foi encontrado. Instale shared-mime-info e marque a caixa novamente.
 windows-assoc-no-default-app = { $type }: nenhum aplicativo padrão
 windows-assoc-other-apps =
-    Tipos de arquivo que um clique duplo abre com outro aplicativo, e não com o MATSU Editor:
+    Tipos de arquivo cujo aplicativo padrão para o clique duplo não é o MATSU Editor:
     { $lines }
 windows-assoc-done =
     Tipos que agora têm o MATSU Editor como aplicativo padrão:
@@ -294,7 +294,7 @@ windows-assoc-other-default =
     A configuração foi gravada, mas outra configuração do ambiente de trabalho tem prioridade: o MATSU Editor não é o aplicativo padrão (resposta do ambiente de trabalho).
     { $lines }
     O MATSU Editor não altera os arquivos de configuração próprios de cada ambiente de trabalho nem os do sistema.
-windows-assoc-not-installed-mac = O MATSU Editor não foi iniciado a partir de "MATSU Editor.app" e, por isso, o macOS não sabe que ele pode abrir arquivos. Inicie o aplicativo colocado em /Applications, por exemplo.
+windows-assoc-not-installed-mac = O MATSU Editor não foi iniciado a partir de "MATSU Editor.app" e, por isso, o macOS não sabe que ele pode abrir arquivos. Inicie-o a partir do aplicativo que está em /Applications ou em outra pasta.
 windows-assoc-not-installed-linux = { $file } não foi encontrado. Instale o .deb ou o .rpm, ou coloque este arquivo em ~/.local/share/applications/ como indica o README.txt do tar.gz.
 windows-profile-in-use =
     Este perfil está em uso.

@@ -17,6 +17,7 @@
 | 折り返し、折り返し桁数 | wrap、Wrap Width | quebra automática、largura das linhas | 「改行」の quebra de linha と分ける |
 | 改行単位、折り返し単位 | whole lines、wrapped lines | linhas inteiras、linhas exibidas | 省かない |
 | 桁 | column | coluna | 狭い所は Col |
+| 初期化、初期設定に戻す | reset | voltar às configurações iniciais | ボタンは Redefinir、Restaurar padrão |
 | 行番号 | Line Number | número da linha | 狭い所は Ln |
 | 番号（一覧の見出し） | No. | Nº | |
 | 改行、改行コード | line break、line ending | quebra de linha、fim de linha | |
@@ -25,13 +26,13 @@
 | 選択範囲、矩形選択、矩形貼り付け | selection、box selection、box paste | seleção、seleção retangular、colagem retangular | |
 | カーソル、キャレット | cursor | cursor | |
 | 単語単位、英大文字と小文字を区別 | Match Whole Word、Case Sensitive | Palavra inteira、Diferenciar maiúsculas de minúsculas | |
-| 前方(↓)、後方(↑) | forward、backward | para baixo、para cima | próximo、anterior は「次」「前」 |
+| 前方(↓)、後方(↑) | forward、backward | para baixo、para cima | próximo、anterior は「次」「前」。「見つからなかった」は encontrado abaixo (↓)、acima (↑) |
 | 対括弧 | matching bracket | parêntese correspondente | |
 | 全角、半角 | full-width、half-width | largura total、meia largura | |
 | 禁則（行頭、行末） | Cannot start a line、Cannot end a line | proibido no início da linha、proibido no fim da linha | |
 | 該当行、否該当行、該当部分（Grep） | matched line、non-matching line、matched part | linha correspondente、linha não correspondente、parte correspondente | encontrado は、見つかった数に使う |
-| ぶら下げ | hang | deixar ultrapassar | 行の外に出すこと |
-| 検索、置換 | find・search、replace | localizar・pesquisa、substituir・substituição | 文書の中を探す命令は Localizar、ファイル・ヘルプ・辞書を探すのは Pesquisar、働きの名前は pesquisa |
+| ぶら下げ | hang | deixar ultrapassar o limite | 行の外に出すこと。印刷の設定は、幅がないので o limite を省く |
+| 検索、置換 | find・search、replace | localizar・pesquisa、substituir・substituição | 文書の中を探す命令は Localizar、ファイル（Grep）・ヘルプ・辞書を探すのは Pesquisar、働きの名前は pesquisa |
 | ブックマーク、該当行マーク | bookmark | marcador | お気に入りの favorito と分ける。外すのは remover |
 | タグジャンプ | Tag Jump | salto de tag | ctags の tag |
 | タブ、TAB（文字） | tab、tab | guia、tabulação | aba にしない |
@@ -45,7 +46,7 @@
 | 上書き | overwrite | sobrescrever | 入力のモードも同じ。ステータスバーは SOB |
 | 開き直す、再読み込み（再ロード） | Re-Open、reload | reabrir、recarregar | |
 | 控え、一時の控え | copy、temporary copy | cópia、cópia temporária | バックアップの設定で作るものは backup |
-| 参照（ボタン） | Browse | Procurar | |
+| 参照（ボタン） | Browse | Procurar | `...` だけのボタンの読み上げの名前は Selecionar ... |
 | 登録（一覧に足す） | register | adicionar | |
 | 登録済み、未登録（マクロ、ワンライナー、生成 AI の送り先） | registered、unregistered | definido、não definido | 番号の枠に中身があるかどうか |
 | 枠（ワンライナー、生成 AI） | slot | slot | 番号だけのときは número |
