@@ -94,6 +94,7 @@ impl Language {
         // ko
         // pt-BR
         // de
+        Self::German,
     ];
 
     /// The language at `index` of [`Self::ALL`]; the default one when there is none.

@@ -195,7 +195,13 @@ const KOREAN: &[Rule] = &[JAPANESE_OR_CHINESE, TWO_BLANKS];
 const PORTUGUESE: &[Rule] = &[JAPANESE_OR_CHINESE, TWO_BLANKS];
 
 /// `docs/translation/de.md`
-const GERMAN: &[Rule] = &[JAPANESE_OR_CHINESE, TWO_BLANKS];
+const GERMAN: &[Rule] = &[
+    JAPANESE_OR_CHINESE,
+    TWO_BLANKS,
+    BLANK_BEFORE_A_MARK,
+    OTHER_TYPOGRAPHY_THAN_GERMAN,
+    GERMAN_QUOTES,
+];
 
 const JAPANESE_MARKS: Rule = Rule {
     what: "the punctuation of Japanese",
@@ -255,6 +261,33 @@ const BLANK_INSIDE_FRENCH_QUOTES: Rule = Rule {
 const OTHER_TYPOGRAPHY_THAN_FRENCH: Rule = Rule {
     what: "U+202F or curly quotation marks",
     breaks: |text| text.contains(|c: char| "\u{202f}“”‘’".contains(c)),
+};
+
+/// The quotation marks of other languages, the narrow blank and the capital ß, which some fonts do not have.
+const OTHER_TYPOGRAPHY_THAN_GERMAN: Rule = Rule {
+    what: "U+202F, a capital ß or other quotation marks than „“",
+    breaks: |text| text.contains(|c: char| "\u{202f}ẞ”‘’‚«»".contains(c)),
+};
+
+/// Each „ has its “, with no blank inside of the two and none between the “ and a punctuation mark.
+const GERMAN_QUOTES: Rule = Rule {
+    what: "a „ without its “, or a blank at the wrong place",
+    breaks: |text| {
+        let mut open = false;
+        let in_pairs = text.chars().all(|c| match c {
+            '„' => !std::mem::replace(&mut open, true),
+            '“' => std::mem::replace(&mut open, false),
+            _ => true,
+        });
+        !in_pairs
+            || open
+            || any_pair(text, |a, b| {
+                a == '„' && b.is_whitespace() || a.is_whitespace() && b == '“'
+            })
+            || blanks(text)
+                .iter()
+                .any(|(before, _, after)| *before == '“' && ":;?!".contains(*after))
+    },
 };
 
 /// Between words, and after a sentence.
@@ -734,6 +767,40 @@ fn a_wrong_form_of_french_is_found() {
         "削除",
     ] {
         assert_eq!(wrong(bad).len(), 1, "{bad}");
+    }
+}
+
+#[test]
+fn a_wrong_form_of_german_is_found() {
+    let wrong = |text| wrong_form(Language::German, &Written::from([("key", text)]));
+    for good in [
+        "Zuletzt verwendete Dateien(&F):",
+        "Soll „{ $name }“ weg?  [Nein(N)] behält es.",
+        "„Grep“: { $reason }",
+        "„Seiten“ und „Breite“, z.\u{a0}B. 50\u{a0}%",
+        "Nicht erlaubt: \\ / : * ? \" < > |{\" \"}",
+        "HH':'mm':'ss",
+        "Dateiname  { $path }",
+    ] {
+        assert_eq!(wrong(good), NOTHING, "{good}");
+    }
+    for bad in [
+        "Codierung : { $name }",
+        "Jetzt beenden ?",
+        "„Grep“ : { $reason }",
+        "„Grep”",
+        "„Grep",
+        "Grep“",
+        "„ Grep“",
+        "„Grep “",
+        "«Grep»",
+        "‚Grep‘",
+        "50\u{202f}%",
+        "GRÖẞE",
+        "Nicht  löschen",
+        "削除",
+    ] {
+        assert!(!wrong(bad).is_empty(), "{bad}");
     }
 }
 
