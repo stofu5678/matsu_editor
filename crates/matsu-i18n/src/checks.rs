@@ -186,7 +186,13 @@ const FRENCH: &[Rule] = &[
 ];
 
 /// `docs/translation/es-ES.md`
-const SPANISH: &[Rule] = &[JAPANESE_OR_CHINESE, TWO_BLANKS];
+const SPANISH: &[Rule] = &[
+    JAPANESE_OR_CHINESE,
+    TWO_BLANKS,
+    BLANK_BEFORE_A_MARK,
+    QUESTION_WITHOUT_BOTH_MARKS,
+    OTHER_QUOTES_THAN_SPANISH,
+];
 
 /// `docs/translation/ko.md`
 const KOREAN: &[Rule] = &[JAPANESE_OR_CHINESE, TWO_BLANKS];
@@ -278,6 +284,39 @@ const TWO_BLANKS: Rule = Rule {
                 && (before.is_alphanumeric() && after.is_alphanumeric()
                     || ".,:;?!".contains(before) && (after.is_alphanumeric() || after == '"'))
         })
+    },
+};
+
+/// A Spanish question or exclamation has a mark at its beginning too. (A mark that ends no word is a sign that the text is
+/// about, as in the characters that a file name cannot have.)
+const QUESTION_WITHOUT_BOTH_MARKS: Rule = Rule {
+    what: "a question or an exclamation without one of its two marks",
+    breaks: |text| {
+        [('¿', '?'), ('¡', '!')].iter().any(|&(first, last)| {
+            let mut is_open = false;
+            let mut before = ' ';
+            for c in text.chars() {
+                if c == first || c == last && (ends_a_word(before) || "».".contains(before)) {
+                    if is_open == (c == first) {
+                        return true;
+                    }
+                    is_open = c == first;
+                }
+                before = c;
+            }
+            is_open
+        })
+    },
+};
+
+/// `«` and `»` stand directly at their words, without the blanks of French.
+const OTHER_QUOTES_THAN_SPANISH: Rule = Rule {
+    what: "a blank inside of the quotation marks, or curly ones",
+    breaks: |text| {
+        text.contains(|c: char| "“”‘’".contains(c))
+            || any_pair(text, |a, b| {
+                a == '«' && b.is_whitespace() || a.is_whitespace() && b == '»'
+            })
     },
 };
 
@@ -743,6 +782,36 @@ fn a_wrong_form_of_french_is_found() {
         "Continuer\u{202f}?",
         "L’aide",
         "Ne  pas",
+        "削除",
+    ] {
+        assert_eq!(wrong(bad).len(), 1, "{bad}");
+    }
+}
+
+#[test]
+fn a_wrong_form_of_spanish_is_found() {
+    let wrong = |text| wrong_form(Language::Spanish, &Written::from([("key", text)]));
+    for good in [
+        "Archivos recientes(&F):",
+        "¿Desea eliminar «{ $name }»?",
+        "Prohibidos: \\ / : * ? \" < > |{\" \"}",
+        "Sustituido por «?»",
+        "¿Desea crearla?  [No(N)] guarda sin crearla.",
+        "¡No hay datos! ¿Desea salir (sin guardar)?",
+        "%H:%M:%S: horas",
+    ] {
+        assert_eq!(wrong(good), NOTHING, "{good}");
+    }
+    for bad in [
+        "Codificación : { $name }",
+        "Desea continuar?",
+        "¿Desea continuar",
+        "¿Desea salir? Desea guardar?",
+        "No hay datos!",
+        "« Grep»",
+        "«Grep\u{a0}»",
+        "“Grep”",
+        "No  guardar",
         "削除",
     ] {
         assert_eq!(wrong(bad).len(), 1, "{bad}");

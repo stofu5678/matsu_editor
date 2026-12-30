@@ -232,6 +232,7 @@ jobs:
           plutil -lint "$app/Contents/Info.plist"
           test "$(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist")" = io.github.stofu5678.matsu-editor
           test -x "$app/Contents/MacOS/$(plutil -extract CFBundleExecutable raw "$app/Contents/Info.plist")"
+          plutil -extract CFBundleLocalizations json -o - "$app/Contents/Info.plist" | grep -q '"ja"'
           test -x "$app/Contents/MacOS/matsu-script"
           test -f "$app/Contents/Resources/matsu_editor.icns"
           test -f "$app/Contents/Resources/help/index.html"

@@ -63,6 +63,14 @@ rm -rf "$(dirname "$iconset")"
 # They only declare: LSHandlerRank is Alternate, and nothing becomes the default by installing.
 document_types=$(cat packaging/macos/document-types.plist)
 
+# The languages of the app (CFBundleLocalizations): the folders of the display languages. Without them macOS takes the
+# app for an English one, and the Save panel is in English on a Mac in any language (ADR-0036: the dialogs of the system
+# stay in the language of the system). In a language that is not here the panel is in CFBundleDevelopmentRegion.
+localizations=
+for folder in crates/matsu-i18n/locales/*/; do
+  localizations+="<string>$(basename "$folder")</string>"
+done
+
 # LSMinimumSystemVersion 11.0: the oldest macOS that runs arm64 programs, and the default deployment
 # target of rustc for aarch64-apple-darwin.
 cat > "$app/Contents/Info.plist" <<PLIST
@@ -74,6 +82,8 @@ cat > "$app/Contents/Info.plist" <<PLIST
   <key>CFBundleExecutable</key><string>matsu</string>
   <key>CFBundleName</key><string>MATSU Editor</string>
   <key>CFBundleDisplayName</key><string>MATSU Editor</string>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>CFBundleLocalizations</key><array>${localizations}</array>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleIconFile</key><string>matsu_editor</string>
   <key>CFBundleShortVersionString</key><string>${version}</string>

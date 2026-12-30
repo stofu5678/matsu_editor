@@ -105,7 +105,7 @@ MATSU Editor は、読んだだけで使わなかった行（コメント、知�
 |---|---|---|
 | `[MATSU]` | `nMacKeyLayout` | macOS でキー割り当てをどう読むか。`0` は標準、`1` はすべて Control、`2` は Cmd を Ctrl として扱う |
 | `[MATSU]` | `KeepUnsaved`、`KeepUnsavedNoAsk`、`KeepUnsavedMaxMB` | 保存していない文書の控え。残すか、終了時に確認しないか、1 つの文書の上限（MB。`0` は上限なし。既定は 64） |
-| `[MATSU]` | `Language` | 表示の言語。`ja` は日本語、`en` は英語、`zh-Hans` は簡体字中国語、`fr` はフランス語、`pt-BR` はブラジルのポルトガル語。下の「表示の言語」を見てください |
+| `[MATSU]` | `Language` | 表示の言語。`ja` は日本語、`en` は英語、`zh-Hans` は簡体字中国語、`fr` はフランス語、`es-ES` はスペイン語、`pt-BR` はブラジルのポルトガル語。下の「表示の言語」を見てください |
 | `[MainMenu]` | `nMatsuMainMenuVer` | メインメニューに MATSU だけの項目を足すための版 |
 | `[CustMenu]` | `nMatsuCustomMenuVer` | 右クリックのメニューに MATSU だけの項目を足すための版 |
 | `[Terminal]` | `Shell`、`ScrollbackLines`、`OptionAsMeta` | シェルのタブの設定 |
@@ -121,11 +121,11 @@ MATSU Editor は、読んだだけで使わなかった行（コメント、知�
 1. `matsu.ini` の `[MATSU]` の `Language`
 2. それがないときは、サクラエディタの `[Common]` の `szLanguageDll`。`sakura_lang_en_US.dll` なら英語、`sakura_lang_zh_CN.dll` なら簡体字中国語です。このキーは読むだけで、書きません
 3. どちらもなく、`matsu.ini` があるときは、日本語
-4. `matsu.ini` がないとき（最初の起動）は、OS の言語。OS が日本語なら日本語、簡体字中国語なら簡体字中国語、フランス語ならフランス語、ポルトガル語ならブラジルのポルトガル語、MATSU Editor にない言語（繁体字中国語も）なら英語です
+4. `matsu.ini` がないとき（最初の起動）は、OS の言語。OS が日本語なら日本語、簡体字中国語なら簡体字中国語、フランス語ならフランス語、スペイン語ならスペイン語、ポルトガル語ならブラジルのポルトガル語、MATSU Editor にない言語（繁体字中国語も）なら英語です
 
 最初の起動で決まった言語は、すぐに `matsu.ini` へ `Language` として書きます。そのあとで OS の言語を変えても、MATSU Editor の言語は変わりません。変えるときは、共通設定の[「ウィンドウ」](../common-settings/page-window.md)のページで選びます。ファイルの `Language` を手で書き換えるときは、MATSU Editor を終えてからにしてください。手で書き換えたときは、保存してある既定の値（タイトルの書式やタイプの名前など）は、前の言語のまま残ります。知らない言語の名前は、ないものとして扱います（書き換えません）。
 
-起動のときに出るプロファイルマネージャは、プロファイルを選ぶ前なので、先に `matsu_prof.ini` の `szDllLanguage`（`ja`、`en`、`zh-Hans`、`fr`、`pt-BR`、またはサクラエディタの DLL の名前）を見ます。なければ、既定のプロファイル（既定がなければ、名前のないプロファイル）の `matsu.ini` を、上の順で見ます。
+起動のときに出るプロファイルマネージャは、プロファイルを選ぶ前なので、先に `matsu_prof.ini` の `szDllLanguage`（`ja`、`en`、`zh-Hans`、`fr`、`es-ES`、`pt-BR`、またはサクラエディタの DLL の名前）を見ます。なければ、既定のプロファイル（既定がなければ、名前のないプロファイル）の `matsu.ini` を、上の順で見ます。
 
 ## 前の名前の設定
 
