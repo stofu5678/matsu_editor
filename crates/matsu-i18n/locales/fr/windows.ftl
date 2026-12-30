@@ -125,7 +125,7 @@ windows-help-ext-not-set =
 windows-help-ext-html-not-set =
     L'aide HTML externe n'est pas définie.
     Voulez-vous la définir maintenant ?
-windows-completion-none = Rien à compléter
+windows-completion-none = Aucune suggestion
 
 ## The list of the document types
 
@@ -163,7 +163,7 @@ windows-import-add = Ajouter un type(A)
 windows-import-type-name = Nouveau type : { $name }
 windows-import-color = Couleurs(C) :
 windows-import-color-as-is = --Importer telles quelles--
-windows-import-ask = L'importation va se faire avec les conditions ci-dessus. Continuer ?
+windows-import-ask = L'importation va se faire avec les paramètres ci-dessus. Continuer ?
 windows-import-not-a-type-file =
     Le format n'est pas valide.
     L'importation est arrêtée
@@ -239,15 +239,16 @@ windows-font-bold = Gras
 windows-font-bold-italic = Gras italique
 windows-about-title = À propos de MATSU Editor
 windows-about-copy = Copier
+windows-about-or = ou
 windows-about-description =
-    La licence est { $license }
+    Sous licence { $license }
     MATSU Editor est un éditeur de texte fondé sur SAKURA Editor et réécrit en Rust
     Il suit la conception de SAKURA Editor, avec certaines particularités qui lui sont propres
     Une partie du code a été portée sous la licence zlib
     Il fonctionne sous Windows, Mac et Linux
 windows-help-search-in-page = Toute l'aide a été ouverte en une seule page. Utilisez la recherche du navigateur ({ $key })
 windows-help-no-keyword-lookup = Ce système ne permet pas de rechercher un mot-clé dans l'aide : le fichier a été ouvert
-windows-type-list-thirty = Il ne peut pas y avoir 30 types, car nTypesCount=30 dans le fichier de paramètres est lu comme 36 types.
+windows-type-list-thirty = Il ne peut pas y avoir 30 types, car nTypesCount=30 dans le fichier de paramètres est interprété comme 36 types.
 windows-type-list-cannot-write =
     Impossible d'écrire dans le fichier de paramètres.
     { $reason }
@@ -272,12 +273,12 @@ windows-assoc-not-off-mac =
 windows-assoc-cannot-read =
     Impossible de lire l'état de l'association
     { $reason }
-windows-assoc-chosen = { $list } : MATSU Editor est choisi dans « Applications par défaut » de Windows. Quel que soit l'état de cette case, un double-clic ouvre donc MATSU Editor. Pour changer, choisissez une autre application pour chaque extension dans les paramètres de Windows, « Applications », « Applications par défaut ».
+windows-assoc-chosen = { $list } : MATSU Editor est choisi dans « Applications par défaut » de Windows. Quel que soit l'état de cette case, un double-clic ouvre donc MATSU Editor. Pour en changer, choisissez une autre application pour chaque extension dans les paramètres de Windows, « Applications », « Applications par défaut ».
 windows-assoc-overridden = { $list } : une autre application est choisie dans « Applications par défaut » de Windows. Un double-clic ouvre donc cette application. Pour ouvrir ces fichiers avec MATSU Editor, choisissez-le pour chaque extension dans les paramètres de Windows, « Applications », « Applications par défaut ».
-windows-assoc-inactive = { $list } : les types ont été écrits, mais ils ne sont pas encore actifs, car update-mime-database est introuvable. Installez shared-mime-info, puis cochez de nouveau la case.
+windows-assoc-inactive = { $list } : les définitions des types ont été enregistrées, mais elles ne sont pas encore actives, car update-mime-database est introuvable. Installez shared-mime-info, puis cochez de nouveau la case.
 windows-assoc-no-default-app = { $type } : aucune application par défaut
 windows-assoc-other-apps =
-    Types qu'un double-clic ouvre avec une autre application que MATSU Editor :
+    Types de fichiers ouverts par double-clic avec une autre application que MATSU Editor :
     { $lines }
 windows-assoc-done =
     Types dont MATSU Editor est maintenant l'application par défaut :
@@ -287,15 +288,15 @@ windows-assoc-refused =
     { $lines }
 windows-assoc-confirm-mac = macOS peut vous demander de confirmer la modification. Les types pour lesquels vous ne l'autorisez pas ne changent pas.
 windows-assoc-other-default =
-    Le paramètre a été écrit, mais un autre paramètre du bureau est prioritaire : MATSU Editor n'est pas l'application par défaut (réponse du bureau).
+    Le paramètre a été écrit, mais un autre paramètre de l'environnement de bureau est prioritaire : MATSU Editor n'est pas l'application par défaut (réponse de l'environnement de bureau).
     { $lines }
-    MATSU Editor ne modifie pas les fichiers de paramètres propres à un bureau ni ceux du système.
-windows-assoc-not-installed-mac = MATSU Editor n'a pas été démarré depuis « MATSU Editor.app » : macOS ne sait pas qu'il peut ouvrir des fichiers. Démarrez l'application placée dans /Applications, par exemple.
+    MATSU Editor ne modifie pas les fichiers de paramètres propres à un environnement de bureau ni ceux du système.
+windows-assoc-not-installed-mac = MATSU Editor n'a pas été démarré depuis « MATSU Editor.app » : macOS ne sait pas que MATSU Editor peut ouvrir des fichiers. Démarrez l'application placée dans /Applications, par exemple.
 windows-assoc-not-installed-linux = { $file } est introuvable. Installez le .deb ou le .rpm, ou placez ce fichier dans ~/.local/share/applications/ comme l'indique le README.txt du tar.gz.
 windows-profile-in-use =
     Ce profil est en cours d'utilisation.
-    Il est impossible de renommer ou de supprimer un profil utilisé.
+    Il est impossible de renommer ou de supprimer un profil en cours d'utilisation.
 windows-profile-gone =
     Le profil choisi n'est pas dans la liste.
-    Un autre gestionnaire de profils l'a modifiée : elle a été relue.
+    Un autre gestionnaire de profils l'a modifiée : elle a été rechargée.
 windows-profile-folder-exists = Un dossier du même nom existe déjà

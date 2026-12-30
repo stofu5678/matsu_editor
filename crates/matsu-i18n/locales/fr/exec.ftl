@@ -10,7 +10,7 @@ exec-dialog-note = [Note] $F=nom du fichier édité, $$=$
 exec-dialog-get-stdout = Récupérer la sortie standard(S)
 exec-dialog-redirect = Rediriger la sortie standard vers
 exec-dialog-to-output = Fenêtre de sortie(O)
-exec-dialog-to-window = Fenêtre d'édition(C)
+exec-dialog-to-window = Fenêtre en cours d'édition(C)
 exec-dialog-send-stdin = Envoyer sur l'entrée standard(I)
 exec-dialog-cur-dir = Répertoire courant(R)
 exec-dialog-run = Exécuter(E)

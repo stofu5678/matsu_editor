@@ -7,12 +7,12 @@
 
 oneliner-title = Saisir un uniligne et l'exécuter
 oneliner-run = Exécuter(E)
-oneliner-register = Ajouter...(T)
+oneliner-register = Ajouter(T)...
 oneliner-place = Emplacement du résultat
 oneliner-replace = Remplacer(R)
 oneliner-next-line = Insérer à la ligne suivante(N)
 oneliner-output = Fenêtre de sortie(O)
-oneliner-input-note = Le texte sélectionné (sinon tout le document) est envoyé sur l'entrée standard.
+oneliner-input-note = Le texte sélectionné (à défaut, tout le document) est envoyé sur l'entrée standard.
 oneliner-line-hint = Uniligne (ex. : sort -u)
 oneliner-name-hint = Nom
 oneliner-history = Historique
@@ -24,7 +24,7 @@ oneliner-no-line-to-register = Saisissez l'uniligne à ajouter.
 oneliner-registered = Ajouté comme uniligne { $number }.
 oneliner-error-full = Tous les emplacements d'uniligne ({ $max }) sont utilisés. Libérez de la place dans les paramètres.
 oneliner-error-empty = L'uniligne est vide.
-oneliner-error-line-break = Écrivez le nom et l'uniligne sur une seule ligne chacun.
+oneliner-error-line-break = Le nom et l'uniligne doivent tenir chacun sur une seule ligne.
 oneliner-error-name-too-long = Le nom est trop long.
 oneliner-error-line-too-long = L'uniligne est trop long.
 oneliner-error-cannot-register = Impossible de l'ajouter : { $reason }
@@ -32,7 +32,7 @@ oneliner-error-cannot-register = Impossible de l'ajouter : { $reason }
 ## ワンライナー: the messages of a run
 
 oneliner-not-registered = L'uniligne { $number } n'est pas défini.
-oneliner-ai-slot = Cet emplacement est un emplacement d'IA générative. Déplacez-le vers les paramètres de l'IA générative.
+oneliner-ai-slot = Cet emplacement est réservé à l'IA générative. Déplacez-le vers les paramètres de l'IA générative.
 oneliner-cannot-edit = Cette fenêtre n'est pas modifiable : l'uniligne n'est pas exécuté.
 oneliner-canceled = L'uniligne a été arrêté.
 oneliner-failed =
@@ -111,7 +111,7 @@ ai-confirm-command = Commande : { $command }
 ai-confirm-counts = Caractères : { $chars } / Lignes : { $lines } / { $size }
 ai-confirm-counts-at-least = Caractères : au moins { $chars } / Lignes : { $lines } / { $size }
 ai-confirm-large = Le texte est volumineux (plus de { $size }). Vérifiez que vous voulez vraiment tout envoyer. « { $button } » est sélectionné au départ.
-ai-confirm-secrets = Avertissement : lignes qui ressemblent à des secrets (clés API, jetons, clés privées, etc.) : { $count }. Elles sont affichées en partie masquées.
+ai-confirm-secrets = Avertissement : lignes susceptibles de contenir des secrets (clés API, jetons, clés privées, etc.) : { $count }. Elles sont affichées en partie masquées.
 ai-confirm-secret-line = Ligne { $line } ({ $kinds }) : { $text }
 ai-confirm-secret-separator = ,{" "}
 ai-confirm-secret-api-key = clé API (sk-)
@@ -126,14 +126,14 @@ ai-confirm-secret-jwt = JWT
 ai-confirm-secret-bearer = jeton Bearer
 ai-confirm-secret-url-password = mot de passe dans une URL
 ai-confirm-more-secrets = Autres lignes : { $count }
-ai-confirm-text = Texte à envoyer (début et fin ; les parties qui ressemblent à des secrets sont masquées)
+ai-confirm-text = Texte à envoyer (début et fin ; les parties susceptibles d'être des secrets sont masquées)
 ai-confirm-empty = (vide)
 ai-confirm-omitted = (lignes omises : { $count })
-ai-confirm-partly-checked = Le texte est volumineux : la recherche de lignes qui ressemblent à des secrets ne porte que sur une partie, au début. Le nombre de caractères indiqué est inférieur au nombre réel.
+ai-confirm-partly-checked = Le texte est volumineux : la recherche de secrets n'a porté que sur le début. Le nombre de caractères indiqué est inférieur au nombre réel.
 ai-confirm-tools-note = MATSU Editor ne peut pas vérifier que les options de cette commande désactivent réellement les outils de l'IA.
-ai-confirm-secrets-note = La recherche de lignes qui ressemblent à des secrets se fonde sur leur forme. Certains secrets ne sont pas détectés.
+ai-confirm-secrets-note = La recherche de secrets se fonde sur la forme du texte. Certains secrets ne sont pas détectés.
 ai-confirm-text-name = Texte à envoyer
-ai-confirm-secrets-name = Lignes qui ressemblent à des secrets
+ai-confirm-secrets-name = Lignes susceptibles de contenir des secrets
 
 ## 生成 AI: the window with instructions
 
@@ -142,9 +142,9 @@ ai-ask-instructions = Instructions (que faire)
 ai-ask-hint = Écrivez ce qu'il faut faire (ex. : Traduis en anglais)
 ai-ask-history = Instructions précédentes (cliquez pour insérer ; dans le champ vide, ↑ et ↓ permettent aussi de choisir)
 ai-ask-destinations = Destination
-ai-ask-lead = Les instructions et le texte sélectionné, réunis, sont envoyés tels quels sur l'entrée standard
+ai-ask-lead = Les instructions et le texte sélectionné sont réunis, puis envoyés tels quels sur l'entrée standard
 ai-ask-lead-empty = Les instructions sont vides. Saisissez-les pour voir ici ce qui sera envoyé (pour l'instant, seul le texte sélectionné est affiché)
-ai-ask-lead-document = Les instructions et tout le document, réunis, sont envoyés tels quels sur l'entrée standard
+ai-ask-lead-document = Les instructions et tout le document sont réunis, puis envoyés tels quels sur l'entrée standard
 ai-ask-lead-empty-document = Les instructions sont vides. Saisissez-les pour voir ici ce qui sera envoyé (pour l'instant, seul le document entier est affiché)
 ai-ask-instructions-name = Instructions
 ai-ask-history-name = Instructions précédentes
@@ -215,7 +215,7 @@ database-no-default =
     La connexion à la base de données à utiliser n'est pas définie.
     { $path }
     Dans ce fichier, écrivez dans Default= de la section [Database] la partie « nom » d'une section [Connection.nom].
-    Pour seulement choisir une connexion et exécuter, utilisez « { $command } » du menu Outils.
+    Si vous souhaitez simplement choisir une connexion et exécuter une requête, utilisez « { $command } » du menu Outils.
 database-cannot-use =
     La connexion est inutilisable.
     { $path }
@@ -224,7 +224,7 @@ database-problem-name = Le nom de connexion { $name } n'est pas utilisable.
 database-problem-kind = Kind={ $value } de la connexion { $name } est un type inconnu.
 database-problem-encoding = Le nom d'encodage { $value } de la connexion { $name } est inconnu.
 database-problem-no-command = La connexion { $name } n'a pas de Command=.
-database-problem-no-default = La connexion de Default={ $name } n'est pas dans le fichier.
+database-problem-no-default = La connexion indiquée par Default={ $name } ne figure pas dans le fichier.
 database-example-question =
     Le fichier de paramètres des connexions aux bases de données n'existe pas.
     { $path }
@@ -234,14 +234,14 @@ database-example-dont-create = Ne pas créer
 database-example-made =
     Le fichier a été créé.
     { $path }
-    Choisissez la connexion à utiliser et écrivez son nom dans Default= de [Database]. Les exemples n'ont pas été vérifiés avec les vrais clients : corrigez les noms d'hôte, de base de données, etc. N'écrivez pas de mot de passe.
+    Choisissez la connexion à utiliser et écrivez son nom dans Default= de [Database]. Les exemples n'ont pas été vérifiés avec les logiciels clients eux-mêmes : corrigez les noms d'hôte, de base de données, etc. N'écrivez pas de mot de passe.
 database-example-failed =
     Impossible de créer le fichier.
     { $path }
     { $reason }
 database-choose-title = Choisir une connexion et exécuter sur la base de données
 database-choose-message = Choisissez la connexion à utiliser.
-database-choose-password = (un mot de passe semble y être écrit : { $word }. Exécution impossible)
+database-choose-password = (la commande semble contenir un mot de passe : { $word }. Exécution impossible)
 database-choose-problems = Certaines connexions sont inutilisables. { $problems }
 database-choose-row-name = { $name }, { $kind }, { $command }
 database-choose-none =
@@ -249,8 +249,8 @@ database-choose-none =
     { $path }
     Écrivez une section [Connection.nom] dans ce fichier.
 database-password =
-    Un mot de passe semble être écrit dans la commande de la connexion { $name } ({ $word }).
-    N'écrivez pas le mot de passe dans la commande : confiez-le au mécanisme du client (~/.pgpass, mysql_config_editor, Oracle Wallet, gcloud auth, authentification intégrée de Windows, etc.). La commande n'est pas exécutée.
+    La commande de la connexion { $name } semble contenir un mot de passe ({ $word }).
+    N'écrivez pas le mot de passe dans la commande : utilisez plutôt le mécanisme d'authentification du client (~/.pgpass, mysql_config_editor, Oracle Wallet, gcloud auth, authentification intégrée de Windows, etc.). La commande n'est pas exécutée.
 database-save-question =
     { $title }
     a été modifié. Voulez-vous l'enregistrer avant de l'exécuter sur la base de données ?

@@ -62,19 +62,17 @@ macro-cannot-choose-file = Impossible de choisir un fichier : { $reason }
 
 macro-started = La macro { $name } démarre
 macro-ended = Macro { $name } : { $result }
-macro-result-timed-out = Arrêtée : délai dépassé ({ $seconds } s)
-macro-result-stopped = Arrêtée
-macro-result-ended = Terminée normalement (code de sortie 0)
-macro-result-failed = Terminée avec une erreur (code de sortie { $code })
-macro-result-crashed = Terminée anormalement ({ $status })
+macro-result-timed-out = Exécution arrêtée : délai dépassé ({ $seconds } s)
+macro-result-stopped = Exécution arrêtée
+macro-result-ended = Exécution terminée normalement (code de sortie 0)
+macro-result-failed = Exécution terminée avec une erreur (code de sortie { $code })
+macro-result-crashed = Exécution terminée anormalement ({ $status })
 macro-result-no-python = { $result }. Python est introuvable. Vérifiez qu'il est installé
 macro-key-stopped = La macro clavier s'est arrêtée à l'appel { $count } ({ $name })
 macro-key-stopped-because = La macro clavier s'est arrêtée à l'appel { $count } ({ $name }) : { $reason }
 
 ## Texts of MATSU Editor: why a plugin does not run
-
 ## 「有効にする」 is settings-plugin-enable-one, 「プラグインを有効にする」 is settings-plugin-enable, and OK is the button of the
-
 ## settings
 
 plugin-waiting = Attente d'un plugin
@@ -92,12 +90,11 @@ plugin-stopped = Arrêté après des échecs répétés. Appuyez de nouveau sur 
 plugin-stopped-short = Arrêté après des échecs répétés
 plugin-call-running = L'appel précédent n'est pas encore terminé
 plugin-handler-outside = { $handler } est en dehors du dossier du plugin. Seuls les fichiers de ce dossier peuvent être exécutés
-plugin-file-not-agreed = { $path } n'est plus le fichier que vous avez accepté. Appuyez de nouveau sur « Activer »
+plugin-file-not-agreed = { $path } a changé depuis que vous avez donné votre accord. Appuyez de nouveau sur « Activer »
 plugin-files-too-large = Impossible de transmettre les fichiers du plugin : ils dépassent { $size } Mio
 plugin-files-too-many = Impossible de transmettre les fichiers du plugin : ils sont trop nombreux
 
 ## Texts of MATSU Editor: the call of a plugin, in the panel, the status bar and the outline
-
 ## $name: the name of the plugin; $jack: the event, or Command; $handler: the file of the handler
 
 plugin-busy = Plugin { $name } : exécution impossible pendant qu'un autre plugin ou une macro s'exécute
@@ -113,9 +110,7 @@ plugin-ended-early = Plugin { $name } : arrêté avant la fin
 plugin-now-stopped = Ce plugin a été arrêté après des échecs répétés. Appuyez de nouveau sur « Activer » pour le rétablir
 
 ## Texts of MATSU Editor: why a ZIP file of a plugin is not installed
-
 ## They stand after a line of settings-plugin-zip-not-installed or settings-plugin-zip-not-unpacked.
-
 ## $name: a path in the ZIP file
 
 plugin-zip-not-zip = Impossible de le lire comme un fichier ZIP

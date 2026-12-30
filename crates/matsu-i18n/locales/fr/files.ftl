@@ -27,7 +27,7 @@ files-open-big-no = Ne pas ouvrir(N)
 files-open-whole-question =
     '{ $path }'
     est un fichier de { $size } Mo en { $encoding }.
-files-open-whole-cost = Cet encodage ne peut pas être lu par plages : le fichier entier sera lu et converti. L'opération prend du temps et utilise 2 à 3 fois la taille du fichier en mémoire. Voulez-vous le lire ?
+files-open-whole-cost = Avec cet encodage, le fichier ne peut pas être lu par parties : il sera lu et converti en entier. L'opération prend du temps et utilise 2 à 3 fois la taille du fichier en mémoire. Voulez-vous le lire ?
 files-open-whole-yes = Lire(Y)
 files-open-changed-meanwhile = Le document a été modifié pendant la lecture : { $path } n'a pas été ouvert
 files-reload-question =
@@ -78,7 +78,7 @@ files-save-backup-running = Sauvegarde de { $name } (Échap pour arrêter)
 files-save-backup-progress = Sauvegarde de { $name } { $percent } % ({ $done } / { $total } Mo) (Échap pour arrêter)
 files-save-stopped = L'enregistrement a été arrêté
 files-save-running = Indisponible pendant l'enregistrement (Échap pour arrêter)
-files-save-dialog-open = Les paramètres d'un autre enregistrement sous un nouveau nom sont en cours de sélection
+files-save-dialog-open = Une autre boîte de dialogue « Enregistrer sous » est déjà ouverte
 files-save-not-needed = Rien à enregistrer : aucune modification
 files-save-done = Enregistré dans { $path }
 files-save-note-substituted =
@@ -105,8 +105,8 @@ files-changed-outside =
 files-save-restored-question = Voulez-vous écraser le fichier avec le contenu non enregistré de la dernière session ?
 files-save-restored-yes = Écraser(Y)
 files-save-eol-question =
-    Les fins de ligne sont mélangées.
-    Voulez-vous toutes les convertir en { $name }, la fin de ligne à la saisie actuelle ?
+    Les fins de ligne sont incohérentes.
+    Voulez-vous toutes les convertir en { $name }, la fin de ligne utilisée à la saisie ?
 files-save-eol-unify = Convertir(Y)
 files-save-eol-keep = Enregistrer tel quel(N)
 files-save-unmappable-question =
@@ -129,7 +129,7 @@ files-save-error-no-space =
     L'espace libre sur le disque est insuffisant (nécessaire : jusqu'à { $needed } Mio ; libre : { $available } Mio)
     Le fichier d'origine n'a pas changé
 files-save-error-no-temp =
-    Impossible d'enregistrer, car aucun fichier temporaire ne peut être créé dans le dossier de ce fichier (cet enregistrement n'écrit jamais dans le fichier d'origine, comme pour un fichier très volumineux ou l'écriture d'octets)
+    Impossible d'enregistrer, car aucun fichier temporaire ne peut être créé dans le dossier de ce fichier (ce mode d'enregistrement n'écrit jamais directement dans le fichier d'origine, comme pour un fichier très volumineux ou l'écriture d'octets)
     Le fichier d'origine n'a pas changé. Enregistrez sous un autre nom
 files-save-error-put-back =
     L'écriture a échoué ({ $cause })
@@ -158,7 +158,7 @@ files-write-error = Une erreur s'est produite pendant l'écriture du fichier.
 
 files-backup-question =
     Une sauvegarde va être créée avant la modification du fichier.
-    Continuer ?  [Non(N)] enregistre sans créer de sauvegarde : le fichier est écrasé (ou enregistré sous le nouveau nom).
+    Voulez-vous créer cette sauvegarde ?  [Non(N)] enregistre sans la créer : le fichier est écrasé (ou enregistré sous le nouveau nom).
 files-backup-to-trash = La sauvegarde créée sera placée dans la corbeille.
 files-backup-bad-path =
     Une erreur s'est produite lors de la création du chemin de la sauvegarde.
@@ -194,7 +194,7 @@ files-watch-reload = Voulez-vous le recharger ?
 files-watch-button-reload = Recharger(R)
 files-watch-button-close = Fermer(C)
 files-watch-button-auto-load = Désormais, recharger si non modifié(L)
-files-watch-button-notify = Désormais, seulement un message(M)
+files-watch-button-notify = Désormais, afficher seulement un message(M)
 files-watch-button-stop = Ne plus surveiller les changements(N)
 files-watch-updated = ★Fichier mis à jour à { $time }
 
@@ -239,9 +239,9 @@ files-unsaved-clear-question = Voulez-vous supprimer le contenu conservé jusqu'
 files-unsaved-clear-delete = Supprimer
 files-unsaved-clear-keep = Conserver
 files-unsaved-copy-failed = Certaines copies de documents non enregistrés ne peuvent pas être écrites ou supprimées.
-files-unsaved-locked = Les documents non enregistrés ne sont pas conservés : un autre MATSU Editor utilise le dossier.
+files-unsaved-locked = Les documents non enregistrés ne sont pas conservés : une autre instance de MATSU Editor utilise le dossier.
 files-unsaved-no-folder = Le dossier de conservation des documents non enregistrés est inutilisable.
-files-unsaved-clear-failed = Impossible de supprimer les copies conservées : un autre MATSU Editor utilise le dossier, ou il est inutilisable.
+files-unsaved-clear-failed = Impossible de supprimer les copies conservées : une autre instance de MATSU Editor utilise le dossier, ou celui-ci est inutilisable.
 files-unsaved-too-big = Contenu non enregistré trop volumineux : il n'est pas conservé.
 files-unsaved-restored =
     { $count ->
@@ -269,7 +269,7 @@ files-shell-failed = Impossible d'ouvrir : { $reason }
 files-shell-tab-failed = Impossible de démarrer le shell : { $reason }
 files-settings-problems = matsu.ini : { $first } (et { $count } de plus)
 files-tag-jump-failed = Saut de tag impossible
-files-tag-jump-back-failed = Retour de saut de tag impossible
+files-tag-jump-back-failed = Impossible de revenir avant le saut de tag
 files-reconvert-failed = Reconversion impossible : { $reason }
 files-pane-macro-running = Impossible d'annuler ce fractionnement : une macro s'exécute dans cette partie
 files-no-profile-place = Il n'y a pas d'emplacement pour la liste des profils
@@ -279,9 +279,9 @@ files-codes-character = Caractère :
 
 preview-caption = Aperçu : { $title }
 preview-header = Aperçu { $format } : { $name }
-preview-header-too-large = {" "}(Pas d'aperçu : fichier trop volumineux. Les fichiers sont affichés jusqu'à { $max } Mio)
+preview-header-too-large = {" "}(Pas d'aperçu : fichier trop volumineux. Seuls les fichiers de { $max } Mio ou moins sont affichés)
 preview-header-cut = {" "}(Fichier volumineux : seuls les { $size } premiers Kio sont affichés)
-preview-too-large = Pas d'aperçu : fichier trop volumineux (les fichiers sont affichés jusqu'à { $max } Mio).
+preview-too-large = Pas d'aperçu : fichier trop volumineux (seuls les fichiers de { $max } Mio ou moins sont affichés).
 
 ## Editing: the message boxes and the status bar
 
@@ -297,7 +297,7 @@ edit-merged =
         [one] { $count } ligne répétée a été supprimée.
        *[other] { $count } lignes répétées ont été supprimées.
     }
-edit-nothing-to-merge = Aucune ligne répétée consécutive n'a été trouvée.
+edit-nothing-to-merge = Aucune ligne identique à la précédente n'a été trouvée.
 edit-unindent-selection-only = ★Retrait négatif : seulement avec une sélection
 
 ## The right-click menu of the help for keywords

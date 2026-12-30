@@ -49,7 +49,6 @@ defaults-menu-ai = IA générative
 defaults-menu-ai-plain = Envoyer tel quel
 
 ## MATSU's own: the names in a date and a time, which Sakura Editor asks Windows for. The first letter of the last two
-
 ## stands for them where the format has one `t`.
 
 defaults-weekday-sunday = dimanche

@@ -53,15 +53,15 @@ outline-title-erlang = Fonctions Erlang
 outline-name-def-pos = (définition)
 outline-name-unnamed = (sans nom)
 outline-name-undefined = nom indéfini
-outline-name-python-class = Classe
+outline-name-python-class = (classe)
 outline-name-no-title = (Sans titre)
-outline-append-declare = (déclaration)
-outline-append-class = classe
-outline-append-struct = structure
-outline-append-enum = énumération
-outline-append-union = union
-outline-append-namespace = espace de noms
-outline-append-interface = interface
+outline-append-declare = {"\u00A0"}(déclaration)
+outline-append-class = (classe)
+outline-append-struct = (structure)
+outline-append-enum = (énumération)
+outline-append-union = (union)
+outline-append-namespace = (espace de noms)
+outline-append-interface = (interface)
 outline-append-global = Global
 
 ## アウトライン解析: the remarks
@@ -110,12 +110,12 @@ diff-other-window = Autre fichier en cours d'édition
 diff-button-browse = Parcourir(R)...
 diff-check-case = Ignorer la casse(C)
 diff-check-space = Ignorer les espaces(W)
-diff-check-space-change = Ignorer les changements d'espaces(B)
+diff-check-space-change = Ignorer les variations du nombre d'espaces(B)
 diff-check-blank-lines = Ignorer les lignes vides(L)
 diff-check-tab-space = Convertir les tabulations en espaces(T)
-diff-own-is = Le fichier édité est...
-diff-radio-new = Nouveau fichier(N)
-diff-radio-old = Ancien fichier(D)
+diff-own-is = Le fichier en cours d'édition est :
+diff-radio-new = Le nouveau fichier(N)
+diff-radio-old = L'ancien fichier(D)
 diff-jump = Lors du passage à la différence suivante (précédente)
 diff-check-notify = Afficher un message si rien n'est trouvé(M)
 diff-check-wrap = Reprendre depuis le début (la fin)(Z)
@@ -178,46 +178,46 @@ history-edit-message = Modifiez le texte.
 ## 履歴とお気に入りの管理: the messages
 
 history-confirm-all-files =
-    L'historique des fichiers récents va être supprimé.
+    L'historique des fichiers récents va être effacé.
     Continuer ?
     {""}
 history-confirm-all-folders =
-    L'historique des dossiers récents va être supprimé.
+    L'historique des dossiers récents va être effacé.
     Continuer ?
     {""}
 history-confirm-all-except =
-    L'historique des exclusions récentes de fichiers et de dossiers va être supprimé.
+    L'historique des exclusions récentes de fichiers et de dossiers va être effacé.
     Continuer ?
     {""}
 history-confirm-all-search =
-    L'historique des recherches récentes va être supprimé.
+    L'historique des recherches récentes va être effacé.
     Continuer ?
     {""}
 history-confirm-all-replace =
-    L'historique des remplacements récents va être supprimé.
+    L'historique des remplacements récents va être effacé.
     Continuer ?
     {""}
 history-confirm-all-grep-file =
-    L'historique des fichiers Grep récents va être supprimé.
+    L'historique des fichiers Grep récents va être effacé.
     Continuer ?
     {""}
 history-confirm-all-grep-folder =
-    L'historique des dossiers Grep récents va être supprimé.
+    L'historique des dossiers Grep récents va être effacé.
     Continuer ?
     {""}
 history-confirm-all-command =
-    L'historique des commandes récentes va être supprimé.
+    L'historique des commandes récentes va être effacé.
     Continuer ?
     {""}
 history-confirm-all-cur-dir =
-    L'historique des répertoires courants récents va être supprimé.
+    L'historique des répertoires courants récents va être effacé.
     Continuer ?
     {""}
 history-confirm-non-favorites-files =
-    L'historique des fichiers récents va être supprimé, sauf les favoris.
+    L'historique des fichiers récents va être effacé, sauf les favoris.
     Continuer ?
 history-confirm-non-favorites-folders =
-    L'historique des dossiers récents va être supprimé, sauf les favoris.
+    L'historique des dossiers récents va être effacé, sauf les favoris.
     Continuer ?
 history-confirm-missing-files =
     Les chemins inexistants vont être supprimés de l'historique des fichiers récents.
@@ -233,7 +233,7 @@ history-confirm-missing-cur-dir =
     Continuer ?
 history-refreshed = L'historique ({ $lists }) a été mis à jour : les modifications en cours ont été abandonnées et la liste a été réaffichée.
 history-separator = {", "}
-history-except-full = La liste d'exclusion est pleine : l'ajout n'a pas pu être fait.
+history-except-full = La liste d'exclusion est pleine : ajout impossible.
 history-code-change-question =
     { $path }
     Ce fichier va être ouvert avec l'encodage { $new }, mais il a été ouvert la dernière fois avec un autre encodage, { $old }.
@@ -302,24 +302,24 @@ outline-plugin-unavailable = Le plugin de cette structure n'est pas utilisable p
 outline-no-settings-folder = L'emplacement du fichier de paramètres est inconnu
 outline-unify-question =
     La position d'ancrage de cette fenêtre va être copiée dans les paramètres communs et dans ceux de tous les types de fichiers.
-    (L'état des autres fenêtres ouvertes sera aussi unifié.)
+    (La même disposition sera aussi appliquée aux autres fenêtres ouvertes.)
     {""}
 diff-still-scanning =
     { $what ->
-        [own-window] La recherche des sauts de ligne dans le texte de cette fenêtre
-        [other-window] La recherche des sauts de ligne dans le texte à comparer
-       *[other-file] La recherche des sauts de ligne dans le fichier à comparer
-    } n'est pas terminée : DIFF ne peut pas s'exécuter. Réessayez une fois qu'elle est terminée.
+        [own-window] Le texte de cette fenêtre
+        [other-window] Le texte à comparer
+       *[other-file] Le fichier à comparer
+    } n'est pas encore entièrement lu : DIFF ne peut pas s'exécuter. Réessayez une fois la lecture terminée.
 diff-too-big =
     { $what ->
         [own-window] Le texte de cette fenêtre
         [other-window] Le texte à comparer
        *[other-file] Le fichier à comparer
-    } est trop volumineux ({ $size } Mo, limite : { $limit } Mo) : DIFF ne peut pas s'exécuter. Les deux textes doivent être lus entièrement en mémoire pour trouver les différences.
+    } est trop volumineux ({ $size } Mo, limite : { $limit } Mo) : DIFF ne peut pas s'exécuter. Pour trouver les différences, les deux textes doivent être chargés entièrement en mémoire.
 diff-text-changed = Le document a changé pendant DIFF : les différences ne sont pas affichées
 diff-compare-own-file = Fichier source : { $file }
 diff-compare-list-name = Fichier à comparer
-diff-compare-scanning = La recherche des sauts de ligne n'est pas terminée dans une des fenêtres : la comparaison est impossible. Réessayez une fois qu'elle est terminée.
+diff-compare-scanning = Le texte d'une des fenêtres n'est pas encore entièrement lu : la comparaison est impossible. Réessayez une fois la lecture terminée.
 diff-compare-failed = Comparaison impossible : { $reason }
 history-tabs-name = Historique à afficher
 history-list-name = Liste

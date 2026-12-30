@@ -39,14 +39,14 @@
 | 中断、中止 | stop | arrêter | 日本語の Annuler（取り消し）と分ける |
 | 元に戻す、やり直し | undo、redo | annuler、rétablir | |
 | キャンセル、取り消し | cancel | annuler | Windows でも「元に戻す」と同じ語 |
-| 削除 | delete | supprimer | プラグインの登録を外すときは retirer。effacer は、履歴や欄を空にすること |
+| 削除 | delete | supprimer | プラグインの登録を外すときは retirer。effacer は、履歴の全部や欄を空にすること。履歴の 1 つを消すのは supprimer |
 | 保存、上書き保存 | save | enregistrer | |
 | 上書き | overwrite | écraser、remplacer | 入力のモードは refrappe。ステータスバーは RFP |
 | 開き直す、再読み込み（再ロード） | Re-Open、reload | rouvrir、recharger | |
 | 控え、一時の控え | copy、temporary copy | copie、copie temporaire | バックアップの設定で作るものは sauvegarde |
 | 参照（ボタン） | Browse | Parcourir | |
 | 登録（一覧に足す） | register | ajouter | enregistrer は「保存」と読める |
-| 登録済み、未登録（マクロ、ワンライナー、生成 AI の送り先） | registered、unregistered | défini、non défini | 番号の枠に中身があるかどうか |
+| 登録済み、未登録（マクロ、ワンライナー、生成 AI の送り先） | registered、unregistered | défini、non défini | 番号の枠に中身があるかどうか。枠は emplacement、番号だけのときは numéro |
 | 排他制御 | Exclusive | verrouillage | ファイルのロック |
 | インデント、逆インデント | indent、unindent | retrait、retrait négatif | VS Code と同じ語 |
 | マージ（重複行の削除） | merge | supprimer les lignes répétées | fusionner は行をつなぐことに読める |
@@ -57,6 +57,8 @@
 | 機能、関数名（マクロ） | function、macro function | fonction、fonction de macro | |
 | キーマクロ | key macro | macro clavier | |
 | 入力補完 | Input Completion | complétion | |
+| 候補（入力補完） | candidate | suggestion | タグジャンプの候補は candidat |
+| キーワードヘルプ | Keyword Help | aide sur les mots-clés | |
 | 強調キーワード | Keyword Highlight | mots-clés colorés | 1 つのまとまりは jeu de mots-clés |
 | 辞書、単語ファイル | dictionary、lexicon file | dictionnaire、fichier de mots | |
 | 支援 | Support | Assistance | |
@@ -65,13 +67,15 @@
 | 段（印刷） | column | colonne | |
 | 印刷ページ設定 | Page Setup | Mise en page | |
 | 常駐 | resident | résident | |
+| 別のマツエディタ | another MATSU Editor | une autre instance de MATSU Editor | 同時に動いているもう 1 つ |
+| Shift、Ctrl、Alt | Shift、Ctrl、Alt | Maj、Ctrl、Alt | Shift Out などの制御文字の名前は別 |
 | 枠（ワンライナー、生成 AI） | slot | emplacement | |
 | プラグイン、ジャック | plugin、jack | plugin、point d'accroche | |
 | フォルダー、カレントフォルダー、カレントディレクトリ | folder、current folder、Current Directory | dossier、dossier actuel、répertoire courant | 外部コマンドの作業場所だけ répertoire |
 | ワンライナー | one-liner | uniligne | 男性名詞 |
 | 生成 AI、プロンプト | generative AI、prompt | IA générative、invite | |
 | シェル | shell | shell | |
-| 秘密、トークン | secret、token | secret、jeton | |
+| 秘密、トークン | secret、token | secret、jeton | 「秘密に見える行」は lignes susceptibles de contenir des secrets |
 | 送り先 | destination | destination | |
 | 指示、ひな形 | instructions、template | instructions、modèle | |
 | 結果の置き場所 | place of the result | emplacement du résultat | |

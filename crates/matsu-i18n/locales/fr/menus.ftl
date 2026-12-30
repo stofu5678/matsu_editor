@@ -20,7 +20,7 @@ menus-outline-float = Fenêtre flottante(F)
 menus-outline-no-docking = Interdire l'ancrage(I)
 menus-outline-sync = Synchroniser la position d'ancrage(S)
 menus-outline-inherit-common = Hériter la position d'ancrage des paramètres communs(C)
-menus-outline-inherit-type = Hériter la position d'ancrage du type de fichier(Y)
+menus-outline-inherit-type = Hériter la position d'ancrage des paramètres du type(Y)
 menus-outline-unify = Unifier les paramètres hérités(U)
 
 ## The tab bar and its list

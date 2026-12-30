@@ -21,8 +21,8 @@ settings-macro-on-save = Avant l'enregistrement(&S)
 settings-macro-list-number = N°
 settings-macro-list-name = Nom de la macro
 settings-macro-list-file = Nom du fichier
-settings-macro-list-reload = Recharger à l'exécution
-settings-macro-list-auto-run = Exécution auto
+settings-macro-list-reload = Recharger
+settings-macro-list-auto-run = Exéc. auto
 settings-macro-choose-dir = Sélectionner le dossier des macros
 
 ## プラグイン (the dialog IDD_PROP_PLUGIN)
@@ -30,7 +30,7 @@ settings-macro-choose-dir = Sélectionner le dossier des macros
 settings-plugin-enable = Activer les plugins(&E)
 settings-plugin-open-folder = Ouvrir le dossier(&F)
 settings-plugin-search-new = Ajouter de nouveaux plugins(&I)
-settings-plugin-install-zip = Installer un plugin ZIP(&Z)
+settings-plugin-install-zip = Installer depuis un fichier ZIP(&Z)
 settings-plugin-list = Liste des plugins
 settings-plugin-remove = Retirer(&R)
 settings-plugin-option = Paramètres(&P)
@@ -55,7 +55,7 @@ settings-plugin-cannot-create-folder = Impossible de créer le dossier des plugi
 settings-plugin-no-folder = Le dossier des plugins n'existe pas
 settings-plugin-nothing-new = Aucun nouveau plugin trouvé
 settings-plugin-canceled = Annulé
-settings-plugin-remove-question = Voulez-vous retirer { $folder } ?
+settings-plugin-remove-question = Voulez-vous retirer { $folder } de la liste ?
 settings-plugin-same-id-question =
     Le même plugin est installé sous un autre nom. Voulez-vous l'écraser ?
     Oui → utiliser le nouveau « { $new } »
@@ -91,7 +91,7 @@ settings-macro-list = Macros définies
 
 settings-plugin-enable-one = Activer(&V)
 settings-plugin-disable-one = Désactiver(&N)
-settings-plugin-run-test = Exécuter un essai(&T)
+settings-plugin-run-test = Tester(&T)
 settings-plugin-list-id = ID
 settings-plugin-agreed = Fichiers acceptés
 settings-plugin-state-enabled = Activé
@@ -124,8 +124,8 @@ settings-plugin-files-unreadable =
     Raison : { $reason }
 settings-plugin-files-changed = Les fichiers du plugin ont changé pendant votre vérification. Appuyez de nouveau sur « Activer »
 settings-plugin-test-no-window = Il n'y a pas de fenêtre de document où exécuter le plugin
-settings-plugin-test-not-enabled = « Activer les plugins » n'est pas coché. Cochez-le, enregistrez avec OK, puis réessayez
-settings-plugin-test-not-saved = Enregistrez « Activer les plugins » avec OK, puis réessayez
+settings-plugin-test-not-enabled = La case « Activer les plugins » n'est pas cochée. Cochez-la, cliquez sur OK pour enregistrer, puis réessayez
+settings-plugin-test-not-saved = Cliquez sur OK pour enregistrer « Activer les plugins », puis réessayez
 settings-plugin-confirm-name = Nom : { $value }
 settings-plugin-confirm-author = Auteur : { $value }
 settings-plugin-confirm-version = Version : { $value }
@@ -139,7 +139,7 @@ settings-plugin-confirm-item = • { $text }
 settings-plugin-confirm-language = { $language } ({ $interpreter })
 settings-plugin-confirm-unknown-language = Type inconnu de MATSU Editor (.{ $extension })
 settings-plugin-confirm-warning = Ce plugin s'exécute avec vos droits, sans aucune restriction. N'activez que des plugins qui viennent d'une source de confiance.
-settings-plugin-when-command = Quand vous le choisissez dans un menu, la barre d'outils ou au clavier (seulement dans ce cas)
+settings-plugin-when-command = Uniquement lorsque vous le choisissez dans un menu, dans la barre d'outils ou au clavier
 settings-plugin-when-editor-start = Automatiquement à l'ouverture d'une fenêtre
 settings-plugin-when-editor-end = Automatiquement à la fermeture d'une fenêtre
 settings-plugin-when-document-open = Automatiquement après l'ouverture d'un fichier
@@ -148,7 +148,7 @@ settings-plugin-when-before-save = Automatiquement avant l'enregistrement d'un f
 settings-plugin-when-after-save = Automatiquement après l'enregistrement d'un fichier
 settings-plugin-when-outline = Lors de l'analyse de la structure
 settings-plugin-when-smart-indent = Automatiquement après la saisie d'un saut de ligne, etc.
-settings-plugin-when-complement = Lors de la recherche de candidats de complétion
+settings-plugin-when-complement = Lors de la recherche de suggestions de complétion
 settings-plugin-when-unknown = (la définition n'indique pas quand)
 
 ## シェル
@@ -158,20 +158,20 @@ settings-terminal-shell = Ligne de commande(&C) :
 settings-terminal-example-windows = Exemple : cmd.exe /K title "MATSU Editor"    pwsh.exe -NoLogo
 settings-terminal-example-unix = Exemple : /bin/zsh -l    /usr/bin/fish --login
 settings-terminal-shell-note =
-    Écrivez le programme et ses arguments comme sur une ligne de commande.
-    Si elle est vide, le shell par défaut de l'environnement est utilisé
+    Indiquez le programme et ses arguments comme sur une ligne de commande.
+    Si ce champ est vide, le shell par défaut de l'environnement est utilisé
     (PowerShell sous Windows, le shell de connexion sous macOS et Linux).
     Sous macOS et Linux, ~ et $HOME ne sont pas développés.
 settings-terminal-group-scrollback = Historique de défilement
 settings-terminal-scrollback = Lignes à conserver(&L) :
-settings-terminal-scrollback-note = De 0 à 50000 lignes. Chaque onglet utilise environ 29 Mo de mémoire pour 10 000 lignes.
+settings-terminal-scrollback-note = De 0 à 50000 lignes. Chaque onglet utilise environ 29 Mo de mémoire pour 10000 lignes.
 settings-terminal-new-tabs-note =
     Le shell et le nombre de lignes s'appliquent aux onglets de shell ouverts à partir de maintenant.
     Les onglets déjà ouverts ne changent pas.
 settings-terminal-group-keyboard = Clavier
 settings-terminal-option-as-meta = Utiliser Option comme Meta(&M)
 settings-terminal-option-as-meta-note =
-    Activé : Option et une touche envoient ESC et cette touche.
+    Activé : Option + une touche envoie ESC suivi de cette touche.
     Désactivé : le caractère obtenu avec Option est saisi.
 settings-terminal-problem-quote = Un guillemet n'est pas fermé. En l'état, le shell par défaut sera utilisé.
 settings-terminal-problem-no-program = Il n'y a pas de programme. En l'état, le shell par défaut sera utilisé.
@@ -226,7 +226,7 @@ settings-ai-template-claude-code = Claude Code
 settings-ai-template-codex-cli = Codex CLI
 settings-ai-put-template = Insérer le modèle(&I)
 settings-ai-template-note =
-    Le modèle met un exemple dans la commande et règle l'emplacement du résultat sur « Insérer à la ligne suivante ». Il ne contient pas d'instructions.
+    Le modèle insère un exemple dans « Commande » et règle l'emplacement du résultat sur « Insérer à la ligne suivante ». Il ne contient pas d'instructions.
     Le texte sélectionné est transmis tel quel comme invite sur l'entrée standard.
     Le contenu du modèle peut changer selon la version de l'outil d'IA.
 settings-ai-log-note =
@@ -237,7 +237,7 @@ settings-ai-list = Destinations d'IA générative
 settings-ai-list-number = N°
 settings-ai-list-name = Nom
 settings-ai-list-command = Commande
-settings-ai-list-output = Résultat
+settings-ai-list-output = Emplacement du résultat
 settings-ai-list-ask = Confirmation
 settings-ai-ask-yes = Oui
 settings-ai-ask-no = Non

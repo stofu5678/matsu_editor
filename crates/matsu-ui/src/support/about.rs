@@ -109,9 +109,11 @@ impl AboutInfo {
 
     /// The description under the version text (`IDS_ABOUT_DESCRIPTION`), in the words the user
     /// chose (2026-10-17). The license comes from Cargo ("MIT OR Apache-2.0"), written with a
-    /// lower-case "or" as the user wrote it.
+    /// lower-case "or" as the user wrote it, in the language of the program.
     pub(crate) fn description(&self) -> String {
-        let license = self.license.replace(" OR ", " or ");
+        let license = self
+            .license
+            .replace(" OR ", &format!(" {} ", tr!("windows-about-or")));
         // the end of the last line: a language file cannot have it
         tr!("windows-about-description", license = license) + "\n"
     }

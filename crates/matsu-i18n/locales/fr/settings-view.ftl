@@ -9,11 +9,11 @@
 settings-general-group-cursor = Curseur
 settings-general-free-caret = Curseur libre(&F)
 settings-general-stops-both-ends-word =
-    En se déplaçant par mot,
-    s'arrêter à chaque extrémité(&B)
+    Déplacement mot par mot :
+    s'arrêter au début et à la fin(&B)
 settings-general-stops-both-ends-paragraph =
-    En se déplaçant par paragraphe,
-    s'arrêter à chaque extrémité(&P)
+    Déplacement paragraphe par paragraphe :
+    s'arrêter au début et à la fin(&P)
 settings-general-no-move-activate-by-mouse =
     Ne pas déplacer le curseur en cliquant
     pour activer la fenêtre(&O)
@@ -52,18 +52,18 @@ settings-general-clear-mru-file = Effacer l'historique(&C)...
 settings-general-max-mru-folder = Nombre max. de dossiers(&X)
 settings-general-clear-mru-folder = Effacer l'historique(&L)...
 settings-general-clear-mru-file-question =
-    L'historique des fichiers récents va être supprimé.
+    L'historique des fichiers récents va être effacé.
     Continuer ?
     {""}
 settings-general-clear-mru-file-done =
-    L'historique des fichiers récents a été supprimé.
+    L'historique des fichiers récents a été effacé.
     {""}
 settings-general-clear-mru-folder-question =
-    L'historique des dossiers récents va être supprimé.
+    L'historique des dossiers récents va être effacé.
     Continuer ?
     {""}
 settings-general-clear-mru-folder-done =
-    L'historique des dossiers récents a été supprimé.
+    L'historique des dossiers récents a été effacé.
     {""}
 
 ## ウィンドウ (the dialog IDD_PROP_WIN)
@@ -159,7 +159,7 @@ settings-toolbar-unknown-row = ------ inconnu ------
 
 settings-tab-bar = Afficher la barre d'onglets(&D)
 settings-tab-group-mode = Mode de fonctionnement
-settings-tab-grouped = Regrouper les fenêtres en un groupe d'onglets(&B)
+settings-tab-grouped = Réunir les fenêtres dans un même groupe d'onglets(&B)
 settings-tab-retain-empty = Garder un document (Sans titre) après la fermeture du dernier fichier(&R)
 settings-tab-close-one-win = Le bouton de fermeture de la fenêtre ne ferme que le fichier actif(&C)
 settings-tab-open-new-win = Ouvrir une nouvelle fenêtre lors d'un lancement externe(&O)
@@ -223,7 +223,7 @@ settings-main-menu-set-key = Définir(&G)
 settings-main-menu-unknown-row = (inconnu) { $text }
 settings-main-menu-import-title = Importer les paramètres du menu principal
 settings-main-menu-import-choose = Importer
-settings-tab-blocked = Impossible de changer l'affichage des onglets pendant la lecture d'un fichier
+settings-tab-blocked = Impossible d'afficher ou de masquer les onglets pendant la lecture d'un fichier
 settings-custom-menu-key = Touche d'accès(&Y)
 settings-custom-menu-set-key = Définir(&G)
 settings-custom-menu-unknown-row = (inconnu) { $text }

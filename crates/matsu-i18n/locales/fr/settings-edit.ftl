@@ -56,7 +56,7 @@ settings-file-drop-file-num-max-before = Déposer au plus(&M)
 settings-file-drop-file-num-max-after = fichiers à la fois
 settings-file-restore-cur-position = Rétablir la position du curseur à l'ouverture(&C)
 settings-file-restore-bookmarks = Rétablir les signets à l'ouverture(&B)
-settings-file-auto-mime-decode = Décoder les en-têtes MIME à l'ouverture(&D)
+settings-file-auto-mime-decode = Décoder les en-têtes encodés en MIME à l'ouverture(&D)
 settings-file-query-if-code-change = Demander confirmation si l'encodage diffère de celui de la dernière fois(&Q)
 settings-file-alert-if-file-not-exist = Avertir si le fichier à ouvrir n'existe pas(&E)
 settings-file-alert-if-large-file = Avertir si le fichier à ouvrir est volumineux(&T)
@@ -122,11 +122,11 @@ settings-format-group-quote-string = Signe de citation(&Q)
 ## 検索 (the dialog IDD_PROP_GREP)
 
 settings-search-group-search = Recherche / remplacement / Grep
-settings-search-caret-text-for-search = Utiliser le texte au curseur comme recherche par défaut(&C)
-settings-search-inherit-key-other-view = Rechercher le suivant/précédent avec les critères modifiés dans les autres vues(&I)
+settings-search-caret-text-for-search = Utiliser le texte sous le curseur comme texte de recherche par défaut(&C)
+settings-search-inherit-key-other-view = Suivant/précédent : reprendre les critères modifiés dans les autres vues(&I)
 settings-search-regexp-lib = Bibliothèque d'expressions régulières(&L)
 settings-search-group-grep = Grep
-settings-search-grep-exit-confirm = Demander d'enregistrer en mode Grep(&V)
+settings-search-grep-exit-confirm = Demander s'il faut enregistrer en mode Grep(&V)
 settings-search-grep-real-time = Afficher en temps réel(&R)
 settings-search-group-grep-tag-jump = Saut de tag depuis le résultat de Grep
 settings-search-gtjw-return = Saut de tag avec Entrée(&E)
@@ -160,12 +160,12 @@ settings-keys-wrong-format =
 
 ## 強調キーワード (the dialog IDD_PROP_KEYWORD)
 
-settings-keyword-set = Nom du jeu
+settings-keyword-set = Jeu actuel
 settings-keyword-add-set = Ajouter un jeu(&M)
 settings-keyword-rename-set = Renommer(&H)
 settings-keyword-delete-set = Supprimer le jeu(&R)...
 settings-keyword-group-words = Mots-clés colorés(&K)
-settings-keyword-info = (max. { $max } caractères, mots-clés : { $count }, libres : { $free })
+settings-keyword-info = (max. { $max } caractères, mots-clés : { $count }, places libres : { $free })
 settings-keyword-edit-word = Modifier(&E)
 settings-keyword-case = Respecter la casse(&C)
 settings-keyword-clean = Nettoyer(&O)
@@ -189,7 +189,7 @@ settings-keyword-delete-set-question =
 ## 支援 (the dialog IDD_PROP_HELPER)
 
 settings-support-group-hokan = Complétion
-settings-support-hokan-keys = Touche de validation du candidat
+settings-support-hokan-keys = Touche de validation de la suggestion
 settings-support-hokan-return = Entrée(&E)
 settings-support-hokan-tab = Tab(&T)
 settings-support-hokan-right = →(&R)
@@ -198,9 +198,9 @@ settings-support-ext-help-ref = (&1)...
 settings-support-group-ext-html-help = Aide HTML externe(&P)
 settings-support-ext-html-help-ref = (&2)...
 settings-support-html-help-single = Ne pas ouvrir plusieurs visionneuses(&N)
-settings-support-group-key-help = Aide des mots-clés
+settings-support-group-key-help = Aide sur les mots-clés
 settings-support-font-button = Police(&F)...
-settings-support-group-migemo = Paramètres migemo
+settings-support-group-migemo = Paramètres de Migemo
 settings-support-migemo-dll = DLL(&M)
 settings-support-migemo-dll-ref = (&3)...
 settings-support-migemo-dict = Dictionnaire(&I)
@@ -235,7 +235,7 @@ settings-edit-open-dialog-sel-dir-browse-name = Parcourir pour choisir le dossie
 settings-file-alert-file-size-name = Taille des fichiers à signaler (Mo)
 settings-file-huge-file-size-mb-name = Taille des fichiers à lire par plages (Mo)
 settings-file-name-list-name = Affichage simplifié des noms de fichiers
-settings-backup-file-name = Format des paramètres détaillés
+settings-backup-file-name = Format du nom de la sauvegarde (paramètres détaillés)
 settings-backup-folder-browse-name = Parcourir pour choisir le dossier des sauvegardes
 settings-format-heading-marks-name = Marques de titre
 settings-format-quote-string-name = Signe de citation

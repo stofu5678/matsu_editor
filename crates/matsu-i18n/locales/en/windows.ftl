@@ -305,6 +305,8 @@ windows-font-bold-italic = Bold Italic
 # The version dialog
 windows-about-title = About MATSU Editor
 windows-about-copy = Copy
+# The word between the two licenses in $license
+windows-about-or = or
 # $license is `MIT or Apache-2.0`
 windows-about-description =
     The license is { $license }

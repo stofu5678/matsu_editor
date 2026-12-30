@@ -20,7 +20,7 @@ system-portal-no-answer = Le portail ne répond pas
 ## Texts of MATSU Editor: printing
 
 system-print-no-dialog = Impossible d'afficher la boîte de dialogue d'impression
-system-print-no-token = La réponse du portail d'impression ne contient pas de token
+system-print-no-token = La réponse du portail d'impression ne contient pas de jeton
 system-print-failed = L'impression a échoué
 system-print-saved-instead = Le portail d'impression est inutilisable ({ $reason }). Le PDF a été enregistré dans { $path }
 system-print-not-saved = Le portail d'impression est inutilisable ({ $reason }). Le PDF ne peut pas non plus être enregistré : { $error }
@@ -41,7 +41,7 @@ system-print-cannot-end = Impossible de terminer l'impression
 ## Texts of MATSU Editor: the association of file types (Linux)
 
 system-association-not-installed = { $file } est introuvable. Installez MATSU Editor à partir du .deb ou du .rpm, ou placez ce fichier dans ~/.local/share/applications/ comme l'indique le README.txt du tar.gz.
-system-association-busy = Un autre MATSU Editor modifie les mêmes associations. Attendez qu'il ait terminé, puis appuyez de nouveau.
+system-association-busy = Une autre instance de MATSU Editor modifie les mêmes associations. Attendez qu'elle ait terminé, puis cliquez de nouveau.
 
 ## Texts of MATSU Editor: what the system cannot do with a window or an input method
 
@@ -64,11 +64,10 @@ system-window-main-thread = Obtention de l'écran sur le thread principal
 system-window-screen = Obtention de l'écran
 
 ## Texts of MATSU Editor: the settings of an older place, told once at the start
-
 ## $from and $to: a file or a folder
 
-system-settings-copied = Les paramètres placés à côté du programme ont été copiés dans l'emplacement de l'utilisateur (de { $from } vers { $to } ; le fichier d'origine est conservé tel quel)
-system-settings-not-copied = Les paramètres placés à côté du programme ({ $from }) n'ont pas pu être repris dans l'emplacement de l'utilisateur ({ $to }) : { $reason }. MATSU Editor démarre avec les paramètres initiaux. Si nécessaire, copiez-les à la main
+system-settings-copied = Les paramètres du dossier du programme ont été copiés dans l'emplacement de l'utilisateur (de { $from } vers { $to } ; le fichier d'origine est conservé tel quel)
+system-settings-not-copied = Les paramètres du dossier du programme ({ $from }) n'ont pas pu être repris dans l'emplacement de l'utilisateur ({ $to }) : { $reason }. MATSU Editor démarre avec les paramètres initiaux. Si nécessaire, copiez-les à la main
 system-settings-migrated = Les paramètres de { $old } ont été repris (copiés de { $from } vers { $to } ; les anciens fichiers sont conservés tels quels)
 system-settings-migrated-partly = Les paramètres de { $old } ont été repris (copiés de { $from } vers { $to } ; les anciens fichiers sont conservés tels quels). Nombre d'autres fichiers qui n'ont pas pu être copiés : { $count }
 system-settings-not-migrated = Les paramètres de { $old } n'ont pas pu être repris : { $reason } (les fichiers de { $from } n'ont pas été modifiés)

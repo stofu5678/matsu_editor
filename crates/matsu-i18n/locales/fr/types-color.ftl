@@ -44,7 +44,6 @@ types-color-vert-lines = Traits verticaux aux colonnes(&3)
 types-color-vert-lines-note = * Colonnes ou Step(Begin, End), séparées par des virgules
 
 ## The names of the colors (the strings STR_COLOR_*), in the order of the list. The key ends with the
-
 ## name of the entry in the settings file.
 
 types-color-item-txt = Texte
@@ -64,7 +63,7 @@ types-color-item-zen = Espace pleine chasse
 types-color-item-ctl = Caractère de contrôle
 types-color-item-eol = Symbole de fin de ligne
 types-color-item-rap = Symbole de retour à la ligne
-types-color-item-ver = Trait vertical aux colonnes
+types-color-item-ver = Traits verticaux aux colonnes choisies
 types-color-item-eof = Symbole EOF
 types-color-item-num = Nombre demi-chasse
 types-color-item-brc = Parenthèses correspondantes
@@ -99,9 +98,9 @@ types-color-item-rk7 = Mot-clé regex 7
 types-color-item-rk8 = Mot-clé regex 8
 types-color-item-rk9 = Mot-clé regex 9
 types-color-item-rka = Mot-clé regex 10
-types-color-item-dfa = Différence DIFF (ajout)
-types-color-item-dfc = Différence DIFF (modification)
-types-color-item-dfd = Différence DIFF (suppression)
+types-color-item-dfa = DIFF (ajout)
+types-color-item-dfc = DIFF (modification)
+types-color-item-dfd = DIFF (suppression)
 types-color-item-mrk = Signet
 types-color-item-pgv = Zone visible (minicarte)
 
@@ -128,7 +127,7 @@ types-regex-list-keyword = Mot-clé
 types-regex-list-keyword-edit = Expression régulière(&N)
 types-regex-list-color = Couleur
 types-regex-list-color-edit = Couleur(&C)
-types-regex-url-note = Avec « URL » dans [Couleur], le texte trouvé devient cliquable
+types-regex-url-note = Avec « URL » dans [Couleur], le texte correspondant devient cliquable
 types-regex-import = Importer(&I)...
 types-regex-export = Exporter(&X)...
 
@@ -141,7 +140,7 @@ types-regex-not-framed =
 types-regex-already = Ce mot-clé a déjà été ajouté.
 types-regex-not-compiled =
     Le format est incorrect, ou la bibliothèque d'expressions régulières est introuvable.
-    Voulez-vous l'ajouter ?
+    Voulez-vous ajouter ce mot-clé ?
 types-regex-import-too-many = Des mots-clés ont été ignorés, car le nombre maximal est atteint.
 types-regex-import-list-full = Des mots-clés ont été ignorés, car la zone des mots-clés est pleine.
 types-regex-import-too-long = Un mot-clé a été ignoré, car il est trop long.

@@ -12,7 +12,7 @@ search-whole-word = Mot entier(W)
 search-match-case = Respecter la casse(C)
 search-regex = Expression régulière(E)
 search-notify-not-found = Afficher un message si rien n'est trouvé(M)
-search-wrap = Reprendre depuis le début (la fin)(Z)
+search-wrap = Reprendre depuis le début (ou la fin)(Z)
 search-auto-close-find = Fermer automatiquement cette boîte de dialogue(L)
 search-auto-close-replace = Fermer automatiquement cette boîte de dialogue(L)
 search-consecutive = « Tout remplacer » répète « Remplacer »(I)
@@ -108,7 +108,7 @@ grep-real-time = Affichage en temps réel
 
 grep-error-no-pattern = Indiquez le texte à remplacer.
 grep-error-no-clipboard = Le Presse-papiers ne contient aucune donnée valide !
-grep-error-quotes = Entourez correctement de guillemets les fichiers, les fichiers exclus et les dossiers exclus.
+grep-error-quotes = Placez correctement les guillemets dans « Fichiers », « Fichiers exclus » et « Dossiers exclus ».
 grep-error-no-folder = Indiquez le dossier dans lequel rechercher.
 grep-error-folder = Le dossier dans lequel rechercher est incorrect.
 grep-error-wildcard = Les caractères génériques sont interdits dans la partie dossier de « Fichiers »
@@ -123,12 +123,11 @@ grep-macro-no-file = Le type de fichier n'est pas indiqué.
 grep-macro-no-folder = Le dossier dans lequel rechercher n'est pas indiqué.
 
 ## The result of Grep, which is a text in a window of its own
-
-## The headings of the first lines: with the blanks at the end, each is 21 columns wide in a monospaced font. The
-
+##
+## The headings of the first lines: with the blanks at the end, each is 17 columns wide in a monospaced font. The
 ## program writes a □, which is two columns wide, before the first one.
 
-grep-result-condition = Recherche{"        "}
+grep-result-condition = Recherche{"      "}
 grep-result-file-search = « Recherche de fichiers »
 grep-result-replace-to = Remplacer par{"    "}
 grep-result-paste = (coller depuis le Presse-papiers)
@@ -175,7 +174,7 @@ tags-list-ignore-case = Ignorer la casse(F)
 tags-list-partial = N'importe où dans la chaîne(A)
 tags-list-previous = Précédent(P)
 tags-list-next = Suivant(N)
-tags-list-jump = Aller(J)
+tags-list-jump = Atteindre(J)
 tags-list-column-keyword = Mot-clé
 tags-list-column-depth = Niv.
 tags-list-column-line = Ligne
@@ -204,9 +203,9 @@ tags-make-failed =
 search-close = Fermer(X)
 search-text-hint = Texte à rechercher
 search-replacement-hint = Texte de remplacement
-search-line-hint = Numéro de ligne
+search-line-hint = Numéro
 search-find-name = Texte à rechercher
-search-find-history = Historique du texte à rechercher
+search-find-history = Historique des textes recherchés
 search-before-name = Rechercher
 search-before-history = Historique de « Rechercher »
 search-after-name = Remplacer par
@@ -238,14 +237,14 @@ grep-stop = Arrêter
 grep-no-result-window = Impossible d'ouvrir une fenêtre pour le résultat de Grep : { $reason }
 grep-result-not-written = Impossible d'écrire le résultat de Grep
 grep-text-changed = Le texte en cours d'édition a changé pendant la recherche : rien n'a été remplacé. Recommencez.
-grep-error-scanning = Le remplacement Grep n'est pas encore possible : le fichier très volumineux en cours d'édition est en cours de lecture.
+grep-error-scanning = Le remplacement Grep n'est pas encore possible : le fichier très volumineux en cours d'édition n'est pas encore entièrement lu.
 grep-result-changed = Le fichier a changé pendant le remplacement : il n'a pas été remplacé. [{ $path }]
 grep-result-no-temp = Aucun fichier temporaire ne peut être créé dans le dossier : le fichier n'a pas été remplacé. [{ $path }]
 grep-result-links = Les autres liens physiques du fichier gardent l'ancien contenu. [{ $path }]
 grep-result-attributes = La date de création, les flux nommés et les ACL n'ont pas pu être repris. [{ $path }]
 grep-result-leftover = La copie temporaire { $left } n'a pas pu être supprimée. [{ $path }]
 grep-result-line-too-long = La ligne { $line } est trop longue ({ $size } Mo, limite : { $limit } Mo) : la recherche n'y a pas été faite. [{ $path }]
-grep-result-line-too-long-kept = La ligne { $line } est trop longue ({ $size } Mo, limite : { $limit } Mo) : ni recherche ni remplacement, elle reste telle quelle. [{ $path }]
+grep-result-line-too-long-kept = La ligne { $line } est trop longue ({ $size } Mo, limite : { $limit } Mo) : elle n'a été ni examinée ni modifiée. [{ $path }]
 grep-result-no-ranges = ce fichier ne peut pas être lu par plages
 tags-list-title-keyword = Saut de tag par mot-clé
 tags-list-keyword-hint = Mot-clé
