@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.36.0](https://github.com/stofu5678/matsu_editor/compare/v0.35.0...v0.36.0) (2026-12-30)
+
+
+### Features
+
+* **i18n:** add Brazilian Portuguese to the display languages (ADR-0036 stage 5) ([#722](https://github.com/stofu5678/matsu_editor/issues/722)) ([cea6694](https://github.com/stofu5678/matsu_editor/commit/cea669447b7f33b54ae22b3380ffa95eae6534e0))
+* **i18n:** add French to the display languages (ADR-0036 stage 5) ([#717](https://github.com/stofu5678/matsu_editor/issues/717)) ([98169f5](https://github.com/stofu5678/matsu_editor/commit/98169f5bae2909c9a145875b2ac8a3ed00211cad))
+* **i18n:** add German to the display languages (ADR-0036 stage 5) ([#721](https://github.com/stofu5678/matsu_editor/issues/721)) ([fdc3a22](https://github.com/stofu5678/matsu_editor/commit/fdc3a22de99f7b0589bb7b30046088936ed13436))
+* **i18n:** add Korean to the display languages (ADR-0036 stage 5) ([#719](https://github.com/stofu5678/matsu_editor/issues/719)) ([606b893](https://github.com/stofu5678/matsu_editor/commit/606b893339ea96e0895aa52130aa39f380e97242))
+* **i18n:** add Spanish to the display languages (ADR-0036 stage 5) ([#720](https://github.com/stofu5678/matsu_editor/issues/720)) ([1b47c0f](https://github.com/stofu5678/matsu_editor/commit/1b47c0f0db62e1f176eb64eceef3415b32481416))
+* **i18n:** make room for French, Spanish, Korean, Portuguese and German (ADR-0036 stage 5) ([#713](https://github.com/stofu5678/matsu_editor/issues/713)) ([aa1e6f1](https://github.com/stofu5678/matsu_editor/commit/aa1e6f11d0328ebc64080fe4a80f055d57151e8c))
+
+
+### Bug Fixes
+
+* **deps:** update zbus and zvariant for security fixes ([#716](https://github.com/stofu5678/matsu_editor/issues/716)) ([7b82008](https://github.com/stofu5678/matsu_editor/commit/7b820088a010baa67d5ba02cd9a6c3f2f6e644d0))
+* **macos:** the Save panel is in the language of the system ([#718](https://github.com/stofu5678/matsu_editor/issues/718)) ([eb339ff](https://github.com/stofu5678/matsu_editor/commit/eb339ff3ff28c737fcf4c47990e2c189c65407a0))
+* **ui:** show an arrow on the lists of the settings windows ([#715](https://github.com/stofu5678/matsu_editor/issues/715)) ([2098264](https://github.com/stofu5678/matsu_editor/commit/20982643f9d30aaa0243c422375de2bfb25e95bf))
+
 ## [0.35.0](https://github.com/stofu5678/matsu_editor/compare/v0.34.0...v0.35.0) (2026-12-29)
 
 
