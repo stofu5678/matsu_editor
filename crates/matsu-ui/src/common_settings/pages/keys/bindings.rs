@@ -6,7 +6,9 @@
 //! (`CPropKeybind::DispatchEvent`).
 
 use matsu_commands::keymap::user::{format_entries, function_text, parse_entries};
-use matsu_commands::keymap::{Key, KeyMap, KeyMapOptions, MouseAction, Platform, UserRow};
+use matsu_commands::keymap::{
+    Key, KeyMap, KeyMapOptions, Modifiers, MouseAction, Platform, UserRow,
+};
 use matsu_config::{Profile, ProfileError};
 use matsu_i18n::key;
 
@@ -242,11 +244,5 @@ impl Bindings {
 
 /// `Shift+`, `Ctrl+` and `Alt+` for the modifiers, in this order (`ChangeKeyList`).
 pub(super) fn modifier_prefix(mods: usize) -> String {
-    let mut text = String::new();
-    for (bit, name) in [(SHIFT, "Shift+"), (CTRL, "Ctrl+"), (ALT, "Alt+")] {
-        if mods & bit != 0 {
-            text.push_str(name);
-        }
-    }
-    text
+    Modifiers::from_sakura_index(mods).shown_prefix()
 }

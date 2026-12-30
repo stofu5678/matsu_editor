@@ -34,6 +34,7 @@ mod bars;
 mod boxes;
 mod check_label;
 mod clipboard;
+mod column_width;
 mod combo_rows;
 mod command_line;
 mod common_settings;

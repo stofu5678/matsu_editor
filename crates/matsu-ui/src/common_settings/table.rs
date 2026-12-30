@@ -21,10 +21,12 @@
 //!   does something then); a move that ends where it began does nothing.
 //! * OK drops the rows whose first column is empty (`GetData`).
 
+use gpui::{App, Pixels};
 use matsu_config::{Profile, ProfileError};
 use matsu_i18n::{Key, key};
 
 use super::label::Label;
+use crate::column_width::ColumnWidth;
 
 /// A row of the list: one text for each column.
 pub(crate) type Row = Vec<String>;
@@ -151,6 +153,22 @@ pub(crate) enum Refused {
 }
 
 impl TableSpec {
+    /// The widths of the columns that are shown, for cells with `padding` at each side.
+    pub(crate) fn widths(&self, padding: Pixels, cx: &App) -> Vec<ColumnWidth> {
+        let shown = self.columns.iter().filter(|c| c.width > 0);
+        shown
+            .map(|c| {
+                ColumnWidth::new(
+                    c.width,
+                    c.title.text(),
+                    padding,
+                    super::dialog::FONT_SIZE,
+                    cx,
+                )
+            })
+            .collect()
+    }
+
     /// The rows the page starts with.
     pub(crate) fn default_rows(&self) -> Vec<Row> {
         (self.defaults)()

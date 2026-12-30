@@ -19,13 +19,14 @@ use std::time::Duration;
 
 use crate::boxes::BoxButton;
 use crate::check_label::WholeLabel as _;
+use crate::column_width::{line_width, widest_word};
 use crate::input_select::input_field;
 use crate::radio_group::{Group, Ring};
 use gpui::{
     AnyElement, AnyWindowHandle, App, AppContext as _, ClickEvent, Context, Div, ElementId, Entity,
-    FocusHandle, Focusable, InteractiveElement, IntoElement, KeyDownEvent, ParentElement,
-    PromptLevel, Render, Role, ScrollHandle, SharedString, StatefulInteractiveElement, Styled,
-    Subscription, Window, div, prelude::FluentBuilder as _, px, rgb,
+    FocusHandle, Focusable, InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Pixels,
+    PromptLevel, Render, Role, ScrollHandle, SharedString, Size, StatefulInteractiveElement,
+    Styled, Subscription, Window, div, prelude::FluentBuilder as _, px, rgb, size,
 };
 use gpui_component::button::Button;
 use gpui_component::checkbox::Checkbox;
@@ -36,7 +37,7 @@ use gpui_component::scroll::{Scrollbar, ScrollbarMode};
 use gpui_component::{Disableable as _, Selectable as _, h_flex, v_flex};
 use matsu_config::Profile;
 use matsu_config::settings::{FontSetting, convert_type_name};
-use matsu_i18n::{Key, key, tr};
+use matsu_i18n::{Key, Language, key, tr};
 
 use super::label::Label;
 use super::model::{Control, Item, Kind, Value, Values, parse_label};
@@ -52,6 +53,29 @@ use crate::type_settings::{self, TYPE_NAME, TypeSheet, TypeTarget};
 
 /// The note after a control that MATSU Editor cannot use yet.
 pub(crate) const NOT_AVAILABLE: Key = key!("settings-not-available");
+
+/// The width of the list of the pages: as its longest name needs, inside of these.
+const PAGE_LIST_WIDTH: std::ops::Range<Pixels> = px(150.)..px(200.);
+/// What a name in the list of the pages has at its left and at its right.
+const PAGE_NAME_PADDING: Pixels = px(12.);
+
+/// The width of the list of the pages with these names.
+fn page_list_width(titles: impl Iterator<Item = &'static str>, cx: &App) -> Pixels {
+    let longest = titles
+        .map(|title| line_width(title, FONT_SIZE, cx))
+        .fold(px(0.), Pixels::max);
+    // with the border
+    (longest + PAGE_NAME_PADDING * 2. + px(1.)).clamp(PAGE_LIST_WIDTH.start, PAGE_LIST_WIDTH.end)
+}
+
+/// The size that the window opens with: a wider list takes nothing from the pages.
+pub(crate) fn window_size(titles: impl Iterator<Item = &'static str>, cx: &App) -> Size<Pixels> {
+    let wider = page_list_width(titles, cx) - PAGE_LIST_WIDTH.start;
+    size(px(800.) + wider, px(620.))
+}
+
+/// The size of the letters of the dialog.
+pub(super) const FONT_SIZE: Pixels = px(13.);
 
 /// How often the window looks whether the editor windows are still there.
 const REFRESH: Duration = Duration::from_millis(500);
@@ -79,7 +103,7 @@ pub(crate) enum Target {
 pub(crate) struct CommonSettingsDialog {
     /// The index of the page that is shown.
     page: usize,
-    pages: Vec<SheetPage>,
+    pub(crate) pages: Vec<SheetPage>,
     target: Target,
     /// Every control of every available page.
     controls: Vec<Control>,
@@ -113,6 +137,13 @@ pub(crate) struct CommonSettingsDialog {
     focused: bool,
     /// The scroll position of the page body; the scroll bar draws from it.
     pub(crate) body_scroll: ScrollHandle,
+    /// The scroll position of the list of the pages, which is longer than a low window.
+    pub(crate) pages_scroll: ScrollHandle,
+    /// The width of the list of the pages, for the language and the font it was measured with: a measurement asks the
+    /// system for every letter, which is too much for every drawing.
+    list_width: Option<(Language, SharedString, Pixels)>,
+    /// The size of the window at the last drawing.
+    window_size: Size<Pixels>,
     /// The scale factor of the window, as of the last paint (pictures in a page are made sharp
     /// for it).
     scale_factor: f32,
@@ -335,6 +366,9 @@ impl CommonSettingsDialog {
             focus: cx.focus_handle(),
             focused: false,
             body_scroll: ScrollHandle::default(),
+            pages_scroll: ScrollHandle::default(),
+            list_width: None,
+            window_size: Size::default(),
             scale_factor: 1.0,
             _subscriptions: subscriptions,
         }
@@ -454,6 +488,18 @@ impl CommonSettingsDialog {
             .map(|input| input.read(cx).value().to_string())
     }
 
+    fn list_width(&mut self, font: &SharedString, cx: &App) -> Pixels {
+        let language = matsu_i18n::language();
+        match &self.list_width {
+            Some((of, with, width)) if *of == language && with == font => *width,
+            _ => {
+                let width = page_list_width(self.pages.iter().map(|page| page.title.text()), cx);
+                self.list_width = Some((language, font.clone(), width));
+                width
+            }
+        }
+    }
+
     // ---- changes ----
 
     /// Shows a page (a click on its name, Ctrl+Tab, `F_OPTION_*`). The page is remembered for the
@@ -470,6 +516,7 @@ impl CommonSettingsDialog {
         self.page = index;
         // The next page starts at its top.
         self.body_scroll.set_offset(gpui::point(px(0.), px(0.)));
+        self.pages_scroll.scroll_to_item(index);
         match &self.target {
             Target::Common => {
                 if let Some(page) = Page::ALL.get(index) {
@@ -1537,20 +1584,19 @@ impl CommonSettingsDialog {
         let (label, _) = parse_label(control.label.text());
         let name = control.accessible_name();
         let selected = self.selected_row(id);
+        let widths = spec.widths(px(8.), cx);
         let heading =
             semantics::header_row(h_flex().id(SharedString::from(format!("cs-{id}-head"))))
                 .bg(rgb(0xe6e6e6))
                 .border_b_1()
                 .border_color(rgb(BORDER))
                 .children(spec.columns.iter().enumerate().map(|(column, c)| {
-                    semantics::column_header(
+                    let cell = semantics::column_header(
                         div().id(SharedString::from(format!("cs-{id}-head-{column}"))),
                         c.title.text(),
                         column,
-                    )
-                    .w(gpui::relative(c.width as f32 / 100.))
-                    .px_2()
-                    .child(c.title.text())
+                    );
+                    widths[column].of(cell).px_2().child(c.title.text())
                 }));
         let rows: Vec<AnyElement> =
             self.values
@@ -1577,18 +1623,19 @@ impl CommonSettingsDialog {
                     })
                     .children(spec.columns.iter().zip(texts).enumerate().map(
                         |(column, (c, text))| {
-                            semantics::cell(
+                            let cell = semantics::cell(
                                 div().id(SharedString::from(format!(
                                     "cs-{id}-row-{index}-{column}"
                                 ))),
                                 text,
                                 c.title.text(),
                                 column,
-                            )
-                            .w(gpui::relative(c.width as f32 / 100.))
-                            .px_2()
-                            .truncate()
-                            .child(text.to_owned())
+                            );
+                            widths[column]
+                                .of(cell)
+                                .px_2()
+                                .truncate()
+                                .child(text.to_owned())
                         },
                     ))
                     .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
@@ -1597,13 +1644,22 @@ impl CommonSettingsDialog {
                     .into_any_element()
                 })
                 .collect();
+        let label_width = spec
+            .columns
+            .iter()
+            .map(|c| widest_word(&parse_label(c.edit_label.text()).0, FONT_SIZE, cx))
+            .fold(px(90.), gpui::Pixels::max);
         let edits = spec.columns.iter().enumerate().filter_map(|(column, c)| {
             let input = self.table_inputs.get(&(id, column))?;
             Some(
                 h_flex()
                     .gap_2()
                     .items_center()
-                    .child(div().w(px(90.)).child(parse_label(c.edit_label.text()).0))
+                    .child(
+                        div()
+                            .w(label_width)
+                            .child(parse_label(c.edit_label.text()).0),
+                    )
                     .child(
                         div().flex_1().child(
                             Input::new(input)
@@ -1814,7 +1870,17 @@ impl Render for CommonSettingsDialog {
         self.sync_pickers(window, cx);
         self.ensure_choice_focus(cx);
         self.scale_factor = window.scale_factor();
+        // The name of the shown page stays in sight: at the opening too, which may be on a remembered page. After the
+        // drawing, as GPUI scrolls to an item with the height that the list had at the drawing before.
+        if self.window_size != window.viewport_size() {
+            self.window_size = window.viewport_size();
+            cx.defer_in(window, |this, _, cx| {
+                this.pages_scroll.scroll_to_item(this.page);
+                cx.notify();
+            });
+        }
         let ui_font = gpui_component::Theme::global(cx).font_family.clone();
+        let list_width = self.list_width(&ui_font, cx);
         let pages: Vec<AnyElement> = self
             .pages
             .iter()
@@ -1827,8 +1893,10 @@ impl Render for CommonSettingsDialog {
                     selected,
                     index,
                 )
-                .px_3()
-                .py_1()
+                .flex_none()
+                .px(PAGE_NAME_PADDING)
+                // the names of all the pages are in sight in a window of the usual height
+                .py_0p5()
                 .cursor_pointer()
                 .when(selected, |d| {
                     d.bg(rgb(SELECTED_BG)).text_color(rgb(0xffffff))
@@ -1854,7 +1922,7 @@ impl Render for CommonSettingsDialog {
             .flex_col()
             .bg(rgb(0xf0f0f0))
             .text_color(rgb(TEXT))
-            .text_size(px(13.))
+            .text_size(FONT_SIZE)
             .font_family(ui_font)
             .child(
                 h_flex()
@@ -1865,13 +1933,27 @@ impl Render for CommonSettingsDialog {
                     // tall as the page and cut at the top and the bottom, with nothing to scroll.
                     .items_stretch()
                     .child(
-                        semantics::page_list(v_flex().id("cs-pages"), self.pages.len())
-                            .w(px(150.))
-                            .py_2()
+                        // the list with its scroll bar, as the body below
+                        div()
+                            .relative()
+                            .flex_none()
+                            .w(list_width)
+                            .min_h_0()
                             .border_r_1()
                             .border_color(rgb(BORDER))
                             .bg(rgb(0xe6e6e6))
-                            .children(pages),
+                            .child(
+                                semantics::page_list(v_flex().id("cs-pages"), self.pages.len())
+                                    .debug_selector(|| "cs-pages".to_owned())
+                                    .size_full()
+                                    .py_2()
+                                    .overflow_y_scroll()
+                                    .track_scroll(&self.pages_scroll)
+                                    .children(pages),
+                            )
+                            .child(div().absolute().inset_0().child(
+                                Scrollbar::vertical(&self.pages_scroll).mode(ScrollbarMode::Always),
+                            )),
                     )
                     .child(
                         // The scroll bar is a sibling of the scrolling body, not its child: inside

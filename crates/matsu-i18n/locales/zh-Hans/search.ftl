@@ -163,8 +163,8 @@ grep-macro-no-file = 未指定文件类型。
 grep-macro-no-folder = 未指定要搜索的文件夹。
 
 ## The result of Grep, which is a text in a window of its own
-## The headings of the first lines: with the blanks at the end, each is 21 columns wide in a monospaced font. The
-## program writes a □, which is two columns wide, before the first one.
+## The headings of the first lines: with the blanks at the end, each is 14 columns wide in a monospaced font. In the
+## first one, two of them are the □ that the program writes before it.
 ##
 
 grep-result-condition = 搜索条件{"    "}

@@ -24,7 +24,8 @@ pub(crate) const NO_TITLE: Key = key!("outline-name-no-title");
 
 // `STR_DLGFNCLST_APND_*`: what the class trees write after a name.
 
-/// Directly after the name, so it does not start with a space.
+/// Directly after the name, so it does not start with a space: `Foo (declaration)` would be taken for the class `Foo`. A
+/// language that needs a blank there has U+00A0.
 pub(crate) const DECLARE: Key = key!("outline-append-declare");
 /// After the name and a space, as the next ones.
 pub(crate) const CLASS: Key = key!("outline-append-class");
@@ -63,6 +64,11 @@ mod tests {
             ] {
                 let text = word.text_for(language);
                 assert!(!text.is_empty(), "{language:?}: {word:?}");
+                // U+00A0 is not the space that the tree looks for
+                let text = match word {
+                    DECLARE => text.trim_start_matches('\u{a0}'),
+                    _ => text,
+                };
                 assert_eq!(text, text.trim(), "{language:?}: {word:?}");
                 assert!(!text.contains([':', '\\', '<', '>']), "{text}");
             }

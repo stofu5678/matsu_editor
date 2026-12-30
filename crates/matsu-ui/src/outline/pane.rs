@@ -1401,8 +1401,11 @@ impl Render for OutlinePane {
             .id("outline-header")
             .debug_selector(|| "outline-header".to_owned())
             .flex()
+            // the buttons go below a title that leaves them no room, as the French ones do in a narrow pane
+            .flex_wrap()
             .items_center()
             .justify_between()
+            .gap_x_1()
             .px_2()
             .py_1()
             // the title takes the pane to dock it at another side, or to move it (`OnNcLButtonDown`)
@@ -1421,6 +1424,7 @@ impl Render for OutlinePane {
             .child(
                 div()
                     .flex()
+                    .flex_wrap()
                     .gap_1()
                     // `IDC_BUTTON_SETTING` is shown for the file tree only (`CDlgFuncList::SetData`)
                     .children((self.outline_type == OutlineKind::FileTree).then(|| {

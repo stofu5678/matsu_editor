@@ -199,9 +199,9 @@ const ONLINE_SEARCH_PAGE: &str = "find.html";
 pub(crate) fn search_in_page_message() -> String {
     // the key of this system only
     let key = if cfg!(target_os = "macos") {
-        "Command+F"
+        "Command+F".to_owned()
     } else {
-        "Ctrl+F"
+        crate::menu::shown_keys("Ctrl+F")
     };
     tr!("windows-help-search-in-page", key = key)
 }

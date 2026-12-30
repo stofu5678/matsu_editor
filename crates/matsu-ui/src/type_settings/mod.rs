@@ -47,7 +47,7 @@ pub(crate) mod tests;
 
 use gpui::{
     AnyWindowHandle, App, AppContext as _, Bounds, Context, Entity, Global, WeakEntity,
-    WindowBounds, WindowOptions, px, size,
+    WindowBounds, WindowOptions,
 };
 use matsu_config::Profile;
 use matsu_config::settings::doc_types::is_unused_slot;
@@ -226,7 +226,8 @@ pub(crate) fn open(
     let sheet = sheet(&profile, index)?;
     let id = sheet.target.original.id;
     let title = tr!("settings-dialog-type");
-    let bounds = Bounds::centered(None, size(px(800.), px(620.)), cx);
+    let size = crate::common_settings::window_size(PAGE_TITLES.into_iter().map(Key::text), cx);
+    let bounds = Bounds::centered(None, size, cx);
     let options = WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(bounds)),
         icon: crate::app_icon::window_icon(),

@@ -288,6 +288,8 @@ windows-font-bold-italic = 太字 斜体
 # The version dialog
 windows-about-title = バージョン情報
 windows-about-copy = コピー
+# The word between the two licenses in $license
+windows-about-or = or
 # $license is `MIT or Apache-2.0`
 windows-about-description =
     ライセンスは { $license } です

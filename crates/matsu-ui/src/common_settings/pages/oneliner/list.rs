@@ -78,7 +78,7 @@ pub(in crate::common_settings) fn draw_slots(
     let spec = list.spec;
     let selected = usize::try_from(dialog.values().int(list.selected)).ok();
     let (dimmed, shown, select, prefix) = (list.dimmed, list.shown, list.select, list.prefix);
-    let width = |percent: u32| gpui::relative(percent as f32 / 100.);
+    let widths = spec.widths(px(4.), cx);
     let heading = h_flex()
         .bg(rgb(HEADING_BG))
         .border_b_1()
@@ -86,7 +86,8 @@ pub(in crate::common_settings) fn draw_slots(
         .children(
             spec.columns
                 .iter()
-                .map(|c| div().w(width(c.width)).px_1().child(c.title.text())),
+                .zip(&widths)
+                .map(|(c, width)| width.of(div()).px_1().child(c.title.text())),
         );
     let body: Vec<AnyElement> = dialog
         .values()
@@ -104,16 +105,12 @@ pub(in crate::common_settings) fn draw_slots(
                     d.bg(rgb(SELECTED_BG)).text_color(rgb(0xffffff))
                 })
                 .children(
-                    spec.columns
+                    widths
                         .iter()
                         .zip(row)
                         .enumerate()
-                        .map(|(i, (c, text))| {
-                            div()
-                                .w(width(c.width))
-                                .px_1()
-                                .truncate()
-                                .child(shown(i, text))
+                        .map(|(i, (width, text))| {
+                            width.of(div()).px_1().truncate().child(shown(i, text))
                         }),
                 )
                 .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {

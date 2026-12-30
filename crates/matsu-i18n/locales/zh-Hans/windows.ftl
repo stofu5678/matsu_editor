@@ -293,6 +293,8 @@ windows-font-bold-italic = 粗体 斜体
 # The version dialog
 windows-about-title = 关于 MATSU Editor
 windows-about-copy = 复制
+# The word between the two licenses in $license
+windows-about-or = or
 # $license is `MIT or Apache-2.0`
 windows-about-description =
     许可证为 { $license }

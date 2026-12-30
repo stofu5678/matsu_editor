@@ -258,13 +258,14 @@ pub(super) fn draw(
                 .debug_selector(|| "keybind-key-function".into())
                 .w(px(LIST_WIDTH))
                 .max_w_full()
-                .h(px(24.))
+                // a long name takes a second line
+                .min_h(px(24.))
                 .px_1()
                 .flex()
                 .items_center()
                 .border_1()
                 .border_color(rgb(LIST_BORDER))
-                .child(div().min_w_0().truncate().child(key_function)),
+                .child(div().min_w_0().child(key_function)),
         )
         .children(unusable.map(|why| {
             div()

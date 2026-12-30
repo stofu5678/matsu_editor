@@ -176,7 +176,14 @@ const CHINESE: &[Rule] = &[
 ];
 
 /// `docs/translation/fr.md`
-const FRENCH: &[Rule] = &[JAPANESE_OR_CHINESE, TWO_BLANKS];
+const FRENCH: &[Rule] = &[
+    JAPANESE_OR_CHINESE,
+    TWO_BLANKS,
+    BLANK_BEFORE_A_MARK,
+    NO_BLANK_BEFORE_A_FRENCH_MARK,
+    BLANK_INSIDE_FRENCH_QUOTES,
+    OTHER_TYPOGRAPHY_THAN_FRENCH,
+];
 
 /// `docs/translation/es-ES.md`
 const SPANISH: &[Rule] = &[JAPANESE_OR_CHINESE, TWO_BLANKS];
@@ -215,6 +222,39 @@ const BLANK_BEFORE_A_MARK: Rule = Rule {
             .iter()
             .any(|(before, _, after)| ends_a_word(*before) && ":;?!".contains(*after))
     },
+};
+
+/// A colon, a semicolon, a question mark or an exclamation mark that ends a word has a blank before it, the one that does
+/// not break the line. (A colon inside of a word, as in a time or in a pattern, has none.)
+const NO_BLANK_BEFORE_A_FRENCH_MARK: Rule = Rule {
+    what: "no U+00A0 before a punctuation mark",
+    breaks: |text| {
+        let mut letters = letters(text);
+        letters.push('\n');
+        letters.windows(3).any(|three| {
+            let mark = |c: char| ":;?!".contains(c);
+            (ends_a_word(three[0]) || three[0] == '»')
+                && mark(three[1])
+                && (three[2].is_whitespace() || three[2] == ')')
+                // behind a letter it is `BLANK_BEFORE_A_MARK`
+                || three[0] == '»' && three[1] == ' ' && mark(three[2])
+        })
+    },
+};
+
+const BLANK_INSIDE_FRENCH_QUOTES: Rule = Rule {
+    what: "no U+00A0 inside of the quotation marks",
+    breaks: |text| {
+        any_pair(text, |a, b| {
+            a == '«' && b != '\u{a0}' || a != '\u{a0}' && b == '»'
+        })
+    },
+};
+
+/// The narrow blank, which some fonts do not have, and the quotation marks and the apostrophe that the texts do not use.
+const OTHER_TYPOGRAPHY_THAN_FRENCH: Rule = Rule {
+    what: "U+202F or curly quotation marks",
+    breaks: |text| text.contains(|c: char| "\u{202f}“”‘’".contains(c)),
 };
 
 /// Between words, and after a sentence.
@@ -666,9 +706,41 @@ fn a_wrong_form_of_chinese_is_found() {
 }
 
 #[test]
+fn a_wrong_form_of_french_is_found() {
+    let wrong = |text| wrong_form(Language::French, &Written::from([("key", text)]));
+    for good in [
+        "Fichiers récents(&F)\u{a0}:",
+        "Supprimer «\u{a0}{ $name }\u{a0}»\u{a0}?",
+        "Interdits\u{a0}: \\ / : * ? \" < > |{\" \"}",
+        "HH':'mm':'ss",
+        "Continuer\u{a0}?  [Non(N)] arrête.",
+        "Nom du fichier  { $path }",
+        "%H:%M:%S\u{a0}: heures",
+    ] {
+        assert_eq!(wrong(good), NOTHING, "{good}");
+    }
+    for bad in [
+        "Encodage: { $name }",
+        "Encodage :",
+        "Continuer?",
+        "(vide\u{a0}: { $list }!)",
+        "«\u{a0}Grep\u{a0}»: { $reason }",
+        "«\u{a0}Grep\u{a0}» : { $reason }",
+        "« Grep\u{a0}»",
+        "«\u{a0}Grep»",
+        "Continuer\u{202f}?",
+        "L’aide",
+        "Ne  pas",
+        "削除",
+    ] {
+        assert_eq!(wrong(bad).len(), 1, "{bad}");
+    }
+}
+
+#[test]
 fn a_wrong_form_of_the_five_languages_is_found() {
     for (language, good) in [
-        (Language::French, "Où est « É » ?\n    Ici."),
+        (Language::French, "Où est «\u{a0}É\u{a0}»\u{a0}?\n    Ici."),
         (Language::Spanish, "¿Eliminar { $name }?  [No(N)]"),
         (Language::Korean, "파일을 저장하시겠습니까? { $name }"),
         (Language::Portuguese, "Não foi possível abrir: ★ ↓ •"),

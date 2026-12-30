@@ -28,13 +28,14 @@ use std::rc::Rc;
 mod kind_combo;
 
 use crate::access_keys::{Entry, Found, OnAccessKey as _, pick};
+use crate::column_width::line_width;
 use crate::drop_down::DropDown;
 use crate::input_select::{focus_selecting, input_field};
 use crate::radio_group::{Group, Ring};
 use crate::support::help::OnHelpKey as _;
 use gpui::{
     AnyWindowHandle, App, AppContext as _, Bounds, ClickEvent, Context, Entity, FocusHandle,
-    Focusable, InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Render, Role,
+    Focusable, InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Pixels, Render, Role,
     StatefulInteractiveElement, Styled, Subscription, Window, WindowBounds, WindowOptions, div, px,
     rgb, size,
 };
@@ -144,6 +145,9 @@ pub(crate) enum Field {
     Width,
     Height,
 }
+
+/// The size of the letters of the dialog.
+const FONT_SIZE: Pixels = px(14.);
 
 pub(crate) struct WinSizeDialog {
     start: WinSize,
@@ -414,6 +418,11 @@ impl Render for WinSizeDialog {
                     .gap_1()
                     .children(radios)
             };
+        // all the four have the same width, so that the boxes are in line
+        let label_width = [X_LABEL, Y_LABEL, WIDTH_LABEL, HEIGHT_LABEL]
+            .iter()
+            .map(|label| line_width(&radio_texts(label.text()).0, FONT_SIZE, cx))
+            .fold(px(72.), Pixels::max);
         let number = |id: &'static str,
                       label: Key,
                       input: &Entity<InputState>,
@@ -426,7 +435,7 @@ impl Render for WinSizeDialog {
                 .flex()
                 .items_center()
                 .gap_2()
-                .child(div().w(px(72.)).child(shown))
+                .child(div().flex_none().w(label_width).child(shown))
                 // `IDC_SPIN_WX`, `_WY`, `_SX`, `_SY`
                 .child(crate::spin::spin_box(
                     format!("win-size-spin-{id}"),
@@ -469,7 +478,7 @@ impl Render for WinSizeDialog {
             .gap_2()
             .bg(rgb(0xf0f0f0))
             .text_color(rgb(TEXT))
-            .text_size(px(14.))
+            .text_size(FONT_SIZE)
             .font_family(ui_font)
             .child(
                 group(tr!("windows-size-group-position")).child(

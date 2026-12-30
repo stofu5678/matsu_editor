@@ -5,26 +5,35 @@
 //! a headless window, and [`Letters`] is one that only writes down the places.
 
 use std::borrow::Cow;
-use std::sync::{Arc, Mutex};
+use std::collections::HashSet;
+use std::sync::{Arc, LazyLock, Mutex};
 
 use gpui::{
     AnyWindowHandle, AppContext as _, AtlasKey, AtlasTextureId, AtlasTextureKind, AtlasTile,
     Bounds, Context, DevicePixels, Font, FontId, FontMetrics, FontRun, GlyphId, HeadlessAppContext,
     LineLayout, NoopTextSystem, Pixels, PlatformAtlas, PlatformHeadlessRenderer,
     PlatformTextSystem, Point, RenderGlyphParams, Scene, ShapedGlyph, ShapedRun, Size,
-    TestAppContext, TextRenderingMode, TileId, Window, point, px, size,
+    TestAppContext, TextRenderingMode, TileId, Window, div, point, prelude::*, px, size,
 };
 use matsu_commands::keymap::KeyMap;
 use matsu_core::ai_send::{PreviewLimits, preview_range};
 use matsu_core::buffer::{Document, Pos};
 use matsu_i18n::{Key, Language, key};
 
+use crate::column_width::widest_word;
 use crate::common_settings::{CommonSettingsDialog, Page, tests as common};
 use crate::view::EditorView;
 
-/// How wide a letter is, in em: about what the fonts of the systems have on average.
+/// How much wider the letters are here than on average: the fonts differ, and those of macOS are wider.
+/// The words of [`LONG`] are a reserve themselves.
+static RESERVE: LazyLock<f32> = LazyLock::new(|| if *IS_LONG { 1. } else { 1.08 });
+
+static IS_LONG: LazyLock<bool> =
+    LazyLock::new(|| std::env::var(ALONE).is_ok_and(|texts| texts == LONG));
+
+/// How wide a letter is, in em: about what the fonts of the systems have on average, and [`RESERVE`].
 fn width_of(letter: char) -> f32 {
-    match letter {
+    let average = match letter {
         ' ' | 'i' | 'l' | 'j' | 't' | 'f' | 'r' | '.' | ',' | ':' | ';' | '\'' | '|' | '('
         | ')' => 0.32,
         'm' | 'w' | 'M' | 'W' | '@' | '%' => 0.88,
@@ -32,12 +41,17 @@ fn width_of(letter: char) -> f32 {
         c if c.is_ascii() => 0.55,
         // Latin letters with an accent, and quotation marks
         '\u{80}'..='\u{24f}' | '\u{2010}'..='\u{2022}' => 0.55,
-        _ => 1.0,
-    }
+        // these are as wide as they are high in every font
+        _ => return 1.0,
+    };
+    average * *RESERVE
 }
 
 /// A text system whose glyphs are the letters themselves, each as large as the place it takes.
-struct Wide(NoopTextSystem);
+struct Wide(NoopTextSystem, Words);
+
+/// The words of every text that was laid out, before it was cut or got a second line.
+type Words = Arc<Mutex<HashSet<String>>>;
 
 impl PlatformTextSystem for Wide {
     fn add_fonts(&self, fonts: Vec<Cow<'static, [u8]>>) -> gpui::Result<()> {
@@ -87,6 +101,12 @@ impl PlatformTextSystem for Wide {
         Ok((bounds.size, Vec::new()))
     }
     fn layout_line(&self, text: &str, font_size: Pixels, _: &[FontRun]) -> LineLayout {
+        let mut words = self.1.lock().unwrap();
+        for word in text.split_whitespace() {
+            if !words.contains(word) {
+                words.insert(word.to_owned());
+            }
+        }
         let mut x = px(0.);
         let mut glyphs = Vec::new();
         for (index, c) in text.char_indices() {
@@ -138,7 +158,10 @@ struct Icon {
 #[derive(Clone, Copy, Debug)]
 struct Frame {
     order: u32,
+    /// What is seen of it.
     place: Bounds<f32>,
+    /// Its right side, which may be cut.
+    right: f32,
     opaque: bool,
 }
 
@@ -152,7 +175,7 @@ struct Picture {
 
 /// The renderer and the store of its glyphs: the number of a tile is the letter.
 #[derive(Clone, Default)]
-struct Letters(Arc<Mutex<Picture>>);
+struct Letters(Arc<Mutex<Picture>>, Words);
 
 impl PlatformAtlas for Letters {
     fn get_or_insert_with<'a>(
@@ -219,6 +242,7 @@ impl PlatformHeadlessRenderer for Letters {
                 .map(|q| Frame {
                     order: q.order,
                     place: numbers(q.bounds.intersect(&q.content_mask.bounds)),
+                    right: q.bounds.right().0,
                     opaque: q.background.as_solid().is_some_and(|c| c.is_opaque()),
                 })
                 .collect(),
@@ -247,6 +271,16 @@ fn overlap(a: &Bounds<f32>, b: &Bounds<f32>) -> Size<f32> {
         a.right().min(b.right()) - a.left().max(b.left()),
         a.bottom().min(b.bottom()) - a.top().max(b.top()),
     )
+}
+
+fn text_of(letters: &[Drawn]) -> String {
+    letters.iter().map(|l| l.letter).collect()
+}
+
+/// The words of a line: a blank is not drawn, but leaves a gap.
+fn words_of(line: &[Drawn]) -> Vec<&[Drawn]> {
+    line.chunk_by(|a, b| b.place.left() - a.place.right() < a.em() * 0.2)
+        .collect()
 }
 
 /// Less than this is not seen (in pixels of the screen, of which the tests have two for one of ours).
@@ -291,6 +325,76 @@ impl Picture {
         lines
     }
 
+    /// The words that go on in the next line, and those whose end is not there. GPUI does not give the letters that are
+    /// wholly outside of their part to the renderer, so the drawn words are compared with the `known` ones.
+    ///
+    /// `edge` is the end of what is seen of a page that goes on below it.
+    fn parts_of_words(&self, known: &HashSet<String>, edge: Option<f32>) -> Vec<String> {
+        // a path may be broken anywhere, and the letters of Japanese and Chinese too
+        let of_a_word = |c: char| c.is_alphabetic() && c < '\u{1100}';
+        let known_with =
+            |part: &dyn Fn(&str) -> bool| known.iter().any(|w| !w.contains(['/', '\\']) && part(w));
+        let lines = self.lines();
+        let mut faults = Vec::new();
+        for line in &lines {
+            let words = words_of(line);
+            let last = words.last().unwrap();
+            let text = text_of(last);
+            // `$` is in the format of a title, a value in a box, which scrolls
+            if known.contains(&text) || !text.ends_with(of_a_word) || text.contains('$') {
+                continue;
+            }
+            let (first, end) = (last[0].place, last[last.len() - 1]);
+            // the first word of the line under it that starts at `left`
+            let next_at = |left: f32| {
+                lines.iter().find_map(|below| {
+                    let place = below[0].place;
+                    let down = (place.top() - first.top()) / end.em();
+                    ((place.left() - left).abs() <= SLACK && (0.9..2.).contains(&down))
+                        .then(|| text_of(words_of(below)[0]))
+                })
+            };
+            let at = first.origin.map(|v| v / 2.);
+            // only a word that starts a line is broken
+            let broken = next_at(first.left()).filter(|next| {
+                let whole = format!("{text}{next}");
+                next.starts_with(of_a_word) && known_with(&|word| word.contains(&whole))
+            });
+            // the next line may be below what is seen of the page; the picture of the page further down has both
+            let is_last_seen = edge.is_some_and(|edge| edge - end.place.bottom() < end.em() * 1.5);
+            if let Some(next) = broken {
+                faults.push(format!("a broken word: {text:?} and {next:?} at {at:?}"));
+            } else if !is_last_seen
+                && next_at(line[0].place.left()).is_none()
+                && end.mask.right() - end.place.right() < end.em()
+                && known_with(&|word| word.starts_with(&text))
+            {
+                let line = text_of(line);
+                faults.push(format!("a word without its end: {line:?} at {at:?}"));
+            }
+        }
+        faults
+    }
+
+    /// The buttons and fields that go over the right side of the frame they are in, with that frame. Only for a window
+    /// where nothing lies on something else: a dialog and the pane behind it look the same.
+    fn out_of_frames(&self) -> impl Iterator<Item = (&Frame, &Frame)> {
+        let height = |f: &Frame| f.place.size.height / 2.;
+        let is_small = move |f: &&Frame| (16.0..48.).contains(&height(f));
+        self.frames.iter().filter(is_small).filter_map(|inner| {
+            let outer = self.frames.iter().find(|outer| {
+                let (i, o) = (&inner.place, &outer.place);
+                outer.order < inner.order
+                    && i.top() >= o.top()
+                    && i.bottom() <= o.bottom()
+                    && i.left() >= o.left()
+                    && i.left() < o.right() - SLACK
+                    && inner.right > o.right() + SLACK
+            });
+            Some((inner, outer?))
+        })
+    }
+
     /// What is wrong with the places of the texts, in a window whose part at the top was scrolled or was not.
     fn faults(&self, scrolled: bool) -> Vec<String> {
         let mut faults = Vec::new();
@@ -305,7 +409,7 @@ impl Picture {
             f.order < l.order && !self.frames.iter().any(between)
         };
         for line in &lines {
-            let text: String = line.iter().map(|l| l.letter).collect();
+            let text = text_of(line);
             let at = line[0].place.origin.map(|v| v / 2.);
             let mut fault = |what: &str| faults.push(format!("{what}: {text:?} at {at:?}"));
             let window = Bounds::new(Point::default(), self.size);
@@ -393,7 +497,7 @@ impl Picture {
 
 /// A test context whose windows are drawn by [`Letters`].
 fn context(letters: &Letters) -> TestAppContext {
-    let text_system = Arc::new(Wide(NoopTextSystem));
+    let text_system = Arc::new(Wide(NoopTextSystem, letters.1.clone()));
     let renderer = letters.clone();
     let headless = HeadlessAppContext::with_platform(
         text_system.clone(),
@@ -427,6 +531,8 @@ struct Look<'a> {
     cx: &'a mut TestAppContext,
     letters: Letters,
     faults: Vec<String>,
+    /// The end of what is seen of a page that goes on below it, in our pixels.
+    edge: Option<f32>,
 }
 
 impl Look<'_> {
@@ -439,6 +545,16 @@ impl Look<'_> {
             self.faults
                 .push(format!("{name}: the button to cancel is not in sight"));
         }
+        // a part of these scrolls in a window of the usual size
+        if TALL.iter().any(|tall| name.starts_with(tall)) {
+            let width = px(1000.);
+            self.cx
+                .simulate_window_resize(window, size(width, px(1600.)));
+            self.look(&format!("tall: {name}"), window, false);
+            // the next window opens as this one was
+            self.cx
+                .simulate_window_resize(window, size(width, px(700.)));
+        }
     }
 
     /// Gives the texts that are there in their whole height.
@@ -447,11 +563,41 @@ impl Look<'_> {
         if std::env::var_os("MATSU_TEST_ROOM_TEXTS").is_some() {
             println!("== {name} {:?}", picture.size.map(|v| v / 2.));
             for line in picture.lines() {
-                let text: String = line.iter().map(|l| l.letter).collect();
+                let text = text_of(&line);
                 println!("  | {:?} {text}", line[0].place.origin.map(|v| v / 2.));
             }
         }
-        let faults = picture.faults(scrolled);
+        let mut faults = picture.faults(scrolled);
+        // a button does not break its text, and with the longer words one is wider than its column: a real language
+        // has to find shorter ones
+        let is_settings = name.starts_with("common settings") || name.starts_with("type settings");
+        if is_settings && !*IS_LONG {
+            faults.extend(picture.out_of_frames().map(|(inner, outer)| {
+                let on = |l: &&Drawn| inner.place.contains(&l.place.center());
+                let text: String = picture
+                    .letters
+                    .iter()
+                    .filter(on)
+                    .map(|l| l.letter)
+                    .collect();
+                let at = inner.place.origin.map(|v| v / 2.);
+                let by = (inner.right - outer.place.right()) / 2.;
+                format!("a box out of its frame by {by}: {text:?} at {at:?}")
+            }));
+        }
+        if !scrolled {
+            // Windows has these often. A column is rounded to whole pixels of the screen, and a word may break.
+            for scale in [1.25, 1.5] {
+                self.cx.simulate_window_scale_factor_change(window, scale);
+                let picture = picture_of(self.cx, &self.letters, window);
+                let edge = self.edge.map(|edge| edge * scale);
+                let parts = picture.parts_of_words(&self.letters.1.lock().unwrap(), edge);
+                faults.extend(parts.iter().map(|part| format!("{part} (scale {scale})")));
+            }
+            self.cx.simulate_window_scale_factor_change(window, 2.);
+        }
+        let edge = self.edge.map(|edge| edge * 2.);
+        faults.extend(picture.parts_of_words(&self.letters.1.lock().unwrap(), edge));
         assert!(!picture.letters.is_empty(), "{name} shows nothing");
         self.faults
             .extend(faults.iter().map(|fault| format!("{name}: {fault}")));
@@ -602,6 +748,38 @@ impl Look<'_> {
         self.close(window);
     }
 
+    /// The names of all the pages are in the list at the left, each in one line and above the bar of the buttons.
+    fn names_of_the_pages(
+        &mut self,
+        name: &str,
+        window: AnyWindowHandle,
+        dialog: &gpui::Entity<CommonSettingsDialog>,
+    ) {
+        let picture = picture_of(self.cx, &self.letters, window);
+        let (body, titles) = dialog.read_with(self.cx, |dialog, _| {
+            let titles = dialog.pages.iter().map(|page| page.title.text());
+            (dialog.body_scroll.bounds(), titles.collect::<Vec<_>>())
+        });
+        // the picture has two pixels for one of ours
+        let (left, end) = (f32::from(body.left()) * 2., f32::from(body.bottom()) * 2.);
+        let lines = picture.lines();
+        let names = lines.iter().filter(|line| line[0].place.left() < left);
+        let (over, names): (Vec<_>, Vec<_>) =
+            names.partition(|line| line.iter().any(|l| l.place.bottom() > end));
+        for line in over {
+            let line = text_of(line);
+            self.faults
+                .push(format!("{name}: over the bar of the buttons: {line:?}"));
+        }
+        let names: Vec<String> = names.into_iter().map(|line| text_of(line)).collect();
+        for title in titles {
+            if !names.contains(&title.split(' ').collect()) {
+                self.faults
+                    .push(format!("{name}: not in one line in the list: {title:?}"));
+            }
+        }
+    }
+
     /// Looks at a page of the settings from its top to its end.
     fn down_the_page(
         &mut self,
@@ -610,20 +788,25 @@ impl Look<'_> {
         dialog: Option<gpui::Entity<CommonSettingsDialog>>,
     ) {
         let window = window.unwrap();
+        self.names_of_the_pages(name, window, dialog.as_ref().unwrap());
         let before = self.faults.len();
-        let mut whole = self.look(name, window, false);
         let body = dialog
             .unwrap()
             .read_with(self.cx, |dialog, _| dialog.body_scroll.clone());
         let end = body.max_offset().y;
+        let bottom = f32::from(body.bounds().bottom());
+        self.edge = (end > px(0.)).then_some(bottom);
+        let mut whole = self.look(name, window, false);
         // each view shows a part of the one before
         let step = body.bounds().size.height * 0.8;
         let mut at = px(0.);
         while at < end {
             at = (at + step).min(end);
             body.set_offset(point(px(0.), -at));
+            self.edge = (at < end).then_some(bottom);
             whole.extend(self.look(&format!("{name}, scrolled by {at}"), window, true));
         }
+        self.edge = None;
         // what the edge of the page cuts in one picture is whole in the next one
         let of_page = self.faults.split_off(before);
         self.faults.extend(of_page.into_iter().filter(|fault| {
@@ -722,6 +905,9 @@ const WITH_CANCEL: [&str; 11] = [
     "F_ONELINER_DIALOG",
 ];
 
+/// The dialogs that are looked at in a high window too, where nothing of them scrolls.
+const TALL: [&str; 3] = ["F_GREP_", "F_PRINT_PAGESETUP", "ai ask"];
+
 /// The panes, which every window has after one opened it: a dialog has less room then.
 const PANES: [&str; 3] = ["F_OUTLINE", "F_BOOKMARK_VIEW", "F_FILETREE"];
 
@@ -746,6 +932,15 @@ const CELLS: [(&str, &[Key]); 2] = [
     ),
 ];
 
+/// The boxes whose text may be cut, by the names of the pictures: a value, which scrolls, and a grey text that a label
+/// before the box says too.
+const IN_BOXES: [(&str, Key); 4] = [
+    ("common settings, Format", key!("defaults-date-format")),
+    ("common settings, Format", key!("defaults-time-format")),
+    ("F_GREP_", key!("grep-folder-hint")),
+    ("F_REPLACE_DIALOG", key!("search-replacement-hint")),
+];
+
 /// What does not count: a value in a box that scrolls, and a cell of a list. (Our own texts have three dots and not
 /// `…`.)
 fn is_fine(fault: &str) -> bool {
@@ -764,6 +959,8 @@ fn is_fine(fault: &str) -> bool {
             "F_GREP_",
             "F_PRINT_PAGESETUP",
             "ai ask",
+            // the details of what is sent, which are whole in "ai confirm"
+            "tall: ai ask",
         ];
         scrolls.iter().any(|place| name.starts_with(place))
             || rest
@@ -771,21 +968,35 @@ fn is_fine(fault: &str) -> bool {
                 .next()
                 .is_some_and(|text| text.parse::<u32>().is_ok())
     });
+    let in_box = [": a word without its end: \"", ": cut: \""]
+        .iter()
+        .find_map(|what| fault.split_once(what))
+        .and_then(|(name, rest)| Some((name, rest.split_once("\" at ")?.0)));
     let cell = fault
         .split_once(": shortened: \"")
         .and_then(|(name, rest)| Some((name, rest.split_once('…')?.0)));
     [
         // the title of a window and of a tab, and the marks of a list
-        "cut: \"${w?",
+        ": \"${w?",
         "cut: \"１２３",
+        // the text of the editor, whose letters have the width of its cells and not of the font
+        "on each other: \"[EOF]\" and \"[EOF]\"",
         // the rows of a list, which is all that this one has
         "F_MENU_ALLFUNC beside a pane: shortened",
+        // the heading over the numbers of the columns is a short form (`Col`), which no language makes longer
+        "F_BOOKMARK_VIEW: a broken word: \"Ceeo\"",
         // a row of the tree
         "file tree: shortened: \"<",
     ]
     .iter()
     .any(|fine| fault.contains(fine))
         || is_low
+        || in_box.is_some_and(|(name, start)| {
+            let name = name.trim_start_matches("tall: ");
+            IN_BOXES.iter().any(|(place, key)| {
+                name.starts_with(place) && without_blanks(key.text()).starts_with(start)
+            })
+        })
         // the title of a window again, after a gap
         || (fault.starts_with("common settings, Window") && fault.contains("cut: \"["))
         || cell.is_some_and(|(name, start)| {
@@ -802,7 +1013,7 @@ const ALONE: &str = "MATSU_TEST_ROOM";
 const LONG: &str = "long";
 
 /// To look at what was found, and at where each text is (`MATSU_TEST_ROOM_TEXTS=1`), run it with the variable set:
-/// `MATSU_TEST_ROOM=fr cargo test -p matsu-ui --lib room_tests -- --nocapture`.
+/// `MATSU_TEST_ROOM=fr cargo test -p matsu-ui --lib the_dialogs_have_room -- --nocapture`.
 #[test]
 fn the_dialogs_have_room_for_the_texts_of_every_language_and_for_longer_ones() {
     let Ok(texts) = std::env::var(ALONE) else {
@@ -837,10 +1048,51 @@ fn the_dialogs_have_room_for_the_texts_of_every_language_and_for_longer_ones() {
         cx: &mut cx,
         letters,
         faults: Vec::new(),
+        edge: None,
     };
     look.everything();
     look.faults.retain(|fault| !is_fine(fault));
     assert!(look.faults.is_empty(), "{:#?}", look.faults);
+    cx.quit();
+}
+
+/// Words of many widths, each in a column as wide as [`widest_word`] says.
+struct Columns(Vec<String>);
+
+impl Render for Columns {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let size = px(14.);
+        let column = |word: &String| {
+            let width = widest_word(word, size, cx);
+            div().h(px(40.)).w(width).child(word.clone())
+        };
+        let columns: Vec<_> = self.0.iter().map(column).collect();
+        div()
+            .size_full()
+            .flex()
+            .flex_wrap()
+            .gap_4()
+            .text_size(size)
+            .children(columns)
+    }
+}
+
+#[test]
+fn a_word_has_room_in_its_column_at_every_scale() {
+    let letters = Letters::default();
+    let mut cx = context(&letters);
+    let _ini = common::setup(&mut cx, "");
+    let words = (1..12).flat_map(|i| (1..12).map(move |o| "i".repeat(i) + &"o".repeat(o) + "n"));
+    let words = words.collect();
+    let window: AnyWindowHandle = cx.add_window(|_, _| Columns(words)).into();
+    cx.simulate_window_resize(window, size(px(1600.), px(1200.)));
+    for scale in [1., 1.25, 1.5, 1.75, 2.] {
+        cx.simulate_window_scale_factor_change(window, scale);
+        let picture = picture_of(&mut cx, &letters, window);
+        assert!(!picture.letters.is_empty());
+        let faults = picture.parts_of_words(&letters.1.lock().unwrap(), None);
+        assert!(faults.is_empty(), "scale {scale}: {faults:#?}");
+    }
     cx.quit();
 }
 
@@ -877,8 +1129,10 @@ fn list_with_arrow(
     let [arrow] = arrows[..] else {
         panic!("{id} has not one arrow: {arrows:?}");
     };
+    let seen = overlap(&arrow.place, &arrow.mask);
     assert!(
-        overlap(&arrow.place, &arrow.mask).width >= arrow.place.size.width - SLACK,
+        seen.width >= arrow.place.size.width - SLACK
+            && seen.height >= arrow.place.size.height - SLACK,
         "the arrow of {id} is cut: {arrow:?}"
     );
     // the padding of the button (`px_2p5`) and its border
@@ -929,11 +1183,9 @@ fn the_lists_of_the_settings_have_an_arrow_that_is_not_in_their_text() {
     assert_eq!(text_of(Page::MainMenu, "mainmenu-kind"), kind);
     assert_eq!(text_of(Page::Window, "window-language"), "日本語");
     let is_long = |id: &str, text: String| {
-        let start = text.strip_suffix('…').unwrap_or(&text);
-        assert!(
-            start.len() > 12 && long.starts_with(start),
-            "{id}: {text:?}"
-        );
+        let is_start = |start: &str| start.len() > 12 && long.starts_with(start);
+        let is_right = text == long || text.strip_suffix('…').is_some_and(is_start);
+        assert!(is_right, "{id}: {text:?}");
     };
     is_long("menu", text_of(Page::CustomMenu, "custmenu-menu"));
     is_long("set", text_of(Page::Keyword, "keyword-set"));

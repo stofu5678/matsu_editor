@@ -394,6 +394,44 @@ impl Modifiers {
             meta: false,
         }
     }
+
+    /// `Shift+Ctrl+Alt+` in the language of the program, for menus and lists ([`DisplayStyle::Sakura`]). Nothing
+    /// reads it back.
+    pub fn shown_prefix(self) -> String {
+        self.prefix([
+            key!("keys-shift").text(),
+            key!("keys-ctrl").text(),
+            key!("keys-alt").text(),
+        ])
+    }
+
+    /// The names of the modifiers that are held, each with a `+` after it, in the order of
+    /// `CKeyBind::GetKeyStrSub`. `names` are those of Shift, Ctrl and Alt.
+    fn prefix(self, [shift, ctrl, alt]: [&str; 3]) -> String {
+        [
+            (self.shift, shift),
+            (self.ctrl, ctrl),
+            (self.alt, alt),
+            (self.meta, "Cmd"),
+        ]
+        .into_iter()
+        .filter(|(held, _)| *held)
+        .flat_map(|(_, name)| [name, "+"])
+        .collect()
+    }
+
+    /// The symbols of the modifiers in the order of the menus of a Mac.
+    fn mac_symbols(self) -> String {
+        [
+            (self.ctrl, '⌃'),
+            (self.alt, '⌥'),
+            (self.shift, '⇧'),
+            (self.meta, '⌘'),
+        ]
+        .into_iter()
+        .filter_map(|(held, symbol)| held.then_some(symbol))
+        .collect()
+    }
 }
 
 /// How to write a chord.
@@ -421,41 +459,10 @@ impl Chord {
     /// The chord in the given style, in the language of the program. [`Chord::parse`] reads the text of
     /// `to_string`, which is the same in every language, and not this one.
     pub fn display(self, style: DisplayStyle) -> String {
-        let key = match style {
-            DisplayStyle::Sakura => self.key.shown_name(),
-            DisplayStyle::Mac => self.key.shown_short_name(),
-        };
-        self.with_key_name(style, key)
-    }
-
-    /// The modifiers in the given style, then `key`.
-    fn with_key_name(self, style: DisplayStyle, key: &str) -> String {
-        let m = self.mods;
-        let mut out = String::new();
         match style {
-            DisplayStyle::Sakura => {
-                for (on, name) in [
-                    (m.shift, "Shift+"),
-                    (m.ctrl, "Ctrl+"),
-                    (m.alt, "Alt+"),
-                    (m.meta, "Cmd+"),
-                ] {
-                    if on {
-                        out.push_str(name);
-                    }
-                }
-            }
-            DisplayStyle::Mac => {
-                for (on, name) in [(m.ctrl, "⌃"), (m.alt, "⌥"), (m.shift, "⇧"), (m.meta, "⌘")]
-                {
-                    if on {
-                        out.push_str(name);
-                    }
-                }
-            }
+            DisplayStyle::Sakura => self.mods.shown_prefix() + self.key.shown_name(),
+            DisplayStyle::Mac => self.mods.mac_symbols() + self.key.shown_short_name(),
         }
-        out.push_str(key);
-        out
     }
 
     /// Reads `Ctrl+Shift+S`, `Alt+F4`, `Cmd+,` and so on: modifiers in any order and case
@@ -487,7 +494,8 @@ impl Chord {
 
 impl fmt::Display for Chord {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.with_key_name(DisplayStyle::Sakura, self.key.name()))
+        f.write_str(&self.mods.prefix(["Shift", "Ctrl", "Alt"]))?;
+        f.write_str(self.key.name())
     }
 }
 
@@ -561,6 +569,19 @@ mod tests {
         assert_eq!(c.display(DisplayStyle::Mac), "⇧⌘S");
         let c = Chord::new(Key::Left, Modifiers::CTRL.with_alt().with_meta());
         assert_eq!(c.display(DisplayStyle::Mac), "⌃⌥⌘←");
+    }
+
+    #[test]
+    fn the_shown_modifiers_are_sakura_s_in_japanese() {
+        for index in 0..8 {
+            let chord = Chord::new(Key::Function(3), Modifiers::from_sakura_index(index));
+            assert_eq!(chord.display(DisplayStyle::Sakura), chord.to_string());
+        }
+        assert_eq!(
+            Modifiers::from_sakura_index(7).shown_prefix(),
+            "Shift+Ctrl+Alt+"
+        );
+        assert_eq!(Modifiers::NONE.shown_prefix(), "");
     }
 
     #[test]

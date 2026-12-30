@@ -6,7 +6,9 @@ use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use gpui::{AnyWindowHandle, Context, Entity, TestAppContext, VisualTestContext, Window, px, size};
+use gpui::{
+    AnyWindowHandle, Context, Entity, Pixels, TestAppContext, VisualTestContext, Window, px, size,
+};
 use matsu_commands::edit_options::{self, EditOptions};
 use matsu_commands::sakura::FUNCTIONS;
 use matsu_config::Profile;
@@ -1472,6 +1474,54 @@ fn a_page_taller_than_the_window_has_a_scroll_bar(cx: &mut TestAppContext) {
     );
     let overflow = with_dialog(cx, |d, _, _| d.body_scroll.max_offset().y);
     assert!(overflow > px(0.), "the page overflows the window");
+}
+
+#[gpui::test]
+fn the_name_of_the_shown_page_is_in_sight_in_a_low_window(cx: &mut TestAppContext) {
+    /// Whether the name of the shown page is wholly in the list, and how far the list was scrolled.
+    fn shown(cx: &mut TestAppContext) -> (bool, Pixels) {
+        // the list is scrolled when it is drawn
+        for _ in 0..2 {
+            with_dialog(cx, |_, _, cx| cx.notify());
+            cx.run_until_parked();
+        }
+        with_dialog(cx, |d, _, _| {
+            let (list, name) = (&d.pages_scroll, d.page_index());
+            let name = list.bounds_for_item(name).unwrap() + list.offset();
+            let is_in =
+                name.top() >= list.bounds().top() && name.bottom() <= list.bounds().bottom();
+            (is_in, -list.offset().y)
+        })
+    }
+    let (_ini, handle) = setup(cx, "");
+    run(cx, handle, "F_OPTION_GENERAL");
+    let window = cx.update(|app| dialog_window(app)).unwrap();
+    assert_eq!(shown(cx), (true, px(0.)));
+    let whole = with_dialog(cx, |d, _, _| d.pages_scroll.max_offset().y);
+    assert_eq!(
+        whole,
+        px(0.),
+        "the list fits into a window of the usual height"
+    );
+
+    visual(cx, window).simulate_resize(size(px(800.), px(300.)));
+    assert_eq!(shown(cx), (true, px(0.)));
+    // from the first page back to the last one, with the keys
+    visual(cx, window).simulate_keystrokes("ctrl-shift-tab");
+    let (is_in, end) = shown(cx);
+    assert!(is_in && end > px(0.), "{end}");
+    visual(cx, window).simulate_keystrokes("ctrl-tab");
+    let (is_in, start) = shown(cx);
+    assert!(is_in && start < end, "{start}");
+
+    // opened on the page that was shown the last time
+    visual(cx, window).simulate_keystrokes("ctrl-shift-tab");
+    ok(cx);
+    run(cx, handle, "F_OPTION");
+    let window = cx.update(|app| dialog_window(app)).unwrap();
+    visual(cx, window).simulate_resize(size(px(800.), px(300.)));
+    let (is_in, _) = shown(cx);
+    assert!(is_in);
 }
 
 #[gpui::test]

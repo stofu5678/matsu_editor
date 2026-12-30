@@ -38,6 +38,7 @@
 
 use matsu_i18n::{Key, key};
 
+use super::key::Modifiers;
 use super::user::UserRow;
 use crate::macro_names;
 use crate::sakura::macro_functions::MACRO_COMMANDS;
@@ -85,12 +86,7 @@ pub fn create_key_bind_list(rows: &[UserRow], name_of: &dyn Fn(u16) -> Option<St
             if code == 0 {
                 continue;
             }
-            // `_SHIFT`, `_CTRL`, `_ALT` are the bits 1, 2 and 4 of the index.
-            for (bit, prefix) in [(1, "Shift+"), (2, "Ctrl+"), (4, "Alt+")] {
-                if index & bit != 0 {
-                    out.push_str(prefix);
-                }
-            }
+            out.push_str(&Modifiers::from_sakura_index(index).shown_prefix());
             out.push_str(row.key.shown_name());
             out.push('\t');
             out.push_str(&name_of(code).unwrap_or_else(|| NO_NAME.text().to_owned()));

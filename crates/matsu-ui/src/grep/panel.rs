@@ -1269,8 +1269,11 @@ impl Render for GrepPanel {
                 this.set_style(STYLES[*index].2, cx);
             })),
         );
+        // the check boxes go under the two groups when the three are too wide for the panel
         let output = h_flex()
-            .gap_4()
+            .flex_wrap()
+            .gap_x_4()
+            .gap_y_1()
             .child(
                 v_flex()
                     .gap_1()
@@ -1341,12 +1344,14 @@ impl Render for GrepPanel {
                         this.change(|s| s.charset = next_charset(s.charset), cx);
                     })),
             );
-        // Always in sight, also when the part above them scrolls: that ends without a padding for them.
+        // Always in sight, also when the part above them scrolls: that ends with half of the gap.
         let buttons = h_flex()
             .gap_2()
             .flex_wrap()
             .flex_none()
-            .p_2()
+            .px_2()
+            .pt_1()
+            .pb_2()
             .child(
                 Button::new("grep-ok")
                     .labelled(if self.replace_mode {
@@ -1435,6 +1440,8 @@ impl Render for GrepPanel {
                                     .min_h_0()
                                     .px_2()
                                     .pt_2()
+                                    // the letters of the last row reach below it
+                                    .pb_1()
                                     .gap_2()
                                     .flex()
                                     .flex_col()
