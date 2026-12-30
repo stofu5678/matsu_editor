@@ -6,7 +6,10 @@
 use gpui::{App, Pixels, Styled, px, relative};
 use gpui_component::ActiveTheme as _;
 
-/// The width of the widest word of `heading`, in the font of the dialogs.
+/// The width that a column needs for the widest word of `heading`, in the font of the dialogs.
+///
+/// It is up to two pixels more than the word. GPUI rounds a column to whole pixels of the screen, so at 125 % or 150 %
+/// it may get half a pixel less than it asks for, and a word that is wider by any part of a pixel is broken.
 pub(crate) fn widest_word(heading: &str, font_size: Pixels, cx: &App) -> Pixels {
     let system = cx.text_system();
     let font = system.resolve_font(&gpui::font(cx.theme().font_family.clone()));
@@ -15,7 +18,7 @@ pub(crate) fn widest_word(heading: &str, font_size: Pixels, cx: &App) -> Pixels 
             let widths = word
                 .chars()
                 .map(|c| system.layout_width(font, font_size, c));
-            widths.fold(px(0.), |sum, width| sum + width).ceil()
+            widths.fold(px(0.), |sum, width| sum + width).ceil() + px(1.)
         })
         .fold(px(0.), Pixels::max)
 }

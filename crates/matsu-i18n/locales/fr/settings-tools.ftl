@@ -209,7 +209,7 @@ settings-oneliner-problem-ai-slot = C'est encore un emplacement d'IA générativ
 ## 生成 AI
 
 settings-ai-modes-note =
-    Le mode a envoie tel quel le texte sélectionné (tout le document si rien n'est sélectionné). Le mode b l'envoie avec les instructions que vous saisissez.
+    Le mode « a » envoie tel quel le texte sélectionné (tout le document si rien n'est sélectionné). Le mode « b » l'envoie avec les instructions que vous saisissez.
     Écrivez une commande capable de lire l'invite sur l'entrée standard.
 settings-ai-name = Nom(&N)
 settings-ai-id = Id :

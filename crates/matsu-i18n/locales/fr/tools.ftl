@@ -32,7 +32,7 @@ oneliner-error-cannot-register = Impossible de l'ajouter : { $reason }
 ## ワンライナー: the messages of a run
 
 oneliner-not-registered = L'uniligne { $number } n'est pas défini.
-oneliner-ai-slot = Cet emplacement est réservé à l'IA générative. Déplacez-le vers les paramètres de l'IA générative.
+oneliner-ai-slot = Cet emplacement est réservé à l'IA générative. Déplacez son contenu vers les paramètres de l'IA générative.
 oneliner-cannot-edit = Cette fenêtre n'est pas modifiable : l'uniligne n'est pas exécuté.
 oneliner-canceled = L'uniligne a été arrêté.
 oneliner-failed =
@@ -215,7 +215,7 @@ database-no-default =
     La connexion à la base de données à utiliser n'est pas définie.
     { $path }
     Dans ce fichier, écrivez dans Default= de la section [Database] la partie « nom » d'une section [Connection.nom].
-    Si vous souhaitez simplement choisir une connexion et exécuter une requête, utilisez « { $command } » du menu Outils.
+    Pour simplement choisir une connexion et lancer l'exécution, utilisez « { $command } » du menu Outils.
 database-cannot-use =
     La connexion est inutilisable.
     { $path }

@@ -54,10 +54,10 @@ use crate::type_settings::{self, TYPE_NAME, TypeSheet, TypeTarget};
 /// The note after a control that MATSU Editor cannot use yet.
 pub(crate) const NOT_AVAILABLE: Key = key!("settings-not-available");
 
-/// How often the window looks whether the editor windows are still there.
 /// The size of the letters of the dialog.
 pub(super) const FONT_SIZE: gpui::Pixels = px(13.);
 
+/// How often the window looks whether the editor windows are still there.
 const REFRESH: Duration = Duration::from_millis(500);
 
 const TEXT: u32 = 0x222222;

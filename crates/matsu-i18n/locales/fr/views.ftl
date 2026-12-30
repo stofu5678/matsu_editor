@@ -118,7 +118,7 @@ diff-radio-new = Le nouveau fichier(N)
 diff-radio-old = L'ancien fichier(D)
 diff-jump = Lors du passage à la différence suivante (précédente)
 diff-check-notify = Afficher un message si rien n'est trouvé(M)
-diff-check-wrap = Reprendre depuis le début (la fin)(Z)
+diff-check-wrap = Reprendre depuis le début (ou la fin)(Z)
 diff-check-notify-none = Afficher un message s'il n'y a aucune différence
 
 ## DIFF差分表示: the messages

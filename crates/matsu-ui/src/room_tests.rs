@@ -13,13 +13,14 @@ use gpui::{
     Bounds, Context, DevicePixels, Font, FontId, FontMetrics, FontRun, GlyphId, HeadlessAppContext,
     LineLayout, NoopTextSystem, Pixels, PlatformAtlas, PlatformHeadlessRenderer,
     PlatformTextSystem, Point, RenderGlyphParams, Scene, ShapedGlyph, ShapedRun, Size,
-    TestAppContext, TextRenderingMode, TileId, Window, point, px, size,
+    TestAppContext, TextRenderingMode, TileId, Window, div, point, prelude::*, px, size,
 };
 use matsu_commands::keymap::KeyMap;
 use matsu_core::ai_send::{PreviewLimits, preview_range};
 use matsu_core::buffer::{Document, Pos};
 use matsu_i18n::{Key, Language, key};
 
+use crate::column_width::widest_word;
 use crate::common_settings::{CommonSettingsDialog, Page, tests as common};
 use crate::view::EditorView;
 
@@ -503,6 +504,16 @@ impl Look<'_> {
             }
         }
         let mut faults = picture.faults(scrolled);
+        if !scrolled {
+            // Windows has these often. A column is rounded to whole pixels of the screen, and a word may break.
+            for scale in [1.25, 1.5] {
+                self.cx.simulate_window_scale_factor_change(window, scale);
+                let picture = picture_of(self.cx, &self.letters, window);
+                let parts = picture.parts_of_words(&self.letters.1.lock().unwrap());
+                faults.extend(parts.iter().map(|part| format!("{part} (scale {scale})")));
+            }
+            self.cx.simulate_window_scale_factor_change(window, 2.);
+        }
         faults.extend(picture.parts_of_words(&self.letters.1.lock().unwrap()));
         assert!(!picture.letters.is_empty(), "{name} shows nothing");
         self.faults
@@ -915,6 +926,46 @@ fn the_dialogs_have_room_for_the_texts_of_every_language_and_for_longer_ones() {
     look.everything();
     look.faults.retain(|fault| !is_fine(fault));
     assert!(look.faults.is_empty(), "{:#?}", look.faults);
+    cx.quit();
+}
+
+/// Words of many widths, each in a column as wide as [`widest_word`] says.
+struct Columns(Vec<String>);
+
+impl Render for Columns {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let size = px(14.);
+        let column = |word: &String| {
+            let width = widest_word(word, size, cx);
+            div().h(px(40.)).w(width).child(word.clone())
+        };
+        let columns: Vec<_> = self.0.iter().map(column).collect();
+        div()
+            .size_full()
+            .flex()
+            .flex_wrap()
+            .gap_4()
+            .text_size(size)
+            .children(columns)
+    }
+}
+
+#[test]
+fn a_word_has_room_in_its_column_at_every_scale() {
+    let letters = Letters::default();
+    let mut cx = context(&letters);
+    let _ini = common::setup(&mut cx, "");
+    let words = (1..12).flat_map(|i| (1..12).map(move |o| "i".repeat(i) + &"o".repeat(o) + "n"));
+    let words = words.collect();
+    let window: AnyWindowHandle = cx.add_window(|_, _| Columns(words)).into();
+    cx.simulate_window_resize(window, size(px(1600.), px(1200.)));
+    for scale in [1., 1.25, 1.5, 1.75, 2.] {
+        cx.simulate_window_scale_factor_change(window, scale);
+        let picture = picture_of(&mut cx, &letters, window);
+        assert!(!picture.letters.is_empty());
+        let faults = picture.parts_of_words(&letters.1.lock().unwrap());
+        assert!(faults.is_empty(), "scale {scale}: {faults:#?}");
+    }
     cx.quit();
 }
 

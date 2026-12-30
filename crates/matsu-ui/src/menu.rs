@@ -374,6 +374,7 @@ mod tests {
     use matsu_i18n::Language;
 
     use super::*;
+    use crate::menu_label::{key_in, shown};
 
     #[test]
     fn the_keys_of_the_small_menus_are_shown_as_they_are_written() {
@@ -381,7 +382,6 @@ mod tests {
             assert_eq!(shown_keys(keys), keys);
         }
     }
-    use crate::menu_label::{key_in, shown};
 
     fn keymap() -> KeyMap {
         KeyMap::new(KeyMapOptions::for_platform(Platform::Other))

@@ -140,7 +140,7 @@ types-regex-not-framed =
 types-regex-already = Ce mot-clé a déjà été ajouté.
 types-regex-not-compiled =
     Le format est incorrect, ou la bibliothèque d'expressions régulières est introuvable.
-    Voulez-vous ajouter ce mot-clé ?
+    Voulez-vous tout de même ajouter ce mot-clé regex ?
 types-regex-import-too-many = Des mots-clés ont été ignorés, car le nombre maximal est atteint.
 types-regex-import-list-full = Des mots-clés ont été ignorés, car la zone des mots-clés est pleine.
 types-regex-import-too-long = Un mot-clé a été ignoré, car il est trop long.
