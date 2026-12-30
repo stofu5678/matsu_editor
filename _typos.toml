@@ -73,6 +73,9 @@ FOF = "FOF"
 # fnd: the name of the color of 検索文字列 in Sakura's settings file (`C[FND]`), in the key of its text.
 fnd = "fnd"
 
+# Oktober: the German name of the month, in the test of the dates (matsu-commands/src/convert/datetime.rs).
+Oktober = "Oktober"
+
 [default.extend-identifiers]
 # Sakura's macro names (sakura_core/macro/CSMacroMgr.cpp): "UNICODE to SJIS" written as a word.
 CodeCnvUNICODEtoSJIS = "CodeCnvUNICODEtoSJIS"

@@ -39,7 +39,7 @@
 | 印刷 | 2 | プリンターを名前で指定すること（macOS・Linux。型 B）、macOS の印刷パネルで、先に割り付けていない用紙を選ぶときの割り付け（UI スレッド。型 B） |
 | OS との結び付き | 7 | タスクトレイ、署名（ユーザーの判断が要る）、Wayland のアイコン、Linux の HTML クリップボード |
 | アクセシビリティ | 3 | ポップアップメニュー（gpui-kit に報告済み。型 B）、本文へのキーボードのフォーカス、`Button`・`Input` の disabled、ドロップダウンの箱の中のボタン（いずれも gpui-component と GPUI の限界） |
-| そのほか | 3 | `-GROUP`・`-NOWIN` などを読んで捨てる理由、コマンドラインの細部、日本語・英語・簡体字中国語のほかの表示言語（ADR-0036） |
+| そのほか | 3 | `-GROUP`・`-NOWIN` などを読んで捨てる理由、コマンドラインの細部、表示の言語（8 言語はそろった。話す人の確認が残る。ヘルプは日本語だけ。ADR-0036） |
 
 ### 次のラウンドに勧める順番
 
@@ -177,7 +177,7 @@
 |---|---|---|---|---|---|
 | コマンドラインの `-GROUP=`（タブのグループ指定）、`-NOWIN`、`-DEBUGMODE` | `CCommandLine.cpp`、`CNormalProcess.cpp`、`CProcessFactory.cpp` | 読んで無視する（`command_line.rs`）。`-DEBUGMODE` はタイプだけ変える。理由: `-GROUP=` は、サクラが自分で起動する子プロセス（`CControlTray.cpp` 1113 行あたり、`CPropComPlugin.cpp` 575 行）にグループ番号（`GetFreeGroupId`）を渡す内部の取り決めで、利用者には見えない。MATSU のグループはウィンドウ（ADR-0015）で、番号がなく、1 つのプロセスが作るので、渡す相手がいない。`-NOWIN` は、トレイだけのコントロールプロセスを起こす（`IsStartingControlProcess`）。トレイがない MATSU で窓なしで起動すると、見えず終えられないプロセスになる。`-DEBUGMODE` は `OutputDebugString` を見せる窓（Windows のデバッグ出力）。`-PROFMGR` はプロファイルマネージャを開く（`profile_manager/startup.rs`。2026-11-26 に入れた）ので、ここにはない | B | S | 同上 |
 | コマンドラインの細部の残り: 長すぎるパスの箱（`STR_ERR_FILEPATH_TOO_LONG`）、起動を実行中の MATSU Editor に渡したときのプログラム名の数字 | `CCommandLine.cpp` | 空白入りで引用符のない名前の探索（作業フォルダーで、つなげて存在するもの）、使えない文字（`* ? " < > |`）の確認の箱（Windows のみ。ほかでは使える文字なので型 B）、プログラム名の数字による文字コード（`-CODE=` が勝つ）、`-TYPE` の既定の文字コードを読み込みに使うことは入った。長すぎるパスの箱は、MATSU のパスの長さに上限がない（`wcsncpy_s` の `_TRUNCATE` に当たる所がない）ので出す場面がなく、型 B。渡す側のプログラム名の数字は `Request`（`matsu-platform/src/instance/request.rs`）に載らない。載せるには、プロセス間の取り決めの新しい版が要る。ユーザーが、取り決めを変えず、効かせずに閉じると決めた（2026-11-19。`-CODE=` で同じことができる） | B | S | なし |
-| ダイアログの表示言語（`szLanguageDll`）。一覧にフォーカスを移すアクセスキーは #547 で入った | `CPropComKeybind.cpp`、`CSelectLang.cpp` | 日本語、英語、簡体字中国語、フランス語、スペイン語、ブラジルのポルトガル語を、共通設定「ウィンドウ」の一覧で選べる（ADR-0036）。OK で動かしたまま切り替わり、保存してある既定の値も新しい言語のものになる（`common_settings/apply.rs`、`display_language.rs`。サクラの `ConvertLangValues` は値の中の語句を置き換えるが、MATSU は既定の値と同じものだけ）。選んだ言語は `[MATSU] Language` に書き、`szLanguageDll` は `Language` がないときに読むだけ | 残りは、ほかの言語: 第 2 陣の韓国語・ドイツ語 | M | なし |
+| ダイアログの表示言語（`szLanguageDll`）。一覧にフォーカスを移すアクセスキーは #547 で入った | `CPropComKeybind.cpp`、`CSelectLang.cpp` | 日本語、英語、簡体字中国語、フランス語、スペイン語、韓国語、ブラジルのポルトガル語、ドイツ語を、共通設定「ウィンドウ」の一覧で選べる（ADR-0036）。OK で動かしたまま切り替わり、保存してある既定の値も新しい言語のものになる（`common_settings/apply.rs`、`display_language.rs`。サクラの `ConvertLangValues` は値の中の語句を置き換えるが、MATSU は既定の値と同じものだけ）。選んだ言語は `[MATSU] Language` に書き、`szLanguageDll` は `Language` がないときに読むだけ | ADR-0036 の 8 言語はそろった。残りは、中国語、フランス語、スペイン語、韓国語、ポルトガル語、ドイツ語を話す人に読んでもらうこと。ヘルプの本文は日本語だけ | M | なし |
 
 ## 調整役の宿題と今のラウンド
 

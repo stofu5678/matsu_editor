@@ -195,7 +195,13 @@ const SPANISH: &[Rule] = &[
 ];
 
 /// `docs/translation/ko.md`
-const KOREAN: &[Rule] = &[JAPANESE_OR_CHINESE, TWO_BLANKS];
+const KOREAN: &[Rule] = &[
+    JAPANESE_OR_CHINESE,
+    TWO_BLANKS,
+    BLANK_BEFORE_A_MARK,
+    CURLY_QUOTES,
+    PARTICLE_AFTER_A_VALUE,
+];
 
 /// `docs/translation/pt-BR.md`
 const PORTUGUESE: &[Rule] = &[
@@ -206,7 +212,13 @@ const PORTUGUESE: &[Rule] = &[
 ];
 
 /// `docs/translation/de.md`
-const GERMAN: &[Rule] = &[JAPANESE_OR_CHINESE, TWO_BLANKS];
+const GERMAN: &[Rule] = &[
+    JAPANESE_OR_CHINESE,
+    TWO_BLANKS,
+    BLANK_BEFORE_A_MARK,
+    OTHER_TYPOGRAPHY_THAN_GERMAN,
+    GERMAN_QUOTES,
+];
 
 const JAPANESE_MARKS: Rule = Rule {
     what: "the punctuation of Japanese",
@@ -266,6 +278,54 @@ const BLANK_INSIDE_FRENCH_QUOTES: Rule = Rule {
 const OTHER_TYPOGRAPHY_THAN_FRENCH: Rule = Rule {
     what: "U+202F or curly quotation marks",
     breaks: |text| text.contains(|c: char| "\u{202f}“”‘’".contains(c)),
+};
+
+const CURLY_QUOTES: Rule = Rule {
+    what: "curly quotation marks",
+    breaks: |text| text.contains(|c: char| "“”‘’".contains(c)),
+};
+
+/// The Korean particles whose form depends on the sound before them. Behind a value, which can end with any sound, only
+/// both forms together are right (`{ $name }을(를)`), or a sentence that needs none. Behind a value in brackets, the word
+/// before the bracket decides.
+const PARTICLE_AFTER_A_VALUE: Rule = Rule {
+    what: "a particle that depends on the value",
+    breaks: |text| {
+        text.split('}').skip(1).any(|behind| {
+            let word = behind.trim_start_matches(['\'', '"']);
+            let end = word.find(|c: char| !c.is_alphabetic());
+            let (word, rest) = word.split_at(end.unwrap_or(word.len()));
+            let particles = ["은", "는", "이", "가", "을", "를", "과", "와", "로", "으로"];
+            particles.contains(&word) && !rest.starts_with('(')
+        })
+    },
+};
+
+/// The quotation marks of other languages, the narrow blank and the capital ß, which some fonts do not have.
+const OTHER_TYPOGRAPHY_THAN_GERMAN: Rule = Rule {
+    what: "U+202F, a capital ß or other quotation marks than „“",
+    breaks: |text| text.contains(|c: char| "\u{202f}ẞ”‘’‚«»".contains(c)),
+};
+
+/// Each „ has its “, with no blank inside of the two and none between the “ and a punctuation mark.
+const GERMAN_QUOTES: Rule = Rule {
+    what: "a „ without its “, or a blank at the wrong place",
+    breaks: |text| {
+        let mut open = false;
+        let in_pairs = text.chars().all(|c| match c {
+            '„' => !std::mem::replace(&mut open, true),
+            '“' => std::mem::replace(&mut open, false),
+            _ => true,
+        });
+        !in_pairs
+            || open
+            || any_pair(text, |a, b| {
+                a == '„' && b.is_whitespace() || a.is_whitespace() && b == '“'
+            })
+            || blanks(text)
+                .iter()
+                .any(|(before, _, after)| *before == '“' && ":;?!".contains(*after))
+    },
 };
 
 /// Quotation marks and an apostrophe that are not straight, and the blanks that do not break the line, which belong to
@@ -815,6 +875,64 @@ fn a_wrong_form_of_spanish_is_found() {
         "削除",
     ] {
         assert_eq!(wrong(bad).len(), 1, "{bad}");
+    }
+}
+
+#[test]
+fn a_wrong_form_of_korean_is_found() {
+    let wrong = |text| wrong_form(Language::Korean, &Written::from([("key", text)]));
+    for good in [
+        "연결 이름 { $name }은(는) 사용할 수 없습니다.",
+        "'{ $name }' 플러그인을 추가하시겠습니까?  [아니요(N)]",
+        "문자({ $character })가 있습니다",
+        "{ $old }의 설정, { $count }개, { $path }에 저장",
+        "{ $kind ->\n [a] 이 창의 텍스트는\n *[b] 파일은\n } 너무 큽니다",
+    ] {
+        assert_eq!(wrong(good), NOTHING, "{good}");
+    }
+    for bad in [
+        "{ $name }을 삭제합니다.",
+        "'{ $name }'이 없습니다",
+        "{ $path }로",
+        "인코딩 : { $name }",
+        "계속하시겠습니까 ?",
+        "‘저장’을 누르십시오",
+    ] {
+        assert_eq!(wrong(bad).len(), 1, "{bad}");
+    }
+}
+
+#[test]
+fn a_wrong_form_of_german_is_found() {
+    let wrong = |text| wrong_form(Language::German, &Written::from([("key", text)]));
+    for good in [
+        "Zuletzt verwendete Dateien(&F):",
+        "Soll „{ $name }“ weg?  [Nein(N)] behält es.",
+        "„Grep“: { $reason }",
+        "„Seiten“ und „Breite“, z.\u{a0}B. 50\u{a0}%",
+        "Nicht erlaubt: \\ / : * ? \" < > |{\" \"}",
+        "HH':'mm':'ss",
+        "Dateiname  { $path }",
+    ] {
+        assert_eq!(wrong(good), NOTHING, "{good}");
+    }
+    for bad in [
+        "Codierung : { $name }",
+        "Jetzt beenden ?",
+        "„Grep“ : { $reason }",
+        "„Grep”",
+        "„Grep",
+        "Grep“",
+        "„ Grep“",
+        "„Grep “",
+        "«Grep»",
+        "‚Grep‘",
+        "50\u{202f}%",
+        "GRÖẞE",
+        "Nicht  löschen",
+        "削除",
+    ] {
+        assert!(!wrong(bad).is_empty(), "{bad}");
     }
 }
 
