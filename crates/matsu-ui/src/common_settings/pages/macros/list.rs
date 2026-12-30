@@ -35,7 +35,7 @@ pub(super) fn draw(
 ) -> AnyElement {
     let spec = rows::spec();
     let selected = usize::try_from(dialog.values().int(SELECTED)).ok();
-    let width = |percent: u32| gpui::relative(percent as f32 / 100.);
+    let widths = spec.widths(px(4.), cx);
     let heading = h_flex()
         .bg(rgb(HEADING_BG))
         .border_b_1()
@@ -43,7 +43,8 @@ pub(super) fn draw(
         .children(
             spec.columns
                 .iter()
-                .map(|c| div().w(width(c.width)).px_1().child(c.title.text())),
+                .zip(&widths)
+                .map(|(c, width)| width.of(div()).px_1().child(c.title.text())),
         );
     let body: Vec<AnyElement> = dialog
         .values()
@@ -59,13 +60,12 @@ pub(super) fn draw(
                 .when(selected == Some(index), |d| {
                     d.bg(rgb(SELECTED_BG)).text_color(rgb(0xffffff))
                 })
-                .children(spec.columns.iter().zip(row).map(|(c, text)| {
-                    div()
-                        .w(width(c.width))
-                        .px_1()
-                        .truncate()
-                        .child(text.clone())
-                }))
+                .children(
+                    widths
+                        .iter()
+                        .zip(row)
+                        .map(|(width, text)| width.of(div()).px_1().truncate().child(text.clone())),
+                )
                 .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                     select(this, index, window, cx);
                 }))

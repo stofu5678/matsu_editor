@@ -133,7 +133,7 @@ pub(super) fn draw(
     let spec = rows::spec();
     let values = dialog.values();
     let selected = usize::try_from(values.int(SELECTED)).ok();
-    let width = |percent: u32| gpui::relative(percent as f32 / 100.);
+    let widths = spec.widths(px(4.), cx);
     let heading = h_flex()
         .bg(rgb(HEADING_BG))
         .border_b_1()
@@ -142,7 +142,8 @@ pub(super) fn draw(
             spec.columns
                 .iter()
                 .filter(|c| c.width > 0)
-                .map(|c| div().w(width(c.width)).px_1().child(c.title.text())),
+                .zip(&widths)
+                .map(|(c, width)| width.of(div()).px_1().child(c.title.text())),
         );
     let body: Vec<AnyElement> = values
         .rows(LIST)
@@ -158,19 +159,19 @@ pub(super) fn draw(
                     d.bg(rgb(SELECTED_BG)).text_color(rgb(0xffffff))
                 })
                 .children(
-                    spec.columns
+                    // the columns that are not shown are the last ones
+                    widths
                         .iter()
                         .zip(row)
                         .enumerate()
-                        .filter(|(_, (c, _))| c.width > 0)
-                        .map(|(column, (c, text))| {
+                        .map(|(column, (width, text))| {
                             // The words of the state are made now, from what the row is.
                             let text = if column == rows::STATE {
                                 rows::shown_state(row)
                             } else {
                                 text.clone()
                             };
-                            div().w(width(c.width)).px_1().truncate().child(text)
+                            width.of(div()).px_1().truncate().child(text)
                         }),
                 )
                 .on_click(cx.listener(move |this, event: &ClickEvent, window, cx| {

@@ -19,6 +19,7 @@ use std::time::Duration;
 
 use crate::boxes::BoxButton;
 use crate::check_label::WholeLabel as _;
+use crate::column_width::widest_word;
 use crate::input_select::input_field;
 use crate::radio_group::{Group, Ring};
 use gpui::{
@@ -54,6 +55,9 @@ use crate::type_settings::{self, TYPE_NAME, TypeSheet, TypeTarget};
 pub(crate) const NOT_AVAILABLE: Key = key!("settings-not-available");
 
 /// How often the window looks whether the editor windows are still there.
+/// The size of the letters of the dialog.
+pub(super) const FONT_SIZE: gpui::Pixels = px(13.);
+
 const REFRESH: Duration = Duration::from_millis(500);
 
 const TEXT: u32 = 0x222222;
@@ -1537,20 +1541,19 @@ impl CommonSettingsDialog {
         let (label, _) = parse_label(control.label.text());
         let name = control.accessible_name();
         let selected = self.selected_row(id);
+        let widths = spec.widths(px(8.), cx);
         let heading =
             semantics::header_row(h_flex().id(SharedString::from(format!("cs-{id}-head"))))
                 .bg(rgb(0xe6e6e6))
                 .border_b_1()
                 .border_color(rgb(BORDER))
                 .children(spec.columns.iter().enumerate().map(|(column, c)| {
-                    semantics::column_header(
+                    let cell = semantics::column_header(
                         div().id(SharedString::from(format!("cs-{id}-head-{column}"))),
                         c.title.text(),
                         column,
-                    )
-                    .w(gpui::relative(c.width as f32 / 100.))
-                    .px_2()
-                    .child(c.title.text())
+                    );
+                    widths[column].of(cell).px_2().child(c.title.text())
                 }));
         let rows: Vec<AnyElement> =
             self.values
@@ -1577,18 +1580,19 @@ impl CommonSettingsDialog {
                     })
                     .children(spec.columns.iter().zip(texts).enumerate().map(
                         |(column, (c, text))| {
-                            semantics::cell(
+                            let cell = semantics::cell(
                                 div().id(SharedString::from(format!(
                                     "cs-{id}-row-{index}-{column}"
                                 ))),
                                 text,
                                 c.title.text(),
                                 column,
-                            )
-                            .w(gpui::relative(c.width as f32 / 100.))
-                            .px_2()
-                            .truncate()
-                            .child(text.to_owned())
+                            );
+                            widths[column]
+                                .of(cell)
+                                .px_2()
+                                .truncate()
+                                .child(text.to_owned())
                         },
                     ))
                     .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
@@ -1597,13 +1601,22 @@ impl CommonSettingsDialog {
                     .into_any_element()
                 })
                 .collect();
+        let label_width = spec
+            .columns
+            .iter()
+            .map(|c| widest_word(&parse_label(c.edit_label.text()).0, FONT_SIZE, cx))
+            .fold(px(90.), gpui::Pixels::max);
         let edits = spec.columns.iter().enumerate().filter_map(|(column, c)| {
             let input = self.table_inputs.get(&(id, column))?;
             Some(
                 h_flex()
                     .gap_2()
                     .items_center()
-                    .child(div().w(px(90.)).child(parse_label(c.edit_label.text()).0))
+                    .child(
+                        div()
+                            .w(label_width)
+                            .child(parse_label(c.edit_label.text()).0),
+                    )
                     .child(
                         div().flex_1().child(
                             Input::new(input)
@@ -1854,7 +1867,7 @@ impl Render for CommonSettingsDialog {
             .flex_col()
             .bg(rgb(0xf0f0f0))
             .text_color(rgb(TEXT))
-            .text_size(px(13.))
+            .text_size(FONT_SIZE)
             .font_family(ui_font)
             .child(
                 h_flex()

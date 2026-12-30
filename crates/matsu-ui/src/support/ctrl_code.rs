@@ -44,11 +44,12 @@
 //! The key `@` of a US keyboard is on the key of the back quote, so both choose NUL.
 
 use crate::access_keys::{Entry, Found, OnAccessKey as _, pick};
+use crate::column_width::widest_word;
 use crate::dialog_focus::KeepTabInside as _;
 use crate::support::help::OnHelpKey as _;
 use gpui::{
     AppContext as _, ClickEvent, Context, FocusHandle, Focusable, InteractiveElement, IntoElement,
-    KeyDownEvent, MouseButton, MouseDownEvent, ParentElement, Render, ScrollHandle,
+    KeyDownEvent, MouseButton, MouseDownEvent, ParentElement, Pixels, Render, ScrollHandle,
     StatefulInteractiveElement, Styled, WeakEntity, Window, div, px, rgb,
 };
 use matsu_commands::command::Arg;
@@ -270,6 +271,7 @@ impl Focusable for CtrlCodeDialog {
     }
 }
 
+const FONT_SIZE: Pixels = px(14.);
 const TEXT: u32 = 0x222222;
 const CHOSEN: u32 = 0x2f6fd0;
 const BACKGROUND: u32 = 0xf7f7f7;
@@ -277,6 +279,16 @@ const BACKGROUND: u32 = 0xf7f7f7;
 impl Render for CtrlCodeDialog {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let this = cx.entity();
+        let headings = [
+            tr!("windows-ctrl-code-code"),
+            tr!("windows-ctrl-code-symbol"),
+            tr!("windows-ctrl-code-name"),
+            tr!("windows-ctrl-code-description"),
+        ];
+        let mut widths = [px(56.), px(40.), px(48.), px(180.)];
+        for (width, heading) in widths.iter_mut().zip(headings) {
+            *width = widest_word(heading, FONT_SIZE, cx).max(*width);
+        }
         let rows = CODES.iter().enumerate().map(|(i, code)| {
             let row = crate::a11y::list_row(
                 div().id(("ctrl-code", i)),
@@ -295,10 +307,10 @@ impl Render for CtrlCodeDialog {
             .items_center()
             .gap_2()
             .whitespace_nowrap()
-            .child(div().w(px(56.)).child(code.hex()))
-            .child(div().w(px(40.)).child(code.symbol()))
-            .child(div().w(px(48.)).child(code.name))
-            .child(div().w(px(180.)).child(code.description.text()))
+            .child(div().w(widths[0]).child(code.hex()))
+            .child(div().w(widths[1]).child(code.symbol()))
+            .child(div().w(widths[2]).child(code.name))
+            .child(div().w(widths[3]).child(code.description.text()))
             .on_click(cx.listener(move |this, event: &ClickEvent, window, cx| {
                 this.selected = i;
                 if event.click_count() >= 2 {
@@ -330,13 +342,11 @@ impl Render for CtrlCodeDialog {
             .items_center()
             .gap_2()
             .text_color(rgb(0x666666))
-            .child(div().w(px(56.)).child(tr!("windows-ctrl-code-code")))
-            .child(div().w(px(40.)).child(tr!("windows-ctrl-code-symbol")))
-            .child(div().w(px(48.)).child(tr!("windows-ctrl-code-name")))
-            .child(
-                div()
-                    .w(px(180.))
-                    .child(tr!("windows-ctrl-code-description")),
+            .children(
+                headings
+                    .into_iter()
+                    .zip(widths)
+                    .map(|(heading, width)| div().w(width).child(heading)),
             );
         div()
             .id("ctrl-code-overlay")
@@ -372,7 +382,7 @@ impl Render for CtrlCodeDialog {
                     .border_1()
                     .border_color(rgb(0x888888))
                     .text_color(rgb(TEXT))
-                    .text_size(px(14.))
+                    .text_size(FONT_SIZE)
                     .child(tr!("windows-ctrl-code-title"))
                     .child(header)
                     .child(

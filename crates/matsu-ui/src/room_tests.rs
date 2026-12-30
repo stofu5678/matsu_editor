@@ -5,6 +5,7 @@
 //! a headless window, and [`Letters`] is one that only writes down the places.
 
 use std::borrow::Cow;
+use std::collections::HashSet;
 use std::sync::{Arc, Mutex};
 
 use gpui::{
@@ -37,7 +38,10 @@ fn width_of(letter: char) -> f32 {
 }
 
 /// A text system whose glyphs are the letters themselves, each as large as the place it takes.
-struct Wide(NoopTextSystem);
+struct Wide(NoopTextSystem, Words);
+
+/// The words of every text that was laid out, before it was cut or got a second line.
+type Words = Arc<Mutex<HashSet<String>>>;
 
 impl PlatformTextSystem for Wide {
     fn add_fonts(&self, fonts: Vec<Cow<'static, [u8]>>) -> gpui::Result<()> {
@@ -87,6 +91,12 @@ impl PlatformTextSystem for Wide {
         Ok((bounds.size, Vec::new()))
     }
     fn layout_line(&self, text: &str, font_size: Pixels, _: &[FontRun]) -> LineLayout {
+        let mut words = self.1.lock().unwrap();
+        for word in text.split_whitespace() {
+            if !words.contains(word) {
+                words.insert(word.to_owned());
+            }
+        }
         let mut x = px(0.);
         let mut glyphs = Vec::new();
         for (index, c) in text.char_indices() {
@@ -143,7 +153,7 @@ struct Picture {
 
 /// The renderer and the store of its glyphs: the number of a tile is the letter.
 #[derive(Clone, Default)]
-struct Letters(Arc<Mutex<Picture>>);
+struct Letters(Arc<Mutex<Picture>>, Words);
 
 impl PlatformAtlas for Letters {
     fn get_or_insert_with<'a>(
@@ -231,6 +241,16 @@ fn overlap(a: &Bounds<f32>, b: &Bounds<f32>) -> Size<f32> {
     )
 }
 
+fn text_of(letters: &[Drawn]) -> String {
+    letters.iter().map(|l| l.letter).collect()
+}
+
+/// The words of a line: a blank is not drawn, but leaves a gap.
+fn words_of(line: &[Drawn]) -> Vec<&[Drawn]> {
+    line.chunk_by(|a, b| b.place.left() - a.place.right() < a.em() * 0.2)
+        .collect()
+}
+
 /// Less than this is not seen (in pixels of the screen, of which the tests have two for one of ours).
 const SLACK: f32 = 3.;
 
@@ -273,6 +293,52 @@ impl Picture {
         lines
     }
 
+    /// The words that go on in the next line, and those whose end is not there. GPUI does not give the letters that are
+    /// wholly outside of their part to the renderer, so the drawn words are compared with the `known` ones.
+    fn parts_of_words(&self, known: &HashSet<String>) -> Vec<String> {
+        // a path may be broken anywhere, and the letters of Japanese and Chinese too
+        let of_a_word = |c: char| c.is_alphabetic() && c < '\u{1100}';
+        let known_with =
+            |part: &dyn Fn(&str) -> bool| known.iter().any(|w| !w.contains(['/', '\\']) && part(w));
+        let lines = self.lines();
+        let mut faults = Vec::new();
+        for line in &lines {
+            let words = words_of(line);
+            let last = words.last().unwrap();
+            let text = text_of(last);
+            // a format (of a date, of a title) is a value in a box, which scrolls
+            let is_format = text.contains(['$', '(']);
+            if known.contains(&text) || !text.ends_with(of_a_word) || is_format {
+                continue;
+            }
+            let (first, end) = (last[0].place, last[last.len() - 1]);
+            // the first word of the line under it that starts at `left`
+            let next_at = |left: f32| {
+                lines.iter().find_map(|below| {
+                    let place = below[0].place;
+                    let down = (place.top() - first.top()) / end.em();
+                    ((place.left() - left).abs() <= SLACK && (0.9..2.).contains(&down))
+                        .then(|| text_of(words_of(below)[0]))
+                })
+            };
+            let at = first.origin.map(|v| v / 2.);
+            // only a word that starts a line is broken
+            let broken = next_at(first.left()).filter(|next| {
+                let whole = format!("{text}{next}");
+                next.starts_with(of_a_word) && known_with(&|word| word.contains(&whole))
+            });
+            if let Some(next) = broken {
+                faults.push(format!("a broken word: {text:?} and {next:?} at {at:?}"));
+            } else if next_at(line[0].place.left()).is_none()
+                && end.mask.right() - end.place.right() < end.em()
+                && known_with(&|word| word.starts_with(&text))
+            {
+                faults.push(format!("a word without its end: {text:?} at {at:?}"));
+            }
+        }
+        faults
+    }
+
     /// What is wrong with the places of the texts, in a window whose part at the top was scrolled or was not.
     fn faults(&self, scrolled: bool) -> Vec<String> {
         let mut faults = Vec::new();
@@ -287,7 +353,7 @@ impl Picture {
             f.order < l.order && !self.frames.iter().any(between)
         };
         for line in &lines {
-            let text: String = line.iter().map(|l| l.letter).collect();
+            let text = text_of(line);
             let at = line[0].place.origin.map(|v| v / 2.);
             let mut fault = |what: &str| faults.push(format!("{what}: {text:?} at {at:?}"));
             let window = Bounds::new(Point::default(), self.size);
@@ -369,7 +435,7 @@ impl Picture {
 
 /// A test context whose windows are drawn by [`Letters`].
 fn context(letters: &Letters) -> TestAppContext {
-    let text_system = Arc::new(Wide(NoopTextSystem));
+    let text_system = Arc::new(Wide(NoopTextSystem, letters.1.clone()));
     let renderer = letters.clone();
     let headless =
         HeadlessAppContext::with_platform(text_system.clone(), Arc::new(()), move || {
@@ -432,11 +498,12 @@ impl Look<'_> {
         if std::env::var_os("MATSU_TEST_ROOM_TEXTS").is_some() {
             println!("== {name} {:?}", picture.size.map(|v| v / 2.));
             for line in picture.lines() {
-                let text: String = line.iter().map(|l| l.letter).collect();
+                let text = text_of(&line);
                 println!("  | {:?} {text}", line[0].place.origin.map(|v| v / 2.));
             }
         }
-        let faults = picture.faults(scrolled);
+        let mut faults = picture.faults(scrolled);
+        faults.extend(picture.parts_of_words(&self.letters.1.lock().unwrap()));
         assert!(!picture.letters.is_empty(), "{name} shows nothing");
         self.faults
             .extend(faults.iter().map(|fault| format!("{name}: {fault}")));
@@ -770,6 +837,10 @@ fn is_fine(fault: &str) -> bool {
         "cut: \"１２３",
         // the rows of a list, which is all that this one has
         "F_MENU_ALLFUNC beside a pane: shortened",
+        // the heading over the numbers of the columns is a short form (`Col`), which no language makes longer
+        "F_BOOKMARK_VIEW: a broken word: \"Ceeo\"",
+        // the grey text in a box, whose name stands before the box
+        "F_REPLACE_DIALOG beside a pane: a word without its end",
         // a row of the tree
         "file tree: shortened: \"<",
     ]
