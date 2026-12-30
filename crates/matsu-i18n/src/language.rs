@@ -93,6 +93,7 @@ impl Language {
         // es-ES
         Self::Spanish,
         // ko
+        Self::Korean,
         // pt-BR
         // de
     ];

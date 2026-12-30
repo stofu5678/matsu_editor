@@ -1,6 +1,6 @@
 //! Tests of the defaults of each language and of their conversion.
 
-use matsu_i18n::Language::{English, French, Japanese, SimplifiedChinese, Spanish};
+use matsu_i18n::Language::{English, French, Japanese, Korean, SimplifiedChinese, Spanish};
 
 use super::super::doc_types::is_unused_slot;
 use super::*;
@@ -183,6 +183,26 @@ fn the_spanish_defaults_are_the_ones_of_matsu_editor() {
         ("Nickname", "To00", "Escritorio\\"),
         ("Print", "PS[07].szSName", "Configuración de impresión 8"),
         ("Types(0)", "szTypeName", "Predeterminado"),
+    ] {
+        assert_eq!(p.get(section, key), Some(value), "[{section}] {key}");
+    }
+}
+
+#[test]
+fn the_korean_defaults_are_the_ones_of_matsu_editor() {
+    let mut p = profile(JAPANESE);
+    assert!(convert_defaults(&mut p, Japanese, Korean).unwrap());
+    for (section, key, value) in [
+        (
+            "Common",
+            "szTabWndCaption",
+            "${w?[Grep]$h$:[출력]$:$f$n$}${U?(수정됨)$}${R?(보기 모드)$:(읽기 전용)$}${M?[키 매크로 기록 중]$}",
+        ),
+        ("Common", "szDateFormat", "yyyy'년 'M'월 'd'일 'dddd"),
+        ("Common", "szTimeFormat", "tt h':'mm':'ss"),
+        ("Nickname", "To00", "바탕 화면\\"),
+        ("Print", "PS[07].szSName", "인쇄 설정 8"),
+        ("Types(0)", "szTypeName", "기본"),
     ] {
         assert_eq!(p.get(section, key), Some(value), "[{section}] {key}");
     }
