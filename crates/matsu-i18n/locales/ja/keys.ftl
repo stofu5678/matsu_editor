@@ -43,6 +43,11 @@ keys-wheel-right = ホイール右
 keys-caret = ^(英語')
 keys-at = @(英語`)
 keys-app-menu = アプリキー
+# The modifier keys, as they are written on a keyboard of the language. The program writes them with a + before the
+# name of a key.
+keys-shift = Shift
+keys-ctrl = Ctrl
+keys-alt = Alt
 
 ## The list of the key bindings that is copied as text: the names of the columns, and a function without a name
 

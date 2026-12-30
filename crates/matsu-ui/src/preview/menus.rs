@@ -12,7 +12,7 @@ use super::{AsHtml, AsMarkdown, Close, Refresh, ToSource};
 pub(crate) fn menus(with_keys: bool) -> Vec<Menu> {
     let key = |text: &str| {
         if with_keys {
-            format!("    {text}")
+            crate::menu::after_name(text)
         } else {
             String::new()
         }

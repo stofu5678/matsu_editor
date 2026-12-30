@@ -18,6 +18,9 @@ keys-wheel-right = Molette droite
 keys-caret = ^(clavier anglais ')
 keys-at = @(clavier anglais `)
 keys-app-menu = Touche Application
+keys-shift = Maj
+keys-ctrl = Ctrl
+keys-alt = Alt
 
 ## The list of the key bindings that is copied as text: the names of the columns, and a function without a name
 

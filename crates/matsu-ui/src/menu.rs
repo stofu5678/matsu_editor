@@ -347,6 +347,17 @@ pub fn shortcut_text(chord: Chord, style: DisplayStyle) -> String {
     chord.display(style)
 }
 
+/// Keys that are written in the program (`Ctrl+W`, not from the key table), in its language.
+pub(crate) fn shown_keys(keys: &str) -> String {
+    let chord = Chord::parse(keys).expect("the keys are written right in the program");
+    chord.display(DisplayStyle::Sakura)
+}
+
+/// [`shown_keys`] after a name in a menu of its own (the preview, the AI log), as [`name_with_shortcut`] writes them.
+pub(crate) fn after_name(keys: &str) -> String {
+    format!("{BEFORE_SHORTCUT}{}", shown_keys(keys))
+}
+
 /// The name of a GPUI menu item for `item`: its label, [marked](MenuLabel::marked), with its shortcut after it.
 pub(crate) fn name_with_shortcut(item: &Item, style: DisplayStyle) -> String {
     let mut name = item.label.marked();
