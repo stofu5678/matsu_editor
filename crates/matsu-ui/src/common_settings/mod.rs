@@ -42,13 +42,13 @@ mod windows;
 
 use gpui::{
     AnyWindowHandle, App, AppContext as _, Bounds, Context, Entity, Global, WeakEntity,
-    WindowBounds, WindowOptions, px, size,
+    WindowBounds, WindowOptions,
 };
 use gpui_component::Root;
 use matsu_config::Profile;
 use matsu_i18n::{Key, key, tr};
 
-pub(crate) use dialog::{CommonSettingsDialog, SheetPage, parse_signed_number};
+pub(crate) use dialog::{CommonSettingsDialog, SheetPage, parse_signed_number, window_size};
 #[cfg(test)]
 pub(crate) use pages::general::{CloseConfirm, NoCaretMoveByActivation, ScrollOptions};
 pub(crate) use pages::general::{
@@ -359,7 +359,8 @@ pub(crate) fn open(
         return Some(dialog);
     }
     let profile = start_profile(cx, opener);
-    let bounds = Bounds::centered(None, size(px(800.), px(620.)), cx);
+    let size = window_size(Page::ALL.into_iter().map(|page| page.title().text()), cx);
+    let bounds = Bounds::centered(None, size, cx);
     let options = WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(bounds)),
         icon: crate::app_icon::window_icon(),

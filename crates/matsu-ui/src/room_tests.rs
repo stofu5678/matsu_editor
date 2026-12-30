@@ -6,7 +6,7 @@
 
 use std::borrow::Cow;
 use std::collections::HashSet;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, LazyLock, Mutex};
 
 use gpui::{
     AnyWindowHandle, AppContext as _, AtlasKey, AtlasTextureId, AtlasTextureKind, AtlasTile,
@@ -24,9 +24,16 @@ use crate::column_width::widest_word;
 use crate::common_settings::{CommonSettingsDialog, Page, tests as common};
 use crate::view::EditorView;
 
-/// How wide a letter is, in em: about what the fonts of the systems have on average.
+/// How much wider the letters are here than on average: the fonts differ, and those of macOS are wider.
+/// The words of [`LONG`] are a reserve themselves.
+static RESERVE: LazyLock<f32> = LazyLock::new(|| {
+    let is_long = std::env::var(ALONE).is_ok_and(|texts| texts == LONG);
+    if is_long { 1. } else { 1.08 }
+});
+
+/// How wide a letter is, in em: about what the fonts of the systems have on average, and [`RESERVE`].
 fn width_of(letter: char) -> f32 {
-    match letter {
+    let average = match letter {
         ' ' | 'i' | 'l' | 'j' | 't' | 'f' | 'r' | '.' | ',' | ':' | ';' | '\'' | '|' | '('
         | ')' => 0.32,
         'm' | 'w' | 'M' | 'W' | '@' | '%' => 0.88,
@@ -34,8 +41,10 @@ fn width_of(letter: char) -> f32 {
         c if c.is_ascii() => 0.55,
         // Latin letters with an accent, and quotation marks
         '\u{80}'..='\u{24f}' | '\u{2010}'..='\u{2022}' => 0.55,
-        _ => 1.0,
-    }
+        // these are as wide as they are high in every font
+        _ => return 1.0,
+    };
+    average * *RESERVE
 }
 
 /// A text system whose glyphs are the letters themselves, each as large as the place it takes.
@@ -296,7 +305,9 @@ impl Picture {
 
     /// The words that go on in the next line, and those whose end is not there. GPUI does not give the letters that are
     /// wholly outside of their part to the renderer, so the drawn words are compared with the `known` ones.
-    fn parts_of_words(&self, known: &HashSet<String>) -> Vec<String> {
+    ///
+    /// `edge` is the end of what is seen of a page that goes on below it.
+    fn parts_of_words(&self, known: &HashSet<String>, edge: Option<f32>) -> Vec<String> {
         // a path may be broken anywhere, and the letters of Japanese and Chinese too
         let of_a_word = |c: char| c.is_alphabetic() && c < '\u{1100}';
         let known_with =
@@ -327,9 +338,12 @@ impl Picture {
                 let whole = format!("{text}{next}");
                 next.starts_with(of_a_word) && known_with(&|word| word.contains(&whole))
             });
+            // the next line may be below what is seen of the page; the picture of the page further down has both
+            let is_last_seen = edge.is_some_and(|edge| edge - end.place.bottom() < end.em() * 1.5);
             if let Some(next) = broken {
                 faults.push(format!("a broken word: {text:?} and {next:?} at {at:?}"));
-            } else if next_at(line[0].place.left()).is_none()
+            } else if !is_last_seen
+                && next_at(line[0].place.left()).is_none()
                 && end.mask.right() - end.place.right() < end.em()
                 && known_with(&|word| word.starts_with(&text))
             {
@@ -469,6 +483,8 @@ struct Look<'a> {
     cx: &'a mut TestAppContext,
     letters: Letters,
     faults: Vec<String>,
+    /// The end of what is seen of a page that goes on below it, in our pixels.
+    edge: Option<f32>,
 }
 
 impl Look<'_> {
@@ -509,12 +525,14 @@ impl Look<'_> {
             for scale in [1.25, 1.5] {
                 self.cx.simulate_window_scale_factor_change(window, scale);
                 let picture = picture_of(self.cx, &self.letters, window);
-                let parts = picture.parts_of_words(&self.letters.1.lock().unwrap());
+                let edge = self.edge.map(|edge| edge * scale);
+                let parts = picture.parts_of_words(&self.letters.1.lock().unwrap(), edge);
                 faults.extend(parts.iter().map(|part| format!("{part} (scale {scale})")));
             }
             self.cx.simulate_window_scale_factor_change(window, 2.);
         }
-        faults.extend(picture.parts_of_words(&self.letters.1.lock().unwrap()));
+        let edge = self.edge.map(|edge| edge * 2.);
+        faults.extend(picture.parts_of_words(&self.letters.1.lock().unwrap(), edge));
         assert!(!picture.letters.is_empty(), "{name} shows nothing");
         self.faults
             .extend(faults.iter().map(|fault| format!("{name}: {fault}")));
@@ -665,6 +683,38 @@ impl Look<'_> {
         self.close(window);
     }
 
+    /// The names of all the pages are in the list at the left, each in one line and above the bar of the buttons.
+    fn names_of_the_pages(
+        &mut self,
+        name: &str,
+        window: AnyWindowHandle,
+        dialog: &gpui::Entity<CommonSettingsDialog>,
+    ) {
+        let picture = picture_of(self.cx, &self.letters, window);
+        let (body, titles) = dialog.read_with(self.cx, |dialog, _| {
+            let titles = dialog.pages.iter().map(|page| page.title.text());
+            (dialog.body_scroll.bounds(), titles.collect::<Vec<_>>())
+        });
+        // the picture has two pixels for one of ours
+        let (left, end) = (f32::from(body.left()) * 2., f32::from(body.bottom()) * 2.);
+        let lines = picture.lines();
+        let names = lines.iter().filter(|line| line[0].place.left() < left);
+        let (over, names): (Vec<_>, Vec<_>) =
+            names.partition(|line| line.iter().any(|l| l.place.bottom() > end));
+        for line in over {
+            let line = text_of(line);
+            self.faults
+                .push(format!("{name}: over the bar of the buttons: {line:?}"));
+        }
+        let names: Vec<String> = names.into_iter().map(|line| text_of(line)).collect();
+        for title in titles {
+            if !names.contains(&title.split(' ').collect()) {
+                self.faults
+                    .push(format!("{name}: not in one line in the list: {title:?}"));
+            }
+        }
+    }
+
     /// Looks at a page of the settings from its top to its end.
     fn down_the_page(
         &mut self,
@@ -673,20 +723,25 @@ impl Look<'_> {
         dialog: Option<gpui::Entity<CommonSettingsDialog>>,
     ) {
         let window = window.unwrap();
+        self.names_of_the_pages(name, window, dialog.as_ref().unwrap());
         let before = self.faults.len();
-        let mut whole = self.look(name, window, false);
         let body = dialog
             .unwrap()
             .read_with(self.cx, |dialog, _| dialog.body_scroll.clone());
         let end = body.max_offset().y;
+        let bottom = f32::from(body.bounds().bottom());
+        self.edge = (end > px(0.)).then_some(bottom);
+        let mut whole = self.look(name, window, false);
         // each view shows a part of the one before
         let step = body.bounds().size.height * 0.8;
         let mut at = px(0.);
         while at < end {
             at = (at + step).min(end);
             body.set_offset(point(px(0.), -at));
+            self.edge = (at < end).then_some(bottom);
             whole.extend(self.look(&format!("{name}, scrolled by {at}"), window, true));
         }
+        self.edge = None;
         // what the edge of the page cuts in one picture is whole in the next one
         let of_page = self.faults.split_off(before);
         self.faults.extend(of_page.into_iter().filter(|fault| {
@@ -814,8 +869,10 @@ const CELLS: [(&str, &[Key]); 2] = [
 
 /// The boxes whose text may be cut, by the names of the pictures: a value, which scrolls, and a grey text that a label
 /// before the box says too.
-const IN_BOXES: [(&str, Key); 2] = [
+const IN_BOXES: [(&str, Key); 4] = [
     ("common settings, Format", key!("defaults-date-format")),
+    ("common settings, Format", key!("defaults-time-format")),
+    ("F_GREP_", key!("grep-folder-hint")),
     ("F_REPLACE_DIALOG", key!("search-replacement-hint")),
 ];
 
@@ -846,16 +903,19 @@ fn is_fine(fault: &str) -> bool {
                 .next()
                 .is_some_and(|text| text.parse::<u32>().is_ok())
     });
-    let in_box = fault
-        .split_once(": a word without its end: \"")
+    let in_box = [": a word without its end: \"", ": cut: \""]
+        .iter()
+        .find_map(|what| fault.split_once(what))
         .and_then(|(name, rest)| Some((name, rest.split_once("\" at ")?.0)));
     let cell = fault
         .split_once(": shortened: \"")
         .and_then(|(name, rest)| Some((name, rest.split_once('…')?.0)));
     [
         // the title of a window and of a tab, and the marks of a list
-        "cut: \"${w?",
+        ": \"${w?",
         "cut: \"１２３",
+        // the text of the editor, whose letters have the width of its cells and not of the font
+        "on each other: \"[EOF]\" and \"[EOF]\"",
         // the rows of a list, which is all that this one has
         "F_MENU_ALLFUNC beside a pane: shortened",
         // the heading over the numbers of the columns is a short form (`Col`), which no language makes longer
@@ -867,6 +927,7 @@ fn is_fine(fault: &str) -> bool {
     .any(|fine| fault.contains(fine))
         || is_low
         || in_box.is_some_and(|(name, start)| {
+            let name = name.trim_start_matches("tall: ");
             IN_BOXES.iter().any(|(place, key)| {
                 name.starts_with(place) && without_blanks(key.text()).starts_with(start)
             })
@@ -922,6 +983,7 @@ fn the_dialogs_have_room_for_the_texts_of_every_language_and_for_longer_ones() {
         cx: &mut cx,
         letters,
         faults: Vec::new(),
+        edge: None,
     };
     look.everything();
     look.faults.retain(|fault| !is_fine(fault));
@@ -963,7 +1025,7 @@ fn a_word_has_room_in_its_column_at_every_scale() {
         cx.simulate_window_scale_factor_change(window, scale);
         let picture = picture_of(&mut cx, &letters, window);
         assert!(!picture.letters.is_empty());
-        let faults = picture.parts_of_words(&letters.1.lock().unwrap());
+        let faults = picture.parts_of_words(&letters.1.lock().unwrap(), None);
         assert!(faults.is_empty(), "scale {scale}: {faults:#?}");
     }
     cx.quit();

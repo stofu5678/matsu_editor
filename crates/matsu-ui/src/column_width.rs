@@ -11,16 +11,20 @@ use gpui_component::ActiveTheme as _;
 /// It is up to two pixels more than the word. GPUI rounds a column to whole pixels of the screen, so at 125 % or 150 %
 /// it may get half a pixel less than it asks for, and a word that is wider by any part of a pixel is broken.
 pub(crate) fn widest_word(heading: &str, font_size: Pixels, cx: &App) -> Pixels {
+    words(heading)
+        .map(|word| line_width(word, font_size, cx))
+        .fold(px(0.), Pixels::max)
+}
+
+/// The width that `text` needs to stay in one line, in the font of the dialogs, with the same reserve as
+/// [`widest_word`].
+pub(crate) fn line_width(text: &str, font_size: Pixels, cx: &App) -> Pixels {
     let system = cx.text_system();
     let font = system.resolve_font(&gpui::font(cx.theme().font_family.clone()));
-    words(heading)
-        .map(|word| {
-            let widths = word
-                .chars()
-                .map(|c| system.layout_width(font, font_size, c));
-            widths.fold(px(0.), |sum, width| sum + width).ceil() + px(1.)
-        })
-        .fold(px(0.), Pixels::max)
+    let widths = text
+        .chars()
+        .map(|c| system.layout_width(font, font_size, c));
+    widths.fold(px(0.), |sum, width| sum + width).ceil() + px(1.)
 }
 
 /// The parts of `text` that stay in one line: a line can end at a blank, and at every letter of Japanese, Chinese or

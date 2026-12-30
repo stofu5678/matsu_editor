@@ -1269,8 +1269,11 @@ impl Render for GrepPanel {
                 this.set_style(STYLES[*index].2, cx);
             })),
         );
+        // the check boxes go under the two groups when the three are too wide for the panel
         let output = h_flex()
-            .gap_4()
+            .flex_wrap()
+            .gap_x_4()
+            .gap_y_1()
             .child(
                 v_flex()
                     .gap_1()

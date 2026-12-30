@@ -263,7 +263,9 @@ impl FileTreeDialog {
             .child(
                 Self::group("ft-group-kind", tr!("filetree-group-kind")).child(
                     h_flex()
-                        .gap_3()
+                        .flex_wrap()
+                        .gap_x_3()
+                        .gap_y_1()
                         .child(self.radio(&kinds, 0, "ft-grep", "Grep(&G)"))
                         .child(self.radio(&kinds, 1, "ft-file", tr!("filetree-radio-file")))
                         .child(self.radio(&kinds, 2, "ft-folder", tr!("filetree-radio-folder"))),
@@ -448,7 +450,9 @@ impl FileTreeDialog {
             .track_focus(&self.tree_focus)
             .track_scroll(&self.tree_scroll)
             .w(px(260.))
-            .min_w_0()
+            // it gives its room before the boxes do, but stays wide enough to be used
+            .flex_shrink(1000.)
+            .min_w(px(100.))
             .h(px(380.))
             .overflow_y_scroll()
             .bg(rgb(0xffffff))
