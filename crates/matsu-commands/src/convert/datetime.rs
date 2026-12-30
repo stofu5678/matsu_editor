@@ -368,6 +368,24 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn the_names_and_the_default_pictures_in_portuguese() {
+        const PORTUGUESE: Language = Language::Portuguese;
+        let date =
+            |picture: &str| format_picture(&thursday_morning(), picture, Kind::Date, PORTUGUESE);
+        let time =
+            |t: &LocalTime, picture: &str| format_picture(t, picture, Kind::Time, PORTUGUESE);
+        assert_eq!(
+            date(DEFAULT_DATE_PICTURE.text_for(PORTUGUESE)),
+            "quinta-feira, 15 de outubro de 2026"
+        );
+        assert_eq!(
+            time(&at(15), DEFAULT_TIME_PICTURE.text_for(PORTUGUESE)),
+            "15:05:07"
+        );
+        assert_eq!(date("ddd d MMM"), "qui. 15 out.");
+    }
+
+    #[test]
     fn quotes_and_other_chars() {
         let t = thursday_morning();
         assert_eq!(format_date(&t, "yyyy'-'MM'-'dd"), "2026-10-15");
