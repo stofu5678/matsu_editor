@@ -117,7 +117,7 @@ settings-main-menu-import = 가져오기(&I)...
 settings-main-menu-export = 내보내기(&X)...
 settings-main-menu-check = 검사(&T)
 settings-main-menu-clear = 지우기(&C)
-settings-main-menu-initialize = 초기 설정(&E)
+settings-main-menu-initialize = 기본값으로 되돌리기(&E)
 settings-main-menu-separator-row = --------------------
 settings-main-menu-clear-question =
     메뉴 설정을 모두 지웁니다.
@@ -225,7 +225,7 @@ settings-main-menu-set-key = 설정(&G)
 settings-main-menu-unknown-row = (알 수 없음) { $text }
 settings-main-menu-import-title = 주 메뉴 설정 가져오기
 settings-main-menu-import-choose = 가져오기
-settings-tab-blocked = 파일을 읽는 동안에는 탭 표시를 전환할 수 없습니다
+settings-tab-blocked = 파일을 읽는 동안에는 탭 표시줄을 표시하거나 숨길 수 없습니다
 settings-custom-menu-key = 액세스 키(&Y)
 settings-custom-menu-set-key = 설정(&G)
 settings-custom-menu-unknown-row = (알 수 없음) { $text }

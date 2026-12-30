@@ -6,7 +6,7 @@
 
 exec-dialog-title = 외부 명령 실행
 exec-dialog-name = 이름(N)
-exec-dialog-note = [Note] $F=편집 중인 파일 이름, $$=$
+exec-dialog-note = [참고] $F=편집 중인 파일 이름, $$=$
 exec-dialog-get-stdout = 표준 출력 받기(S)
 exec-dialog-redirect = 표준 출력을 보낼 곳
 exec-dialog-to-output = 출력 창(O)

@@ -67,7 +67,7 @@ files-close-save = 저장(Y)
 files-close-dont-save = 저장 안 함(N)
 files-close-exit-question = 현재 열려 있는 편집 창을 모두 닫고 종료하시겠습니까?
 files-close-several-question = 여러 편집 창을 한꺼번에 닫으려고 합니다. 이 창들을 닫으시겠습니까?
-files-close-grep-running = Grep을 처리하는 중입니다.
+files-close-grep-running = Grep을 실행하는 중입니다.
 files-close-changed-meanwhile = 플러그인을 기다리는 동안 문서가 변경되어 닫지 않았습니다
 
 ## Saving
@@ -83,10 +83,10 @@ files-save-running = 저장하는 동안에는 사용할 수 없습니다(중지
 files-save-dialog-open = 별도의 '다른 이름으로 저장' 창에서 설정을 선택하는 중입니다
 files-save-not-needed = 변경된 내용이 없어 저장하지 않았습니다
 files-save-done = 저장했습니다: { $path }
-files-save-note-substituted = {" "}(문자 { $count }개를 '?'로 바꿈)
+files-save-note-substituted = {" "}(문자 { $count }개를 '?'로 바꿨습니다)
 files-save-note-hard-links = {" "}(하드 링크된 다른 이름의 파일은 이전 내용 그대로입니다)
 files-save-note = {" "}({ $note })
-files-save-note-attributes = 만든 날짜, 명명된 스트림, ACL은 이어받을 수 없었습니다
+files-save-note-attributes = 만든 날짜와 시간, 명명된 스트림, ACL은 유지하지 못했습니다
 files-save-note-leftover = 임시 사본을 삭제할 수 없었습니다: { $path }
 files-save-view-mode = 보기 모드에서는 같은 파일에 저장할 수 없습니다.
 files-save-other-window =
@@ -131,7 +131,7 @@ files-save-error-no-temp =
     원본 파일은 변경되지 않았습니다. 다른 이름으로 저장하십시오
 files-save-error-put-back =
     쓰지 못했습니다({ $cause })
-    사본에서 원래 내용으로 되돌렸습니다. 원본 파일은 변경되지 않았습니다
+    사본을 사용하여 원래 내용으로 되돌렸습니다. 원본 파일은 변경되지 않았습니다
 files-save-error-damaged =
     쓰지 못했고({ $cause }), 원래대로 되돌리지도 못했습니다({ $error })
     파일이 손상되었을 수 있습니다. 원래 내용의 사본이 다음 위치에 남아 있습니다
@@ -195,7 +195,7 @@ files-watch-button-close = 이 메시지 닫기(C)
 files-watch-button-auto-load = 앞으로 수정한 내용이 없으면 다시 불러오기(L)
 files-watch-button-notify = 앞으로 알림 메시지만 표시(M)
 files-watch-button-stop = 앞으로 파일 변경 감시 안 함(N)
-files-watch-updated = ★파일 업데이트 { $time }
+files-watch-updated = ★파일 변경 { $time }
 
 ## Locking a file
 
@@ -217,7 +217,7 @@ files-property-name = 파일 이름  { $path }
 files-property-encoding = 인코딩  { $encoding }
 files-property-encoding-bom = 인코딩  { $encoding } BOM 있음
 files-property-eol = 줄 끝 문자  { $name }
-files-property-lines = 줄 수  { $count }줄
+files-property-lines = 실제 줄 수  { $count }줄
 files-property-rows = 화면 줄 수  { $count }줄
 files-property-view-mode = 보기 모드로 열려 있습니다.
 files-property-modified = 변경되었습니다.
@@ -258,7 +258,7 @@ files-settings-problems = matsu.ini: { $first }(그 밖에 { $count }건)
 files-tag-jump-failed = 태그 점프할 수 없습니다
 files-tag-jump-back-failed = 태그 점프 전 위치로 돌아갈 수 없습니다
 files-reconvert-failed = 재변환할 수 없습니다: { $reason }
-files-pane-macro-running = 매크로를 실행하는 동안에는 그 화면의 분할을 해제할 수 없습니다
+files-pane-macro-running = 매크로를 실행 중인 화면은 분할을 해제할 수 없습니다
 files-no-profile-place = 프로필 목록을 저장할 위치가 없습니다
 files-codes-character = 문자:
 
@@ -274,14 +274,14 @@ preview-too-large = 크기가 커서 미리 볼 수 없습니다({ $max } MiB �
 
 edit-copy-too-big = 선택 영역이 너무 커서({ $size } MB, 상한 { $max } MB) 복사할 수 없습니다. 범위를 줄여서 다시 시도하십시오.
 edit-cut-too-big = 선택 영역이 너무 커서({ $size } MB, 상한 { $max } MB) 잘라낼 수 없습니다. 텍스트는 삭제되지 않았습니다. 범위를 줄여서 다시 시도하십시오.
-edit-copy-html-long-line = 선택 영역에 너무 긴 줄이 있어({ $size } MB, 상한 { $max } MB) 색이 있는 HTML을 복사할 수 없습니다. 범위를 줄여서 다시 시도하십시오.
+edit-copy-html-long-line = 선택 영역에 너무 긴 줄({ $size } MB, 상한 { $max } MB)이 있어 색이 있는 HTML을 복사할 수 없습니다. 범위를 줄여서 다시 시도하십시오.
 edit-sort-too-big = 대상 범위가 너무 커서({ $size } MB, 상한 { $max } MB) 정렬할 수 없습니다. 텍스트는 변경되지 않았습니다. 범위를 줄여서 다시 시도하십시오.
 edit-merge-too-big = 대상 범위가 너무 커서({ $size } MB, 상한 { $max } MB) 중복 줄을 삭제할 수 없습니다. 텍스트는 변경되지 않았습니다. 범위를 줄여서 다시 시도하십시오.
 edit-trim-too-big = 대상 범위가 너무 커서({ $size } MB, 상한 { $max } MB) 공백을 삭제할 수 없습니다. 텍스트는 변경되지 않았습니다. 범위를 줄여서 다시 시도하십시오.
 edit-convert-too-big = 대상 범위가 너무 커서({ $size } MB, 상한 { $max } MB) 변환할 수 없습니다. 텍스트는 변경되지 않았습니다. 범위를 줄여서 다시 시도하십시오.
 edit-merged = 중복된 줄 { $count }개를 삭제했습니다.
 edit-nothing-to-merge = 삭제할 수 있는 연속된 중복 줄을 찾지 못했습니다.
-edit-unindent-selection-only = ★내어쓰기는 선택했을 때만 할 수 있습니다
+edit-unindent-selection-only = ★내어쓰기는 텍스트를 선택한 경우에만 가능합니다
 
 ## The right-click menu of the help for keywords
 

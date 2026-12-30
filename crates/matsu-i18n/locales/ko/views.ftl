@@ -103,7 +103,7 @@ outline-vb-public-static = Static Public
 
 diff-title = DIFF 차이 표시
 diff-own-file = 편집 중인 파일: { $file }
-diff-compare-with = 비교할 파일
+diff-compare-with = 비교 대상 파일
 diff-external-file = 외부 파일 지정
 diff-other-window = 편집 중인 다른 파일
 diff-button-browse = 찾아보기(R)...
@@ -123,13 +123,13 @@ diff-check-notify-none = DIFF 차이가 없으면 메시지 표시
 ## DIFF差分表示: the messages
 
 diff-failed =
-    차이 비교 명령을 실행하지 못했습니다.
+    DIFF 명령을 실행하지 못했습니다.
 
     { $reason }
 diff-file-not-found =
-    차이 비교 명령을 실행하지 못했습니다.
+    DIFF 명령을 실행하지 못했습니다.
 
-    비교할 파일을 찾을 수 없습니다.
+    비교 대상 파일을 찾을 수 없습니다.
 diff-binary-file = DIFF로 비교하려는 파일은 이진 파일입니다.
 diff-no-difference = DIFF 차이를 찾지 못했습니다.
 diff-next-not-found = 아래쪽(↓)에서 차이를 찾지 못했습니다.
@@ -138,7 +138,7 @@ diff-prev-not-found = 위쪽(↑)에서 차이를 찾지 못했습니다.
 ## ファイル内容比較
 
 diff-compare-title = 파일 내용 비교
-diff-compare-list = 비교할 상대 파일
+diff-compare-list = 비교 대상 파일
 diff-compare-check-tile = 좌우로 나란히 표시(T)
 diff-compare-no-difference = 다른 부분을 찾지 못했습니다.
 diff-compare-found-difference = 다른 부분을 찾았습니다.
@@ -149,7 +149,7 @@ history-title = 기록 및 즐겨찾기 관리
 history-tab-files = 파일
 history-tab-folders = 폴더
 history-tab-except = 파일/폴더 제외
-history-tab-search = 찾기
+history-tab-search = 검색
 history-tab-replace = 바꾸기
 history-tab-grep-file = GREP 파일
 history-tab-grep-folder = GREP 폴더
@@ -168,7 +168,7 @@ history-menu-edit = 편집
 history-menu-add = 새로 추가
 history-menu-add-except = 제외 목록에 추가
 history-menu-delete-all = 모두 삭제
-history-menu-delete-non-favorites = 즐겨찾기 이외 삭제
+history-menu-delete-non-favorites = 즐겨찾기 이외의 항목 삭제
 history-menu-delete-missing = 존재하지 않는 항목 삭제
 history-menu-delete-selected = 선택한 항목 삭제
 history-add-title = 추가
@@ -310,18 +310,18 @@ outline-unify-question =
 diff-still-scanning =
     { $what ->
         [own-window] 이 창의 텍스트는
-        [other-window] 비교할 상대 텍스트는
-       *[other-file] 비교할 상대 파일은
+        [other-window] 비교 대상 텍스트는
+       *[other-file] 비교 대상 파일은
     } 아직 줄 바꿈 위치를 찾는 중이므로 DIFF로 비교할 수 없습니다. 다 찾은 후에 다시 시도하십시오.
 diff-too-big =
     { $what ->
         [own-window] 이 창의 텍스트가
-        [other-window] 비교할 상대 텍스트가
-       *[other-file] 비교할 상대 파일이
+        [other-window] 비교 대상 텍스트가
+       *[other-file] 비교 대상 파일이
     } 너무 커서({ $size } MB, 상한 { $limit } MB) DIFF로 비교할 수 없습니다. 차이를 구하려면 양쪽 텍스트 전체를 메모리에 읽어 들여야 합니다.
 diff-text-changed = DIFF를 실행하는 동안 문서가 변경되어 차이를 표시하지 않았습니다
 diff-compare-own-file = 원본 파일: { $file }
-diff-compare-list-name = 비교할 상대 파일
+diff-compare-list-name = 비교 대상 파일
 diff-compare-scanning = 아직 줄 바꿈 위치를 찾는 중인 창이 있어 비교할 수 없습니다. 다 찾은 후에 다시 시도하십시오.
 diff-compare-failed = 비교할 수 없었습니다: { $reason }
 history-tabs-name = 대상

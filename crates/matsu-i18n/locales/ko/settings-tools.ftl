@@ -10,7 +10,7 @@ settings-macro-python-dir = Python 폴더
 settings-macro-name = 이름(&N)
 settings-macro-id = Id:
 settings-macro-file = 파일(&F)
-settings-macro-register = 설정(&A)
+settings-macro-register = 적용(&A)
 settings-macro-reload = 매크로를 실행할 때마다 파일 다시 불러오기(&L)
 settings-macro-cancel-timer = 취소 확인 대기 시간
 settings-macro-cancel-timer-after = 초
@@ -21,7 +21,7 @@ settings-macro-on-save = 파일 저장 전(&S)
 settings-macro-list-number = 번호
 settings-macro-list-name = 매크로 이름
 settings-macro-list-file = 파일 이름
-settings-macro-list-reload = 실행 시 다시 불러오기
+settings-macro-list-reload = 매번 읽기
 settings-macro-list-auto-run = 자동 실행
 settings-macro-choose-dir = 매크로 폴더 선택
 
@@ -133,7 +133,7 @@ settings-plugin-confirm-url = 배포 사이트: { $value }
 settings-plugin-confirm-folder = 폴더: { $value }
 settings-plugin-confirm-none = (없음)
 settings-plugin-confirm-folder-not-found = (찾을 수 없음)
-settings-plugin-confirm-when = 실행되는 때:
+settings-plugin-confirm-when = 실행 시점:
 settings-plugin-confirm-languages = 사용하는 언어(실행 환경):
 settings-plugin-confirm-item = • { $text }
 settings-plugin-confirm-language = { $language }({ $interpreter })
@@ -149,7 +149,7 @@ settings-plugin-when-after-save = 파일을 저장한 후에 자동으로 실행
 settings-plugin-when-outline = 개요 분석을 할 때 실행
 settings-plugin-when-smart-indent = 줄 바꿈 등을 입력한 후에 자동으로 실행
 settings-plugin-when-complement = 자동 완성 후보를 찾을 때 실행
-settings-plugin-when-unknown = (실행 시점이 정의에 없습니다)
+settings-plugin-when-unknown = (플러그인 정의에 실행 시점이 없습니다)
 
 ## シェル
 
@@ -172,9 +172,9 @@ settings-terminal-group-keyboard = 키보드
 settings-terminal-option-as-meta = Option을 Meta로 사용(&M)
 settings-terminal-option-as-meta-note =
     켜면 Option+키로 ESC와 그 키를 보냅니다.
-    끄면 Option으로 입력되는 문자를 입력합니다.
-settings-terminal-problem-quote = 따옴표가 닫히지 않았습니다. 이대로는 기본 셸을 사용합니다.
-settings-terminal-problem-no-program = 프로그램이 없습니다. 이대로는 기본 셸을 사용합니다.
+    끄면 Option 키 조합에 해당하는 문자가 입력됩니다.
+settings-terminal-problem-quote = 따옴표가 닫히지 않았습니다. 이 상태로 두면 기본 셸을 사용합니다.
+settings-terminal-problem-no-program = 프로그램이 없습니다. 이 상태로 두면 기본 셸을 사용합니다.
 
 ## ワンライナー
 
@@ -209,7 +209,7 @@ settings-oneliner-problem-ai-slot = 이 슬롯은 아직 생성형 AI 슬롯이�
 ## 生成 AI
 
 settings-ai-modes-note =
-    모드 a는 선택한 문자열(선택하지 않았으면 문서 전체)을 그대로 보냅니다. 모드 b는 입력한 지시를 붙여 보냅니다.
+    모드 a는 선택한 문자열(선택하지 않았으면 문서 전체)을 그대로 보냅니다. 모드 b는 입력한 지시를 추가하여 보냅니다.
     표준 입력에서 프롬프트를 읽을 수 있는 명령을 적습니다.
 settings-ai-name = 이름(&N)
 settings-ai-id = Id:

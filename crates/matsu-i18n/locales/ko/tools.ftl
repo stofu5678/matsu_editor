@@ -22,7 +22,7 @@ oneliner-register-back = 돌아가기
 oneliner-no-line = 원라이너를 입력하십시오.
 oneliner-no-line-to-register = 등록할 원라이너를 입력하십시오.
 oneliner-registered = 원라이너 { $number }번에 등록했습니다.
-oneliner-error-full = 등록할 수 있는 원라이너({ $max }개)를 모두 사용하고 있습니다. 설정에서 빈자리를 만드십시오.
+oneliner-error-full = 등록할 수 있는 원라이너({ $max }개)를 모두 사용하고 있습니다. 설정에서 슬롯을 비우십시오.
 oneliner-error-empty = 원라이너가 비어 있습니다.
 oneliner-error-line-break = 이름과 원라이너는 각각 한 줄로 적으십시오.
 oneliner-error-name-too-long = 이름이 너무 깁니다.
@@ -59,12 +59,12 @@ oneliner-error-cannot-insert =
     결과를 문서에 넣을 수 없었습니다. 문서는 변경하지 않았습니다.
     { $reason }
 oneliner-stderr = 표준 오류 출력
-oneliner-truncated = (이후는 생략했습니다)
+oneliner-truncated = (이하 생략)
 oneliner-powershell-hint = 선택 영역은 $input으로 읽을 수 있습니다(예: $input | ForEach-Object {"{"} $_.ToUpper() {"}"})
 oneliner-document-changed = 문서가 변경되어 결과를 넣지 않았습니다.
 oneliner-log-busy = 다른 명령을 실행하는 중이어서 중지했습니다.
 oneliner-log-closed = 문서가 닫혀서 중지했습니다.
-oneliner-log-canceled = 취소하여 중지했습니다.
+oneliner-log-canceled = 취소되어 중지했습니다.
 
 ## 生成 AI: the menu and the messages
 
@@ -123,15 +123,15 @@ ai-confirm-more-secrets = 그 밖에 { $count }줄
 ai-confirm-text = 보낼 텍스트(처음과 끝. 비밀 정보로 보이는 부분은 가렸습니다)
 ai-confirm-empty = (비어 있음)
 ai-confirm-omitted = ({ $count }줄 생략)
-ai-confirm-partly-checked = 텍스트가 커서 앞부분만 비밀 정보로 보이는 줄이 있는지 검사했습니다. 문자 수는 실제보다 적게 센 값입니다.
+ai-confirm-partly-checked = 텍스트가 커서 앞부분에서만 비밀 정보로 보이는 줄이 있는지 검사했습니다. 표시된 문자 수는 실제보다 적습니다.
 ai-confirm-tools-note = MATSU Editor는 이 명령의 플래그가 AI의 도구를 정말로 끄는지 확인할 수 없습니다.
-ai-confirm-secrets-note = 비밀 정보로 보이는 줄은 형태를 보고 검사합니다. 찾아내지 못하는 비밀 정보도 있습니다.
+ai-confirm-secrets-note = 비밀 정보로 보이는 줄은 문자열의 형식을 기준으로 찾습니다. 찾아내지 못하는 비밀 정보도 있습니다.
 ai-confirm-text-name = 보낼 텍스트
 ai-confirm-secrets-name = 비밀 정보로 보이는 줄
 
 ## 生成 AI: the window with instructions
 
-ai-ask-title = 지시를 붙여 AI로 보내기
+ai-ask-title = 지시를 추가하여 AI로 보내기
 ai-ask-instructions = 지시(무엇을 할지)
 ai-ask-hint = 무엇을 할지 적으십시오(예: 영어로 번역해 줘)
 ai-ask-history = 이전 지시(클릭하면 입력됩니다. 빈칸에서 ↑ ↓ 키로도 선택할 수 있습니다)
@@ -158,7 +158,7 @@ ai-log-seconds = { $seconds }초
 ai-log-minutes = { $minutes }분 { $seconds }초
 ai-log-mode-a = 모드: a(선택한 문자열을 그대로 보냄)
 ai-log-mode-a-document = 모드: a(문서 전체를 그대로 보냄)
-ai-log-mode-b = 모드: b(지시를 붙여 보냄)
+ai-log-mode-b = 모드: b(지시를 추가하여 보냄)
 ai-log-mode-a-not-sent = 모드: a(보내지 않음)
 ai-log-mode-b-not-sent = 모드: b(보내지 않음)
 ai-log-command-line = 명령줄

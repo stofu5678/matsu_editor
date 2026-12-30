@@ -33,7 +33,7 @@ menus-tabs-list-tip =
     오른쪽 클릭: 경로 이름 목록
 menus-tabs-close = 탭 닫기
 menus-tabs-close-group = 그룹 닫기
-menus-tabs-close-all = 편집 모두 종료
+menus-tabs-close-all = 모든 편집 창 닫기
 
 ## The list of the windows
 

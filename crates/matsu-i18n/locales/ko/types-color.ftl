@@ -41,7 +41,7 @@ types-color-string-python = Python   """
 types-color-string-line-only = 한 줄 안에서만(&\)
 types-color-string-end-line = 끝 문자가 없으면 줄 끝까지 색 구분(&N)
 types-color-vert-lines = 세로줄 표시 열 지정(&3)
-types-color-vert-lines-note = * 열 번호 또는 Step(Begin, End)을 쉼표로 구분
+types-color-vert-lines-note = * 열 번호 또는 Step(Begin, End)을 쉼표로 구분하여 입력
 
 ## The names of the colors (the strings STR_COLOR_*), in the order of the list. The key ends with the
 ## name of the entry in the settings file.
@@ -98,9 +98,9 @@ types-color-item-rk7 = 정규식 키워드 7
 types-color-item-rk8 = 정규식 키워드 8
 types-color-item-rk9 = 정규식 키워드 9
 types-color-item-rka = 정규식 키워드 10
-types-color-item-dfa = DIFF 차이(추가)
-types-color-item-dfc = DIFF 차이(변경)
-types-color-item-dfd = DIFF 차이(삭제)
+types-color-item-dfa = DIFF 차이 표시(추가)
+types-color-item-dfc = DIFF 차이 표시(변경)
+types-color-item-dfd = DIFF 차이 표시(삭제)
 types-color-item-mrk = 책갈피
 types-color-item-pgv = 표시 범위(미니맵)
 
@@ -127,7 +127,7 @@ types-regex-list-keyword = 키워드
 types-regex-list-keyword-edit = 정규식(&N)
 types-regex-list-color = 색 지정
 types-regex-list-color-edit = 색 지정(&C)
-types-regex-url-note = [색 지정]에서 'URL'을 선택하면 일치하는 문자열을 클릭할 수 있게 됩니다
+types-regex-url-note = '색 지정'에서 'URL'을 선택하면 일치하는 문자열을 클릭할 수 있게 됩니다
 types-regex-import = 가져오기(&I)...
 types-regex-export = 내보내기(&X)...
 

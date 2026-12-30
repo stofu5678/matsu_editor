@@ -20,16 +20,16 @@ settings-edit-overwrite-fix-mode = 문자 너비에 맞춰 공백 조정(&F)
 settings-edit-overwrite-box-delete = 사각형 입력 시 선택 영역 삭제(&G)
 settings-edit-group-clickable-url = 클릭할 수 있는 URL
 settings-edit-select-clicked-url = 클릭하면 URL 선택(&U)
-settings-edit-group-open-dialog-dir = 파일 대화 상자의 처음 위치
+settings-edit-group-open-dialog-dir = 파일 대화 상자의 시작 폴더
 settings-edit-open-dialog-dir-current = 현재 폴더(&U)
 settings-edit-open-dialog-dir-recent = 최근에 사용한 폴더(&M)
 settings-edit-open-dialog-dir-selected = 지정한 폴더(&F)
 settings-edit-open-dialog-sel-dir-browse = ...
-settings-edit-open-dialog-sel-dir-title = 파일 대화 상자의 지정 폴더 선택
+settings-edit-open-dialog-sel-dir-title = 파일 대화 상자의 시작 폴더 선택
 settings-edit-vista-style-file-dialog = Vista 스타일 파일 대화 상자(&I)
 settings-edit-group-other = 기타
 settings-edit-enable-ext-eol = 줄 끝 문자 NEL, PS, LS 사용(&O)
-settings-edit-box-select-lock = 사각형 선택으로 이동할 때 선택 잠금(&B)
+settings-edit-box-select-lock = 사각형 선택 중 커서를 이동할 때 선택 잠금(&B)
 
 ## ファイル (the dialog IDD_PROP_FILE)
 
@@ -51,7 +51,7 @@ settings-file-no-filter-save-new = 새 문서를 저장할 때 모든 파일 표
 settings-file-no-filter-save-file = 새 문서가 아닌 파일을 저장할 때 모든 파일 표시(&F)
 settings-file-group-open = 파일 열기
 settings-file-drop-file-and-close = 파일을 끌어다 놓으면 '닫고 열기'로 처리(&L)
-settings-file-drop-file-and-close-note = ←주의: 끌어다 놓은 파일은 1개만 유효
+settings-file-drop-file-and-close-note = ←주의: 끌어다 놓은 파일 중 첫 번째만 열림
 settings-file-drop-file-num-max-before = 파일을 한 번에 최대(&M)
 settings-file-drop-file-num-max-after = 개까지 놓을 수 있음
 settings-file-restore-cur-position = 파일을 열 때 커서 위치 복원(&C)
@@ -99,7 +99,7 @@ settings-backup-advanced-help =
     %H:%M:%S: 시분초
     %%: '%' 기호
 settings-backup-advanced-type-now = 저장할 때의 날짜와 시간 사용
-settings-backup-advanced-type-previous = 파일을 지난번에 업데이트한 날짜와 시간 사용
+settings-backup-advanced-type-previous = 파일을 마지막으로 수정한 날짜와 시간 사용
 settings-backup-folder-on = 지정한 폴더에 만들기(&P)
 settings-backup-folder-removable = 이동식 미디어만(&L)
 settings-backup-folder = 폴더 이름(&F)
@@ -177,7 +177,7 @@ settings-keyword-sets-full =
     세트는 { $count }개까지만 등록할 수 있습니다.
     {""}
 settings-keyword-words-full =
-    등록할 수 있는 키워드 수가 상한에 도달했습니다.
+    등록된 키워드 수가 상한에 도달했습니다.
     {""}
 settings-keyword-clean-question = 현재 설정에서 강조 키워드로 표시할 수 없는 키워드를 삭제하시겠습니까?
 settings-keyword-import-full = 키워드 수가 상한에 도달하여 일부 키워드를 추가할 수 없었습니다.
@@ -220,7 +220,7 @@ settings-keys-import-title = 키 할당 가져오기
 settings-keys-import-button = 가져오기
 settings-keys-export-title = 키 할당 내보내기
 settings-keys-export-button = 저장
-settings-keys-unusable-mouse = MATSU Editor는 이 조작에 키 할당을 사용하지 않습니다.
+settings-keys-unusable-mouse = MATSU Editor에서는 이 조작에 기능을 할당해도 적용되지 않습니다.
 settings-keys-unusable-pc98 = PC-98 키보드에 있는 키이므로 MATSU Editor에서는 누를 수 없습니다.
 settings-keyword-name = 세트 이름 입력(&N)
 settings-keyword-word = 키워드 입력(&W)

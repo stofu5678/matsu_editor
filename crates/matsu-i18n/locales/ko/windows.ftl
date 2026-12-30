@@ -163,7 +163,7 @@ windows-import-add = 새로 추가(A)
 windows-import-type-name = 새 형식 이름: { $name }
 windows-import-color = 색 선택(C):
 windows-import-color-as-is = --그대로 가져오기--
-windows-import-ask = 위의 조건으로 가져옵니다. 가져오시겠습니까?
+windows-import-ask = 위의 조건으로 가져오시겠습니까?
 windows-import-not-a-type-file =
     형식이 올바르지 않습니다.
     가져오기를 중지합니다
@@ -244,13 +244,13 @@ windows-about-copy = 복사
 windows-about-or = 또는
 windows-about-description =
     라이선스: { $license }
-    MATSU Editor는 SAKURA Editor를 바탕으로 Rust로 다시 구현한 텍스트 편집기입니다
-    SAKURA Editor의 설계를 바탕으로 하며 일부는 독자적인 사양입니다
+    SAKURA Editor를 바탕으로 Rust로 재구현한 텍스트 편집기입니다
+    SAKURA Editor의 설계를 바탕으로 하되 일부는 독자 사양입니다
     코드의 일부는 zlib License에 따라 이식했습니다
-    Windows, Mac, Linux의 여러 플랫폼을 지원합니다
+    Windows, Mac, Linux 등 여러 플랫폼을 지원합니다
 windows-help-search-in-page = 도움말 전체를 한 페이지로 열었습니다. 브라우저의 검색({ $key })으로 찾으십시오
 windows-help-no-keyword-lookup = 이 환경에서는 도움말을 키워드로 검색할 수 없어 파일을 열었습니다
-windows-type-list-thirty = 파일 형식은 30개로 할 수 없습니다. 설정 파일의 nTypesCount=30은 36개로 읽기 때문입니다.
+windows-type-list-thirty = 파일 형식의 개수를 30개로 설정할 수 없습니다. 설정 파일의 nTypesCount=30은 36개로 읽기 때문입니다.
 windows-type-list-cannot-write =
     설정 파일에 쓰지 못했습니다.
 
@@ -263,11 +263,11 @@ windows-type-list-export-gone = 내보낼 파일 형식이 없어졌습니다.
 windows-import-gone = 가져온 내용을 넣을 파일 형식이나 색을 가져올 원본 파일 형식이 없어졌습니다.
 windows-assoc-ask-linux =
     파일 연결 설정(mimeapps.list)을 변경하려고 합니다.
-    설정은 MIME 종류별이므로 같은 종류의 다른 확장명이나 다른 소프트웨어에도 영향을 줄 수 있습니다.
+    파일 연결은 MIME 유형별로 설정되므로 같은 유형의 다른 확장명이나 다른 소프트웨어에도 영향을 줄 수 있습니다.
     실행하시겠습니까?
 windows-assoc-ask-mac =
     파일 연결 설정(기본 앱)을 변경하려고 합니다.
-    설정은 종류별이므로 같은 종류의 다른 확장명이나 다른 소프트웨어에도 영향을 줄 수 있습니다.
+    파일 연결은 파일 종류별로 설정되므로 같은 종류의 다른 확장명이나 다른 소프트웨어에도 영향을 줄 수 있습니다.
     macOS가 변경을 확인하도록 요청할 수 있습니다.
     실행하시겠습니까?
 windows-assoc-not-off-mac =
@@ -289,9 +289,9 @@ windows-assoc-done =
 windows-assoc-refused =
     기본 앱으로 설정하지 못한 종류(거부되었거나 실패함):
     { $lines }
-windows-assoc-confirm-mac = macOS가 변경을 확인하도록 요청할 수 있습니다. 허용하지 않은 종류는 변경되지 않습니다.
+windows-assoc-confirm-mac = macOS가 변경을 확인하도록 요청할 수 있습니다. 변경을 허용하지 않은 종류는 기존 설정이 유지됩니다.
 windows-assoc-other-default =
-    설정을 저장했지만 데스크톱의 다른 설정이 우선 적용되어 MATSU Editor가 기본 앱으로 되어 있지 않습니다(데스크톱의 응답).
+    설정을 저장했지만 데스크톱의 다른 설정이 우선 적용되어 MATSU Editor가 기본 앱으로 되어 있지 않습니다(데스크톱 환경에서 확인한 결과).
     { $lines }
     MATSU Editor는 데스크톱별 설정 파일이나 시스템 설정 파일을 변경하지 않습니다.
 windows-assoc-not-installed-mac = MATSU Editor가 'MATSU Editor.app'에서 시작되지 않아 macOS는 MATSU Editor를 파일을 열 수 있는 앱으로 인식하지 못합니다. /Applications 등에 둔 앱에서 시작하십시오.

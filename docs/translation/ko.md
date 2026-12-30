@@ -49,7 +49,9 @@
 | インデント、逆インデント | indent、unindent | 들여쓰기、내어쓰기 | |
 | マージ（重複行の削除） | merge | 중복 줄 삭제 | 병합 は行をつなぐことに読める |
 | 割り付け（印刷） | layout | 페이지 배치 | |
-| 除外 | exclude | 제외 | 「〜以外」は 이외 |
+| 除外、除外ファイル | exclude、excluded files | 제외、제외할 파일 | 「〜以外」は 이외 |
+| 比較するファイル、相手のファイル | file to compare | 비교 대상 파일 | |
+| 任意（自分で決める） | custom | 사용자 지정 | |
 | お気に入り | favorites | 즐겨찾기 | |
 | 履歴 | history | 기록 | |
 | キー割り当て | key assignment | 키 할당 | |
@@ -78,7 +80,7 @@
 | シェル | shell | 셸 | |
 | 秘密、トークン | secret、token | 비밀 정보、토큰 | 秘密鍵は 비밀 키 |
 | 送り先 | destination | 전송처 | 標準出力の送り先は 보낼 곳 |
-| 指示、ひな形 | instructions、template | 지시、템플릿 | |
+| 指示、ひな形 | instructions、template | 지시、템플릿 | 「指示をつけて」は 지시를 추가하여 |
 | 結果の置き場所 | place of the result | 결과 위치 | |
 | 配布元 | distribution site | 배포 사이트 | 「信頼できる配布元」は 출처 |
 | 有効にする、無効にする | enable、disable | 사용、사용 안 함 | |

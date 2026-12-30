@@ -6,7 +6,7 @@
 
 keys-double-click = 두 번 클릭
 keys-right-click = 오른쪽 클릭
-keys-middle-click = 가운데 클릭
+keys-middle-click = 가운데 버튼 클릭
 keys-left-side-click = 왼쪽 옆 버튼 클릭
 keys-right-side-click = 오른쪽 옆 버튼 클릭
 keys-triple-click = 세 번 클릭
