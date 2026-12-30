@@ -95,6 +95,7 @@ impl Language {
         // ko
         Self::Korean,
         // pt-BR
+        Self::Portuguese,
         // de
         Self::German,
     ];

@@ -204,7 +204,12 @@ const KOREAN: &[Rule] = &[
 ];
 
 /// `docs/translation/pt-BR.md`
-const PORTUGUESE: &[Rule] = &[JAPANESE_OR_CHINESE, TWO_BLANKS];
+const PORTUGUESE: &[Rule] = &[
+    JAPANESE_OR_CHINESE,
+    TWO_BLANKS,
+    BLANK_BEFORE_A_MARK,
+    OTHER_TYPOGRAPHY_THAN_PORTUGUESE,
+];
 
 /// `docs/translation/de.md`
 const GERMAN: &[Rule] = &[
@@ -321,6 +326,13 @@ const GERMAN_QUOTES: Rule = Rule {
                 .iter()
                 .any(|(before, _, after)| *before == '“' && ":;?!".contains(*after))
     },
+};
+
+/// Quotation marks and an apostrophe that are not straight, and the blanks that do not break the line, which belong to
+/// French. (`{"\u{a0}"}`, which a name in a tree needs, is written with an escape in the file.)
+const OTHER_TYPOGRAPHY_THAN_PORTUGUESE: Rule = Rule {
+    what: "quotation marks that are not straight, or U+00A0 or U+202F",
+    breaks: |text| text.contains(|c: char| "«»“”‘’\u{a0}\u{202f}".contains(c)),
 };
 
 /// Between words, and after a sentence.
@@ -921,6 +933,34 @@ fn a_wrong_form_of_german_is_found() {
         "削除",
     ] {
         assert!(!wrong(bad).is_empty(), "{bad}");
+    }
+}
+
+#[test]
+fn a_wrong_form_of_portuguese_is_found() {
+    let wrong = |text| wrong_form(Language::Portuguese, &Written::from([("key", text)]));
+    for good in [
+        "Arquivos recentes(&F):",
+        "Deseja excluir \"{ $name }\"?",
+        "Deseja continuar?  [Não(N)] interrompe.",
+        "Nome do arquivo  { $path }",
+        "{\"\\u00A0\"}(declaração)",
+        "dddd', 'd' de 'MMMM' de 'yyyy",
+    ] {
+        assert_eq!(wrong(good), NOTHING, "{good}");
+    }
+    for bad in [
+        "Codificação :",
+        "Continuar ?",
+        "«Grep»",
+        "“Grep”",
+        "Codificação\u{a0}:",
+        "Continuar\u{202f}?",
+        "copo d’água",
+        "Não  salvar",
+        "削除",
+    ] {
+        assert_eq!(wrong(bad).len(), 1, "{bad}");
     }
 }
 
