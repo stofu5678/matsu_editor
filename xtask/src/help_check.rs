@@ -3,6 +3,8 @@
 //! - Links: every link between pages and every `#anchor` exists ([`crate::help_links`]).
 //! - Shared text: no run of [`MIN_SHARED_CHARS`] or more characters is the same as in Sakura's help, which is
 //!   GFDL and must not be copied or reworded ([`crate::help_shared`]).
+//! - English pages: they say what the Japanese ones do, as far as a program can tell, and are not out of date
+//!   ([`crate::help_en`], ADR-0037).
 //!
 //! Later check (not built yet, there are no pages): that the function and macro names on the pages exist in the
 //! code tables. Add it to [`run`] next to the two checks, taking the pages that `read_pages` returns and the
@@ -10,22 +12,25 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::help_en;
 use crate::help_links;
 use crate::help_shared::{self, MIN_SHARED_CHARS};
 
-const USAGE: &str = "usage: cargo xtask help-check [--sakura <Sakura clone>] [--book <folder>] [--min <chars>] [--longest]\n\
+const USAGE: &str = "usage: cargo xtask help-check [--sakura <Sakura clone>] [--book <folder>] [--min <chars>] [--longest] [--print-marks]\n\
 \n\
   --sakura   a clone of https://github.com/sakura-editor/sakura (default: $SAKURA_DIR); without it the\n\
              shared-text check is skipped and only the links are checked\n\
-  --book     the Japanese source of the book (default: docs/help/ja)\n\
+  --book     the Japanese source of the book (default: docs/help/ja); the English one is the folder en beside it\n\
   --min      the length of a shared run that fails (default: 20)\n\
-  --longest  print the longest run that --book shares with Sakura's help, for choosing --min";
+  --longest  print the longest run that --book shares with Sakura's help, for choosing --min\n\
+  --print-marks  print the mark of every Japanese page, which the first line of its English page holds, and check nothing";
 
 pub fn run(args: &[String], root: &Path) -> Result<(), String> {
     let mut sakura = std::env::var_os("SAKURA_DIR").map(PathBuf::from);
     let mut book = root.join("docs/help/ja");
     let mut min = MIN_SHARED_CHARS;
     let mut longest = false;
+    let mut print_marks = false;
     let mut args = args.iter();
     while let Some(arg) = args.next() {
         let mut value = |name: &str| {
@@ -41,6 +46,7 @@ pub fn run(args: &[String], root: &Path) -> Result<(), String> {
                     .map_err(|_| format!("--min needs a number\n{USAGE}"))?;
             }
             "--longest" => longest = true,
+            "--print-marks" => print_marks = true,
             _ => return Err(format!("unknown argument {arg}\n{USAGE}")),
         }
     }
@@ -49,12 +55,23 @@ pub fn run(args: &[String], root: &Path) -> Result<(), String> {
     }
 
     let pages = help_links::read_pages(&book)?;
+    if print_marks {
+        for page in pages.iter().filter(|p| p.path != help_en::SUMMARY) {
+            println!("{} {}", help_en::mark(&page.source), page.path);
+        }
+        return Ok(());
+    }
     let mut problems = Vec::new();
 
     if !longest {
         let found = help_links::check(&pages, &book);
         println!("links: {} pages, {} problems", pages.len(), found.len());
         problems.extend(found);
+
+        let english = book.with_file_name("en");
+        if english.is_dir() {
+            problems.extend(english_pages(&pages, &english, root)?);
+        }
     }
 
     match sakura {
@@ -73,6 +90,35 @@ pub fn run(args: &[String], root: &Path) -> Result<(), String> {
         }
         Err(format!("{} problems in the help", problems.len()))
     }
+}
+
+/// Checks the English pages in `dir` against the Japanese ones, and their links when they are a book.
+fn english_pages(
+    japanese: &[help_links::Page],
+    dir: &Path,
+    root: &Path,
+) -> Result<Vec<String>, String> {
+    let english = help_links::read_pages(dir)?;
+    let names = help_en::ScreenNames::read(&root.join("crates/matsu-i18n/locales"))?;
+    let help_en::Found {
+        mut problems,
+        notes,
+    } = help_en::check_pages(japanese, &english, &names);
+    let is_book = english.iter().any(|p| p.path == help_en::SUMMARY);
+    if is_book {
+        problems.extend(help_en::check_book(japanese, &english));
+        let links = help_links::check(&english, dir);
+        problems.extend(links.into_iter().map(|p| format!("docs/help/en/{p}")));
+    }
+    for note in &notes {
+        println!("note: {note}");
+    }
+    println!(
+        "English pages: {} pages, {} problems",
+        english.len() - usize::from(is_book),
+        problems.len()
+    );
+    Ok(problems)
 }
 
 /// Reads every HTML file under `dir` (recursively), sorted by path: `(path relative to dir, text)`.

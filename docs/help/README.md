@@ -8,10 +8,11 @@
 docs/help/
   book.toml        本の設定（題名、検索の設定、1 ページ版）
   README.md        このファイル
-  ja/              日本語の本のソース（あとで en/ を足せる）
+  ja/              日本語の本のソース（元のページ）
     SUMMARY.md     目次。未執筆のページは `- [名前]()` の下書きの章
     about.md       「このヘルプについて」（ライセンスと成り立ち）
     ...            各ページ
+  en/              英語のページ。ファイルの名前は ja/ と同じ（下の「英語のページ」）
 ```
 
 ビルドと検査の道具は、版を固定して CI に入れています（`.github/workflows/ci.yml` の `help` ジョブ）。ローカルで試すときは、mdBook 0.5.4 と Pagefind 1.6.0 の公開の実行ファイルをダウンロードし、自分の作業用の場所に置きます（システムには入れない。`cargo install` もしない）。
@@ -89,6 +90,79 @@ cargo xtask help-check --sakura <サクラの clone>   # 検査（下の「検�
 3. ページ同士のリンクは Markdown のリンクで、相対パス（`../edit/undo.md`）、同じページ内は `#見出し`。アンカーは見出しの文字から作られる（空白は `-`、記号は消える、英字は小文字）。`{#id}` で決めてもよい
 4. `cargo xtask help-check` を通す。mdBook のビルドが通ることも見る
 
+## 英語のページ
+
+決めたことは [ADR-0037](../adr/0037-english-help.md) にあります。元は日本語のページです。英語のページだけを直したり、英語のページだけに説明を足したりしません。
+
+### 日本語のページを直したとき
+
+同じ名前の英語のページがあれば、同じ PR で直します。直さないと `cargo xtask help-check` が失敗します。
+
+1. 英語のページの、同じところを直す
+2. 1 行目の印（`<!-- ja: 9d283cc71ec2484f -->`）を新しくする。新しい値は、`help-check` のエラーに出る。`cargo xtask help-check --print-marks` は、全部のページの値を出す
+3. 日本語のページと 1 文ずつ並べて読む。抜け、足しすぎ、条件の逆、数・既定・キーの違いは、検査では見つからない
+
+印は、日本語のページの「根拠」より前の字から作ります。「根拠」だけを直したときは変わりません。印だけを新しくして、検査を通すことはしません。ただし、英語に関係しない直し（日本語の誤字など）は、読んで確かめたうえで、印だけを新しくします。
+
+日本語のページを足す、消す、名前を変えるときも、英語のページを同じようにします。英語の目次（`en/SUMMARY.md`）ができたあとは、足したページの英語のページと、目次の行も要ります。
+
+### 形
+
+- 1 行目は印。そのあとは、日本語のページと同じ順序、同じ組み立て（見出しの深さ、箇条書き、表の行と列、コードの囲み）
+- 「根拠」の節は書かない
+- 題（`# ...`）は、目次の題と同じにする。日本語で目次と違う題は、英語でも同じように違える
+- リンクの行き先は同じファイル。アンカーは、英語の見出しから作られる（`## Common behavior` は `#common-behavior`）。英字の `{#id}` はそのまま残す
+- `{{#include ...}}` の行とコードはそのまま。コードの囲みの中の日本語は、画面の文と、読む人へのコメントだけを訳す。日本語の扱いを見せる例は、日本語のまま
+
+### 画面の名前
+
+- メニュー、機能、ダイアログ、欄、ボタン、メッセージは、英語の画面（`crates/matsu-i18n/locales/en/`）と同じ字にする。画面にある名前を、自分で訳さない
+- 画面の名前は太字（`the **Search** page`）、メッセージは `"` で囲む。名前を並べた表の列と、`- Menu: ...` の行では、太字にしない
+- 文の中の語も、[docs/translation.md](../translation.md) の「言葉の表」に従う
+- サクラエディタは SAKURA Editor、マツエディタは MATSU Editor。機能の名前（`F_...`）、マクロ、設定のキー、ファイル、イベントの名前は訳さない
+- キーは `Ctrl+S` のようにコード書式。`BkSp` は `Backspace`、`PgUp(RollDn)` は `PgUp`、`PgDn(RollUp)` は `PgDn`、`End(Help)` は `End` と書く
+- 日本語のページの「」の中が、画面の名前とたまたま同じ字なだけのときは、印の次の行に `<!-- not a name: 数, 前へ -->` と書く。検査はその語を飛ばす
+
+### 文体
+
+- 短く平易な文。現在形で、読む人は `you`、手順は命令形。米国式のつづり。縮めた形（`don't`）、`please`、`!` は使わない
+- 見出しは文のように書く（`## How it works`）。引用符はまっすぐな `"` と `'`。全角の約物は使わない。メニューの道の `→` は残す
+- 表の欄が語句だけなら、終わりの点を付けない
+
+どのページにも出る見出しと語は、次のとおりにします。
+
+| 日本語 | 英語 |
+|---|---|
+| 動き、動き方 | Behavior |
+| サクラエディタとの違い | Differences from SAKURA Editor |
+| 呼び出し方 | How to run it |
+| 使い方 | How to use it |
+| 例、関連、エラー、制限、上限 | Example（Examples）、Related pages、Errors、Restrictions、Limits |
+| 表、表の読み方、フラグ | Table、How to read the table、Flags |
+| 一覧、機能の一覧 | List、List of functions |
+| 画面の部品、欄、ボタン | Parts of the screen、Fields、Buttons |
+| アクセスキー、OK を押すと | Access keys、When you press OK |
+| 処理系、標準ライブラリ | Interpreter、Standard library |
+| プラグインとして動かすとき | Running as a plugin |
+| 共通の動き、共通の決まり | Common behavior、Common rules |
+| どの関数にも当てはまること | What holds for all functions |
+| まだできないこと | What is not possible yet |
+
+| 日本語 | 英語 |
+|---|---|
+| - メニュー:、- キー:、- 既定のキー: なし | - Menu:、- Key:、- Default key: none |
+| - マクロ: `X`（機能名 `F_X`） | - Macro: `X` (function name `F_X`) |
+| - 設定の画面:、- 設定の項目名: | - Settings page:、- Name of the setting: |
+| 項目、内容、動き、意味、既定、キー | Item、Description、Behavior、Meaning、Default、Key |
+| 機能名、表示名、引数、戻り値 | Function name、Shown name、Arguments、Return value |
+| マクロ名、キーマクロに記録、MATSU での違い | Macro name、Recorded in key macros、Difference in MATSU Editor |
+| する・使える、しない・使えない | Yes、No |
+| なし、同上、違いなし、記録なし（違いの列） | None、Same as above、No difference、None recorded |
+| 整数、文字列、論理値、省略可 | Integer、String、Boolean、optional |
+| オン、オフ、空（既定の値） | On、Off、Empty |
+| 台帳 | the list of differences |
+| 利用者が入れるもの | You install it |
+
 ## 検査
 
 CI の `help` ジョブ（と、手元の `cargo xtask help-check`）が、次を確かめます。失敗したら PR は通りません。
@@ -133,6 +207,21 @@ CI の `help` ジョブ（と、手元の `cargo xtask help-check`）が、次�
 - 限界: 数文字ごとに言葉を替えた言い換えは、この検査では見つからない。だから「見ながら書かない」が決まりの本体で、この検査は、うっかりの一致を見つける網
 
 長さは `xtask/src/help_shared.rs` の `MIN_SHARED_CHARS` にあります。手元で別の長さを試すには `cargo xtask help-check --sakura <clone> --min <文字数>`、いまの最長の一致を見るには `--longest` を付けます。
+
+### 英語のページが日本語のページと合っていること
+
+`docs/help/en/` のページを、同じ名前の日本語のページと比べます（`xtask/src/help_en.rs`）。
+
+- 1 行目の印が、今の日本語のページから作ったものと同じ
+- 見出しの数と深さ、表の行、箇条書き、コードの囲み、英字の `{#id}`、リンクの行き先のファイルが同じ
+- 日本語のページのインラインのコードの字（日本語の入ったものを除く）が、英語のページにもある
+- 日本語のページが「」で書いた画面の名前について、英語の画面の名前がある
+- 「根拠」がない
+- コードの外に残った日本語の字は、失敗にせず `note:` で知らせる
+
+英語の目次（`en/SUMMARY.md`）があるときは、両方の本に同じページがあること、目次の並びと深さ、日本語で同じ題は英語でも同じこと、英語の本の中のリンクとアンカーも確かめます。目次がない間は、訳したページだけを見ます。
+
+意味が合っているかは分かりません。並べて読みます。
 
 ### あとで足す検査
 
