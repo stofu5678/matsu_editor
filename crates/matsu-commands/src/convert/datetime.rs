@@ -352,6 +352,22 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn the_names_and_the_default_pictures_in_korean() {
+        const KOREAN: Language = Language::Korean;
+        let date = |picture: &str| format_picture(&thursday_morning(), picture, Kind::Date, KOREAN);
+        let time = |t: &LocalTime, picture: &str| format_picture(t, picture, Kind::Time, KOREAN);
+        assert_eq!(
+            date(DEFAULT_DATE_PICTURE.text_for(KOREAN)),
+            "2026년 10월 15일 목요일"
+        );
+        assert_eq!(
+            time(&at(15), DEFAULT_TIME_PICTURE.text_for(KOREAN)),
+            "오후 3:05:07"
+        );
+        assert_eq!(date("ddd MMM MMMM"), "목 10월 10월");
+    }
+
+    #[test]
     fn the_names_and_the_default_pictures_in_french() {
         const FRENCH: Language = Language::French;
         let date = |picture: &str| format_picture(&thursday_morning(), picture, Kind::Date, FRENCH);

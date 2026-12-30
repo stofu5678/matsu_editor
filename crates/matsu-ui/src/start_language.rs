@@ -172,7 +172,7 @@ fn choose_for_picker(
 
 #[cfg(test)]
 mod tests {
-    use matsu_i18n::Language::{English, French, Japanese, SimplifiedChinese};
+    use matsu_i18n::Language::{English, French, Japanese, Korean, SimplifiedChinese};
 
     use super::*;
     use crate::settings::{UserSettings, test_store};
@@ -231,6 +231,7 @@ mod tests {
             ),
             (None, missing(), "zh-CN", first(SimplifiedChinese)),
             (None, missing(), "fr-CA", first(French)),
+            (None, missing(), "ko-KR", first(Korean)),
             // Traditional Chinese is another language, which MATSU Editor does not have
             (None, missing(), "zh-TW", first(English)),
             (None, read(OLD), "en-US", known(Japanese)),
