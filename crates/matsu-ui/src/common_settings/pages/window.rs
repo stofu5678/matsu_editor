@@ -74,6 +74,7 @@ fn language_list(
         .debug_selector(|| "window-language".into())
         .max_w_full()
         .label(chosen.name())
+        .dropdown_caret(true)
         .accessibility_label(tr!(
             "settings-name-chosen",
             list = tr!("settings-window-group-language"),

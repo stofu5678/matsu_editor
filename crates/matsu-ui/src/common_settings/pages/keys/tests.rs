@@ -5,7 +5,7 @@ use matsu_config::Profile;
 
 use super::bindings::{Bindings, load, modifier_prefix, store, why_unusable};
 use super::*;
-use crate::common_settings::model::{Kind, controls};
+use crate::common_settings::model::{Kind, controls, parse_label};
 use crate::common_settings::tests::{
     RestoreEditOptions, cancel, code_of, ok, open_window, setup, with_dialog,
 };
@@ -783,4 +783,27 @@ fn a_plugin_command_assigned_in_the_page_is_written_by_its_name() {
     assert_eq!(row, "0041,0,0,keys.test/01,keys.test/01,0,0,0,0,A");
     pc::set_commands(Vec::new());
     pc::set_slots(Vec::new());
+}
+
+/// Sakura's Japanese resource has `A&Lt`; it is written as Alt here, and L is still its key.
+#[gpui::test]
+fn the_boxes_of_the_modifiers_are_named_as_the_keys_and_have_their_letters(
+    cx: &mut TestAppContext,
+) {
+    let _restore = RestoreEditOptions::new();
+    let (_ini, _first) = open_page(cx, "");
+    for (id, name, letter) in [
+        (SHIFT_ID, "Shift", 's'),
+        (CTRL_ID, "Ctrl", 'c'),
+        (ALT_ID, "Alt", 'l'),
+    ] {
+        let label = with_dialog(cx, |d, _, _| {
+            let found = d.page_controls().into_iter().find(|c| c.id == id);
+            parse_label(found.unwrap().label.text())
+        });
+        assert_eq!(label, (name.to_owned(), Some(letter)));
+        assert!(with_dialog(cx, |d, window, dcx| d.use_access_key(letter, window, dcx)));
+        assert!(with_dialog(cx, |d, _, _| d.values().bool(id)), "{name}");
+    }
+    cancel(cx);
 }

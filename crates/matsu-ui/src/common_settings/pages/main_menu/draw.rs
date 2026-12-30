@@ -38,6 +38,7 @@ pub(super) fn choosers(
         .max_w_full()
         .debug_selector(|| "mainmenu-kind".into())
         .label(kind_name(kind))
+        .dropdown_caret(true)
         .dropdown_menu(move |menu: PopupMenu, _, _| {
             menu_kinds().fold(menu, |menu, (name, value)| {
                 let weak = weak.clone();

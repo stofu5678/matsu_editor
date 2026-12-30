@@ -121,7 +121,11 @@ pub(in crate::type_settings) fn first_set(
     h_flex()
         .gap_2()
         .items_center()
-        .child(tr!("types-keyword-slot", number = 1))
+        .child(
+            div()
+                .flex_none()
+                .child(tr!("types-keyword-slot", number = 1)),
+        )
         .child(child::set_dropdown(
             "keyword-set-1",
             chooser_name(0, chosen, &names),
@@ -234,6 +238,7 @@ impl Render for KeywordSelectDialog {
                     .items_center()
                     .child(
                         div()
+                            .flex_none()
                             .w(px(110.))
                             .child(tr!("types-keyword-slot", number = slot + 1)),
                     )

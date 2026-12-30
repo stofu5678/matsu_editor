@@ -39,7 +39,9 @@ pub(super) fn set_picker(
         .unwrap_or_default();
     let weak = cx.entity().downgrade();
     let picker = Button::new("keyword-set")
+        .debug_selector(|| "keyword-set".into())
         .label(shown)
+        .dropdown_caret(true)
         .disabled(names.is_empty())
         .dropdown_menu(move |menu, _, _| {
             names.iter().enumerate().fold(menu, |menu, (at, name)| {

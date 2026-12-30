@@ -164,7 +164,10 @@ pub(super) fn draw(
 
     let weak = cx.entity().downgrade();
     let kind_button = Button::new("keybind-kind")
+        .max_w_full()
+        .debug_selector(|| "keybind-kind".into())
         .label(kind_name(kind))
+        .dropdown_caret(true)
         .dropdown_menu(move |menu, _, _| {
             kinds().fold(menu, |menu, (name, value)| {
                 let weak = weak.clone();
@@ -216,11 +219,13 @@ pub(super) fn draw(
     let column = || v_flex().gap_1().min_w(px(MIN_LIST_WIDTH));
     let left = column()
         .child(
+            // the button is under its label where the column has no room for both
             h_flex()
+                .flex_wrap()
                 .gap_1()
                 .items_center()
                 .child(caption(key!("settings-keys-kind")))
-                .child(kind_button),
+                .child(div().min_w_0().child(kind_button)),
         )
         .child(caption(key!("settings-keys-functions")))
         .child(list_box("keybind-functions", 220., function_rows))
