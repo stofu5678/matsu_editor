@@ -271,7 +271,7 @@ windows-assoc-ask-mac =
     O macOS pode pedir que você confirme a alteração.
     Deseja continuar?
 windows-assoc-not-off-mac =
-    O macOS não permite remover um aplicativo padrão e, por isso, não é possível desmarcar esta opção aqui.
+    No macOS, não é possível deixar um tipo de arquivo sem aplicativo padrão e, por isso, não é possível desmarcar esta opção aqui.
     Para abrir esses arquivos com outro aplicativo, selecione no Finder um arquivo com essa extensão, escolha o aplicativo em "Abrir com" na janela "Obter Informações" e clique em "Alterar Tudo...".
 windows-assoc-cannot-read =
     Não foi possível ler o estado da associação
