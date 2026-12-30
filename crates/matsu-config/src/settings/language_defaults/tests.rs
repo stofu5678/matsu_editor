@@ -1,6 +1,8 @@
 //! Tests of the defaults of each language and of their conversion.
 
-use matsu_i18n::Language::{English, French, Japanese, Korean, Portuguese, SimplifiedChinese, Spanish};
+use matsu_i18n::Language::{
+    English, French, Japanese, Korean, Portuguese, SimplifiedChinese, Spanish,
+};
 
 use super::super::doc_types::is_unused_slot;
 use super::*;
