@@ -66,10 +66,15 @@ pub(super) fn open(
         .update(cx, |_, window, app| {
             ws.update(app, |ws, cx| ws.open_shell_with(shell, window, cx))
         })
-        .unwrap()
-        .expect("the shell starts");
+        .unwrap();
     cx.run_until_parked();
-    view
+    view.unwrap_or_else(|| {
+        // The program says the reason in the status bar of an editor, and in a box over another tab.
+        let editor = ws.read_with(cx, |ws, _| ws.editor().clone());
+        let notice = editor.read_with(cx, |view, _| view.notice.clone());
+        let reason = notice.or_else(|| cx.pending_prompt().map(|(message, _)| message));
+        panic!("the shell does not start: {reason:?}");
+    })
 }
 
 /// Runs the events until `done` is true, or fails after a while.

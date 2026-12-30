@@ -220,6 +220,13 @@ const GERMAN: &[Rule] = &[
     GERMAN_QUOTES,
 ];
 
+/// The quotation marks of English and the apostrophe, in their curly forms.
+const CURLY: &str = "“”‘’";
+/// The blank of French typography before a mark, which some fonts do not have.
+const NARROW_BLANK: char = '\u{202f}';
+/// The other blank that does not break the line.
+const FIXED_BLANK: char = '\u{a0}';
+
 const JAPANESE_MARKS: Rule = Rule {
     what: "the punctuation of Japanese",
     breaks: |text| text.contains(|c: char| "「」『』、。（）：？！".contains(c)),
@@ -269,20 +276,20 @@ const BLANK_INSIDE_FRENCH_QUOTES: Rule = Rule {
     what: "no U+00A0 inside of the quotation marks",
     breaks: |text| {
         any_pair(text, |a, b| {
-            a == '«' && b != '\u{a0}' || a != '\u{a0}' && b == '»'
+            a == '«' && b != FIXED_BLANK || a != FIXED_BLANK && b == '»'
         })
     },
 };
 
-/// The narrow blank, which some fonts do not have, and the quotation marks and the apostrophe that the texts do not use.
+/// The texts have the blank U+00A0, and straight quotation marks and apostrophes besides « ».
 const OTHER_TYPOGRAPHY_THAN_FRENCH: Rule = Rule {
     what: "U+202F or curly quotation marks",
-    breaks: |text| text.contains(|c: char| "\u{202f}“”‘’".contains(c)),
+    breaks: |text| text.contains(|c: char| c == NARROW_BLANK || CURLY.contains(c)),
 };
 
 const CURLY_QUOTES: Rule = Rule {
     what: "curly quotation marks",
-    breaks: |text| text.contains(|c: char| "“”‘’".contains(c)),
+    breaks: |text| text.contains(|c: char| CURLY.contains(c)),
 };
 
 /// The Korean particles whose form depends on the sound before them. Behind a value, which can end with any sound, only
@@ -301,10 +308,10 @@ const PARTICLE_AFTER_A_VALUE: Rule = Rule {
     },
 };
 
-/// The quotation marks of other languages, the narrow blank and the capital ß, which some fonts do not have.
+/// The quotation marks of other languages, the narrow blank, and the capital ß, which some fonts do not have.
 const OTHER_TYPOGRAPHY_THAN_GERMAN: Rule = Rule {
     what: "U+202F, a capital ß or other quotation marks than „“",
-    breaks: |text| text.contains(|c: char| "\u{202f}ẞ”‘’‚«»".contains(c)),
+    breaks: |text| text.contains(|c: char| c == NARROW_BLANK || "ẞ”‘’‚«»".contains(c)),
 };
 
 /// Each „ has its “, with no blank inside of the two and none between the “ and a punctuation mark.
@@ -332,7 +339,11 @@ const GERMAN_QUOTES: Rule = Rule {
 /// French. (`{"\u{a0}"}`, which a name in a tree needs, is written with an escape in the file.)
 const OTHER_TYPOGRAPHY_THAN_PORTUGUESE: Rule = Rule {
     what: "quotation marks that are not straight, or U+00A0 or U+202F",
-    breaks: |text| text.contains(|c: char| "«»“”‘’\u{a0}\u{202f}".contains(c)),
+    breaks: |text| {
+        text.contains(|c: char| {
+            [FIXED_BLANK, NARROW_BLANK].contains(&c) || CURLY.contains(c) || "«»".contains(c)
+        })
+    },
 };
 
 /// Between words, and after a sentence.
@@ -373,7 +384,7 @@ const QUESTION_WITHOUT_BOTH_MARKS: Rule = Rule {
 const OTHER_QUOTES_THAN_SPANISH: Rule = Rule {
     what: "a blank inside of the quotation marks, or curly ones",
     breaks: |text| {
-        text.contains(|c: char| "“”‘’".contains(c))
+        text.contains(|c: char| CURLY.contains(c))
             || any_pair(text, |a, b| {
                 a == '«' && b.is_whitespace() || a.is_whitespace() && b == '»'
             })
