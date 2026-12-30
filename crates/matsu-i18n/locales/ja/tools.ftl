@@ -204,9 +204,9 @@ ai-ask-history-name = これまでの指示
 
 # The caption of the tab and the title of the window
 ai-log-caption = AI ログ
-ai-log-tooltip = AI ログ: 生成 AI に送った文と答え（メモリだけに持ち、閉じると消えます）
+ai-log-tooltip = AI ログ: 生成 AI に送った文と答え（メモリだけに持ち、タブを閉じると消えます）
 # The line above the records
-ai-log-header = AI ログ: 生成 AI に送った文と、その答え（メモリだけに持ち、ファイルには書きません。閉じると消えます）
+ai-log-header = AI ログ: 生成 AI に送った文と、その答え（メモリだけに持ち、ファイルには書きません。タブを閉じると消えます）
 # The records are Markdown, and the code writes its marks (`**`, `*`). So a text here has none of these characters, and
 # does not start like a list or a heading (tested in ai_log/records.rs).
 ai-log-empty = まだ記録がありません。

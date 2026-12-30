@@ -142,7 +142,8 @@ windows-ctrl-code-18 = キャンセル
 windows-ctrl-code-19 = メディア終了
 windows-ctrl-code-1a = 置換
 windows-ctrl-code-1b = エスケープ
-windows-ctrl-code-1c = フォーム区切
+# Sakura has 「フォーム区切」, a slip: FS is the file separator (its own comment in CDlgCtrlCode.cpp says so).
+windows-ctrl-code-1c = ファイル区切
 windows-ctrl-code-1d = グループ区切
 windows-ctrl-code-1e = レコード区切
 windows-ctrl-code-1f = ユニット区切

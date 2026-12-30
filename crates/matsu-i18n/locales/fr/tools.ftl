@@ -79,7 +79,7 @@ ai-send-cannot-read =
 ai-send-no-folder =
     Impossible de créer le dossier de travail.
     { $reason }
-ai-send-declined = Envoi à l'IA générative refusé : rien n'a été envoyé.
+ai-send-declined = Vous avez choisi de ne pas envoyer le texte à l'IA générative. Rien n'a été envoyé.
 ai-send-not-shown = La fenêtre de confirmation n'a pas pu être affichée : rien n'a été envoyé.
 ai-send-changed = Le document ou les paramètres ont changé : rien n'a été envoyé.
 ai-send-document-changed = Le document a changé : rien n'a été envoyé.
@@ -152,8 +152,8 @@ ai-ask-history-name = Instructions précédentes
 ## AI ログ
 
 ai-log-caption = Journal de l'IA
-ai-log-tooltip = Journal de l'IA : textes envoyés à l'IA générative et réponses (gardés seulement en mémoire, effacés à la fermeture)
-ai-log-header = Journal de l'IA : textes envoyés à l'IA générative et réponses (gardés seulement en mémoire, jamais écrits dans un fichier ; effacés à la fermeture)
+ai-log-tooltip = Journal de l'IA : textes envoyés à l'IA générative et réponses (gardés seulement en mémoire, effacés à la fermeture de l'onglet)
+ai-log-header = Journal de l'IA : textes envoyés à l'IA générative et réponses (gardés seulement en mémoire, jamais écrits dans un fichier ; effacés à la fermeture de l'onglet)
 ai-log-empty = Il n'y a encore aucun enregistrement.
 ai-log-started = Début : { $time }
 ai-log-running = État : { $running }

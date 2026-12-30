@@ -107,7 +107,8 @@ settings-file-no-filter-save-file = Display all file types for saved file(&F)
 
 settings-file-group-open = File Opening
 settings-file-drop-file-and-close = Close existing file when a new one is dropped(&L)
-settings-file-drop-file-and-close-note = NB: Only possible to drop 1 file
+# Sakura has "Only possible to drop 1 file", but several can be dropped, and the first one is opened.
+settings-file-drop-file-and-close-note = NB: Only the first dropped file is opened
 # Sakura has "Support up to MAX … files", which does not tell that it is about files that are dropped.
 settings-file-drop-file-num-max-before = Drop at most(&M)
 settings-file-drop-file-num-max-after = files at once
