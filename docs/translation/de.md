@@ -78,7 +78,7 @@
 | 常駐 | resident | resident | タスクトレイでは im Infobereich aktiv bleiben |
 | 別のマツエディタ | another MATSU Editor | eine andere Instanz von MATSU Editor | 同時に動いているもう 1 つ |
 | Shift、Ctrl、Alt | Shift、Ctrl、Alt | Umschalt、Strg、Alt | Shift Out などの制御文字の名前は別 |
-| Ins、Del、BkSp、Home、End、PgUp、PgDn、Esc、Enter、Space | Ins、Del、Backspace、Home、End、PgUp、PgDn、Esc、Enter、Spacebar | Einfg、Entf、Rücktaste、Pos1、Ende、Bild-Auf、Bild-Ab、Esc、Eingabe、Leertaste | 文の中では Eingabetaste と書いてよい（Umschalt と Umschalttaste と同じ） |
+| Ins、Del、BkSp、Home、End、PgUp、PgDn、Esc、Enter、Space | Ins、Del、Backspace、Home、End、PgUp、PgDn、Esc、Enter、Space | Einfg、Entf、Rücktaste、Pos1、Ende、Bild-Auf、Bild-Ab、Esc、Eingabe、Leertaste | 文の中では Eingabetaste と書いてよい（Umschalt と Umschalttaste と同じ） |
 | プラグイン、ジャック | plugin、jack | Plugin、Einhängepunkt | Plug-in にしない |
 | フォルダー、カレントフォルダー、カレントディレクトリ | folder、current folder、Current Directory | Ordner、aktueller Ordner、Arbeitsverzeichnis | |
 | ワンライナー | one-liner | Einzeiler | |
@@ -94,7 +94,7 @@
 | クライアント（データベース） | client | Clientprogramm | |
 | 有効にする、無効にする | enable、disable | aktivieren、deaktivieren | |
 
-キーの名前の出典: Microsoft の「キーボード ショートカット」のページ（[Windows](https://support.microsoft.com/de-de/accessibility/windows/keyboard-shortcuts-in-windows)、[Word](https://support.microsoft.com/de-de/accessibility/word/keyboard-shortcuts-in-word)、[Excel](https://support.microsoft.com/de-de/accessibility/excel/keyboard-shortcuts-in-excel)。2026-12-30 に見た）。名前だけを確かめ、文は写していない。ページは大文字で書いている（`EINFG`、`BILD-AUF`）。Einfügen とも書いてあるが、命令の名前と同じ語なので Einfg にした。
+キーの名前の出典: Microsoft の「キーボード ショートカット」のページ（[Windows](https://support.microsoft.com/de-de/accessibility/windows/keyboard-shortcuts-in-windows)、[Word](https://support.microsoft.com/de-de/accessibility/word/keyboard-shortcuts-in-word)、[Excel](https://support.microsoft.com/de-de/accessibility/excel/keyboard-shortcuts-in-excel)。2026-12-30 に見た）。名前だけを確かめ、文は写していない。ページは大文字で書いている（`EINFG`、`BILD-AUF`）。Einfügen とも書いてあるが、命令の名前と同じ語なので Einfg にした。Windows がドイツ語のキーボードで返す名前（`GetKeyNameText`）は EINFG、ENTF、RÜCK、POS1、ENDE、BILD-NACH-OBEN、BILD-NACH-UNTEN、ESC、EINGABE、LEER。
 
 ## 形
 

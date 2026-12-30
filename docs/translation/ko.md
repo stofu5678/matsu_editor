@@ -71,7 +71,7 @@
 | 常駐 | resident | 상주 | |
 | 別のマツエディタ | another MATSU Editor | 실행 중인 다른 MATSU Editor | 同時に動いているもう 1 つ |
 | Shift、Ctrl、Alt | Shift、Ctrl、Alt | Shift、Ctrl、Alt | |
-| Ins、Del、BkSp、Home、End、PgUp、PgDn、Esc、Enter、Space | Ins、Del、Backspace、Home、End、PgUp、PgDn、Esc、Enter、Spacebar | Ins、Del、Backspace、Home、End、PgUp、PgDn、Esc、Enter、스페이스바 | |
+| Ins、Del、BkSp、Home、End、PgUp、PgDn、Esc、Enter、Space | Ins、Del、Backspace、Home、End、PgUp、PgDn、Esc、Enter、Space | Ins、Del、Backspace、Home、End、PgUp、PgDn、Esc、Enter、스페이스바 | |
 | 枠（ワンライナー、生成 AI） | slot | 슬롯 | |
 | プラグイン、ジャック | plugin、jack | 플러그인、연결 지점 | |
 | 拡張子 | extension | 확장명 | |

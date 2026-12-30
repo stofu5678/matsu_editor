@@ -71,7 +71,7 @@
 | 常駐 | resident | residente | |
 | 別のマツエディタ | another MATSU Editor | outra instância do MATSU Editor | 同時に動いているもう 1 つ |
 | Shift、Ctrl、Alt | Shift、Ctrl、Alt | Shift、Ctrl、Alt | ブラジルのキーボードの刻印 |
-| Ins、Del、BkSp、Home、End、PgUp、PgDn、Esc、Enter、Space | Ins、Del、Backspace、Home、End、PgUp、PgDn、Esc、Enter、Spacebar | Insert、Delete、Backspace、Home、End、Page Up、Page Down、Esc、Enter、Barra de espaços | |
+| Ins、Del、BkSp、Home、End、PgUp、PgDn、Esc、Enter、Space | Ins、Del、Backspace、Home、End、PgUp、PgDn、Esc、Enter、Space | Insert、Delete、Backspace、Home、End、Page Up、Page Down、Esc、Enter、Barra de espaços | |
 | プラグイン、ジャック | plugin、jack | plugin、ponto de extensão | |
 | フォルダー、カレントフォルダー、カレントディレクトリ | folder、current folder、Current Directory | pasta、pasta atual、diretório atual | 外部コマンドの作業場所だけ diretório |
 | ワンライナー | one-liner | one-liner | 男性名詞。複数形は one-liners |

@@ -54,7 +54,7 @@ keys-page-up = PgUp
 keys-page-down = PgDn
 keys-escape = Esc
 keys-enter = Enter
-keys-space = Spacebar
+keys-space = Space
 # The modifier keys, as they are written on a keyboard of the language. The program writes them with a + before the
 # name of a key.
 keys-shift = Shift
