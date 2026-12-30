@@ -146,8 +146,8 @@ ai-ask-history-name = 이전 지시
 ## AI ログ
 
 ai-log-caption = AI 로그
-ai-log-tooltip = AI 로그: 생성형 AI로 보낸 텍스트와 답변(메모리에만 두며, 닫으면 사라집니다)
-ai-log-header = AI 로그: 생성형 AI로 보낸 텍스트와 그 답변(메모리에만 두고 파일에는 쓰지 않습니다. 닫으면 사라집니다)
+ai-log-tooltip = AI 로그: 생성형 AI로 보낸 텍스트와 답변(메모리에만 두며, 탭을 닫으면 사라집니다)
+ai-log-header = AI 로그: 생성형 AI로 보낸 텍스트와 그 답변(메모리에만 두고 파일에는 쓰지 않습니다. 탭을 닫으면 사라집니다)
 ai-log-empty = 아직 기록이 없습니다.
 ai-log-started = 시작: { $time }
 ai-log-running = 상태: { $running }

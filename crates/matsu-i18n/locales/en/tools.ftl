@@ -214,9 +214,9 @@ ai-ask-history-name = Earlier instructions
 
 # The caption of the tab and the title of the window
 ai-log-caption = AI log
-ai-log-tooltip = AI log: the texts sent to the generative AI and the answers (kept only in memory, and gone when you close it)
+ai-log-tooltip = AI log: the texts sent to the generative AI and the answers (kept only in memory, and gone when you close the tab)
 # The line above the records
-ai-log-header = AI log: the texts sent to the generative AI and the answers to them (kept only in memory and not written to a file; gone when you close it)
+ai-log-header = AI log: the texts sent to the generative AI and the answers to them (kept only in memory and not written to a file; gone when you close the tab)
 # The records are Markdown, and the code writes its marks (`**`, `*`). So a text here has none of these characters, and
 # does not start like a list or a heading (tested in ai_log/records.rs).
 ai-log-empty = There are no records yet.

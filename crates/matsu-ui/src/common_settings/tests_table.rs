@@ -1,11 +1,11 @@
 //! Tests of the editable list in the dialog (the list of 「ファイル名表示」) and of what the page
 //! does to the windows, in GPUI's headless test windows.
 
-use gpui::TestAppContext;
+use gpui::{TestAppContext, px};
 
-use super::Page;
 use super::table::Op;
-use super::tests::{Ini, cancel, ok, run, setup, type_in, with_dialog};
+use super::tests::{Ini, cancel, ok, run, setup, type_in, visual, with_dialog};
+use super::{Page, dialog_window};
 
 const LIST: &str = "file_name_list";
 
@@ -69,6 +69,27 @@ fn a_file_without_a_list_shows_sakuras_seven_rows(cx: &mut TestAppContext) {
         vec!["%DeskTop%\\".to_owned(), "デスクトップ\\".to_owned()]
     );
     assert_eq!(rows(cx)[6][0], "%AppData%\\");
+}
+
+#[gpui::test]
+fn a_long_text_takes_a_second_line_of_its_row_and_no_third(cx: &mut TestAppContext) {
+    let texts = ["A:".into(), "two words ".repeat(5), "two words ".repeat(25)];
+    let row = |i: usize| {
+        let to = texts.get(i).map_or("B:", String::as_str);
+        format!("From{i:02}=/{i}/\r\nTo{i:02}={to}\r\n")
+    };
+    // more rows than the list has room for
+    let rows: String = (0..12).map(row).collect();
+    let ini = format!("[Nickname]\r\nArrNum=12\r\n{rows}");
+    let (_ini, _handle) = open_page(cx, &ini);
+    let window = cx.update(|app| dialog_window(app)).unwrap();
+    let cx = visual(cx, window);
+    let rows = ["row-0", "row-1", "row-2"].map(|row| {
+        let name = format!("cs-{LIST}-{row}").leak();
+        cx.debug_bounds(name).expect("the row is drawn")
+    });
+    assert_eq!(rows.map(|row| row.size.height), [px(20.), px(40.), px(40.)]);
+    assert_eq!(rows[1].bottom(), rows[2].top());
 }
 
 #[gpui::test]

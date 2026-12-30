@@ -154,8 +154,8 @@ ai-ask-history-name = Bisherige Anweisungen
 ## AI ログ
 
 ai-log-caption = KI-Protokoll
-ai-log-tooltip = KI-Protokoll: an die generative KI gesendete Texte und die Antworten (nur im Arbeitsspeicher; beim Schließen gehen sie verloren)
-ai-log-header = KI-Protokoll: an die generative KI gesendete Texte und die Antworten (nur im Arbeitsspeicher, nicht in einer Datei; beim Schließen gehen sie verloren)
+ai-log-tooltip = KI-Protokoll: an die generative KI gesendete Texte und die Antworten (nur im Arbeitsspeicher; beim Schließen des Tabs gehen sie verloren)
+ai-log-header = KI-Protokoll: an die generative KI gesendete Texte und die Antworten (nur im Arbeitsspeicher, nicht in einer Datei; beim Schließen des Tabs gehen sie verloren)
 ai-log-empty = Es gibt noch keine Einträge.
 ai-log-started = Beginn: { $time }
 ai-log-running = Status: { $running }

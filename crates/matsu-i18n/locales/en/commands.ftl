@@ -67,7 +67,8 @@ command-f-activate-sqlplus = Show Database Output
 command-f-plsql-compile-on-sqlplus = Run on Database
 command-f-plsql-compile-on-database-choice = Choose a Connection and Run on Database...
 # Sakura's
-command-f-browse = Browse
+# Sakura has "Browse", which is the button that chooses a file.
+command-f-browse = Open with Default Program
 command-f-viewmode = View Mode
 command-f-property-file = File Properties
 command-f-profilemgr = Profile Manager
@@ -87,7 +88,8 @@ command-f-redo = Redo
 command-f-delete = Delete
 command-f-delete-back = Delete Back
 command-f-worddeletetostart = Delete to Start of Word
-command-f-worddeletetoend = Delete to End of Word
+# Sakura has "Delete to End of Word", but the blanks after the word are deleted too.
+command-f-worddeletetoend = Delete to Next Word
 command-f-wordcut = Cut Entire Word
 command-f-worddelete = Delete Entire Word
 command-f-linecuttostart = Cut to Start of Whole Line
@@ -115,7 +117,8 @@ command-f-right = Cursor Right
 command-f-up2 = Move Cursor Up - 2 Lines
 command-f-down2 = Move Cursor Down - 2 Lines
 command-f-wordleft = Move Cursor to Left of Word
-command-f-wordright = Move Cursor to Right of Word
+# Sakura has "Right of Word", but the cursor goes to the start of the next word (also in the two below).
+command-f-wordright = Move Cursor to Next Word
 command-f-golinetop = Move to Start of Wrapped Line
 command-f-golineend = Move to End of Wrapped Line
 command-f-halfpageup = Half Page Up
@@ -158,7 +161,7 @@ command-f-right-sel = (Sel.) Cursor Right
 command-f-up2-sel = Select 2 Lines Above
 command-f-down2-sel = Select 2 Lines Below
 command-f-wordleft-sel = Select to Left Side of Word
-command-f-wordright-sel = Select to Right Side of Word
+command-f-wordright-sel = Select to Next Word
 command-f-golinetop-sel = Select to Start of Wrapped Line
 command-f-golineend-sel = Select to End of Wrapped Line
 command-f-halfpageup-sel = (Sel.) Half Page Up
@@ -184,7 +187,7 @@ command-f-right-box = (Box Sel.) Cursor Right
 command-f-up2-box = (Box Sel.) 2 Lines Above
 command-f-down2-box = (Box Sel.) 2 Lines Below
 command-f-wordleft-box = (Box Sel.) To Left Side of Word
-command-f-wordright-box = (Box Sel.) To Right Side of Word
+command-f-wordright-box = (Box Sel.) To Next Word
 command-f-gologicallinetop-box = (Box Sel.) To Start of Whole Line
 command-f-golinetop-box = (Box Sel.) To Start of Wrapped Line
 command-f-golineend-box = (Box Sel.) To End of Wrapped Line

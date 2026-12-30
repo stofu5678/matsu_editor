@@ -1615,7 +1615,11 @@ impl CommonSettingsDialog {
                         index,
                         selected == Some(index),
                     )
-                    .h(px(20.))
+                    .debug_selector(move || format!("cs-{id}-row-{index}"))
+                    // a longer text takes a second line, also in a list that scrolls
+                    .flex_none()
+                    .min_h(px(20.))
+                    .line_height(px(20.))
                     .items_center()
                     .cursor_pointer()
                     .when(selected == Some(index), |d| {
@@ -1634,7 +1638,8 @@ impl CommonSettingsDialog {
                             widths[column]
                                 .of(cell)
                                 .px_2()
-                                .truncate()
+                                .text_ellipsis()
+                                .line_clamp(2)
                                 .child(text.to_owned())
                         },
                     ))

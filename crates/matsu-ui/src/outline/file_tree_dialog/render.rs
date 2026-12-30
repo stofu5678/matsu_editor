@@ -218,6 +218,9 @@ impl FileTreeDialog {
         v_flex()
             .gap_2()
             .w(px(330.))
+            // Without this the column is never narrower than its longest text, and beside a pane the tree is cut for
+            // it. So the texts wrap, and the boxes keep a width that they can be used with.
+            .min_w(px(310.))
             .child(div().child(self.setting_text()))
             .child(
                 Checkbox::new("ft-load-ini")
@@ -452,7 +455,7 @@ impl FileTreeDialog {
             .w(px(260.))
             // it gives its room before the boxes do, but stays wide enough to be used
             .flex_shrink(1000.)
-            .min_w(px(100.))
+            .min_w(px(90.))
             .h(px(380.))
             .overflow_y_scroll()
             .bg(rgb(0xffffff))
@@ -540,9 +543,13 @@ impl FileTreeDialog {
                         // names the button in the tests (nothing in release builds)
                         div()
                             .debug_selector(|| "ft-ok".to_owned())
-                            .child(self.button("ft-ok", "OK", true, cx, |this, window, cx| {
-                                this.ok(window, cx)
-                            })),
+                            .child(self.button(
+                                "ft-ok",
+                                tr!("common-button-ok"),
+                                true,
+                                cx,
+                                |this, window, cx| this.ok(window, cx),
+                            )),
                     )
                     .child(self.button(
                         "ft-cancel",

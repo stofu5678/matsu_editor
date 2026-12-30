@@ -154,8 +154,8 @@ ai-ask-history-name = Instrucciones anteriores
 ## AI ログ
 
 ai-log-caption = Registro de la IA
-ai-log-tooltip = Registro de la IA: textos enviados a la IA generativa y sus respuestas (solo se guardan en la memoria y se borran al cerrarlo)
-ai-log-header = Registro de la IA: textos enviados a la IA generativa y sus respuestas (solo se guardan en la memoria, no se escriben en ningún archivo y se borran al cerrarlo)
+ai-log-tooltip = Registro de la IA: textos enviados a la IA generativa y sus respuestas (solo se guardan en la memoria y se borran al cerrar la pestaña)
+ai-log-header = Registro de la IA: textos enviados a la IA generativa y sus respuestas (solo se guardan en la memoria, no se escriben en ningún archivo y se borran al cerrar la pestaña)
 
 # No text here has a mark of Markdown (tested in ai_log/records.rs)
 ai-log-empty = Aún no hay registros.
