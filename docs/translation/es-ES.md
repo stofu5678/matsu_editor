@@ -71,6 +71,7 @@
 | 常駐 | resident | residente | |
 | 別のマツエディタ | another MATSU Editor | otra instancia de MATSU Editor | 同時に動いているもう 1 つ |
 | Shift、Ctrl、Alt | Shift、Ctrl、Alt | Mayús、Ctrl、Alt | macOS の Option は Opción。Shift Out などの制御文字の名前は別 |
+| Ins、Del、BkSp、Home、End、PgUp、PgDn、Esc、Enter、Space | Ins、Del、Backspace、Home、End、PgUp、PgDn、Esc、Enter、Spacebar | Insert、Supr、Retroceso、Inicio、Fin、Re Pág、Av Pág、Esc、Entrar、Barra espaciadora | Enter は Intro にしない |
 | 枠（ワンライナー、生成 AI） | slot | posición | 番号の付いた置き場所 |
 | プラグイン、ジャック | plugin、jack | plugin、punto de extensión | 複数形は plugins |
 | フォルダー、カレントフォルダー、カレントディレクトリ | folder、current folder、Current Directory | carpeta、carpeta actual、directorio actual | 外部コマンドの作業場所だけ directorio |
@@ -84,6 +85,8 @@
 | 配布元 | distribution site | sitio de distribución | 「信頼できる配布元」は origen |
 | 常に手前に表示 | Always on Top | mostrar siempre en primer plano | |
 | 有効にする、無効にする | enable、disable | activar、desactivar | |
+
+キーの名前の出典: Microsoft の「キーボード ショートカット」のページ（[Windows](https://support.microsoft.com/es-es/accessibility/windows/keyboard-shortcuts-in-windows)、[Word](https://support.microsoft.com/es-es/accessibility/word/keyboard-shortcuts-in-word)、[Excel](https://support.microsoft.com/es-es/accessibility/excel/keyboard-shortcuts-in-excel)。2026-12-30 に見た）。名前だけを確かめ、文は写していない。Ins は Insertar とも書いてあるが、命令の名前と同じ語なので Insert にした。
 
 ## 形
 

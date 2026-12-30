@@ -71,6 +71,7 @@ ADR-0036 の 8 言語は、文言がそろっている。残りは、簡体字�
 - 一覧の列の見出しは、語の途中で切れないように、列が語の幅まで広がる。それでも、見出しは短い語にする。長い見出しは、ほかの列を狭くする
 - 欄の中の薄い字（`-hint`）は、欄の幅で切れる。名前は欄の前にあるので、短い語でよい
 - 修飾キーの名前（`keys-shift`、`keys-ctrl`、`keys-alt`）は、その言語のキーボードの刻印にする。設定のラベル（`settings-keys-shift`、`settings-general-wheel-shift-key` など）と文の中でも、同じ語を使う。設定ファイルとマクロには出ないので、訳してよい
+- ほかのキーの名前（`keys-delete`、`keys-enter` など）も、その言語の Microsoft のページにある名前にし、文の中でも同じ語を使う。PC-98 の名前の注記（`End(Help)`）は日本語だけ。`matsu.ini` とキー割り当てのファイルには、どの言語でもサクラの名前（`Key::name`）を書く。訳した名前を、読み戻すファイルに書いたり、コードで比べたりしない
 
 ## 言葉の表
 
@@ -118,6 +119,7 @@ ADR-0036 の 8 言語は、文言がそろっている。残りは、簡体字�
 | 除外 | exclude | except は「〜以外」だけ |
 | お気に入り | favorites | |
 | キー割り当て | key assignment | key binding にしない |
+| Ins、Del、BkSp、Home、End、PgUp、PgDn、Esc、Enter、Space | Ins、Del、Backspace、Home、End、PgUp、PgDn、Esc、Enter、Spacebar | [Microsoft のページ](https://support.microsoft.com/en-us/accessibility/windows/keyboard-shortcuts-in-windows)の名前（2026-12-30 に見た）。Ins、Del、PgUp、PgDn は短い形のまま |
 | 機能、関数名（マクロ） | function、macro function | |
 | キーマクロ | key macro | keyboard macro にしない |
 | 入力補完 | Input Completion | |
