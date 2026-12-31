@@ -1,4 +1,4 @@
-<!-- ja: 8c642744bfaf77d0 -->
+<!-- ja: e6e153f9ea64ffad -->
 # Open Help Contents
 
 Opens the help of MATSU Editor in the browser.
@@ -10,9 +10,9 @@ Opens the help of MATSU Editor in the browser.
 
 ## Behavior
 
-Opens the contents of the help in the default browser. What is opened is decided in this order.
+Opens the contents of the help in the default browser. This is the Japanese help when the language of the screen is Japanese, and the English help for every other language. What is opened is decided in this order.
 
-1. The help that comes with the program (`index.html`). It is looked for in this order, starting from the place of the program file, and the first one found is used.
+1. The help that comes with the program (`index.html`; for the English help, the `index.html` in the folder `en` next to it). It is looked for in this order, starting from the place of the program file, and the first one found is used.
 
    | Place | Package |
    |---|---|
@@ -24,10 +24,12 @@ Opens the contents of the help in the default browser. What is opened is decided
 
    ```
    https://stofu5678.github.io/matsu_editor/
+   https://stofu5678.github.io/matsu_editor/en/
    ```
 
-   It cannot be opened without a network connection. It has the latest contents of main in the repository, so it may not match your version.
+   The lower one is the English help. It cannot be opened without a network connection. It has the latest contents of main in the repository, so it may not match your version.
 
+- On every page, **English** and **日本語** in the bar at the top lead to the same page in the other language.
 - No question or settings dialog appears in the window. Only the browser opens.
 - `F1` and `Ctrl+F1` do not open this help but the external help that you have set ([External HTML Help](ext-html-help.md), [External Help 1](ext-help1.md)).
 
@@ -37,11 +39,11 @@ The **Help** button of a dialog looks for the help in the same way and opens the
 
 | Dialog | Page that opens |
 |---|---|
-| Common Settings | The explanation of the page that is shown (for the **Shell** page, the first page of the chapter about Common Settings). In the dialog of File Type Settings, the first page of the chapter about File Type Settings |
+| Common Settings | The explanation of the page that is shown. In the dialog of File Type Settings, the first page of the chapter about File Type Settings |
 | File Tree Settings | [File Tree](../search/file-tree.md) |
 | Unify Text Color, Unify Background Color | [File Type Settings: Color](../type-settings-window/type-page-color.md) |
 
-The buttons of the other dialogs open the page that explains the dialog in the same way. Only the button of the dialog where you choose the keyword sets is gray and does not work yet. The page opens at its top and not at a heading inside it (because it has not been checked whether `#heading` reaches the browser).
+The buttons of the other dialogs open the page that explains the dialog in the same way. The page opens at its top and not at a heading inside it (because it has not been checked whether `#heading` reaches the browser).
 
 ## Differences from SAKURA Editor
 

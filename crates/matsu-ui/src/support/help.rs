@@ -269,8 +269,8 @@ impl Book {
 /// load. A bundle without it (an older one) is searched on GitHub Pages like a program without help.
 const LOCAL_ONE_PAGE: &str = "search.html";
 
-/// The search page of a book on GitHub Pages (`docs/help/ja/find.html`, `docs/help/en/find.html`): Pagefind's search box,
-/// which takes the word from `?q=`.
+/// The search page of a book on GitHub Pages (`find.html` in `docs/help/ja/` and `docs/help/en/`):
+/// Pagefind's search box, which takes the word from `?q=`.
 const ONLINE_SEARCH_PAGE: &str = "find.html";
 
 /// The status bar says this when the one-page version is opened for the search.

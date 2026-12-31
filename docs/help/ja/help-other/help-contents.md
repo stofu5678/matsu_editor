@@ -42,7 +42,7 @@
 | ファイルツリーの設定 | [ファイルツリー](../search/file-tree.md) |
 | 文字色統一・背景色統一 | [タイプ別設定: 色](../type-settings-window/type-page-color.md) |
 
-ほかのダイアログのボタンも、同じように、そのダイアログを説明するページを開きます。強調キーワードのセットを選ぶダイアログのボタンだけは、灰色で、まだ働きません。ページの途中の見出しまでは移らず、ページの先頭を開きます（`#見出し` がブラウザまで届くか、確かめていないため）。
+ほかのダイアログのボタンも、同じように、そのダイアログを説明するページを開きます。ページの途中の見出しまでは移らず、ページの先頭を開きます（`#見出し` がブラウザまで届くか、確かめていないため）。
 
 ## サクラエディタとの違い
 
@@ -51,7 +51,7 @@
 ## 根拠
 
 - サクラのソース: `sakura_core/cmd/CViewCommander_Support.cpp` の `CViewCommander::Command_HELP_CONTENTS`
-- MATSU のコード: `crates/matsu-ui/src/ui_commands/support/help_contents.rs`、`crates/matsu-ui/src/support/help.rs`（`local_dir`、`Book`、`PAGES`、`common_settings_page`）、`crates/matsu-ui/src/type_settings/pages/keyword_select.rs`（働かないボタン）、`crates/matsu-ui/src/support/help_flow.rs`（`program_help`）
+- MATSU のコード: `crates/matsu-ui/src/ui_commands/support/help_contents.rs`、`crates/matsu-ui/src/support/help.rs`（`local_dir`、`Book`、`PAGES`、`common_settings_page`）、`crates/matsu-ui/src/support/help_flow.rs`（`program_help`）
 - 試験: `crates/matsu-ui/src/support/help.rs` の `the_local_help_is_looked_for_in_the_places_of_the_packages`、`the_contents_are_the_local_index_else_the_page_on_the_web`、`every_language_but_japanese_has_the_english_book_on_the_web`、`the_english_book_is_in_the_folder_en_of_the_help`、`each_page_of_the_common_settings_has_its_own_page`、`every_page_of_the_table_exists`
 - 既定のキーとマクロ名: `crates/matsu-commands/src/sakura/key_bindings.rs`（`F1` の行）、`crates/matsu-commands/src/sakura/macro_functions.rs`（`HelpContents`）
 - 計画: `docs/adr/0031-help.md`、`docs/adr/0037-english-help.md`
