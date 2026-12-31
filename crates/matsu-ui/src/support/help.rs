@@ -112,6 +112,9 @@ pub(crate) fn common_settings_page(page: crate::common_settings::Page) -> Option
 /// The page of the dialogs 「文字色統一」 and 「背景色統一」 (`CDlgSameColor`: `HLP000316`).
 pub(crate) const SAME_COLOR_PAGE: &str = "type-settings-window/type-page-color.md";
 
+/// The page of the dialog of the keyword sets 2 to 10 (`CDlgKeywordSelect`): the color page, which describes it.
+pub(crate) const KEYWORD_SELECT_PAGE: &str = "type-settings-window/type-page-color.md";
+
 /// Every page the code opens, for the test that they exist.
 #[cfg(test)]
 pub(crate) fn all_pages() -> Vec<&'static str> {
@@ -123,7 +126,7 @@ pub(crate) fn all_pages() -> Vec<&'static str> {
                 .into_iter()
                 .filter_map(common_settings_page),
         )
-        .chain([SAME_COLOR_PAGE])
+        .chain([SAME_COLOR_PAGE, KEYWORD_SELECT_PAGE])
         .collect()
 }
 

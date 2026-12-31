@@ -393,8 +393,10 @@ pub(crate) async fn confirm_and_close_window(
     close_with_events(view, cx, by_copy).await
 }
 
-/// `F_FILESAVECLOSE`: saves and closes the window. An unmodified document is only closed
-/// (`CViewCommander::HandleCommand`, `sakura_core/cmd/CViewCommander.cpp`).
+/// `F_FILESAVECLOSE`: saves and closes the window (`CViewCommander::HandleCommand`,
+/// `sakura_core/cmd/CViewCommander.cpp`). A document with unmodified text is only closed, as `F_WINCLOSE` does it:
+/// that asks when the encoding or the BOM was changed (`IsChgCodeSet` in `CEditDoc::OnFileClose`). With
+/// 「無変更でも上書きする」 (`m_bEnableUnmodifiedOverwrite`) it is saved like any other.
 pub(crate) async fn save_and_close_window(
     view: &WeakEntity<EditorView>,
     cx: &mut AsyncWindowContext,
@@ -402,17 +404,21 @@ pub(crate) async fn save_and_close_window(
     if grep_blocks_close(view, cx) {
         return false;
     }
-    let modified = view
+    let saves = view
         .read_with(cx, |view, app| {
             view.document().read(app).model().is_modified()
+                || super::prefs::prefs(app).enable_unmodified_overwrite
         })
         .unwrap_or(false);
-    if modified && !save(view, cx, SaveRequest::default()).await.is_safe() {
+    if !saves {
+        return confirm_and_close_window(view, cx).await;
+    }
+    if !save(view, cx, SaveRequest::default()).await.is_safe() {
         return false;
     }
     view.update(cx, |view, cx| {
         view.record_history(cx);
-        // Saved or unchanged: the close that follows makes the discard of its copy final.
+        // Saved: the close that follows makes the discard of its copy final.
         let this = cx.weak_entity();
         crate::unsaved::mark_close(view, this, cx);
     })

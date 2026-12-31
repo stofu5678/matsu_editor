@@ -179,7 +179,7 @@ settings-keyword-sets-full =
 settings-keyword-words-full =
     Die maximale Anzahl an Schlüsselwörtern ist erreicht.
     {""}
-settings-keyword-clean-question = Möchten Sie die Schlüsselwörter löschen, die mit den aktuellen Einstellungen nicht hervorgehoben werden können?
+settings-keyword-clean-question = Möchten Sie die Schlüsselwörter sortieren und die doppelten löschen?
 settings-keyword-import-full = Einige Schlüsselwörter konnten nicht hinzugefügt werden, weil die maximale Anzahl an Schlüsselwörtern erreicht ist.
 settings-keyword-delete-set-question =
     Die Gruppe „{ $name }“ wird gelöscht.

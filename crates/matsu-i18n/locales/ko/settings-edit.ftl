@@ -179,7 +179,7 @@ settings-keyword-sets-full =
 settings-keyword-words-full =
     등록된 키워드 수가 상한에 도달했습니다.
     {""}
-settings-keyword-clean-question = 현재 설정에서 강조 키워드로 표시할 수 없는 키워드를 삭제하시겠습니까?
+settings-keyword-clean-question = 키워드를 정렬하고 중복된 키워드를 삭제하시겠습니까?
 settings-keyword-import-full = 키워드 수가 상한에 도달하여 일부 키워드를 추가할 수 없었습니다.
 settings-keyword-delete-set-question =
     '{ $name }' 세트를 삭제합니다.

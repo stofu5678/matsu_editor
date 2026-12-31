@@ -885,6 +885,83 @@ fn win_close_and_save_close(cx: &mut TestAppContext) {
     assert!(!cx.windows().contains(&handle));
 }
 
+/// A window of its own with the file `path`.
+fn window_with_file<'a>(
+    cx: &'a mut TestAppContext,
+    path: &Path,
+) -> (gpui::AnyWindowHandle, Fixture, &'a mut VisualTestContext) {
+    cx.update(gpui_component::init);
+    let handle = cx
+        .update(|cx| open_editor_window(cx, SharedDocument::empty(), None))
+        .unwrap();
+    let cx = VisualTestContext::from_window(handle, cx).into_mut();
+    let editor = cx.update(|_, app| super::windows::editors(app)[0].1.clone());
+    let f = Fixture { view: editor };
+    f.open(cx, path, Some(4));
+    (handle, f, cx)
+}
+
+#[gpui::test]
+fn save_close_asks_about_a_changed_encoding(cx: &mut TestAppContext) {
+    let dir = TempDir::new();
+    let path = dir.write("a.txt", "日本語".as_bytes());
+    let (handle, f, cx) = window_with_file(cx, &path);
+    // `Command_WINCLOSE`: the text is unmodified, but `IsChgCodeSet`
+    f.run(cx, "F_CHG_CHARSET", &[Arg::Int(0)]);
+    f.run(cx, "F_FILESAVECLOSE", &[]);
+    answer(cx, CANCEL);
+    assert!(cx.windows().contains(&handle));
+    f.run(cx, "F_CHG_CHARSET", &[Arg::Int(0)]);
+    f.run(cx, "F_FILESAVECLOSE", &[]);
+    answer(cx, SAVE);
+    assert_eq!(read(&path), b"\x93\xFA\x96\x7B\x8C\xEA");
+    assert!(!cx.windows().contains(&handle));
+}
+
+#[gpui::test]
+fn save_close_asks_about_a_changed_bom_and_can_leave_the_file(cx: &mut TestAppContext) {
+    let dir = TempDir::new();
+    let path = dir.write("a.txt", b"abc");
+    let (handle, f, cx) = window_with_file(cx, &path);
+    f.run(cx, "F_CHG_CHARSET", &[Arg::Int(4), Arg::Int(1)]);
+    f.run(cx, "F_FILESAVECLOSE", &[]);
+    answer(cx, DONT_SAVE);
+    assert_eq!(read(&path), b"abc");
+    assert!(!cx.windows().contains(&handle));
+}
+
+#[gpui::test]
+fn save_close_of_an_unchanged_file_only_closes(cx: &mut TestAppContext) {
+    let dir = TempDir::new();
+    let path = dir.write("a.txt", b"abc");
+    let (handle, f, cx) = window_with_file(cx, &path);
+    // Not written: the change from outside stays.
+    std::fs::write(&path, b"other").unwrap();
+    f.run(cx, "F_FILESAVECLOSE", &[]);
+    assert!(!cx.has_pending_prompt());
+    assert_eq!(read(&path), b"other");
+    assert!(!cx.windows().contains(&handle));
+}
+
+#[gpui::test]
+fn save_close_saves_an_unmodified_file_when_the_setting_says_so(cx: &mut TestAppContext) {
+    let dir = TempDir::new();
+    let path = dir.write("a.txt", "日本語".as_bytes());
+    let (handle, f, cx) = window_with_file(cx, &path);
+    cx.update(|_, app| {
+        app.set_global(super::prefs::FilePrefs {
+            enable_unmodified_overwrite: true,
+            ..super::prefs::FilePrefs::default()
+        });
+    });
+    // `m_bEnableUnmodifiedOverwrite`: saved without the question about the encoding
+    f.run(cx, "F_CHG_CHARSET", &[Arg::Int(0)]);
+    f.run(cx, "F_FILESAVECLOSE", &[]);
+    assert!(!cx.has_pending_prompt());
+    assert_eq!(read(&path), b"\x93\xFA\x96\x7B\x8C\xEA");
+    assert!(!cx.windows().contains(&handle));
+}
+
 #[gpui::test]
 fn exit_all_stops_when_one_window_is_kept(cx: &mut TestAppContext) {
     cx.update(gpui_component::init);
