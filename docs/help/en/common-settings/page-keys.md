@@ -1,4 +1,4 @@
-<!-- ja: 714b4802d24eead2 -->
+<!-- ja: 534f9537a168c7de -->
 # Common Settings: Key Assignment
 
 Sets which key runs which function. The keys are in the `[KeyBind]` section.

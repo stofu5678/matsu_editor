@@ -1,4 +1,4 @@
-<!-- ja: f057f7f2f63cb0de -->
+<!-- ja: 60f0a388cb98479a -->
 # Common Settings
 
 Changes the settings that all windows share, in one dialog.

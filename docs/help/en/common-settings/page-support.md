@@ -1,4 +1,4 @@
-<!-- ja: 7c7b7eb4bd45721d -->
+<!-- ja: b3c41fc567763a53 -->
 # Common Settings: Support
 
 Sets the keys that accept a completion, external help, and the font of the keyword help. The keys are in the `[Common]` section.
@@ -31,8 +31,6 @@ The keyword help is turned on and off with [Auto-display Keyword Help](menu-mode
 
 ## migemo settings
 
-| Item | Key | State |
-|---|---|---|
 | Item | Key | Behavior |
 |---|---|---|
 | DLL | `szMigemoDll` | Where the library of Migemo (C/Migemo) is. Choose it with `...`. When empty, `migemo.dll` (`libmigemo.dylib` on macOS, `libmigemo.so` on Linux) is looked for in the folder of the settings file and in the folder of the program |
