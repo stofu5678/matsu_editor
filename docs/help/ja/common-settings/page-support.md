@@ -30,8 +30,6 @@
 
 ## migemo 設定
 
-| 項目 | キー | 状態 |
-|---|---|---|
 | 項目 | キー | 動き |
 |---|---|---|
 | DLL | `szMigemoDll` | Migemo のライブラリ（C/Migemo）の場所。「...」で選びます。空のときは、設定ファイルのフォルダーと、プログラムのフォルダーの `migemo.dll`（macOS は `libmigemo.dylib`、Linux は `libmigemo.so`）を探します |
