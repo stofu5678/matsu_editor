@@ -17,7 +17,7 @@ Use one of the following. `<target>` is `windows-x64` on an x64 PC and `windows-
 ### Using the installer
 
 1. Run `matsu-<version>-<target>-setup.exe`
-2. Follow the instructions on the screen. The language of the installer follows the display language of Windows: Japanese on a Japanese Windows, English on any other
+2. Follow the instructions on the screen. The language of the installer follows the display language of Windows: Japanese if Windows is in Japanese, and English otherwise
 
 The installer works as follows.
 

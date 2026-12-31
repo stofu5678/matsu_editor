@@ -8,7 +8,7 @@ Around the place where you write, there are line numbers, a ruler, scroll bars a
 The numbers to the left of the text. They are shown by default.
 
 - You choose how lines are numbered with **Line Number Display** on the **Window** page of **File Type Settings**.
-  - **Whole Lines** (default): each line that ends with a line break has one number. The continued rows of a wrapped line have no number.
+  - **Whole Lines** (default): each line of the document, from one line break to the next, has one number. The continued rows of a wrapped line have no number.
   - **Wrapped Lines**: each row that you see on the screen has a number.
 - **Digits** sets how many digits the number column has. With **Line Number Delimiter** you can put a vertical line or a character of your choice between the numbers and the text.
 - The color, and whether the numbers are shown, are set by the item **Line No.** on the **Color** page of **File Type Settings**. The numbers of modified lines can have another color (**Line No.(edited)**).

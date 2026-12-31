@@ -22,12 +22,12 @@ It has eight menus: **File**, **Edit**, **Convert**, **Search**, **Tool**, **Opt
 
 - On Windows and Linux, the menu bar is inside the window. On macOS, the menus are in the macOS menu bar at the top of the screen.
 - On Windows and Linux, hold down `Alt` and press the letter in parentheses after the name of a menu (for example, `F` for "File(F)") to open that menu. You can also press and release `Alt` alone to move to the menu bar. If a function is assigned to the combination of `Alt` and the letter, that function runs instead.
-- In an open menu, press the letter in parentheses after an item to run it. If several items have the same letter, each press moves the selection to the next of them.
+- In an open menu, press the character in parentheses after an item to run it. If several items have the same character, each press moves the selection to the next of them.
 - You can change the contents of the menus on the **Main Menu** page of the common settings.
 
 ## Toolbar
 
-Its buttons call functions. You can change the buttons on the **Toolbar** page of the common settings.
+Its buttons call functions. You can change which buttons it has and their order on the **Toolbar** page of the common settings.
 
 - When you rest the pointer on a button, the name of its function and the keys assigned to it appear.
 - A button whose function is not implemented yet is gray. The button of a function that cannot be used at the moment is gray too.

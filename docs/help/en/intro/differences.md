@@ -7,7 +7,7 @@ MATSU Editor aims to feel like SAKURA Editor. Even so, there are some difference
 
 | Item | SAKURA Editor | MATSU Editor |
 |---|---|---|
-| Settings file | `sakura.ini` | `matsu.ini`. The format is the same, the location is different ([The Settings File matsu.ini](settings-file.md)) |
+| Settings file | `sakura.ini` | `matsu.ini`. The format is the same, but the location is different ([The Settings File matsu.ini](settings-file.md)) |
 | Location of the settings | Normally next to the program. `sakura.exe.ini` can change it to a place for each user | By default, a fixed place for each OS. With `matsu.exe.ini` (Windows), `matsu.app.ini` (macOS) or `matsu.bin.ini` (Linux) next to the program, you can choose between next to the program and a place for each user, as in SAKURA Editor ([The Settings File matsu.ini](settings-file.md)) |
 | `bIniReadOnly` | When `bIniReadOnly` in `[Other]` is 1, the settings file is not written | Read in the same way ([The Settings File matsu.ini](settings-file.md)). When it is 1, `matsu.ini` is not written |
 | Line ending of a new document | Depends on the settings | By default, it follows the OS (CRLF on Windows, LF on macOS and Linux). If the file type settings have one, that one is used |
@@ -50,7 +50,7 @@ SAKURA Editor uses `bregonig.dll` (which contains Onigmo). MATSU Editor has Onig
 
 - Key macros (`.mac`) are run by the program itself
 - VBScript and JScript, which SAKURA Editor runs through WSH, do not run as they are. MATSU Editor comes with interpreters for Lua, JavaScript (QuickJS), Ruby (mruby) and Python (MicroPython). You can also use Node.js, Python, Ruby, PHP and others that you have installed
-- Macros written in JScript are expected to run as JavaScript, as far as they do not use `WScript` or `ActiveXObject`
+- The parts of JScript macros that do not use `WScript` or `ActiveXObject` are expected to run as JavaScript
 - Macros in VBScript have to be rewritten in another language
 
 ### Plugins

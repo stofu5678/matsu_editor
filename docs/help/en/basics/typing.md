@@ -18,7 +18,7 @@ Overwrite mode works as follows in detail.
 - If **Don't overwrite existing line breaks** (on by default) on the **Editing** page of the common settings is off, typing at the end of a line removes the line break and joins the next line.
 - If you turn on **Keep columns aligned when overwriting**, the columns after the cursor stay in place when the new character and the replaced one have different widths: spaces are added (and when a full-width character is typed, the next character is taken away too). It is off by default.
 - If text is selected, what you type replaces the selection, both in insert mode and in overwrite mode.
-- A line break you type does not overwrite anything.
+- A line break that you type is inserted. It does not overwrite anything.
 
 ## Typing to the right of the end of a line (Free Cursor)
 

@@ -71,7 +71,7 @@ You can make the click with which you switch from another window only activate t
 ## Differences from SAKURA Editor
 
 - Dragging and dropping between windows, exchanging text with other apps, and dropping with the right button are not possible yet (see [Drag and Drop](drag-and-drop.md)).
-- The pointer is a hand on a URL and an arrow on the selection. GPUI cannot load pictures for the pointer, so the line number column has a plain arrow instead of one that points to the right.
+- The pointer is a hand on a URL and an arrow on the selection.
 - You can cancel a drag of the selected text with `Esc`, and the text scrolls by itself when you drag it to an edge, as in SAKURA Editor.
 - The amount scrolled by the wheel is the setting of the OS, the same as in SAKURA Editor.
 - On Windows, GPUI does not report the first click that activates a window. MATSU Editor therefore treats a press within 150 milliseconds after the window became active as that first click. On macOS and Wayland, it uses the information from the OS.

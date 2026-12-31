@@ -39,7 +39,7 @@ If you type while a box is selected, the same characters are inserted on each li
 - `Enter` deletes the contents of the box and inserts a line break at that position.
 - When you paste (`Ctrl+V`), the first line of the pasted text is inserted at the left of the box on each line.
 
-Indenting (`Tab`, `Space`) inserts at the left edge of the box, only on lines that have text at that column. If the width of the box is 0, the first press only extends the box to the right edge and does not indent. Unindenting a box is not possible, the same as in SAKURA Editor.
+Indenting (`Tab`, `Space`) inserts a tab or a space at the left edge of the box, only on lines that have text at that column. If the width of the box is 0, the first press only extends the box to the right edge and does not indent. Unindenting a box is not possible, the same as in SAKURA Editor.
 
 ## Pasting as a box
 

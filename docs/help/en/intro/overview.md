@@ -7,7 +7,7 @@ It is a separate project from SAKURA Editor. The source code (zlib License) and 
 
 ## What it can do
 
-- You can edit with the same menus, functions and default key assignments as in SAKURA Editor
+- You can edit with the same menus, function names and default key assignments as in SAKURA Editor
 - The settings are saved in `matsu.ini`, which has the same format as the `sakura.ini` of SAKURA Editor ([The Settings File matsu.ini](settings-file.md))
 - You can search and replace with regexes that follow those of SAKURA Editor (Onigmo)
 - You can write macros and plugins. The languages for macros include Lua, JavaScript, Ruby and Python

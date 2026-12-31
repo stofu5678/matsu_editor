@@ -43,7 +43,7 @@ The candidates are collected according to the file type of the document. On the 
 
 - A file with a list of words
 - The words in the open document
-- The keywords of the keyword sets used for highlighting
+- The keywords of the keyword sets (**From Keyword Set**)
 
 On the same page, you decide whether upper and lower case are treated as the same. Plugins can also supply candidates. A plugin is asked only once, when the list is opened, and is not called again while the candidates are narrowed down (a difference from SAKURA Editor).
 

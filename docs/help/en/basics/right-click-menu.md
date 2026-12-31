@@ -15,7 +15,7 @@ When you right-click, the cursor moves to the clicked position. If you click ins
 
 You can change the function of the right click in the row **Right-Click** of the table of **Key Assignment**. By default, it is the right-click menu with no key, with `Shift`, with `Ctrl` and with `Ctrl+Shift`. Nothing is assigned with `Alt`.
 
-When the menu is open, press the letter of the access key of an item to run that item. If several items have the same letter, each press moves to the next of them. The same holds for an open submenu: you can press the access keys of its items.
+When the menu is open, press the access key of an item to run that item. If several items have the same access key, each press moves to the next of them. The same holds for an open submenu: you can press the access keys of its items.
 
 ## Default contents
 
@@ -46,7 +46,7 @@ There are 25 custom menus in all.
 | 24 | Tab menu. It appears when you right-click a tab |
 
 - A menu can have a name (up to 32 characters) and up to 48 items. An item is a function or a separator, and an item with a function can have an access key.
-- **Custom Menus** in the **Tool** menu lists the menus that have items, in the order of their numbers, with the right-click menu first.
+- **Custom Menu** in the **Tool** menu lists the menus that have items, in the order of their numbers, with the right-click menu first.
 - At first, only number 0 (right click), number 1 and number 24 (tab) have contents. Number 1 has **Open**, **Save**, **Next Window**, **Lower Case**, **Upper Case** and **Close**. Number 24 has items for saving, closing, re-opening the file, copying the path, opening the containing folder, and working with groups and tabs.
 
 You change the contents of the menus on the **Custom Menu** page of the common settings. For each menu, you can set the name, the items, the access keys and **Display as Sub Menu**. You can also export a menu to a `.mnu` file and import it. When you press OK, the changes take effect in all open windows.
