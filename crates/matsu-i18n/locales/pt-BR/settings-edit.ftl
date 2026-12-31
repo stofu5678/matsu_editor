@@ -179,7 +179,7 @@ settings-keyword-sets-full =
 settings-keyword-words-full =
     O número máximo de palavras-chave foi atingido.
     {""}
-settings-keyword-clean-question = Deseja excluir as palavras-chave que não podem ser destacadas com as configurações atuais?
+settings-keyword-clean-question = Deseja classificar as palavras-chave e excluir as repetidas?
 settings-keyword-import-full = Não foi possível adicionar algumas palavras-chave, pois o número máximo foi atingido.
 settings-keyword-delete-set-question =
     O conjunto "{ $name }" será excluído.

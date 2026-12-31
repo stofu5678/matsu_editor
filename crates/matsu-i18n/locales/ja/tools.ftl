@@ -313,7 +313,7 @@ database-example-made =
 
     { $path }
 
-    使う接続を選んで、[Database] の Default= にその名前を書いてください。例は実物のクライアントで確かめていないので、ホスト名やデータベース名を直してください。パスワードは書かないでください。
+    使う接続を選んで、[Database] の Default= にその名前を書いてください。psql、mysql、sqlite3 の例は実物のクライアントで確かめましたが、sqlplus、sqlcmd、bq の例は確かめていません。どの例も、ホスト名やデータベース名は自分のものに直してください。パスワードは書かないでください。
 database-example-failed =
     ファイルを作れません。
 

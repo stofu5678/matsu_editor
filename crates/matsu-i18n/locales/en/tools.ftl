@@ -327,7 +327,7 @@ database-example-made =
 
     { $path }
 
-    Choose the connection to use, and write its name in Default= of [Database]. The examples were not checked with the real clients, so correct the host names, the database names and the like. Do not write a password.
+    Choose the connection to use, and write its name in Default= of [Database]. The examples for psql, mysql and sqlite3 were checked with the real clients; the ones for sqlplus, sqlcmd and bq were not. In all of them, change the host names, the database names and the like to your own. Do not write a password.
 database-example-failed =
     Cannot create the file.
 

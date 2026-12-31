@@ -1,7 +1,7 @@
 //! `F_FILESAVECLOSE`: saves and closes the window (保存して閉じる).
 //!
 //! Sakura: `sakura_core/cmd/CViewCommander.cpp`, `case F_FILESAVECLOSE`: an unmodified document is
-//! only closed.
+//! only closed, with the question of `F_WINCLOSE` when its encoding was changed.
 
 use crate::file_ops::close::save_and_close_window;
 use crate::file_ops::start;

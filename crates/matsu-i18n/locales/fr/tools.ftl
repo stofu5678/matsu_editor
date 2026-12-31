@@ -234,7 +234,7 @@ database-example-dont-create = Ne pas créer
 database-example-made =
     Le fichier a été créé.
     { $path }
-    Choisissez la connexion à utiliser et écrivez son nom dans Default= de [Database]. Les exemples n'ont pas été vérifiés avec les logiciels clients eux-mêmes : corrigez les noms d'hôte, de base de données, etc. N'écrivez pas de mot de passe.
+    Choisissez la connexion à utiliser et écrivez son nom dans Default= de [Database]. Les exemples pour psql, mysql et sqlite3 ont été vérifiés avec les logiciels clients eux-mêmes, mais pas ceux pour sqlplus, sqlcmd et bq. Dans tous les exemples, remplacez les noms d'hôte, de base de données, etc. par les vôtres. N'écrivez pas de mot de passe.
 database-example-failed =
     Impossible de créer le fichier.
     { $path }

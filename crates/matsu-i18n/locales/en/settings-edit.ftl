@@ -260,8 +260,9 @@ settings-keyword-sets-full =
 settings-keyword-words-full =
     Reached the maximum number of registerable keywords.
     {""}
-# Sakura has "from the current input", but it is the settings that decide which keywords go.
-settings-keyword-clean-question = Delete the Keywords that cannot be highlighted with the current settings?
+# Not the text of Sakura, which asks about the keywords that cannot be displayed: its code only sorts the keywords
+# and deletes the duplicates (`CKeyWordSetMgr::CleanKeyWords`).
+settings-keyword-clean-question = Sort the keywords and delete the duplicates?
 settings-keyword-import-full = Some keywords could not be added, because the maximum number of keywords was reached.
 # `types` is a list with a line for each type
 # Sakura has "is one of the below types", but the set is not a type: the types use it.

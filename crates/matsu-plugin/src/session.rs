@@ -1052,6 +1052,35 @@ mod tests {
     }
 
     #[test]
+    fn the_messages_about_an_unknown_extension_list_every_extension_in_every_language() {
+        for language in matsu_i18n::Language::ALL {
+            let macros = tr!("macro-unknown-extension", path = ""; language);
+            let scripts = tr!("macro-unknown-script-extension", path = ""; language);
+            let handlers = tr!("plugin-unknown-handler", handler = ""; language);
+            for (text, others) in [
+                (macros, &["mac"][..]),
+                (scripts, &[][..]),
+                (handlers, &[][..]),
+            ] {
+                let mut listed: Vec<&str> = text
+                    .split(|c: char| !(c.is_ascii_alphanumeric() || c == '.'))
+                    .filter_map(|word| word.strip_prefix('.'))
+                    // The end of a sentence is a dot alone.
+                    .filter(|extension| !extension.is_empty())
+                    .collect();
+                let mut known: Vec<&str> = Language::FILE_EXTENSIONS
+                    .iter()
+                    .map(|(extension, _)| *extension)
+                    .chain(others.iter().copied())
+                    .collect();
+                listed.sort_unstable();
+                known.sort_unstable();
+                assert_eq!(listed, known, "{language:?}: {text}");
+            }
+        }
+    }
+
+    #[test]
     fn file_types_group_the_extensions_by_language_and_leave_out_what_this_os_cannot_run() {
         let types = Language::file_types();
         let java_script = types.iter().find(|(l, _)| *l == Language::JavaScript);

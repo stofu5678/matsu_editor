@@ -246,7 +246,7 @@ database-example-made =
 
     { $path }
 
-    Escolha a conexão a ser usada e escreva o nome dela em Default= de [Database]. Os exemplos não foram testados com os programas clientes reais: corrija os nomes de host, de banco de dados etc. Não escreva senhas.
+    Escolha a conexão a ser usada e escreva o nome dela em Default= de [Database]. Os exemplos de psql, mysql e sqlite3 foram testados com os programas clientes reais; os de sqlplus, sqlcmd e bq, não. Em todos eles, troque os nomes de host, de banco de dados etc. pelos seus. Não escreva senhas.
 database-example-failed =
     Não é possível criar o arquivo.
 

@@ -200,7 +200,7 @@ fn the_boot_refuses_a_handler_that_is_not_a_node_module() {
     let Outcome::Failed(text) = &report.outcome else {
         panic!("{:?}", report.outcome);
     };
-    assert!(text.contains(".cjs、.mjs、.ts"), "{text}");
+    assert!(text.contains(".cjs, .mjs and .ts"), "{text}");
     assert_eq!(world.doc.text(), "");
 }
 
@@ -942,11 +942,11 @@ fn imports_outside_the_folder_and_packages_are_refused() {
     let mut host = host_with_agreement(dir.path(), Language::JavaScript, false);
     let mut world = World::new("");
     for (file, needle) in [
-        ("up.mjs", "同意したプラグインのフォルダーにありません"),
-        ("url.mjs", "同意したプラグインのフォルダーにありません"),
-        ("pkg.mjs", "パッケージ"),
-        ("none.mjs", "同意したプラグインのフォルダーにありません"),
-        ("nofn.mjs", "default で export"),
+        ("up.mjs", "is not in the agreed folder of the plugin"),
+        ("url.mjs", "is not in the agreed folder of the plugin"),
+        ("pkg.mjs", "is a package"),
+        ("none.mjs", "is not in the agreed folder of the plugin"),
+        ("nofn.mjs", "must export a function as its default"),
     ] {
         let report = world.call(&mut host, file);
         let Outcome::Failed(text) = &report.outcome else {
@@ -984,7 +984,7 @@ fn a_cjs_handler_requires_files_of_its_folder_from_the_checked_text_too() {
     let Outcome::Failed(text) = &report.outcome else {
         panic!("{:?}", report.outcome);
     };
-    assert!(text.contains("パッケージ"), "{text}");
+    assert!(text.contains("is a package"), "{text}");
 }
 
 #[test]

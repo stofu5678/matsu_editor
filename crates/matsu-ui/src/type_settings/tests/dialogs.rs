@@ -415,6 +415,27 @@ fn a_choice_made_on_the_sheet_while_a_dialog_is_open_stays(cx: &mut TestAppConte
     cancel(cx);
 }
 
+#[gpui::test]
+fn the_keyword_dialog_opens_its_help_page_with_the_button_and_f1(cx: &mut TestAppContext) {
+    use crate::support::help::testing::{clear, take};
+    let _ini = color_page(cx, &with_three_sets());
+    let _dialog = with_dialog(cx, |d, _, dcx| d.keyword_select(dcx)).expect("opens");
+    let handle = cx
+        .update(|app| child::open_window(app))
+        .expect("a dialog is open");
+    let mut child = VisualTestContext::from_window(handle, cx);
+    child.run_until_parked();
+    clear();
+    let help = child
+        .debug_bounds("keyword-select-help")
+        .expect("the help button");
+    child.simulate_click(help.center(), gpui::Modifiers::none());
+    let clicked = take();
+    assert_eq!(clicked.len(), 1, "{clicked:?}");
+    child.simulate_keystrokes("f1");
+    assert_eq!(take(), clicked);
+}
+
 /// Opens the dialogs of the color page.
 pub(crate) const OPEN_EACH: [fn(&mut TestAppContext); 3] = [
     |cx| drop(with_dialog(cx, |d, _, dcx| d.same_color(Which::Text, dcx))),

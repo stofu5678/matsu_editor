@@ -22,7 +22,7 @@ use gpui::{
     WeakEntity, Window, div, px, rgb,
 };
 use gpui_component::button::Button;
-use gpui_component::{Disableable as _, h_flex, v_flex};
+use gpui_component::{h_flex, v_flex};
 use matsu_config::settings::{ColorSet, DocumentTypes};
 use matsu_i18n::{key, tr};
 
@@ -32,6 +32,7 @@ use super::child;
 use super::color::sync;
 use crate::common_settings::model::{Value, Values};
 use crate::common_settings::{CommonSettingsDialog, Page};
+use crate::support::help::{self, OnHelpKey as _};
 
 /// `MAX_KEYWORDSET_PER_TYPE` and `KEYWORD_SELECT_NUM`.
 pub(in crate::type_settings) const SLOTS: usize = 10;
@@ -260,6 +261,7 @@ impl Render for KeywordSelectDialog {
             .role(Role::Dialog)
             .aria_label(tr!("types-keyword-title"))
             .track_focus(&self.focus)
+            .on_help_page_key(help::KEYWORD_SELECT_PAGE)
             .on_key_down(cx.listener(Self::on_key_down))
             .size_full()
             .flex()
@@ -286,9 +288,15 @@ impl Render for KeywordSelectDialog {
                             .on_click(|_, window, _| window.remove_window()),
                     )
                     .child(
-                        Button::new("keyword-select-help")
-                            .label(tr!("common-button-help"))
-                            .disabled(true),
+                        div()
+                            .debug_selector(|| "keyword-select-help".to_owned())
+                            .child(
+                                Button::new("keyword-select-help")
+                                    .label(tr!("common-button-help"))
+                                    .on_click(|_, _, cx| {
+                                        help::open_page(cx, help::KEYWORD_SELECT_PAGE, None);
+                                    }),
+                            ),
                     ),
             )
     }

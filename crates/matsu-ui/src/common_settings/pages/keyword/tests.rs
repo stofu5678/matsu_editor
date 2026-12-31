@@ -662,7 +662,7 @@ fn cleaning_asks_then_sorts_and_removes_the_duplicates(cx: &mut TestAppContext) 
     let (question, _) = cx.pending_prompt().expect("the question");
     assert_eq!(
         question,
-        "現在の設定では強調キーワードとして表示できないキーワードを削除しますか？"
+        "キーワードを並べ替えて、重複しているものを削除しますか？"
     );
     cx.simulate_prompt_answer("いいえ(&N)");
     cx.run_until_parked();
