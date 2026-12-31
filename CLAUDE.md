@@ -104,5 +104,5 @@ GPUI・Zed・gpui-component・ashpd など、ほかのプロジェクトに issu
 
 ## 書き方
 
-- ドキュメント（README と docs/）は日本語で書く
+- ドキュメント（README と docs/）は日本語で書く。英語のヘルプ（`docs/help/en/`）だけは英語で書く（[ADR-0037](docs/adr/0037-english-help.md)）
 - コードの識別子とコメントは英語で書く
