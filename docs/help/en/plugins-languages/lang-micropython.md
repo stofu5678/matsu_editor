@@ -1,4 +1,4 @@
-<!-- ja: 708e9e3a7f00d14c -->
+<!-- ja: 9df37bb0b3f22ff4 -->
 # MicroPython
 
 The extension is `.upy`. Scripts run with MicroPython in `matsu-script`, which is bundled with MATSU Editor. There is nothing to install.

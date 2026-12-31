@@ -1,4 +1,4 @@
-<!-- ja: cad530f17b301d01 -->
+<!-- ja: 3f896972d76445ff -->
 # Page Setup
 
 Shows the dialog that sets the layout for printing.
@@ -47,9 +47,10 @@ The fields Font Height, Line Spacing, Columns, Column Space and Margin (Top, Bot
 
 A character such as `(1)` or `(F)` after the name of a part is an access key, used together with `Alt`. Hold `Alt` and press the character: a button is pressed, a check box is switched, an orientation is selected, or the focus moves to a number field or a header or footer field. This also works while you are in an input field, and the character is not typed. The characters are the same as in the Page Setup of SAKURA Editor. **OK** is `Alt+O`.
 
+The **Help** button opens this page.
+
 For the choices **Setup Profile**, **Halfwidth Font**, **Fullwidth Font** and **Paper Size**, clicking the name opens the list. Pressing `Alt` and the character moves the focus to the field without opening the list (the same as in SAKURA Editor). In a closed field with the focus, `↑` `↓` `Home` `End` `PageUp` `PageDown` change the selection at once, and `F4` and `Alt+↓` open the list. An open list works with the same keys, `Enter` selects, and `Esc` closes it. Closing it with `Esc` leaves the selection as it was before.
 
 ## Differences from SAKURA Editor
 
 - Holding down `↑` or `↓` in a field does not speed up (the value moves by 1 at the key repeat of the OS)
-- The dialog does not have a help button yet

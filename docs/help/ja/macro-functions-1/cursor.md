@@ -47,12 +47,12 @@
 | マクロ名 | 引数 | 戻り値 | 動き | キーマクロに記録 | MATSU での違い |
 |---|---|---|---|---|---|
 | `MoveCursor` | 1 行（数。1 から。必須）、2 桁（数。1 から。必須）、3 オプション（数。必須）。オプションはビットで、1 を立てると、元の位置から選択する。2 を立てると、矩形選択にする。0 は選択しない | なし | 文書の行と桁を指定して動く。桁は UTF-16 の単位で数える。最後の行より大きい行は、文書の終わり。行の長さより大きい桁は、その行の終わり | しない | 3 つの引数が全部ないと、エラー。行か桁が 1 より小さいと、ブザーで何もしない |
-| `MoveCursorLayout` | 1 段（数。1 から。必須）、2 桁（数。1 から。必須）、3 オプション（数。`MoveCursor` と同じ。必須） | なし | 表示の段と、表示の桁（タブと全角の文字は 1 つより多く数える）を指定して動く。最後の段より大きい段は、文書の終わり | しない | 3 つの引数が全部ないと、エラー。段か桁が 1 より小さいと、ブザーで何もしない。矩形選択のときだけ、短い段の右の何もない所にも行ける。それ以外は、段の終わりで止まる |
+| `MoveCursorLayout` | 1 段（数。1 から。必須）、2 桁（数。1 から。必須）、3 オプション（数。`MoveCursor` と同じ。必須） | なし | 表示の段と、表示の桁（タブと全角の文字は 1 つより多く数える）を指定して動く。桁はレイアウトの単位で、半角 1 文字の幅は `GetDefaultCharLength` の値。最後の段より大きい段は、文書の終わり | しない | 3 つの引数が全部ないと、エラー。段か桁が 1 より小さいと、ブザーで何もしない。矩形選択のときだけ、短い段の右の何もない所にも行ける。それ以外は、段の終わりで止まる |
 
 `MoveCursor` と `MoveCursorLayout` の違いは、折り返しの数え方です。折り返しがあると、`MoveCursor` の 1 行に対して、`MoveCursorLayout` の段は複数になります。
 
 ## 根拠
 
 - サクラのソース: `sakura_core/cmd/CViewCommander_Cursor.cpp`（`Command_UP` など、`Command_MOVECURSOR`、`Command_MOVECURSORLAYOUT`、`Command_GOLINETOP`）、`sakura_core/macro/CMacro.cpp` の `CMacro::HandleCommand`、`sakura_core/macro/CSMacroMgr.cpp` の `CanFuncIsKeyMacro`
-- MATSU のコード: `crates/matsu-commands/src/commands/cursor/`、`crates/matsu-commands/src/commands/macro_only/movecursor.rs`、`movecursorlayout.rs`、`crates/matsu-commands/src/context/macro_support.rs`（`move_cursor_logical`、`move_cursor_layout`）、`crates/matsu-commands/src/context/motion.rs`（`move_line_top_flags`、`move_line_end_flags`、`move_file_top`、`move_file_end`）、`crates/matsu-commands/src/context/paragraph.rs`（`move_next_paragraph`）、`crates/matsu-ui/src/search/modified_lines.rs`
+- MATSU のコード: `crates/matsu-commands/src/commands/cursor/`、`crates/matsu-commands/src/commands/macro_only/movecursor.rs`、`movecursorlayout.rs`、`crates/matsu-commands/src/context/macro_support.rs`（`move_cursor_logical`、`move_cursor_layout`）、`crates/matsu-commands/src/context/motion.rs`（`move_line_top_flags`、`move_line_end_flags`、`move_file_top`、`move_file_end`）、`crates/matsu-commands/src/context/paragraph.rs`（`move_next_paragraph`）、`crates/matsu-ui/src/search/modified_lines.rs`、`crates/matsu-plugin/src/functions/layout.rs`（桁の単位）
 - 試験: `crates/matsu-commands/src/commands/cursor/go_line_top.rs` の `the_macro_flags`、`go_line_end.rs` の `the_macro_flags`

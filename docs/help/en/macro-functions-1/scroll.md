@@ -1,4 +1,4 @@
-<!-- ja: 23ccf42cec528f87 -->
+<!-- ja: 18093807a924e8b3 -->
 # Macro Functions (1): Scroll
 
 Tables of the functions that move the cursor by pages, that put the line of the cursor at a fixed place on the screen, that scroll by one line, and that do the same as the mouse wheel. The common rules are at the [start of this chapter](index.md).

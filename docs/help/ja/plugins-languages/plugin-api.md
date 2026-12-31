@@ -1,6 +1,6 @@
 # ハンドラの中で使えるもの
 
-ハンドラは、QuickJS の `.js`（[JavaScript（QuickJS）](lang-quickjs.md)）、Node.js の `.cjs`、`.mjs`、`.ts`（[JavaScript（Node.js）と TypeScript](lang-node.md)）、Python の `.py`（[Python](lang-python.md)）、Ruby の `.rb`（[Ruby](lang-ruby.md)）、PHP の `.php`（[PHP](lang-php.md)）、PowerShell の `.ps1`（[PowerShell](lang-powershell.md)）、Perl の `.pl`（[Perl](lang-perl.md)）のどれかで書きます。ハンドラには、マクロと同じ `Editor` と `EditorError` が、最初からあります（QuickJS と Node.js は `console` も）。そのほかに、プラグイン用のオブジェクトがあります。
+ハンドラは、QuickJS の `.js`（[JavaScript（QuickJS）](lang-quickjs.md)）、Node.js の `.cjs`、`.mjs`、`.ts`（[JavaScript（Node.js）と TypeScript](lang-node.md)）、Python の `.py`（[Python](lang-python.md)）、Ruby の `.rb`（[Ruby](lang-ruby.md)）、PHP の `.php`（[PHP](lang-php.md)）、PowerShell の `.ps1`（[PowerShell](lang-powershell.md)）、Perl の `.pl`（[Perl](lang-perl.md)）、Lua の `.lua`、MicroPython の `.upy`、mruby の `.mruby`、Emacs Lisp の `.el`、AppleScript の `.applescript` のどれかで書きます。ハンドラには、マクロと同じ `Editor` と `EditorError` が、最初からあります（QuickJS と Node.js は `console` も）。そのほかに、プラグイン用のオブジェクトがあります。
 
 以降の「書き方の決まり」は QuickJS の `.js` のものです。Lua、MicroPython、mruby、Node.js、Python、Ruby、PHP、PowerShell、Perl、Emacs Lisp、AppleScript の動きは、それぞれの言語のページの「プラグインとして動かすとき」にあります。オブジェクトの名前と関数は、どの言語でも同じです（Lua、MicroPython、mruby、Python、Ruby では、`Plugin.GetOption('A', 'B')` のように、PHP では `Plugin::GetOption('A', 'B')` のように、PowerShell では `$Plugin.GetOption('A', 'B')` のように、Perl では `Plugin->GetOption('A', 'B')` のように、同じ綴りの関数です。Emacs Lisp では `(plugin-get-option "A" "B")`、AppleScript では `editorCall("Plugin.GetOption", {"A", "B"})` のように書きます。名前の対応は、それぞれの言語のページにあります）。
 
@@ -38,7 +38,7 @@
 | `Plugin.GetDef(section, key)` | `plugin.def` の値。なければ空の文字列 |
 | `Plugin.GetOption(section, key)` | オプションの値。値のファイルになければ、`plugin.def` の既定の値。どちらにもなければ空の文字列。呼ぶたびにファイルを読み直します |
 | `Plugin.SetOption(section, key, value)` | オプションの値を、すぐにファイルへ書きます。`value` は省けません。文字列でない値は、その JSON の形で書きます |
-| `Plugin.GetString(n)` | `[String]` の `S[n]`。`n` が 0 のときは、言語の名前（`ja_JP`）。1 から 99 以外は空の文字列 |
+| `Plugin.GetString(n)` | `[String]` の `S[n]`。`n` が 0 のときは、言語の名前（`ja_JP`）。0 から 99 以外は空の文字列 |
 | `Plugin.GetCommandNo()` | `Command` ジャックで、呼ばれたコマンドの番号。ほかでは 0 |
 | `Plugin.AddCommand(handler, label, icon)` | コマンドを 1 つ足します。下を参照 |
 

@@ -43,7 +43,7 @@
 - 共通設定の「マクロ」のページに登録して、キー・メニュー・ツールバーから呼ぶ。登録は 50 個までです。ここでは、ファイルを開いたあと、タイプを変えたあと、保存の前に、自動で動かすマクロも選べます。
 - コマンドラインの `-M=` で、起動したあとに動かす。`-MTYPE=` で、`-M=` に渡したものがマクロのコードそのものか、ファイルかを指定できます。
 
-スクリプトが動いている間は、画面の下の出力パネルに、スクリプトの出力と、エディタからの知らせ（開始、終わり、エラー）が出ます。パネルの「中止」で止められます。共通設定の「マクロ」にある「キャンセル確認待ち時間」（既定は 10 秒）がたつと、止めるかどうかを聞く箱も出ます。
+スクリプトが動いている間は、画面の下の出力パネルに、スクリプトの出力と、エディタからの知らせ（開始、終わり、エラー）が出ます。パネルの「中断」で止められます。共通設定の「マクロ」にある「キャンセル確認待ち時間」（既定は 10 秒）がたつと、止めるかどうかを聞く箱も出ます。
 
 エラーには行番号が付きます。
 
@@ -85,7 +85,7 @@ print("lines:", Editor.GetLineCount(0))
 - スクリプトを動かす言語が違います。サクラは Windows のスクリプトエンジン（JScript と VBScript など）に任せます。MATSU Editor は、上の表の言語を、別のプロセスで動かします。
 - PPA（`.ppa`）のマクロは動かしません。
 - マクロが動いている間も、文書を打てます。サクラは、マクロの間、ウィンドウを止めます。
-- マクロを止める手段があります（パネルの「中止」）。サクラのマクロには、その手段がありません。
+- マクロを止める手段があります（パネルの「中断」）。サクラのマクロには、その手段がありません。
 - ダイアログやパネルを開く関数は、閉じるまで待ちます。待っている間は、時間の制限に数えません。
 - サクラのマクロのうち、`WScript.*` や `ActiveXObject` のような、Windows のスクリプトの仕組みに頼る部分は動きません。
 
@@ -96,7 +96,7 @@ print("lines:", Editor.GetLineCount(0))
 - 動かし方のメニューと登録: `crates/matsu-commands/src/sakura/main_menu.rs`（「ツール」の項目）、`crates/matsu-ui/src/common_settings/pages/macros.rs`、`crates/matsu-ui/src/macros/registered.rs`
 - `-M=` と `-MTYPE=`: `crates/matsu-ui/src/command_line.rs`、`crates/matsu-ui/src/ui_commands/macros/exec_ext_macro.rs`
 - 拡張子を受け付けない扱い: `crates/matsu-ui/src/macros/mod.rs` と `crates/matsu-ui/src/macros/tests.rs` の `an_unknown_extension_is_refused`
-- 出力パネル、中止、キャンセル確認待ち時間: `crates/matsu-ui/src/macros/output.rs`、`crates/matsu-ui/src/macros/mod.rs`（`CancelWait`）
+- 出力パネル、中断、キャンセル確認待ち時間: `crates/matsu-ui/src/macros/output.rs`、`crates/matsu-ui/src/macros/mod.rs`（`CancelWait`）
 - 言語ごとの呼び方: `crates/matsu-plugin/samples/` の `sample.*`、`crates/matsu-script/src/lua.rs`（`EditorError` の作り）、`crates/matsu-plugin/src/boot/boot.el`（`editor-call`）、`crates/matsu-plugin/src/boot/boot.applescript`（`editorCall`）。Node.js の版: `crates/matsu-plugin/src/session.rs` の `node_strips_types`、`crates/matsu-plugin/src/boot/boot.cjs`
 - 桁の数え方: `crates/matsu-plugin/src/api.rs` の `MoveCursor`
 - サクラのソース: `sakura_core/macro/CWSHManager.cpp`（`Editor` オブジェクトを渡す）、`sakura_core/macro/CSMacroMgr.cpp`

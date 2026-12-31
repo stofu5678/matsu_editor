@@ -1,4 +1,4 @@
-<!-- ja: 3a7d4e4ca489f19d -->
+<!-- ja: d971894d60c04f44 -->
 # Group Windows
 
 Switches between gathering the documents as tabs in one window and giving each document a window of its own.

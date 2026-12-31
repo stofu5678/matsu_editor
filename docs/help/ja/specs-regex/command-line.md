@@ -44,7 +44,7 @@ matsu [--separate-process] [サクラのオプション] [--] [ファイル...]
 - 空の文書を開く起動では、`-TYPE=`、`-CODE=`、`-R` が、その文書に効きます。`-CODE=` が文書タイプの既定の文字コードと同じなら、タイプの設定を使います。違うなら、その文字コードで、BOM は既定どおり、改行は CR LF です。
 - レスポンスファイルは、UTF-8（BOM つき）か Shift_JIS で書きます。中身は空白で切って、同じ起動の続きの引数として読みます。ファイルの行は、間に何も入れずにつなぎます。
 - プロファイルは、`-PROFMGR` がなく、`-PROF=` もないときは、設定ファイルの隣の `matsu_prof.ini` の「デフォルト」で決まります（サクラエディタの `CDlgProfileMgr::TrySelectProfile`）。ファイルがなければ、名前のないプロファイルで起動します。デフォルトが決まっていない（`nDefaultIndex` が -1 や、名前の数より大きい）ときは、プロファイルマネージャを開きます。
-- ファイルに結果を出さない Grep（`-GOPT=U`）は、画面を使わないので、プロファイルマネージャを開かずに、名前のないプロファイルで動きます（`-PROFMGR` があるときは開きます）。
+- 結果を標準出力へ書く Grep（`-GOPT=U`）は、画面を使わないので、デフォルトが決まっていないときも、プロファイルマネージャを開かずに、名前のないプロファイルで動きます（`-PROFMGR` があるときは開きます）。
 - `-PROF=` の名前に、フォルダーの区切り、ドライブ、`.`、`..`、制御文字、`/ \ : * ? " < > |` のどれかが入っているときや、260 文字以上のときは、無視します。
 
 ### 文字コードの番号（`-CODE=` `-GCODE=`）
@@ -119,7 +119,7 @@ matsu [--separate-process] [サクラのオプション] [--] [ファイル...]
 |---|---|
 | `-NOWIN` | サクラでは、トレイだけのプロセスを起こす。MATSU Editor にはトレイも常駐のプロセスもなく、ウィンドウなしで起動すると、見えず終えられないプロセスになる。ほかの起動と同じに、ウィンドウを開く |
 | `-GROUP=` | サクラでは、サクラ自身が起こす子プロセスに、タブのグループの番号を渡すための取り決め。MATSU Editor のグループはウィンドウで、番号がなく、1 つのプロセスが作る |
-| `-DEBUGMODE` | `OutputDebugString`（Windows のデバッグ出力）を見せるウィンドウがない。文書のタイプだけ `output` になる |
+| `-DEBUGMODE` | `OutputDebugString`（Windows のデバッグ出力）を見せるウィンドウがない |
 | `-GOPT=` の `H` `X` | 見出しは、いつも付ける。カレントフォルダーを変えない |
 
 ## サクラエディタとの違い
@@ -132,6 +132,6 @@ matsu [--separate-process] [サクラのオプション] [--] [ファイル...]
 ## 根拠
 
 - サクラのソース: `sakura_core/_main/CCommandLine.cpp` の `CheckCommandLine`、`ParseCommandLine`、`SetDocType`。`sakura_core/_main/CNormalProcess.cpp` の `InitializeProcess`。`sakura_core/basis/GrepInfo.h`、`sakura_core/basis/EditInfo.h`
-- MATSU のコード: `crates/matsu-ui/src/command_line.rs`（読み方と表）、`crates/matsu-ui/src/file_ops/start_options.rs`（オプションが何をするか）、`crates/matsu-ui/src/launch.rs`（起動と引き渡し）、`crates/matsu-core/src/encoding/mod.rs`（`sakura_code`）
+- MATSU のコード: `crates/matsu-ui/src/command_line.rs`（読み方と表）、`crates/matsu-ui/src/file_ops/start_options.rs`（オプションが何をするか）、`crates/matsu-ui/src/launch.rs`（起動と引き渡し）、`crates/matsu-core/src/encoding/mod.rs`（`sakura_code`）、`crates/matsu-ui/src/profile_manager/startup.rs`（`settle`）
 - 試験: `crates/matsu-ui/src/command_line/tests.rs`、`crates/matsu-ui/src/file_ops/start_options/tests.rs`
 - ADR: `docs/adr/0016-single-instance.md`

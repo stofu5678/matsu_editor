@@ -1,4 +1,4 @@
-<!-- ja: 8c72b7c3ed6c2c3d -->
+<!-- ja: 41aadf046a0c6639 -->
 # Macro Functions (1): Cursor Movement
 
 Tables of the functions that move the cursor (the place where characters are typed). The functions that move by pages and the ones for the position on the screen are in [Scroll](scroll.md). The common rules are at the [start of this chapter](index.md).

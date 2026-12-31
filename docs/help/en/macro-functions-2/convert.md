@@ -1,4 +1,4 @@
-<!-- ja: 7598ec1aa03dc244 -->
+<!-- ja: b0e74c918e4ea341 -->
 # Convert Functions
 
 These functions change the selected text into another form in place. They convert upper and lower case, full-width and half-width, and tabs and spaces, repair text that was read with the wrong encoding, and convert URLs, HTML and Base64.

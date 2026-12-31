@@ -1,4 +1,4 @@
-<!-- ja: d7b0ae9f26214123 -->
+<!-- ja: f8860cc3e4cbfb36 -->
 # Commands
 
 The `Command` jack runs only when you choose it yourself. It is the safest moment of a plugin. You can run commands from a menu, with a key, or with a toolbar button.
@@ -41,7 +41,7 @@ When a command cannot run, the status bar shows the reason.
 - The conditions are not met: "This plugin command cannot be used now (plugin not enabled or not loaded)"
 - Another plugin or a macro is running in the window: "it cannot run while another plugin or a macro is running"
 - A file changed: "Stopped because its files changed. Press "Enable" again"
-- The handler is in a language that cannot run plugins (any extension except `.js`, `.cjs`, `.mjs`, `.ts`, `.py`, `.rb`, `.php`, `.ps1`, `.pl`, `.el`, `.applescript`, `.lua`, `.mruby` and `.upy`; `.applescript` only on macOS): "`<handler>` cannot run. The handler of a plugin must be one of .js, .cjs, .mjs, .ts, .py, .rb, .php, .ps1, .pl, .el, .applescript (only on macOS), .lua, .mruby and .upy"
+- The handler is in a language that cannot run plugins (any extension except `.js`, `.cjs`, `.mjs`, `.ts`, `.py`, `.rb`, `.php`, `.ps1`, `.pl`, `.el`, `.applescript`, `.lua`, `.mruby` and `.upy`; `.applescript` only on macOS; a plugin with `.vbs` or `.vbe` cannot be enabled): "`<handler>` cannot run. The handler of a plugin must be one of .js, .cjs, .mjs, .ts, .py, .rb, .php, .ps1, .pl, .el, .applescript (only on macOS), .lua, .mruby and .upy"
 - A file is not the one you agreed to (it was rewritten after you agreed): "`<file>` is not the file that you agreed to. Press "Enable" again"
 - The plugin was stopped after repeated failures: "Stopped because it failed repeatedly. Press "Enable" again to bring it back"
 

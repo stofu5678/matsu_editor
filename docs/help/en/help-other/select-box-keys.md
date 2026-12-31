@@ -1,4 +1,4 @@
-<!-- ja: b19e8aba02b1d784 -->
+<!-- ja: 4e2a6721ff9348b8 -->
 # Selecting, Moving Box Selections, Selecting a Line, Canceling Modes
 
 These are the functions for selections and box selections that are not in the menus. Most of them are the movements of [Basic Cursor Movement and Scrolling](cursor-scroll.md) that also extend a selection or a box selection.
@@ -36,7 +36,7 @@ These are the functions that start with "(Box Sel.)". When there is no box selec
 - On macOS, `Alt` is `Option`.
 - The columns of the box are counted in display columns. A full-width character and a TAB are also one step to the left or right.
 - A box selection begins even when you move up in the first line.
-- MATSU Editor does not read the "number" of the macros in the table (such as the lock) yet. It reads only the "lines" of the half pages. When it is omitted, or 0 or less, it is half of the number of lines shown.
+- The "number" of the macros in the table says whether the box selection that starts is locked: 0 or omitted follows **Lock the selection in box select moves** in Common Settings, 1 locks, and 2 does not lock. The "lines" of the half pages is the number of lines to move. When it is omitted, or 0 or less, it is half of the number of lines shown.
 - All of them are recorded in key macros.
 - How to begin a box selection and how to edit with a box are on the page about box selection in the chapter "Basics" and the page about box selection in the chapter "Commands: Edit".
 

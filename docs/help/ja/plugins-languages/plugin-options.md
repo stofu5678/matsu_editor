@@ -33,11 +33,11 @@ O[1].Default=Hello
 | `Str` | 文字を入れる欄。1024 文字まで | 入れた文字 |
 | `Dir` | 文字を入れる欄と、フォルダーを選ぶ「…」のボタン。選んだフォルダーのパスは、最後に区切り文字が付きます | 入れた文字 |
 | `Bool` | チェックの箱 | オンは ☑、オフは ☐ |
-| `Int` | 数を入れる欄と、増やす ▲ と減らす ▼ のボタン | 整数。数字でない文字を入れると 0 |
+| `Int` | 数を入れる欄と、増やす ▲ と減らす ▼ のボタン | 整数。先頭の整数を使い（`12x` は 12、`-5` は -5）、整数で始まらない文字は 0 |
 | `Sel` | 選択肢の一覧 | 選んだ項目の表示の文字。どの項目にも合わない値は、何も表示しません |
 
 - 「OK」は、すべてのオプションの値を、変えていないものも含めて、ファイルに書いて、閉じます。ファイルを書けなかったときは、理由が出て、ダイアログは閉じません。
-- 「キャンセル」は、何も書かずに閉じます。
+- 「キャンセル」は、変えたことを書かずに閉じます。ファイルに値がないオプションの既定値は、ダイアログを開いたときに、もう書いてあります。
 - 値を書くファイルは、プラグインの外にある別のファイルです（次の節）。ファイルのほかの行（`plugin.def` にないオプションの値）は、そのまま残します。
 - このダイアログは、設定のウィンドウを閉じなくても使えます（操作を止めない形）。同時に開けるのは 1 つで、2 つ目を開こうとすると、先に開いたものが前に出ます。
 
@@ -58,11 +58,11 @@ Greeting=Hello
 
 ## サクラエディタとの違い
 
-- ダイアログの ReadMe とヘルプのボタンは、まだありません。
+- 「ReadMe」と「ヘルプ」のボタンも、サクラエディタと同じくダイアログにあります。「ReadMe」は、プラグインに ReadMe のファイルがあるときだけ使えます。
 
 ## 根拠
 
-- ダイアログ: `crates/matsu-ui/src/plugin_options/dialog.rs`、`model.rs`（`Form::save`、`normalize`、`MAX_LENGTH_VALUE`、`with_trailing_separator`）
+- ダイアログ: `crates/matsu-ui/src/plugin_options/dialog.rs`（`open_readme`、`open_help`）、`model.rs`（`Form::open`、`Form::save`、`atoi`、`normalize`、`MAX_LENGTH_VALUE`、`with_trailing_separator`）
 - 値のファイル: `crates/matsu-config/src/plugins/options.rs`、`crates/matsu-config/src/plugins.rs` の `SearchDirs::option_file`
 - 「設定」を使える条件: `crates/matsu-ui/src/common_settings/pages/plugin/list.rs` の `can_open_options`
 - `Plugin.GetOption` と `SetOption`: `crates/matsu-ui/src/macros/plugin_call.rs` の `DefApi`

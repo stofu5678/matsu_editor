@@ -32,7 +32,7 @@
 | Claude Code | `claude -p --no-session-persistence --tools= --strict-mcp-config --permission-mode dontAsk` |
 | Codex CLI | `codex exec --sandbox read-only --ephemeral --skip-git-repo-check -` |
 
-- どちらも、ツールを使わせず（Claude Code は `--tools=` と `--strict-mcp-config`、Codex CLI は読み取り専用の枠）、会話の記録を残さない（`--no-session-persistence`、`--ephemeral`）ためのフラグを付けています。
+- どちらも、AI のツールを制限するフラグ（Claude Code は `--tools=` と `--strict-mcp-config`、Codex CLI は読み取り専用の枠）と、会話の記録を残さないフラグ（`--no-session-persistence`、`--ephemeral`）を付けています。Claude Code のフラグは、ツールを切ります。Codex CLI の読み取り専用の枠は、ファイルの書き換えを止めるもので、ファイルを読むことやコマンドを動かすことは止めません。
 - ひな形の内容は、AI ツールの版で変わることがあります。Claude Code のひな形には、2.0.63 以降が要ります。ツールを入れるのも、認証も、利用者の側でします。
 - 以前のひな形（`--tools ""`）で登録した送り先は、入れ直してください。理由と、Windows の PowerShell で動かすときの注意は、[生成 AI に送る](../matsu-only/ai-send.md#powershell)にあります。
 - Ollama のひな形は、ありません。`ollama run` が、標準入力のプロンプトで文章を作れるかが、文書で確かめられなかったためです。使いたいときは、自分でコマンドを書いてください。
@@ -52,5 +52,5 @@
 
 ## 根拠
 
-- MATSU のコード: `crates/matsu-ui/src/common_settings/pages/ai.rs` と `ai/` の下のファイル、`crates/matsu-config/src/settings/ai.rs`
+- MATSU のコード: `crates/matsu-ui/src/common_settings/pages/ai.rs` と `ai/` の下のファイル、`crates/matsu-config/src/settings/ai.rs`、`crates/matsu-ui/src/common_settings/pages/ai/rows.rs`（`TEMPLATES`）
 - 決めたこと: `docs/adr/0035-ai-send-split.md`（案 2、案 6、案 7）、`docs/adr/0030-ai-send.md`（案 3、案 10）、下調べ `docs/poc/ai-send.md`

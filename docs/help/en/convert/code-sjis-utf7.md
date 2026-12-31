@@ -1,4 +1,4 @@
-<!-- ja: 0dc9998e15c42e95 -->
+<!-- ja: b7254f673db70be6 -->
 # SJIS→UTF-7 Code
 
 Writes the selected text as bytes of UTF-7 and shows them as Shift_JIS characters.

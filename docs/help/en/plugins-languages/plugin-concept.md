@@ -1,4 +1,4 @@
-<!-- ja: c6622e6697a0a43c -->
+<!-- ja: 58a598afe7d9d690 -->
 # What Is a Plugin
 
 A plugin is one folder. It contains the definition file `plugin.def` and script files (handlers). When a moment that the definition file declares comes, MATSU Editor runs its handler.
@@ -43,12 +43,14 @@ The extension of the handler decides its language.
 | `.php` | The PHP that you installed ([PHP](lang-php.md)) |
 | `.ps1` | The PowerShell that you installed ([PowerShell](lang-powershell.md)). `pwsh` (PowerShell 7) is looked for; on Windows, Windows PowerShell 5.1 is used when `pwsh.exe` is not in `PATH` |
 | `.pl` | The Perl that you installed ([Perl](lang-perl.md)) |
+| `.el` | The Emacs Lisp of the Emacs that you installed ([Emacs Lisp](lang-emacs-lisp.md)) |
+| `.applescript` | `osascript` of macOS ([AppleScript](lang-applescript.md)). Only on macOS |
 
-These are the same in every language: your agreement, the time limits, the stop after 3 failures in a row, keeping the process with `UseCache=1` and `Resident=1`, and the objects such as `Plugin`. The external languages (Node.js, Python, Ruby, PHP, PowerShell, Perl, Emacs Lisp) do not run unless you have installed the interpreter; without it, a message "Cannot start `<language>`" appears. For AppleScript there is nothing to install on macOS, because macOS has `osascript`. On Windows and Linux it cannot run: when you choose a command, the status bar shows "AppleScript macros run only on macOS (they need osascript)". Where the call is automatic, such as an event, it is skipped without a message.
+These are the same in every language: your agreement, the time limits, the stop after 3 failures in a row, keeping the process with `UseCache=1` or `Resident=1`, and the objects such as `Plugin`. The external languages (Node.js, Python, Ruby, PHP, PowerShell, Perl, Emacs Lisp) do not run unless you have installed the interpreter; without it, a message "Cannot start `<language>`" appears. For AppleScript there is nothing to install on macOS, because macOS has `osascript`. On Windows and Linux it cannot run, and a handler in it is treated like one whose extension is not in the table (see below).
 
 One plugin can have handlers in different languages. Each language runs in a process of its own. Failures are counted for the plugin, whatever the language: 3 failures in a row stop the plugin.
 
-When the extension of a handler is not one that can run (except `.vbs`), choosing the command shows in the status bar "`<handler>` cannot run. The handler of a plugin must be one of .js, .cjs, .mjs, .ts, .py, .rb, .php, .ps1, .pl, .el, .applescript (only on macOS), .lua, .mruby and .upy". Where the call is automatic, such as an event, it is skipped without a message.
+When the extension of a handler is not in the table above (except `.vbs` and `.vbe`), choosing the command shows in the status bar "`<handler>` cannot run. The handler of a plugin must be one of .js, .cjs, .mjs, .ts, .py, .rb, .php, .ps1, .pl, .el, .applescript (only on macOS), .lua, .mruby and .upy". Where the call is automatic, such as an event, it is skipped without a message.
 
 The list shows that the following plugins cannot be used, and you cannot enable them.
 

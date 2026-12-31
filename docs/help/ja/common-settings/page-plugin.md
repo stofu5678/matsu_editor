@@ -46,12 +46,12 @@ ZIP の中は、プラグインのフォルダー 1 つだけにして、その�
 - ZIP の取り込みは、サクラのように OS の ZIP フォルダーには頼らず、MATSU Editor が自分で読みます。そのぶん、上の決まりで中身を確かめます。サクラは確かめません。
 - ZIP から足したプラグインも、有効にするまで動きません（追加と有効化が別です）。
 - ReadMe は、サクラのように自分をもう一度起動せず、このアプリの中で、読み取り専用の新しいウィンドウに開きます（文字コードは自動判定）。プロファイル（`-PROF=`）やタブの設定に左右されず、すでに開いている ReadMe があっても、新しいウィンドウに読み取り専用で開きます。
-- プラグインのオプションのダイアログにある ReadMe のボタンは、まだありません。
+- プラグインのオプションのダイアログにも「ReadMe」のボタンがあり、プラグインに ReadMe のファイルがあるときだけ使えます。
 
 有効なプラグインのコマンドは、メインメニュー、ツールバー、キー割り当て、カスタムメニューの各ページの種別「プラグイン」に並びます。
 
 ## 根拠
 
 - サクラのソース: `sakura_core/prop/CPropComPlugin.cpp`（`IDC_PLUGIN_INST_ZIP`、`GetReadMeFile`、`BrowseReadMe`）、`CPluginManager::SearchNewPlugin`、`InstZipPlugin`、`InstZipPluginSub`、`UninstallPlugin`、`sakura_core/io/CZipFile.cpp`（`ChkPluginDef`、`Unzip`）
-- MATSU のコード: `crates/matsu-ui/src/common_settings/pages/plugin.rs` と `plugin/` の下のファイル、`crates/matsu-config/src/plugins.rs`（`SearchDirs::readme_file`）、`crates/matsu-config/src/plugins/zip.rs`（ZIP の決まりと上限）、`plugin/zip_install.rs`（ボタン）
+- MATSU のコード: `crates/matsu-ui/src/common_settings/pages/plugin.rs` と `plugin/` の下のファイル、`crates/matsu-config/src/plugins.rs`（`SearchDirs::readme_file`）、`crates/matsu-config/src/plugins/zip.rs`（ZIP の決まりと上限）、`plugin/zip_install.rs`（ボタン）、`crates/matsu-ui/src/plugin_options/dialog.rs`（`open_readme`）
 - `docs/sakura-gaps.md`（「共通設定「プラグイン」のページ」の行）、`docs/adr/0026-*.md`

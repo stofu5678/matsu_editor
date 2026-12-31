@@ -1,4 +1,4 @@
-<!-- ja: 2282c0be8999bb85 -->
+<!-- ja: 5be8f2329647f431 -->
 # Copy with a Chosen Line Ending
 
 Copies the selection to the clipboard with all line endings made the same. The following three functions differ only in the line ending.

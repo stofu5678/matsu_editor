@@ -1,4 +1,4 @@
-<!-- ja: 7ba75f5005a297ff -->
+<!-- ja: 3f172b2b18163d49 -->
 # Input Completion
 
 The two jacks `Complement` and `ComplementGlobal` add candidates to the input completion.

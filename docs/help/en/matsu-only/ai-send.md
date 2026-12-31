@@ -1,4 +1,4 @@
-<!-- ja: 3d804acb7084e8a2 -->
+<!-- ja: 367b2f1d9e4d17f5 -->
 # Sending to Generative AI
 
 This feature passes the selected text (the whole document if nothing is selected) through a generative AI command and puts the answer into the document or into the log tab. You register the destinations on the **Generative AI** page of **Common Settings**. A confirmation window appears before anything is sent, and what was sent and the answer stay in the log tab.

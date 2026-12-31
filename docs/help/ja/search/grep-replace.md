@@ -42,4 +42,4 @@
 - サクラのソース: `sakura_core/cmd/CViewCommander_Grep.cpp` の `Command_GREP_REPLACE_DLG`、`Command_GREP_REPLACE`、`sakura_core/dlg/CDlgGrepReplace.cpp`、`sakura_core/agent/CGrepAgent.cpp`
 - MATSU のコード: `crates/matsu-ui/src/ui_commands/search/grep_replace.rs`、`grep_replace_dlg.rs`、`crates/matsu-ui/src/grep/settings.rs`（`check_replace`）、`crates/matsu-ui/src/grep/panel.rs`、`crates/matsu-ui/src/grep/engine/replace.rs`（`BACKUP_SUFFIX`、書き戻し）、`crates/matsu-ui/src/grep/engine.rs`（説明の「Differences from Sakura」）
 - 試験: `crates/matsu-ui/src/grep/replace_tests.rs`（改行の置換は `a_regular_expression_for_the_line_break_joins_the_lines`）
-- 差: `docs/sakura-gaps.md`（検索と置換、Grep の改行をまたぐ一致、`:HWND:` との組み合わせ、巨大ファイル）
+- 差: `docs/sakura-gaps.md`（検索と置換、`:HWND:` との組み合わせ、巨大ファイル）

@@ -172,7 +172,7 @@ You can also use the command line options of SAKURA Editor. Their names are not 
 | `-PROFMGR` | Opens the Profile Manager at the start so that you can choose a profile |
 | `-@=` | Response file |
 
-`-NOWIN` and `-GROUP=` are accepted but do nothing. `-DEBUGMODE` only sets the file type to `output`, unless `-TYPE=` comes before it.
+`-NOWIN`, `-GROUP=` and `-DEBUGMODE` are accepted but do nothing.
 
 `-PROFMGR` opens the Profile Manager ([The Settings File matsu.ini](settings-file.md)).
 

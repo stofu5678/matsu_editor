@@ -34,7 +34,7 @@ MATSU Editor が読み書きできる文字コードと、自動判定、BOM、�
 4. 点数: Shift_JIS、ISO-2022-JP、EUC-JP、UTF-8、UTF-7、CESU-8、Latin1 のうち、その文字コードだけが使うバイトの数から、不正なバイトを引いた点が、いちばん多いもの。不正なバイトが標本の 0.05% 未満で、点があるときに限る
 5. 決まらないとき（空のファイル、ASCII だけ、不正が多い）は、既定の文字コード
 
-- UTF-8 と CESU-8 が同点のときは、UTF-8 にします。「CESU-8 を判別する」をオンにすると、CESU-8 にします。
+- UTF-8 と CESU-8 が同点のときは、UTF-8 にします。「自動判別時にCESU-8 を優先する」をオンにすると、CESU-8 にします。
 - 宣言が Windows のコードページを指していて、MATSU Editor が持っているものなら、その文字コードで読みます。表のないコードページが宣言されているときは、既定の文字コードで読みます。
 - サクラが、あれば先に使う `uchardet` の DLL は、MATSU Editor にはありません。
 
@@ -46,7 +46,7 @@ MATSU Editor が読み書きできる文字コードと、自動判定、BOM、�
 
 - その文字コードで不正なバイトは、1 バイトごとに、私用領域の代用文字（U+10FF00〜U+10FFFF）として持ち、保存では元のバイトに戻します。サクラは U+DC00〜U+DCFF を使います。MATSU Editor の文字列は、その範囲を持てないためです。ファイルに、この範囲の本物の文字があると、保存で 1 バイトに戻ります（とてもまれです）。
 - UTF-16 の、対にならないサロゲートは、代用文字 2 つになります。バイト数が奇数のときは、最後の 1 バイトが代用文字 1 つです。
-- 保存する前に、その文字コードで書けない文字を調べます。見つかると、「保存する・しない・取り消し」を聞きます。保存すると、書けない文字は `?` になります。
+- 保存する前に、その文字コードで書けない文字を調べます。見つかると、「続行」「中断」「該当位置に移動」のどれにするかを聞きます。「続行」で保存すると、書けない文字は `?` か、近い文字（次の項目）になります。
 - コードページ（1251 や 936 など）と、Shift_JIS・EUC・JIS・Latin1 では、書けない文字を、Windows が近い文字に置き換える形で書くことがあります（全角の `ＡＢＣ` が `ABC` になる、Latin1 で U+3000 が空白になる、など）。サクラが Windows の変換をそのまま使うためで、MATSU Editor は、Windows に全部の文字を変換させて測った表（`crates/matsu-core/src/encoding/bestfit/`）で同じ結果にします。表にない文字は、これまでどおり `?` になります。
   - コードページでは、置き換わる文字も「書けない文字」として、保存の前に知らせます（サクラは、変換した結果を読み戻して比べるため）。読み戻して同じ文字になるもの（28599 の U+0080〜U+009F など）は、知らせません。28599 の `Œ` が `O` になる、28597 の `‘` が `'` になる、のように、書いたバイトが別の文字に読み戻されるものは、知らせます。
   - Windows が書けない文字のうち、MATSU Editor の表が書くバイトを Windows が別の文字に読むもの（28599 のユーロ記号 U+20AC など。0x80 は Windows では U+0080）は、`?` になって知らせます。
@@ -64,5 +64,5 @@ MATSU Editor が読み書きできる文字コードと、自動判定、BOM、�
 ## 根拠
 
 - サクラのソース: `sakura_core/charset/charset.h`、`charset.cpp`、`CCodeBase.cpp`、`CESI.cpp`、`CCodeMediator.cpp`、`sakura_core/io/CFileLoad.cpp`
-- MATSU のコード: `crates/matsu-core/src/encoding/`（`mod.rs`、`detect.rs`、`codepage.rs`）、`crates/matsu-core/src/file/mod.rs`、`crates/matsu-ui/src/settings/new_document.rs`、`crates/matsu-ui/src/type_settings/pages/window.rs`
+- MATSU のコード: `crates/matsu-core/src/encoding/`（`mod.rs`、`detect.rs`、`codepage.rs`）、`crates/matsu-core/src/file/mod.rs`、`crates/matsu-ui/src/settings/new_document.rs`、`crates/matsu-ui/src/type_settings/pages/window.rs`、`crates/matsu-ui/src/file_ops/save.rs`（書けない文字の確認）
 - 試験: `crates/matsu-core/src/encoding/tests.rs`、`codepage_tests.rs`

@@ -1,4 +1,4 @@
-<!-- ja: cb0fc087e68f938f -->
+<!-- ja: 3e600dbde17d4aef -->
 # Moving and Selecting with the Mouse
 
 What the mouse does depends on the button, on how many times in a row you press it, and on the keys you hold down (`Shift`, `Ctrl`, `Alt`). On macOS, `Alt` is the `Option` key.

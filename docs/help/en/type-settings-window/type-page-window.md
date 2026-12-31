@@ -1,4 +1,4 @@
-<!-- ja: 5d99b0e421b37721 -->
+<!-- ja: 645195bd6a3ba8be -->
 # File Type Settings: Window
 
 On this page you set the encoding and the line ending of new documents, the IME, the icon of the window, how the line numbers are shown, and the background image. The keys are in `[Types(N)]` of `matsu.ini`.

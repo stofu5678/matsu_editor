@@ -1,4 +1,4 @@
-<!-- ja: 5f2cdb508e3e2254 -->
+<!-- ja: b10c2f4a11ab0305 -->
 # Parts of the Window
 
 A window of MATSU Editor has the following parts, from top to bottom. For the parts that you can show or hide, the table also gives the default and how to switch them.

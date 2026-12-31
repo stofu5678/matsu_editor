@@ -1,4 +1,4 @@
-<!-- ja: aaa5d3d89a6728fa -->
+<!-- ja: b8979367376c1776 -->
 # Insert Functions
 
 These functions put the date, the time, control codes, and recently used files and folders into the document. `InsText` and the others that put in a string from the macro are in [Clipboard](clipboard.md).

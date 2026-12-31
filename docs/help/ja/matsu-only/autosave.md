@@ -25,7 +25,7 @@
 - 入力し続けているときは、最後に書いてから 30 秒たったとき
 - ウィンドウが前面でなくなったとき、閉じるとき、MATSU Editor を終えるとき
 
-書く作業は後ろで行うので、入力は止まりません。保存したとき、文書を閉じて「いいえ」と答えたとき、変更をすべて元に戻して変更なしになったときは、写しを消します。
+書く作業は後ろで行うので、入力は止まりません。保存したとき、文書を閉じて「保存しない」と答えたとき、変更をすべて元に戻して変更なしになったときは、写しを消します。
 
 ## 次の起動で戻る
 
@@ -82,7 +82,7 @@
 
 ## 根拠
 
-- 設定の読み込みと既定値: `crates/matsu-ui/src/unsaved/prefs.rs`
+- 設定の読み込みと既定値: `crates/matsu-ui/src/unsaved/prefs.rs`、`crates/matsu-i18n/locales/ja/files.ftl`（「保存しない」）
 - 設定の画面: `crates/matsu-ui/src/common_settings/pages/file.rs`（`keep_unsaved`、`keep_unsaved_no_ask`）
 - 書くとき・消すとき・終了: `crates/matsu-ui/src/unsaved/keeper.rs` の `DEBOUNCE`、`MAX_WAIT`、`hot_exit_enabled`
 - 戻すとき: `crates/matsu-ui/src/unsaved/restore.rs` の `notice`、`restore_all`

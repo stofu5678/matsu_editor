@@ -94,13 +94,13 @@
 
 ### ウィンドウのリスト
 
-メニューの最後の「ウィンドウ一覧」のサブメニューには、サクラエディタでは、開いているウィンドウの名前が並びます（`F_WINDOW_LIST`）。MATSU Editor のメニューでは、いまのところ、この一覧を入れる処理が見つからず、「(なし)」と灰色で出ます。ウィンドウの一覧を見るには、「ウィンドウ一覧...」か「ウィンドウ一覧表示...」を使ってください。
+メニューの最後の「ウィンドウ一覧」のサブメニューには、サクラエディタと同じく、開いている文書の名前が並びます（`F_WINDOW_LIST`）。いまの文書にはチェックが付き、選んだ文書が前面に出ます。並べるものがないときは、「(なし)」が灰色で出ます。ウィンドウの一覧は、「ウィンドウ一覧...」と「ウィンドウ一覧表示...」でも見られます。
 
 ## タブモードとグループ
 
 ウィンドウのメニューの機能には、タブを使っているかどうかで動きが変わるものがあります。
 
-- 共通設定の「タブバー」ページで、タブバーを表示していて、「タブをまとめない」がオフのとき、これを**タブモード**と呼びます。タブモードでは、1 つのウィンドウが複数の文書をタブで持ちます。
+- 共通設定の「タブバー」ページで、タブバーを表示していて、「ウィンドウをまとめてグループ化する」もオンのとき、これを**タブモード**と呼びます。タブモードでは、1 つのウィンドウが複数の文書をタブで持ちます。
 - サクラエディタの「グループ」は、1 つの枠にまとまったウィンドウの集まりです。MATSU Editor では、1 つのウィンドウが 1 つのグループに当たります（ADR-0015）。
 - タブモードでないとき、文書は 1 つずつ別のウィンドウで開き、すべてのウィンドウが、1 つのグループです。
 - タブモードにすると（タブバーを出す、または「グループ化」でまとめる）、すべてのウィンドウの文書が、いまのウィンドウのタブに集まります。タブモードをやめると、どのタブも自分のウィンドウを持ちます。
@@ -114,5 +114,5 @@
 ## 根拠
 
 - サクラのソース: `sakura_core/func/CKeyBind.cpp`（既定のキー）、`sakura_core/Funccode_x.hsrc`（機能の一覧）、`sakura_core/cmd/CViewCommander_Window.cpp`
-- MATSU のコード: `crates/matsu-commands/src/sakura/main_menu.rs`（「ウィンドウ」のノード）、`crates/matsu-commands/src/sakura/functions.rs`、`crates/matsu-commands/src/sakura/key_bindings.rs`、`crates/matsu-commands/src/keymap/map.rs`（`default_function`）、`crates/matsu-ui/src/menu.rs`（`special`）、`crates/matsu-ui/src/tabs/settings.rs`（`bound`）
+- MATSU のコード: `crates/matsu-commands/src/sakura/main_menu.rs`（「ウィンドウ」のノード）、`crates/matsu-commands/src/sakura/functions.rs`、`crates/matsu-commands/src/sakura/key_bindings.rs`、`crates/matsu-commands/src/keymap/map.rs`（`default_function`）、`crates/matsu-ui/src/menu.rs`（`special`）、`crates/matsu-ui/src/tabs/settings.rs`（`bound`）、`crates/matsu-ui/src/window_ops/menu_list.rs`（「ウィンドウ一覧」の中身）、`crates/matsu-ui/src/app.rs`（`refresh_window_list`）
 - `docs/adr/0015-tabs-and-groups.md`

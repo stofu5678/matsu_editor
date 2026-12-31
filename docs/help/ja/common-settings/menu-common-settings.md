@@ -25,7 +25,7 @@ MATSU Editor が使っていない設定の部品は、灰色で表示され、�
 
 ## ページを直接開く機能
 
-ページごとに、そのページを開く機能があります。メニューには出ません。
+「シェル」のほかは、ページごとに、そのページを開く機能があります。`F_OPTION_` で始まる機能は、メニューには出ません。`F_ONELINER_SETTINGS` と `F_AI_SETTINGS` は、「ツール」のサブメニュー「ワンライナー」と「生成 AI」の中にあります。
 
 | 機能名 | 開くページ |
 |---|---|
@@ -48,12 +48,11 @@ MATSU Editor が使っていない設定の部品は、灰色で表示され、�
 | `F_OPTION_MACRO` | マクロ |
 | `F_OPTION_PLUGIN` | プラグイン |
 | `F_ONELINER_SETTINGS`（MATSU Editor だけ） | ワンライナー |
-
-「シェル」ページを直接開く機能は、ありません。
+| `F_AI_SETTINGS`（MATSU Editor だけ） | 生成 AI |
 
 ## サクラエディタとの違い
 
-- ページの数と並びは、サクラエディタの共通設定に、「シェル」と「ワンライナー」を足したものです
+- ページの数と並びは、サクラエディタの共通設定に、「シェル」「ワンライナー」「生成 AI」を足したものです
 - ダイアログは、MATSU Editor の窓です（OS 標準のプロパティシートではありません）。OK と キャンセル のボタンの組み合わせです
 - 設定を OK で書くとき、ファイルのほかの部分と、ほかのウィンドウが書いた変更は消えません。ファイルをロックして書きます
 - 使っていない部品を灰色で見せる決まりは、MATSU Editor で入れたものです
@@ -61,4 +60,4 @@ MATSU Editor が使っていない設定の部品は、灰色で表示され、�
 ## 根拠
 
 - サクラのソース: `sakura_core/prop/CPropCommon.cpp` の `CPropCommon::DoPropertySheet`（前に使ったページ `m_nPageNum` を開く）
-- MATSU のコード: `crates/matsu-ui/src/common_settings/mod.rs`（`Page::ALL`、ファイルの書き方、「未対応」の決まり）、`crates/matsu-ui/src/common_settings/dialog.rs`（キー操作）、`crates/matsu-ui/src/ui_commands/settings/option.rs` と `option_*.rs`、`oneliner_settings.rs`、`crates/matsu-commands/src/sakura/macro_functions.rs`（`OptionCommon`）、`key_bindings.rs`（`Ctrl+6`）
+- MATSU のコード: `crates/matsu-ui/src/common_settings/mod.rs`（`Page::ALL`、ファイルの書き方、「未対応」の決まり）、`crates/matsu-ui/src/common_settings/dialog.rs`（キー操作）、`crates/matsu-ui/src/ui_commands/settings/option.rs` と `option_*.rs`、`oneliner_settings.rs`、`crates/matsu-ui/src/ui_commands/ai/ai_settings.rs`、`crates/matsu-config/src/settings/main_menu.rs`（`ONELINER_SUBMENU`、`AI_SUBMENU`）、`crates/matsu-commands/src/sakura/macro_functions.rs`（`OptionCommon`）、`key_bindings.rs`（`Ctrl+6`）

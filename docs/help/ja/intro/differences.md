@@ -23,17 +23,14 @@ MATSU Editor は、サクラエディタの設定ファイルを読みも書き�
 
 ## まだない機能
 
-次の機能は、今の MATSU Editor にありません。
+次の機能は、今の MATSU Editor にないか、一部だけが動きます。
 
 | 機能 | 状況 |
 |---|---|
 | タスクトレイへの常駐、トレイのショートカットキー | 設定の部品は灰色です。`-NOWIN` は読むだけで何もしません |
-| Migemo | インクリメンタルサーチにあります。ライブラリと辞書は、利用者が置きます（付いていません）。辞書は `utf-8` のものだけです |
 | 日本語、英語、簡体字中国語、フランス語、スペイン語、韓国語、ブラジルのポルトガル語、ドイツ語のほかの表示言語 | まだありません。この 8 つは、共通設定の「ウィンドウ」で選べます |
 | ダークモード | 設定の部品は灰色です |
-| タイプ一覧の、ファイルの関連付け | Windows、Linux、macOS にあります。Linux は、ファイルの種類（MIME）ごとに、自分用の `mimeapps.list` に書きます。macOS は、アプリが種類を宣言し、種類（UTI）ごとに macOS に既定のアプリを頼みます（外す操作は macOS にないので、外せません） |
 | 共通設定のうち、灰色の部品 | 効きません（灰色で表示します） |
-| ベストフィット表 | 使いません。変換できない文字は `?` になります |
 | コマンドラインの `-GROUP=` `-DEBUGMODE` | 受け付けて無視します |
 | ダイアログのヘルプボタン | 一部のダイアログにありません |
 
@@ -59,6 +56,14 @@ MATSU Editor は、サクラエディタの設定ファイルを読みも書き�
 - 「新規プラグインを追加」を押しても、すぐには有効になりません。追加のときに確認の画面が出て、一覧で「有効」にしたときに初めて動きます
 - プラグインは、別のプロセスで動きます。スマートインデントのプラグインは、サクラエディタが文字ごとに同期で呼ぶのに対して、MATSU Editor は改行と、プラグインが宣言した文字のときだけ、コマンドのあとに呼びます
 
+### Migemo
+
+インクリメンタルサーチで使えます。ライブラリと辞書は、利用者が置きます（付いていません）。辞書は `utf-8` のものだけです。
+
+### ファイルの関連付け
+
+タイプ別設定一覧で、Windows、Linux、macOS の関連付けを変えられます。Linux は、ファイルの種類（MIME）ごとに、自分用の `mimeapps.list` に書きます。macOS は、アプリが種類を宣言し、種類（UTI）ごとに macOS に既定のアプリを頼みます（外す操作は macOS にないので、外せません）。
+
 ## 直したサクラエディタの不具合
 
 サクラエディタの明らかな不具合は、MATSU Editor では正しく動く形にしています。たとえば、次のものです。
@@ -79,5 +84,8 @@ MATSU Editor は、サクラエディタの設定ファイルを読みも書き�
 - 改行コードの既定: `docs/adr/0010-sakura-compatible-settings.md` の「影響」
 - 正規表現: `docs/adr/0006-regex-engine.md`、`docs/sakura-gaps.md` の「検索と置換、Grep」
 - マクロの言語: `docs/adr/0007-macros-and-plugins.md`、`docs/adr/0025-script-languages.md`。サクラエディタ側は `sakura_core/macro/CWSHManager.cpp`
+- Migemo: `crates/matsu-ui/src/search/migemo.rs`、`crates/matsu-platform/src/migemo/`
+- ファイルの関連付け: `crates/matsu-ui/src/doc_types/list_assoc.rs`、`docs/sakura-gaps.md`
+- コマンドライン: `crates/matsu-ui/src/command_line.rs`、`crates/matsu-ui/src/file_ops/start_options.rs`
 - プラグイン: `docs/adr/0026-resident-plugins.md`、`docs/sakura-gaps.md` の「プラグイン」
 - サクラエディタの不具合を直したもの: `docs/sakura-gaps.md` の「サクラとの違いのうち、わざと合わせないもの」（`savecode-sjis-crlf-to-cp1200`）、`CLAUDE.md` の判断の型 A

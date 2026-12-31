@@ -1,4 +1,4 @@
-<!-- ja: 1c3e86465a1bbe33 -->
+<!-- ja: dcd487ff4fc912db -->
 <!-- not a name: 中止 -->
 # What All Languages Have in Common
 

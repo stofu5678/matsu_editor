@@ -1,4 +1,4 @@
-<!-- ja: e52eb1a2b85d13a9 -->
+<!-- ja: aacadcb687c110e8 -->
 <!-- not a name: 該当行マーク, 選択範囲 -->
 # Replace
 
@@ -37,7 +37,7 @@ A letter like `(R)` after the name of a control is its access key, used together
 
 In View Mode (when editing is not allowed), **Replace...** in the menu and the replace functions are grayed out and cannot be used.
 
-When the text to find is empty, a message box says "Please supply the text to replace first.", and nothing happens. The replace panel does not close after **Replace** either.
+When the text to find is empty, a message box says "Please supply the text to replace first.", and nothing happens. The replace panel does not close after **Replace**. After **Replace All** it closes when **Automatically close dialog** is on (on by default).
 
 When you replace with a regex, the replacement text can refer to parts of the match (such as `$1`). How to write this is explained in the chapter "Specifications and Regex". When the replacement text has a form that cannot be used (a `\` at the end), a message box says so, as with a regex that is not valid.
 

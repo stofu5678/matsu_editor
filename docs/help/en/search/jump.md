@@ -1,4 +1,4 @@
-<!-- ja: 93feca3c383aa7d8 -->
+<!-- ja: 0a7e947f2b62edf8 -->
 # Jump to Line
 
 Moves to the line whose number you enter.
@@ -40,4 +40,4 @@ The option of `Jump` is the sum of the following values. It is 1 when omitted.
 ## Differences from SAKURA Editor
 
 - The panel has no choice for counting in the PL/SQL way. The option of the `Jump` macro has it. In a macro, the line where the PL/SQL count starts is always the first line.
-- A jump from the panel is recorded in key macros as `Jump` with the line number and the unit. The `Jump` macro does not change the unit selected in the panel.
+- A jump from the panel is recorded in key macros as `Jump` with the line number and the unit. As in SAKURA Editor, the `Jump` macro also changes the unit selected in the panel to the one that the macro used.

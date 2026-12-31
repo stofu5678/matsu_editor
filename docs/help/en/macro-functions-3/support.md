@@ -1,4 +1,4 @@
-<!-- ja: 18d0626202190831 -->
+<!-- ja: a097ef79483acb50 -->
 # Support Functions
 
 These are the functions for Input Completion, Keyword Help, the help, the Command List and About MATSU Editor.

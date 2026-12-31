@@ -98,7 +98,7 @@ macOS では、サクラエディタの `Ctrl` を、そのまま `Control` と�
 | `Cmd+A` | すべて選択 |
 | `Cmd+S` `Cmd+O` `Cmd+N` `Cmd+P` | 保存、開く、新規作成、印刷 |
 | `Cmd+F` `Cmd+G` `Cmd+Shift+G` | 検索、次を検索、前を検索 |
-| `Cmd+W` `Cmd+Q` `Cmd+,` | 閉じる、全終了、共通設定 |
+| `Cmd+W` `Cmd+Q` `Cmd+,` | 閉じる、編集の全終了、共通設定 |
 | `Cmd+←` `Cmd+→` | 行頭、行末へ動く（`Shift` を足すと選択） |
 | `Cmd+↑` `Cmd+↓` | ファイルの先頭、末尾へ動く（`Shift` を足すと選択） |
 | `Cmd+BkSp` | 行頭まで削除 |
@@ -130,6 +130,6 @@ macOS のキーボードでファンクションキー（`F1` から `F12`）を
 
 - 既定の割り当て: `crates/matsu-commands/src/sakura/key_bindings.rs`（サクラの `CKeyBind.cpp` の `KeyDataInit` から生成した表）。機能の名前は `crates/matsu-commands/src/sakura/functions.rs`
 - キーの対応: `crates/matsu-ui/src/keys.rs`（`chord_of`、`single`）、`crates/matsu-commands/src/keymap/`
-- macOS: `docs/adr/0008-commands-and-keybindings.md`（「macOS でのキー」）、`crates/matsu-ui/src/settings/mac_key_layout.rs`（`MacKeyLayout`）
+- macOS: `docs/adr/0008-commands-and-keybindings.md`（「macOS でのキー」）、`crates/matsu-ui/src/settings/mac_key_layout.rs`（`MacKeyLayout`）、`crates/matsu-commands/src/keymap/options.rs`（`CMD_KEYS`）
 - 範囲選択の開始: `crates/matsu-commands/src/commands/select/begin_sel.rs`
 - サクラのソース: `sakura_core/func/CKeyBind.cpp`（`KeyDataInit`）、`sakura_core/cmd/CViewCommander_Select.cpp`（`Command_BEGIN_SELECT`）

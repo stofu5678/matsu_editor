@@ -1,4 +1,4 @@
-<!-- ja: c81e4ceb059bc3d4 -->
+<!-- ja: 6c31c9872465ad8e -->
 # File Type Settings: Keyword Help
 
 These are the settings of the function that looks up the word under the cursor, or the selected text, in dictionary files and shows its meaning. Each type can have up to 20 dictionaries.
@@ -45,7 +45,7 @@ A dictionary is a text file. Each line is one entry.
 
 ## How it works
 
-- When text is selected, it is looked up as far as the end of its first line (up to 101 characters). When nothing is selected, the word at the cursor is looked up if **Auto-display Keyword Help** in the **Options** menu is on (`F_TOGGLE_KEY_SEARCH`, the same setting as looking up the word at the cursor in the dictionaries).
+- When text is selected, it is looked up as far as the end of its first line (up to 101 characters). When nothing is selected, the word at the cursor is looked up if **Auto-display Keyword Help** in the **Options** menu is on (`F_TOGGLE_KEY_SEARCH`).
 - When you leave the mouse still for 300 milliseconds, the meaning is shown near the mouse. It disappears when you move the mouse.
 - The right-click menu has **Copy Keyword description to clipboard** and **Open keyword dictionary**, at the place set with **Right-Click Menu**.
 - The meanings of the candidates of the input completion are shown beside the list of the candidates too.

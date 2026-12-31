@@ -1,4 +1,4 @@
-<!-- ja: ee26bf34afd13110 -->
+<!-- ja: d1d0069483be34e2 -->
 <!-- not a name: 番号 -->
 # Encodings
 
@@ -48,7 +48,7 @@ The defaults for new documents, and for files whose line ending or encoding is n
 
 - Bytes that are invalid in the encoding are kept, byte by byte, as substitute characters in a private use area (U+10FF00 to U+10FFFF), and saving turns them back into the original bytes. SAKURA Editor uses U+DC00 to U+DCFF, but the strings of MATSU Editor cannot hold that range. When a file has real characters from U+10FF00 to U+10FFFF, saving turns each of them into 1 byte (this is very rare).
 - A surrogate without its pair in UTF-16 becomes 2 substitute characters. When the number of bytes is odd, the last byte is 1 substitute character.
-- Before saving, the text is checked for characters that cannot be written in the encoding. If there are any, you are asked whether to continue saving, not to save, or to go to the place of the first one. When you save, the characters that cannot be written become `?`.
+- Before saving, the text is checked for characters that cannot be written in the encoding. If there are any, you are asked to choose **Continue saving**, **Don't save** or **Go to the place**. When you continue saving, the characters that cannot be written become `?` or a similar character (see the next item).
 - In code pages (such as 1251 and 936) and in Shift_JIS, EUC, JIS and Latin1, a character that cannot be written may be written as the similar character that Windows replaces it with (full-width `ＡＢＣ` becomes `ABC`, U+3000 becomes a space in Latin1, and so on). This is because SAKURA Editor uses the conversion of Windows as it is. MATSU Editor gives the same result with tables that were measured by having Windows convert all characters (`crates/matsu-core/src/encoding/bestfit/`). Characters that are not in the tables become `?` as before.
   - In code pages, the characters that are replaced also count as characters that cannot be written, and you are told before saving (because SAKURA Editor reads the converted result back and compares it). Characters that are read back as the same character (such as U+0080 to U+009F of 28599) are not reported. Those whose written bytes are read back as another character are reported, such as `Œ` that becomes `O` in 28599 and `‘` that becomes `'` in 28597.
   - Of the characters that Windows cannot write, those for which the table of MATSU Editor writes a byte that Windows reads as another character (such as the euro sign U+20AC in 28599; 0x80 is U+0080 in Windows) become `?` and are reported.

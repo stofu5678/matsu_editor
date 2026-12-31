@@ -1,4 +1,4 @@
-<!-- ja: 56ae12e9c8200d13 -->
+<!-- ja: d447f8c51651b6b4 -->
 # Command List
 
 A list of all functions, by group. Choose a function to run it.

@@ -1,4 +1,4 @@
-<!-- ja: bcd5f7c15e6482b4 -->
+<!-- ja: 2c41cf104b003d84 -->
 # Shell
 
 This runs a shell (terminal) in a tab of its own, separate from the documents of the editor. You can use interactive programs such as PowerShell, zsh and bash inside MATSU Editor.

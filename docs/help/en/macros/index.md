@@ -1,4 +1,4 @@
-<!-- ja: 3b4cf94b2cf6b816 -->
+<!-- ja: 1d561004b544631e -->
 <!-- not a name: 中止 -->
 # Using Macros
 

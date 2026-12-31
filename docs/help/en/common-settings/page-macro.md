@@ -1,4 +1,4 @@
-<!-- ja: 949c42f542c54849 -->
+<!-- ja: 2e64896672cd1c96 -->
 # Common Settings: Macro
 
 Registers up to 50 macros and sets which of them run automatically. How to write and run macros is in the chapter "Using Macros".

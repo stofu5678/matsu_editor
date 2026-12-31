@@ -1,4 +1,4 @@
-<!-- ja: f265ec86273ddfc1 -->
+<!-- ja: 22ddf6427852b280 -->
 # File Type Settings...
 
 Opens the dialog that changes the settings of each type of document. A type is a kind of file, such as "Default", "C/C++" or "HTML". The colors, the wrapping, the tab width, the encoding of new documents and more can be set for each type.

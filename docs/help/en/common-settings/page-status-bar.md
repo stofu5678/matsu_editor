@@ -1,4 +1,4 @@
-<!-- ja: 51a4ea76d6d25e3c -->
+<!-- ja: 05fd22210022b4e4 -->
 <!-- not a name: 選択文字数 -->
 # Common Settings: Status Bar
 

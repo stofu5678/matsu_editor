@@ -21,7 +21,7 @@ macOS では `Alt` は `Option` キーです。
 
 ## 矩形のコピー・切り取り・削除
 
-- コピーすると、四角の中の各行の文字が、1 行ずつの文字列になってクリップボードに入ります。どの行も、最後に CRLF が付きます（文書の改行コードが LF でも CRLF です）。行の改行そのものは、コピーされません。四角より短い行や、文字のない行は、空の行になります。クリップボードには、矩形であることの印も付きます。
+- コピーすると、四角の中の各行の文字が、1 行ずつの文字列になってクリップボードに入ります。どの行も、最後に CRLF が付きます（文書の改行コードが LF でも CRLF です）。行の改行そのものは、コピーされません。四角の左端より手前で終わる行や、文字のない行は、空の行になります。クリップボードには、矩形であることの印も付きます。
 - 切り取りは、コピーしてから四角の中を削除します。1 回の取り消しで戻ります。
 - `Del`、`BkSp` は、四角の中の文字を削除します。行の終わりの改行は残ります。短い行は、四角にかかっている分だけが消えます。
 - 「単語の左端まで削除」「単語の右端まで削除」は、矩形選択中は音が鳴るだけで、何もしません。
@@ -46,7 +46,7 @@ macOS では `Alt` は `Option` キーです。
 
 - 1 行目はキャレットの行、2 行目は次の行、と順に入ります。
 - 行が足りないときは、行が増えます。短い行は、桁まで空白で埋めます。
-- 通常の貼り付け（`Ctrl+V`）でも、矩形としてコピーしたものは、矩形として貼られます（サクラエディタの設定 `bAutoColumnPaste` に当たる動きで、既定はオンです。マツエディタには、この設定の画面はありません）。
+- 通常の貼り付け（`Ctrl+V`）でも、矩形としてコピーしたものは、矩形として貼られます（サクラエディタの設定 `bAutoColmnPaste` に当たる動きで、既定はオンです。マツエディタには、この設定の画面はありません）。
 
 ## 矩形に対する変換
 
@@ -59,7 +59,7 @@ macOS では `Alt` は `Option` キーです。
 
 ## 根拠
 
-- マツエディタのコード: `crates/matsu-commands/src/context/boxsel.rs`（矩形の選択と移動）、`crates/matsu-commands/src/context/box_edit.rs`（コピー、削除、入力、字下げ、変換、貼り付け）、`crates/matsu-commands/src/commands/box_select/`（`_BOX` の機能）、`crates/matsu-commands/src/commands/clipboard/paste.rs`、`crates/matsu-commands/src/commands/clipboard/pastebox.rs`、`crates/matsu-ui/src/view/mouse.rs`
+- マツエディタのコード: `crates/matsu-commands/src/context/boxsel.rs`（矩形の選択と移動）、`crates/matsu-commands/src/context/box_edit.rs`（コピー、削除、入力、字下げ、変換、貼り付け）、`crates/matsu-commands/src/commands/box_select/`（`_BOX` の機能）、`crates/matsu-commands/src/commands/clipboard/paste.rs`、`crates/matsu-commands/src/commands/clipboard/pastebox.rs`、`crates/matsu-ui/src/view/mouse.rs`、`crates/matsu-commands/src/edit_options.rs`（`bAutoColmnPaste`）
 - 試験: `crates/matsu-commands/src/context/box_edit_tests.rs` の `copy_gives_the_text_of_each_row_with_the_box_mark`、`copy_never_takes_a_line_ending`、`delete_and_backspace_delete_the_box`、`typing_puts_the_char_before_the_box_in_every_row`、`typing_pads_a_row_that_is_shorter_than_the_box`、`typing_in_overwrite_mode_does_not_delete_the_box`、`enter_deletes_the_box_and_breaks_the_line`、`inserting_text_puts_its_first_line_before_the_box_in_every_row`、`pastebox_pads_short_rows_with_spaces_and_adds_rows`。`crates/matsu-ui/src/view/mouse_tests.rs` の `alt_drag_selects_a_box_and_the_release_of_an_empty_one_ends_it`、`shift_click_extends_a_box_from_the_caret`、`dragging_a_box_moves_it`
 - サクラのソース: `sakura_core/cmd/CViewCommander_Select.cpp`（`Command_BEGIN_BOXSELECT`）、`sakura_core/cmd/CViewCommander_Clipboard.cpp`（`Command_PASTEBOX`）、`sakura_core/cmd/CViewCommander_Edit_advanced.cpp`（`Command_INDENT`）、`sakura_core/view/CEditView.cpp`（`GetSelectedData`、`DeleteData`）
 - 差の記録: `docs/sakura-gaps.md`（「共通設定『編集』の灰色 1 個」、「折り返し表示のときの矩形ソートの桁」の行）

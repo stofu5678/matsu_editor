@@ -1,4 +1,4 @@
-<!-- ja: a3021a21830d3e49 -->
+<!-- ja: 66454873c917da09 -->
 # Common Settings: Shell
 
 The settings of the shell tabs (a feature only in MATSU Editor). SAKURA Editor does not have this page. It comes after the pages that SAKURA Editor has. How to use the shell tabs is in "Shell" in the chapter "Features Only in MATSU Editor".

@@ -1,4 +1,4 @@
-<!-- ja: b8f8fe633cb03468 -->
+<!-- ja: 0a994f8073210c13 -->
 # Split View
 
 Splitting the view shows the same document in two or four panes inside one window. Use it to write while you look at distant parts of the document at the same time.
@@ -32,4 +32,4 @@ There are small "split boxes" at the ends of the scroll bars. Drag the box above
 
 ## Restrictions
 
-- When a split function runs in a key macro, the next function of the macro waits until the split is done and works with the new size of the pane. What is still missing or different is listed in `docs/sakura-gaps.md`.
+- When a split function runs in a key macro, the next function of the macro waits until the split is done and works with the new size of the pane.

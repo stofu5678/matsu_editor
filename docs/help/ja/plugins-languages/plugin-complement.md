@@ -32,7 +32,7 @@
 | 呼び出し | 内容 |
 |---|---|
 | `Complement.GetCurrentWord()` | キャレットの前の単語 |
-| `Complement.GetOption()` | 補完のオプション。`1` のビットが立っていれば、英字の大文字と小文字を区別しません。`2` のビットが立っていれば、文書の中の単語も候補元です |
+| `Complement.GetOption()` | 補完のオプション。`1` のビットが立っていれば、大文字と小文字を区別しません（英字に限りません）。`2` のビットが立っていれば、文書の中の単語も候補元です |
 | `Complement.AddList(word)` | 候補を 1 つ足します。足したあとの候補の数を返します。その候補が一覧にすでにあるときは `-1` です。空の文字列はエラーです |
 
 ```js
@@ -63,7 +63,7 @@ Complement.AddList(word + '_world');
 
 ## 根拠
 
-- MATSU のコード: `crates/matsu-ui/src/plugin_complement.rs`（冒頭の説明、`Collector`、`MAX_ADDED`、`OPTION_IGNORE_CASE`、`OPTION_BY_FILE`）。`Jack::needs_resident` は `crates/matsu-config/src/plugins/def.rs`
+- MATSU のコード: `crates/matsu-ui/src/plugin_complement.rs`（冒頭の説明、`Collector`、`MAX_ADDED`、`OPTION_IGNORE_CASE`、`OPTION_BY_FILE`）。`Jack::needs_resident` は `crates/matsu-config/src/plugins/def.rs`、`crates/matsu-commands/src/text/complete.rs`（`same_char`）
 - タイプ別設定: `crates/matsu-ui/src/type_settings/pages/support.rs` の `hokan_types`
 - 補完のキー: `crates/matsu-commands/src/sakura/key_bindings.rs`（`F_HOKAN` は `Ctrl+Space` と `Ctrl+/`）
 - 試験: `crates/matsu-ui/src/plugin_complement/tests.rs`

@@ -1,4 +1,4 @@
-<!-- ja: b86733eb18f40898 -->
+<!-- ja: 7d19630f71e9e65a -->
 # Common Settings: Plugin
 
 Sets whether plugins are used, and manages the list of plugins. What plugins are is described in the chapter "Plugins and Scripting Languages" (ADR-0026).
@@ -47,6 +47,6 @@ When `plugins` already has a folder with the same name, or the list already has 
 - MATSU Editor reads ZIP files itself and does not rely on the ZIP folders of the OS as SAKURA Editor does. In return, it checks the contents with the rules above. SAKURA Editor does not check them.
 - A plugin added from a ZIP file does not run either until you enable it (adding and enabling are separate).
 - The ReadMe opens in a new read-only window of this program, which does not start itself again as SAKURA Editor does (the encoding is detected automatically). It does not depend on the profile (`-PROF=`) or on the tab settings. Even when the ReadMe is already open, it opens read-only in a new window.
-- The dialog for the options of a plugin does not have a ReadMe button yet.
+- The dialog for the options of a plugin has a **ReadMe** button too. It can be used only when the plugin has a ReadMe file.
 
 The commands of the enabled plugins are listed in the category **Plugin** of the pages **Main Menu**, **Toolbar**, **Key Assignment** and **Custom Menu**.

@@ -2,7 +2,7 @@
 
 MATSU Editor（マツエディタ）は、サクラエディタの操作感を macOS・Windows・Linux で使えるようにしたテキストエディタです。Rust で書かれていて、MIT License と Apache License 2.0 のどちらかを選んで使えます。
 
-サクラエディタとは別のプロジェクトです。サクラエディタのソースとヘルプ（zlib License）を、仕様の参考にしています。
+サクラエディタとは別のプロジェクトです。サクラエディタのソース（zlib License）とヘルプ（GNU Free Documentation License）を、仕様の参考にしています。ヘルプの文章は、写していません。
 
 ## 何ができるか
 
@@ -38,6 +38,7 @@ MATSU Editor だけの機能もあります。たとえば、シェルのタブ�
 ## 根拠
 
 - 製品の説明: `README.md`、`docs/roadmap.md`、`docs/adr/0003-language-and-license.md`
+- サクラエディタのヘルプのライセンス: `docs/adr/0031-help.md`
 - 設定の書式: `docs/adr/0010-sakura-compatible-settings.md`
 - 配布の形: `docs/release.md` の「アセットの名前」
 - 名前の決まり: `docs/adr/0021-rename-to-matsu.md`

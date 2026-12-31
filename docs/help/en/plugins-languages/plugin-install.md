@@ -1,4 +1,4 @@
-<!-- ja: 5a9a135ba96feb3c -->
+<!-- ja: 6793e3448a7812b6 -->
 # Installing a Plugin
 
 You put a plugin in place as a whole folder, add it on the **Plugin** page of **Common Settings**, and enable it. The buttons and the list are explained on the page "Common Settings: Plugin" in the chapter "Commands: Options (Common Settings)". This page explains where to put the folder, the confirmation when you enable a plugin, and the detection of changes.

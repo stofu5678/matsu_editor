@@ -55,7 +55,7 @@
 
 基本、テキスト、C/C++、HTML、PL/SQL、COBOL、Java、アセンブラ、AWK、MS-DOSバッチファイル、Pascal、TeX、Perl、Python、Visual Basic、リッチテキスト、設定ファイル
 
-MATSU Editor は、サクラエディタにない次のタイプを足しています。設定ファイルが自分のタイプに使っていない 17 番より後の番号に、この順で入ります（空きが足りなければ、入らないタイプがあります）。
+MATSU Editor は、サクラエディタにない次のタイプを足しています。17 番から後の、設定ファイルが自分のタイプに使っていない番号に、この順で入ります（空きが足りなければ、入らないタイプがあります）。
 
 JavaScript、TypeScript、JSON、CSS、Markdown、Rust、Go、Ruby、シェルスクリプト、YAML、SQL、MySQL、PostgreSQL、SQL Server、SQLite、BigQuery
 
@@ -84,6 +84,6 @@ MATSU Editor が使わない機能の部品は、灰色で表示します。フ�
 ## 根拠
 
 - サクラのソース: `sakura_core/typeprop/CPropTypes.cpp`（`DoPropertySheet`、`TypePropSheetInfoList`）、`sakura_core/CEditApp.cpp` の `OpenPropertySheetTypes`、`sakura_core/cmd/CViewCommander_Settings.cpp` の `Command_OPTION_TYPE`、`sakura_core/env/CDocTypeManager.cpp` の `GetDocumentTypeOfPath`、`sakura_core/env/CShareData_IO.cpp` の `ShareData_IO_Type_One`
-- MATSU のコード: `crates/matsu-ui/src/type_settings/mod.rs`（`open`、`commit`、`PAGE_TITLES`、`page`）、`crates/matsu-ui/src/ui_commands/settings/option_type.rs`、`type_screen.rs` ほか `type_*.rs`、`crates/matsu-config/src/settings/doc_types.rs`（`type_index_for_file_name`）、`crates/matsu-config/src/settings/types.rs`（`read_over`）、`crates/matsu-config/src/settings/builtin_types.rs`、`crates/matsu-config/src/settings/extra_types.rs`、`crates/matsu-ui/src/doc_types/mod.rs`（`follow_file_name`）
+- MATSU のコード: `crates/matsu-ui/src/type_settings/mod.rs`（`open`、`commit`、`PAGE_TITLES`、`page`）、`crates/matsu-ui/src/ui_commands/settings/option_type.rs`、`type_screen.rs` ほか `type_*.rs`、`crates/matsu-config/src/settings/doc_types.rs`（`type_index_for_file_name`）、`crates/matsu-config/src/settings/types.rs`（`read_over`）、`crates/matsu-config/src/settings/builtin_types.rs`、`crates/matsu-config/src/settings/extra_types.rs`、`crates/matsu-ui/src/doc_types/mod.rs`（`follow_file_name`）、`crates/matsu-config/src/settings/doc_types.rs`（`is_unused_slot`。足したタイプの番号）
 - 試験: `crates/matsu-ui/src/type_settings/tests.rs`、`crates/matsu-config/src/settings/doc_types.rs` と `extra_types.rs` の試験
 - `docs/adr/0017-extra-document-types.md`（MATSU 独自のタイプ）、`docs/sakura-gaps.md` の「タイプ別設定」の行

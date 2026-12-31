@@ -1,4 +1,4 @@
-<!-- ja: 60f0a388cb98479a -->
+<!-- ja: 3a11921067129bcb -->
 # Common Settings
 
 Changes the settings that all windows share, in one dialog.
@@ -26,7 +26,7 @@ The parts of settings that MATSU Editor does not use are shown in gray, with "(n
 
 ## Functions that open a page directly
 
-Each page has a function that opens it. These functions are not in the menus.
+Each page except **Shell** has a function that opens it. The functions that begin with `F_OPTION_` are not in the menus. `F_ONELINER_SETTINGS` and `F_AI_SETTINGS` are in the submenus **One-liner** and **Generative AI** of **Tool**.
 
 | Function name | Page that opens |
 |---|---|
@@ -49,8 +49,7 @@ Each page has a function that opens it. These functions are not in the menus.
 | `F_OPTION_MACRO` | Macro |
 | `F_OPTION_PLUGIN` | Plugin |
 | `F_ONELINER_SETTINGS` (only in MATSU Editor) | One-liner |
-
-The **Generative AI** page is opened by `F_AI_SETTINGS` (only in MATSU Editor). No function opens the **Shell** page directly.
+| `F_AI_SETTINGS` (only in MATSU Editor) | Generative AI |
 
 ## Differences from SAKURA Editor
 
