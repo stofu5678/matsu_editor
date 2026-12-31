@@ -36,6 +36,6 @@ The other functions are described in the chapters they belong to. The table belo
 | Page | What it does |
 |---|---|
 | [Run External Command](exec-command.md) | Runs a command and puts its output into the document or the Output Window. It can also pass the document to the standard input |
-| [Running External Commands from a Macro (ExecCommand)](exec-command-macro.md) | Runs a command without showing the dialog. The options are passed as a sum of numbers |
+| [Running External Commands from a Macro (ExecCommand)](exec-command-macro.md) | Runs a command without showing the dialog. The options are passed as one number, the sum of their values |
 | [Input Completion](complete.md) | Completes the word before the cursor from a list of candidates |
 | [Custom Menu](custom-menu.md) | Opens your own menu of the functions you like, with a key or the mouse |

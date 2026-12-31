@@ -71,7 +71,7 @@ MATSU Editor starts the command and returns at once. It does not wait for the en
   Program's Exit Code: 0
   ```
 
-  When you stopped the command, there is also the line "Stopped.".
+  When you stopped the command, there is also the line "Stopped."
 
 ### When the output goes into the document
 
@@ -106,7 +106,7 @@ When the command cannot be started, a box shows "Failed to run the command." wit
 
 ## What is remembered
 
-The commands and folders that you ran go into the history.
+The commands that you ran, and the folders that you ran them in, go into the history.
 
 - There are up to 32 of each, newest first. The same entry is kept only once.
 - A command can have up to 1023 characters (UTF-16 units) and a folder up to 259. Longer ones are not remembered. Empty ones are not remembered either.

@@ -33,4 +33,4 @@ The default list is `DEFAULT_HEADING_MARKS` of `matsu-outline`.
 |---|---|---|
 | `szInyouKigou` | `> ` (greater-than sign and a space) | The characters that **Copy Selected Lines as Quotation** (`F_COPYLINESASPASSAGE`) puts at the start of each line |
 
-`F_SET_QUOTESTRING` changes the quotation character only for this run of the program. That value is not shown in the dialog, and OK does not write it back.
+`F_SET_QUOTESTRING` changes the quotation character only for this run of the program. The dialog shows that value. **OK** does not return it to the earlier one, but saves it in the settings file.

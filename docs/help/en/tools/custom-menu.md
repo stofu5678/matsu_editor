@@ -52,7 +52,7 @@ One menu can have up to 48 items. Each item is one of these.
 
 - A function. Its name is the same as in the menus and in **Command List**. When a key is assigned, it is shown to the right of the name.
 - A separator.
-- Another custom menu. When **Display as Sub Menu** is on for that menu, it becomes a submenu. Otherwise it is a normal item that opens that menu when you choose it. It is also a normal item when the same menu is already open around it.
+- Another custom menu. When **Display as Sub Menu** is on for that menu, it becomes a submenu. Otherwise it is a normal item that opens that menu when you choose it. It is also a normal item when it would open a menu that it is already inside.
 - A list that is filled in when the menu opens, such as the recent files, the registered macros or the custom menus. When it has nothing to show, "(None)" is shown in gray.
 - **One-liner** (only in MATSU Editor). A submenu with the list of the registered one-liners, **Enter a One-liner and Run...** and **One-liner Settings...**.
 - **Generative AI** (only in MATSU Editor; function `F_AI_PROMPT_LIST`). A submenu with **Send as it is** (a submenu that lists the registered destinations), **Send with Instructions...**, a separator, **Show AI Log** and **Generative AI Settings...**. What they do is described in [Sending to Generative AI](../matsu-only/ai-send.md#menu).

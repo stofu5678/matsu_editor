@@ -20,7 +20,7 @@ When you press OK, `[KeyWords]` and the set numbers in the file type settings ar
 
 | Part | Behavior |
 |---|---|
-| List of keywords | The words of the chosen set, in the order of the case rule of the set |
+| List of keywords | The words of the chosen set, sorted according to the case rule of the set |
 | Enter a keyword | The field for a word. Clicking a word in the list puts it into the field |
 | Add, Edit, Del | Adds, replaces or deletes with the word in the field |
 | Clean Up | Sorts the words and removes duplicates |

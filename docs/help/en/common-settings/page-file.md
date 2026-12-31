@@ -9,7 +9,7 @@ Sets exclusive control of files, watching for updates, saving, and what happens 
 | Item | Key | Default | Behavior |
 |---|---|---|---|
 | Exclusive | `nFileShareMode` | No Exclusive Mode | Choose **No Exclusive Mode**, **Deny Write Access Mode** or **Deny Read-Write Access Mode**. Keeps other programs from writing, or from reading and writing, the files that are open |
-| Watch for updates | `bCheckFileTimeStamp` | On | Tells you and asks when another program changed the file. It can be chosen only when **Exclusive** is **No Exclusive Mode** |
+| Watch for updates | `bCheckFileTimeStamp` | On | When another program changes the file, MATSU Editor tells you and asks what to do. It can be chosen only when **Exclusive** is **No Exclusive Mode** |
 | Autoload Delay | `nAutoloadDelay` | 0 | How many checks to wait before the file is read again automatically. It can be used only when **Watch for updates** is on |
 | Forbid Editing when Detecting Read-Only | `bUneditableIfUnwritable` | On | Files that cannot be written are opened so that they cannot be edited |
 
@@ -55,7 +55,7 @@ When on, the display of all files (`;*.*`) is added after the extensions of the 
 | Restore bookmarks on file open | `m_bRestoreBookmarks` | On | Brings back the earlier bookmarks |
 | Decode MIME headers on file open | `bAutoMIMEdecode` | Off | Decodes the MIME encoding in the headers of ISO-2022-JP files |
 | Ask if the encoding differs from the last time | `bQueryIfCodeChange` | On | Asks when the encoding is not the one with which the file was opened before |
-| Alert if file does not Exist | `bAlertIfFileNotExist` | Off | Tells you when you try to open a file that does not exist |
+| Alert if file does not Exist | `bAlertIfFileNotExist` | Off | Shows a message when you try to open a file that does not exist |
 | Alert if file is overly large | `bAlertIfLargeFile` | Off | Asks before a file of the size below or larger is opened |
 | Size of the files to alert about (MB) | `nAlertFileSize` | 10 (1 to 2048) | Can be used only when the item above is on |
 | Size of the files to read in parts (MB) | `nHugeFileSizeMB` | 256 (1 to 1000000) | Files of this size or larger are opened by reading them in parts (only in MATSU Editor; see the page "Huge Files") |

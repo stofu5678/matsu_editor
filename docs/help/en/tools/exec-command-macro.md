@@ -1,7 +1,7 @@
 <!-- ja: 9571f7f4230d01bf -->
 # Running External Commands from a Macro (ExecCommand)
 
-Runs an external command from a macro without showing the dialog. It works in the same way as [Run External Command](exec-command.md). The difference is that the options are passed as a sum of numbers, not with the check boxes of the dialog.
+Runs an external command from a macro without showing the dialog. It works in the same way as [Run External Command](exec-command.md). The difference is that the options are passed as one number, the sum of their values, not with the check boxes of the dialog.
 
 - Macro name: `ExecCommand`
 - Function: `F_EXECMD`
@@ -17,14 +17,14 @@ ExecCommand(command, option, folder)
 | Argument | Type | Meaning |
 |---|---|---|
 | command | String | The command line to run. It is required. `$F`, `$$` and so on are replaced as in the dialog |
-| option | Number | The sum of the options. When left out, it is 0 (see the table below) |
+| option | Number | The sum of the option values. When left out, it is 0 (see the table below) |
 | folder | String | The folder to run in. It is used only when `option` contains 0x200. It can be left out |
 
 How to write this in each language is in the chapter "Using Macros".
 
 Without `command`, the macro stops with an error. It is also an error when `option` is not a number, or does not fit into a 32-bit number.
 
-## The sum of option
+## Sum of the option values
 
 | Value | Meaning |
 |---|---|

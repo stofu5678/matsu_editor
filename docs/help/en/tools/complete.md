@@ -23,7 +23,7 @@ Looks for candidates for the unfinished word before the cursor and shows them in
 | 1 | Shows no list and replaces the word with the candidate at once |
 | 2 or more | Shows the list |
 
-When there is no word before the cursor (at the start of a line or right after a space), the status bar shows "There are no completions.".
+When there is no word before the cursor (at the start of a line or right after a space), the status bar shows "There are no completions."
 
 ## Using the list
 
@@ -68,7 +68,7 @@ The candidates are collected in this order. The same word appears only once.
 3. Highlighted keywords
 4. Plugins
 
-Which of these are used, and how uppercase and lowercase are treated, is set **for each type of document** on the **Support** page of the file type settings (in the group **Input Completion**).
+You set which of these are used, and how uppercase and lowercase are treated, **for each type of document** on the **Support** page of the file type settings (in the group **Input Completion**).
 
 | Item | Key in `matsu.ini` | Meaning |
 |---|---|---|
@@ -112,4 +112,4 @@ Running `F_HOKAN` does not record a call of `Complete`. What is recorded is what
 - Typing while the list is open does not call the plugins again. The candidates collected at first are narrowed with the new word.
 - While MATSU Editor waits for a plugin, it does not show the list when there are fewer than two candidates (so that the rules "nothing for none" and "accept at once for one" are applied after the results of the plugin have arrived).
 - At the start of a line, the end of the previous line is not looked at. When the cursor is at the start of a line, there are no candidates.
-- Characters are counted one by one, not in UTF-16 units. To compare without the case, each character is changed to lowercase.
+- Characters are counted one by one, not in UTF-16 units. When uppercase and lowercase are not distinguished, each character is changed to lowercase before the comparison.

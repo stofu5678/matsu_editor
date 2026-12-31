@@ -33,8 +33,8 @@ These fields belong to each row. Put them into the list with **Apply**, together
 | Item | Behavior |
 |---|---|
 | After new/open file | Runs the macro automatically after a new document is made or a file is opened |
-| After changing Type | Runs it after the type of the document changed |
-| Before saving | Runs it before a file is saved |
+| After changing Type | Runs the macro each time after the type of the document changes |
+| Before saving | Runs the macro before a file is saved |
 
 ## When you press OK
 

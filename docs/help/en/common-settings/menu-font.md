@@ -28,7 +28,7 @@ A fixed-width font is one in which characters such as `0`, `i` and `W` have the 
 - Ligatures (such as `fi`) and kerning do not work, because the characters are placed one by one (this is the same in SAKURA Editor)
 - Copying as colored HTML writes tabs as they are and does not name a font (this is the same in SAKURA Editor). The widths of the characters and the lengths of the tabs in the HTML depend on the font of the browser that opens it
 - Shell tabs are drawn with a fixed-width font even when the font of the editor is not fixed-width, to keep the grid of the terminal
-- Printing still places the characters on the grid of columns. When you print with a font that is not fixed-width, the positions of the characters differ from the screen
+- Printing still places the characters on the grid of columns. When you print with a font that is not fixed-width, the positions of the characters differ from those on the screen
 
 ## Differences from SAKURA Editor
 

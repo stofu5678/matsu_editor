@@ -40,7 +40,7 @@ The ZIP file must contain just one folder, the folder of the plugin, with `plugi
 - It is encrypted, is ZIP64 or split into several files, or uses a compression method other than "stored" and "deflate"
 - It is over a size limit: 64 MiB for the ZIP file, 2000 files, 32 MiB for one file, 128 MiB in total, a path depth of 16
 
-When `plugins` already has a folder with the same name, or the list already has a plugin with the same folder, MATSU Editor asks "Do you want to overwrite it?". Overwriting replaces only the files that are in the ZIP file. Files that are not in it stay. The contents are first unpacked into a temporary folder and moved only when everything was taken out correctly, so a broken ZIP file does not leave half of its files behind.
+When `plugins` already has a folder with the same name, or the list already has a plugin with the same folder, MATSU Editor asks "Do you want to overwrite it?". Overwriting replaces only the files that are in the ZIP file. Files that are not in it stay. The contents are first unpacked into a temporary folder and moved only when everything was taken out correctly, so a broken ZIP file does not leave incomplete files behind.
 
 ## Differences from SAKURA Editor
 
