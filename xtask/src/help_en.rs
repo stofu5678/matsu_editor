@@ -10,16 +10,15 @@
 
 use crate::help_links::{self, Lines, Page, options};
 use crate::help_shared::strip_html;
-use pulldown_cmark::{Event, HeadingLevel, Parser, Tag, TagEnd};
+use pulldown_cmark::{CodeBlockKind, Event, HeadingLevel, LinkType, Parser, Tag, TagEnd};
 use std::collections::{HashMap, HashSet};
-use std::ops::Range;
 use std::path::Path;
 
 /// The table of contents, which is no page.
 pub const SUMMARY: &str = "SUMMARY.md";
 
 /// The heading of the section that the English pages leave out: where the statements of the page come from.
-const EVIDENCE: &str = "## 根拠";
+const EVIDENCE: &str = "根拠";
 
 /// The names of keys that the Japanese pages write as Sakura does, and the English ones as the keyboards do.
 const KEYS: [(&str, &str); 4] = [
@@ -46,16 +45,35 @@ fn unix_lines(text: &str) -> String {
 /// The part of a Japanese page that is translated: everything before its evidence section, with one line end.
 fn body(ja: &str) -> String {
     let ja = unix_lines(ja);
-    let mut end = ja.len();
-    let mut start = 0;
-    for line in ja.split_inclusive('\n') {
-        if line.starts_with(EVIDENCE) {
-            end = start;
-            break;
-        }
-        start += line.len();
-    }
+    let end = evidence(&ja).unwrap_or(ja.len());
     format!("{}\n", ja[..end].trim_end())
+}
+
+/// Where the evidence section starts: at the heading of level 2 whose whole text is [`EVIDENCE`].
+fn evidence(ja: &str) -> Option<usize> {
+    let mut heading: Option<(usize, String)> = None;
+    for (event, range) in Parser::new_ext(ja, options()).into_offset_iter() {
+        match event {
+            Event::Start(Tag::Heading {
+                level: HeadingLevel::H2,
+                ..
+            }) => heading = Some((range.start, String::new())),
+            Event::Text(text) | Event::Code(text) => {
+                if let Some((_, heading)) = &mut heading {
+                    heading.push_str(&text);
+                }
+            }
+            Event::End(TagEnd::Heading(_)) => {
+                if let Some((start, text)) = heading.take()
+                    && text.trim() == EVIDENCE
+                {
+                    return Some(start);
+                }
+            }
+            _ => {}
+        }
+    }
+    None
 }
 
 /// The mark of a Japanese page, which changes when the translated part of the page does: FNV-1a (64 bits) of the
@@ -206,15 +224,20 @@ fn has_japanese(text: &str) -> bool {
 }
 
 /// A text for [`has_name`]: in lower case, without quotation marks and the marks of Markdown, which are written
-/// around names and in some of them.
+/// around names and in some of them, and with one space where there are several (some names have columns).
 fn folded(text: &str) -> String {
     text.replace(['*', '`', '"', '“', '”', '\\'], "")
         .to_lowercase()
+        .lines()
+        .map(|line| line.split_whitespace().collect::<Vec<_>>().join(" "))
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 /// Whether a name of the screen is in a text, both [`folded`]: as whole words, of which the last may be a plural.
 fn has_name(text: &str, name: &str) -> bool {
-    let is_word = |c: char| c.is_ascii_alphanumeric();
+    // `_` too: the function `F_FILECLOSE_OPEN` is not the name Open.
+    let is_word = |c: char| c.is_ascii_alphanumeric() || c == '_';
     text.match_indices(name).any(|(at, _)| {
         let after = &text[at + name.len()..];
         let starts = !name.starts_with(char::is_alphanumeric) || !text[..at].ends_with(is_word);
@@ -258,116 +281,153 @@ struct Parts {
     list_items: usize,
     /// The code blocks: their line, and their text after the word that follows the fence.
     blocks: Vec<(u32, String)>,
+    /// The headings, list items, tables and code blocks in the order of the page: the line and what it is.
+    order: Vec<(u32, String)>,
     /// The inline code.
     code: Vec<String>,
-    /// The page as it is written, without code blocks and comments.
+    /// The comments, without their marks.
+    comments: Vec<String>,
+    /// What the reader sees: the text of the page and its code, without comments and the targets of links.
+    visible: String,
+    /// The same without code blocks.
     prose: String,
     /// The same without inline code.
     words: String,
-    /// What the reader sees: the text of the page and its code, without comments and the targets of links.
-    visible: String,
+}
+
+impl Parts {
+    fn say(&mut self, text: &str) {
+        self.visible.push_str(text);
+        self.prose.push_str(text);
+        self.words.push_str(text);
+    }
 }
 
 /// Reads a page as mdBook does.
 fn parts(source: &str) -> Parts {
     let lines = Lines::new(source);
     let mut parts = Parts::default();
-    // What is not prose, and the inline code, in the order of the page.
-    let mut not_prose: Vec<Range<usize>> = Vec::new();
-    let mut inline: Vec<Range<usize>> = Vec::new();
     let mut in_block = false;
+    // The address in `<https://...>` is the target of the link too, not words of the page.
+    let mut in_address = false;
+    // The lists around the place: whether each has numbers.
+    let mut lists: Vec<bool> = Vec::new();
     for (event, range) in Parser::new_ext(source, options()).into_offset_iter() {
+        let line = lines.of(range.start);
         match event {
             Event::Start(Tag::Heading { level, id, .. }) => {
                 parts.headings.push(level);
+                parts.order.push((line, format!("a heading {level}")));
                 parts
                     .ids
                     .extend(id.filter(|id| id.is_ascii()).map(|id| id.to_string()));
             }
-            Event::Start(Tag::TableHead | Tag::TableRow) => parts.table_rows += 1,
-            Event::Start(Tag::Item) => parts.list_items += 1,
-            Event::End(
-                TagEnd::Emphasis
-                | TagEnd::Strong
-                | TagEnd::Strikethrough
-                | TagEnd::Link
-                | TagEnd::Image,
-            ) => {}
+            Event::Start(Tag::Table(columns)) => {
+                let what = format!("a table with {} columns", columns.len());
+                parts.order.push((line, what));
+            }
+            Event::Start(Tag::TableHead | Tag::TableRow) => {
+                parts.table_rows += 1;
+                parts.order.push((line, "a row of a table".into()));
+            }
+            Event::Start(Tag::List(first)) => lists.push(first.is_some()),
+            Event::Start(Tag::Item) => {
+                parts.list_items += 1;
+                let kind = if lists.last() == Some(&true) {
+                    "a numbered item"
+                } else {
+                    "a list item"
+                };
+                let what = format!("{kind} at depth {}", lists.len());
+                parts.order.push((line, what));
+            }
             Event::Start(Tag::CodeBlock(kind)) => {
                 let info = match kind {
-                    pulldown_cmark::CodeBlockKind::Fenced(info) => info.to_string(),
-                    pulldown_cmark::CodeBlockKind::Indented => String::new(),
+                    CodeBlockKind::Fenced(info) => info.to_string(),
+                    CodeBlockKind::Indented => String::new(),
                 };
-                parts
-                    .blocks
-                    .push((lines.of(range.start), format!("{info}\n")));
-                not_prose.push(range);
+                parts.blocks.push((line, format!("{info}\n")));
+                parts.order.push((line, "a code block".into()));
                 in_block = true;
             }
+            Event::Start(Tag::Link {
+                link_type: LinkType::Autolink | LinkType::Email,
+                ..
+            }) => in_address = true,
+            Event::End(TagEnd::Link) => in_address = false,
+            Event::End(
+                TagEnd::Emphasis | TagEnd::Strong | TagEnd::Strikethrough | TagEnd::Image,
+            ) => {}
             Event::End(end) => {
                 in_block &= end != TagEnd::CodeBlock;
-                parts.visible.push('\n');
+                if matches!(end, TagEnd::List(_)) {
+                    lists.pop();
+                }
+                parts.say("\n");
             }
             Event::Text(text) => {
-                parts.visible.push_str(&text);
                 if let (true, Some((_, block))) = (in_block, parts.blocks.last_mut()) {
                     block.push_str(&text);
+                    parts.visible.push_str(&text);
+                } else if !in_address {
+                    parts.say(&text);
                 }
             }
-            Event::SoftBreak | Event::HardBreak => parts.visible.push(' '),
+            // The reader sees a space, but the line of an include ends here ([`without_includes`]).
+            Event::SoftBreak | Event::HardBreak => {
+                let line = parts.prose.lines().next_back().unwrap_or("");
+                parts.say(if is_include(line) { "\n" } else { " " });
+            }
             Event::Code(text) => {
                 parts.visible.push_str(&text);
+                parts.prose.push_str(&text);
+                parts.words.push(' ');
                 parts.code.push(text.to_string());
-                inline.push(range);
             }
-            // Raw HTML can hold text; only the comments in it are left out.
+            // Raw HTML can hold text; the comments in it are kept apart.
             Event::Start(Tag::HtmlBlock) => {
-                let text = strip_html(&source[range.clone()]);
-                parts.visible.extend(text.into_iter().map(|(c, _)| c));
-                not_prose.extend(comments(source, range));
+                let html = &source[range];
+                let text: String = strip_html(html).into_iter().map(|(c, _)| c).collect();
+                parts.say(&text);
+                parts.comments.extend(comments(html));
             }
-            Event::InlineHtml(_) => not_prose.extend(comments(source, range)),
+            Event::InlineHtml(html) => parts.comments.extend(comments(&html)),
             _ => {}
         }
     }
-    parts.prose = without(source, &not_prose);
-    not_prose.extend(inline);
-    not_prose.sort_by_key(|range| range.start);
-    parts.words = without(source, &not_prose);
+    parts.visible = without_includes(&parts.visible);
+    parts.prose = without_includes(&parts.prose);
     parts
 }
 
-/// The comments inside a range of a page.
-fn comments(source: &str, range: Range<usize>) -> Vec<Range<usize>> {
-    let mut out = Vec::new();
-    let mut at = range.start;
-    while let Some(open) = source[at..range.end].find("<!--") {
-        let start = at + open;
-        at = source[start..range.end]
-            .find("-->")
-            .map_or(range.end, |close| start + close + 3);
-        out.push(start..at);
-    }
-    out
+/// The comments in a piece of raw HTML, without their marks.
+fn comments(html: &str) -> impl Iterator<Item = String> + '_ {
+    html.split("<!--")
+        .skip(1)
+        .filter_map(|rest| Some(rest.split_once("-->")?.0.trim().into()))
 }
 
-/// The text without some ranges of it, which are in order and do not overlap.
-fn without(text: &str, ranges: &[Range<usize>]) -> String {
-    let mut out = String::new();
-    let mut at = 0;
-    for range in ranges {
-        out.push_str(&text[at..range.start]);
-        at = range.end;
-    }
-    out.push_str(&text[at..]);
-    out
+fn is_include(line: &str) -> bool {
+    line.trim_start().starts_with("{{#")
 }
 
-/// The files that the links of a page go to, sorted. The anchors are left out, because they are made from headings.
+/// The text without the lines that mdBook replaces by a file (`{{#include ...}}`): the reader does not see the path.
+fn without_includes(text: &str) -> String {
+    text.lines()
+        .filter(|line| !is_include(line))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// The files that the links of a page go to, sorted. Of an anchor only the `#` is kept, because it is made from the
+/// words of a heading.
 fn link_files(source: &str) -> Vec<String> {
     let mut files: Vec<String> = help_links::links(source)
         .into_iter()
-        .map(|(_, target)| target.split('#').next().unwrap_or("").into())
+        .map(|(_, target)| match target.split_once('#') {
+            Some((file, _)) => format!("{file}#"),
+            None => target,
+        })
         .collect();
     files.sort();
     files
@@ -389,11 +449,11 @@ fn missing_from<'a>(list: &'a [String], other: &[String]) -> Vec<&'a str> {
 }
 
 /// The words that the page says are no names of the screen, though the screen has a text with the same letters:
-/// `<!-- not a name: 数, 前へ -->`.
-fn not_names(en: &str) -> HashSet<&str> {
-    en.lines()
-        .find_map(|line| line.strip_prefix("<!-- not a name: ")?.strip_suffix(" -->"))
-        .into_iter()
+/// the comment `<!-- not a name: 数, 前へ -->`.
+fn not_names(comments: &[String]) -> HashSet<&str> {
+    comments
+        .iter()
+        .filter_map(|comment| comment.strip_prefix("not a name:"))
         .flat_map(|list| list.split(','))
         .map(str::trim)
         .collect()
@@ -461,9 +521,30 @@ fn check_page(ja: &Page, en: &Page, names: &ScreenNames, found: &mut Found) {
             say(format!("{what}: {in_ja} in Japanese, {in_en} in English"));
         }
     }
+    // The order is worth a line only when the numbers are the same: else the first difference follows from them.
+    if pj.headings.len() == pe.headings.len()
+        && pj.table_rows == pe.table_rows
+        && pj.list_items == pe.list_items
+        && pj.blocks.len() == pe.blocks.len()
+        && let Some(((_, in_ja), (line, in_en))) =
+            pj.order.iter().zip(&pe.order).find(|(j, e)| j.1 != e.1)
+        && pj.headings == pe.headings
+    {
+        say(format!(
+            "the order or the depth differs from line {line}: {in_en}, in Japanese it is {in_ja}"
+        ));
+    }
     for ((_, in_ja), (line, in_en)) in pj.blocks.iter().zip(&pe.blocks) {
-        // A block with Japanese in it may be translated.
-        if in_ja != in_en && !has_japanese(in_ja) {
+        // The lines with Japanese in them may be translated.
+        let same = if has_japanese(in_ja) {
+            let lines: HashSet<&str> = in_en.lines().map(str::trim).collect();
+            in_ja
+                .lines()
+                .all(|line| has_japanese(line) || lines.contains(line.trim()))
+        } else {
+            in_ja == in_en
+        };
+        if !same {
             say(format!(
                 "the code block at line {line} is not the one of the Japanese page"
             ));
@@ -508,7 +589,7 @@ fn check_page(ja: &Page, en: &Page, names: &ScreenNames, found: &mut Found) {
     }
 
     let text = folded(&pe.visible);
-    let not_names = not_names(&source);
+    let not_names = not_names(&pe.comments);
     let mut seen = HashSet::new();
     for quote in quoted(&pj.prose) {
         let name = plain_label(quote);
@@ -688,8 +769,8 @@ mod tests {
     fn names() -> ScreenNames {
         let mut names = ScreenNames(HashMap::new());
         names.add(
-            "# comment\nfind = 検索(&F)...\nfind-title = 検索\nsave = 保存(&S)\nnumber = 数\nno = 保存しない(N)\nlong =\n    一行目\n    二行目\n",
-            "# comment\nfind = &Find...\nfind-title = Search\nsave = &Save\nnumber = Count\nno = Don't save(N)\nlong =\n    One\n    Two\n",
+            "# comment\nfind = 検索(&F)...\nfind-title = 検索\nsave = 保存(&S)\nnumber = 数\nno = 保存しない(N)\nall = 全部を保存\nlong =\n    一行目\n    二行目\n",
+            "# comment\nfind = &Find...\nfind-title = Search\nsave = &Save\nnumber = Count\nno = Don't save(N)\nall = Save  All\nlong =\n    One\n    Two\n",
         );
         names
     }
@@ -728,6 +809,24 @@ mod tests {
         assert_eq!(mark(page), mark("# 題\n\n文。\n\n## 根拠\n\n- 試験\n"));
         assert_eq!(mark(page), mark("# 題\n\n文。  \n\n\n"));
         assert_ne!(mark(page), mark("# 題\n\n別の文。\n"));
+    }
+
+    #[test]
+    fn only_the_heading_of_the_evidence_ends_the_page() {
+        for (end, rest) in [
+            ("## 根拠の確認方法\n", "## How to check\n"),
+            ("```\n## 根拠\n```\n", "```\n## 根拠\n```\n"),
+            ("### 根拠\n", "### Evidence\n"),
+        ] {
+            let page = |more: &str| format!("# 題\n\n{end}\n{more}");
+            assert_ne!(mark(&page("")), mark(&page("`x`\n")), "{end}");
+            let found = compare(&page("`x`\n"), &format!("# Title\n\n{rest}")).problems;
+            assert!(
+                found.iter().any(|p| p.contains("`x` is missing")),
+                "{found:?}"
+            );
+        }
+        assert_eq!(mark("# 題\n"), mark("# 題\n\n## 根拠 {#why}\n\n`x`\n"));
     }
 
     #[test]
@@ -778,6 +877,27 @@ mod tests {
     }
 
     #[test]
+    fn another_order_depth_or_kind_is_caught() {
+        for (ja, en) in [
+            ("- あ\n  - い\n", "- a\n- b\n"),
+            ("- あ\n\n## 例\n", "## Example\n\n- a\n"),
+            ("1. あ\n", "- a\n"),
+            ("| あ | い |\n|---|---|\n", "| a |\n|---|\n"),
+        ] {
+            assert_problem(ja, en, "the order or the depth differs from line");
+        }
+    }
+
+    #[test]
+    fn a_lost_anchor_is_caught() {
+        assert_problem(
+            "[あ](b.md#い)\n",
+            "[a](b.md)\n",
+            "only in Japanese [\"b.md#\"]",
+        );
+    }
+
+    #[test]
     fn a_link_that_is_there_only_once_is_caught() {
         assert_problem(
             "[あ](b.md) [い](b.md)\n",
@@ -794,6 +914,11 @@ mod tests {
             "the code block at line 4",
         );
         assert_problem("```\na → b\n```\n", "```\na → c\n```\n", "the code block");
+        assert_problem(
+            "```\n# 一覧\nls\n```\n",
+            "```\n# List\nps\n```\n",
+            "the code block",
+        );
         assert_fine("```\n# 一覧\nls\n```\n", "```\n# List\nls\n```\n");
     }
 
@@ -823,6 +948,9 @@ mod tests {
         assert_fine("「検索」\n", "**Find**\n");
         assert_fine("「検索」\n", "**Search**\n");
         assert_problem("「検索」\n", "**Look**\n", "Find / Search");
+        // The marks of Markdown in the quotation do not hide the name.
+        assert_problem("「**保存**」\n", "**Store**\n", "Save");
+        assert_problem("「[保存](a.md)」\n", "[Store](a.md)\n", "Save");
         // Not a text of the screen, or not a quote of the page.
         assert_fine("「言葉」\n", "A word\n");
         assert_fine("<!-- 「保存」 -->\n文\n", "Text\n");
@@ -833,6 +961,16 @@ mod tests {
         assert_problem("[「検索」](search.md)\n", "[Look](search.md)\n", "Search");
         assert_problem("「保存」\n", "Store <!-- Save -->\n", "Save");
         assert_problem("「保存」\n", "<!-- Save -->\n\nStore\n", "Save");
+        assert_problem(
+            "「保存」 <https://x.y/save>\n",
+            "<https://x.y/save>\n",
+            "Save",
+        );
+        assert_problem(
+            "```\n{{#include save.lua}}\n```\n\n「保存」\n",
+            "```\n{{#include save.lua}}\n```\n\nIt\n",
+            "Save",
+        );
         assert_fine("[「検索」](a.md)\n", "[Search](a.md)\n");
         assert_fine("`あ` 「保存」\n", "`Save`\n");
         assert_fine("```\nあ\n```\n\n「保存」\n", "```\nSave\n```\n\nIt\n");
@@ -841,14 +979,22 @@ mod tests {
     #[test]
     fn a_name_is_whole_words() {
         assert_problem("「検索」\n", "**research** and findings\n", "Search");
+        assert_problem("「検索」\n", "`F_SEARCH_NEXT` `F_FIND`\n", "Search");
         assert_fine("「検索」\n", "Several SEARCHES\n");
         assert_fine("「保存」\n", "Two saves.\n");
+        assert_fine("「全部を保存」\n", "**Save\nAll**\n");
+        assert_problem("- 「全部を保存」\n- あ\n", "- Save\n- All\n", "Save  All");
     }
 
     #[test]
     fn a_word_that_is_no_name_can_be_left_out() {
         assert_problem("「数」\n", "A number\n", "<!-- not a name: 数 -->");
         assert_fine("「数」\n", "<!-- not a name: 前へ, 数 -->\n\nA number\n");
+        assert_problem(
+            "「数」\n\n```\nあ\n```\n",
+            "A number\n\n```\n<!-- not a name: 数 -->\n```\n",
+            "Count",
+        );
     }
 
     #[test]
