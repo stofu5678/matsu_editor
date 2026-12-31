@@ -5,8 +5,8 @@
 //!   clone of <https://github.com/sakura-editor/sakura> (`macro_functions.rs` comes from
 //!   `macro_table.rs`), and the Japanese names of the functions, `crates/matsu-i18n/locales/ja/commands.ftl`.
 //!
-//! - `help-check [--sakura <path>]`: the checks of the help in `docs/help/` (links, and no text shared with
-//!   Sakura's GFDL help; ADR-0031). See `help_check.rs`.
+//! - `help-check [--sakura <path>]`: the checks of the help in `docs/help/` (links, no text shared with
+//!   Sakura's GFDL help, and the English pages against the Japanese ones; ADR-0031, ADR-0037). See `help_check.rs`.
 //!
 //! - `names-check`: the old product name (before MATSU) is only where the allow-list says (ADR-0021). See
 //!   `names_check.rs`.
@@ -22,6 +22,7 @@
 #[cfg(windows)]
 mod bestfit;
 mod help_check;
+mod help_en;
 mod help_links;
 mod help_shared;
 mod macro_table;
