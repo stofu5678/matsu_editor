@@ -31,8 +31,7 @@ MATSU Editor は、サクラエディタの設定ファイルを読みも書き�
 | 日本語、英語、簡体字中国語、フランス語、スペイン語、韓国語、ブラジルのポルトガル語、ドイツ語のほかの表示言語 | まだありません。この 8 つは、共通設定の「ウィンドウ」で選べます |
 | ダークモード | 設定の部品は灰色です |
 | 共通設定のうち、灰色の部品 | 効きません（灰色で表示します） |
-| ベストフィット表 | 使いません。変換できない文字は `?` になります |
-| コマンドラインの `-GROUP=` `-DEBUGMODE` | 受け付けて無視します。`-DEBUGMODE` は、文書のタイプだけを `output` にします |
+| コマンドラインの `-GROUP=` `-DEBUGMODE` | 受け付けて無視します |
 | ダイアログのヘルプボタン | 一部のダイアログにありません |
 
 このほか、サクラエディタの機能で、まだ入っていないものが残っています。詳しくは、機能台帳を見てください。
@@ -87,6 +86,6 @@ MATSU Editor は、サクラエディタの設定ファイルを読みも書き�
 - マクロの言語: `docs/adr/0007-macros-and-plugins.md`、`docs/adr/0025-script-languages.md`。サクラエディタ側は `sakura_core/macro/CWSHManager.cpp`
 - Migemo: `crates/matsu-ui/src/search/migemo.rs`、`crates/matsu-platform/src/migemo/`
 - ファイルの関連付け: `crates/matsu-ui/src/doc_types/list_assoc.rs`、`docs/sakura-gaps.md`
-- コマンドライン: `crates/matsu-ui/src/command_line.rs`
+- コマンドライン: `crates/matsu-ui/src/command_line.rs`、`crates/matsu-ui/src/file_ops/start_options.rs`
 - プラグイン: `docs/adr/0026-resident-plugins.md`、`docs/sakura-gaps.md` の「プラグイン」
 - サクラエディタの不具合を直したもの: `docs/sakura-gaps.md` の「サクラとの違いのうち、わざと合わせないもの」（`savecode-sjis-crlf-to-cp1200`）、`CLAUDE.md` の判断の型 A

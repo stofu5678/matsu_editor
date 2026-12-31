@@ -1,4 +1,4 @@
-<!-- ja: 41d99adac9ec17de -->
+<!-- ja: b1f415a12e554894 -->
 # Differences from SAKURA Editor
 
 MATSU Editor aims to feel like SAKURA Editor. Even so, there are some differences. The list of functions and of what is still missing is kept in `docs/sakura-gaps.md` (the list of differences, in Japanese). This page is a summary of it.
@@ -32,8 +32,7 @@ The following features are missing in the current MATSU Editor or work only in p
 | Display languages other than Japanese, English, Simplified Chinese, French, Spanish, Korean, Brazilian Portuguese and German | Not available yet. You can choose one of these 8 on the **Window** page of the common settings |
 | Dark mode | The setting is gray |
 | Gray items in the common settings | They have no effect (they are shown in gray) |
-| Best-fit tables | Not used. Characters that cannot be converted become `?` |
-| `-GROUP=` and `-DEBUGMODE` on the command line | Accepted and ignored, except that `-DEBUGMODE` sets the file type to `output` |
+| `-GROUP=` and `-DEBUGMODE` on the command line | Accepted and ignored |
 | Help buttons of dialogs | Some dialogs do not have one |
 
 Some other functions of SAKURA Editor are missing too. See the list of differences for the details.

@@ -1,4 +1,4 @@
-<!-- ja: 5a4390621464cfa4 -->
+<!-- ja: 37dce9179083531f -->
 # Command Line Options
 
 These are the options that you can give when you start MATSU Editor. You write them in the same way as the options of SAKURA Editor (`-X=`, `-GREPMODE` and so on).
@@ -45,7 +45,7 @@ matsu [--separate-process] [options of SAKURA Editor] [--] [file...]
 - In a start that opens an empty document, `-TYPE=`, `-CODE=` and `-R` apply to that document. When `-CODE=` is the same as the default encoding of the document type, the settings of the type are used. If it is different, the document has that encoding, the default BOM for it, and CR LF as the line ending.
 - Write a response file in UTF-8 (with BOM) or Shift_JIS. Its contents are split at spaces and read as further arguments of the same start. The lines of the file are joined with nothing between them.
 - When there is neither `-PROFMGR` nor `-PROF=`, the profile is decided by the default in `matsu_prof.ini` next to the settings file (`CDlgProfileMgr::TrySelectProfile` of SAKURA Editor). When the file does not exist, it starts with the profile without a name. When the default is not set (`nDefaultIndex` is -1 or greater than the number of names), the Profile Manager opens.
-- A Grep that writes its result to the standard output (`-GOPT=U`) uses no screen, so it runs with the profile without a name and does not open the Profile Manager (it does when there is `-PROFMGR`).
+- A Grep that writes its result to the standard output (`-GOPT=U`) uses no screen, so when the default is not set, it runs with the profile without a name and does not open the Profile Manager (it does when there is `-PROFMGR`).
 - The name of `-PROF=` is ignored when it has a folder separator, a drive, `.`, `..`, a control character or any of `/ \ : * ? " < > |`, or when it has 260 characters or more.
 
 ### Numbers of the encodings (`-CODE=` `-GCODE=`)
@@ -120,7 +120,7 @@ These options are read, and then nothing is done with them.
 |---|---|
 | `-NOWIN` | In SAKURA Editor, it starts a process that is only in the tray. MATSU Editor has neither a tray nor a resident process, and a start without a window would be a process that you can neither see nor end. It opens a window like any other start |
 | `-GROUP=` | In SAKURA Editor, it is an internal arrangement to pass the number of the tab group to the child processes that SAKURA Editor itself starts. In MATSU Editor, a group is a window, it has no number, and one process makes them all |
-| `-DEBUGMODE` | There is no window that shows `OutputDebugString` (the debug output of Windows). Only the type of the document becomes `output` |
+| `-DEBUGMODE` | There is no window that shows `OutputDebugString` (the debug output of Windows) |
 | `H` `X` of `-GOPT=` | The header is always written. The current folder is not changed |
 
 ## Differences from SAKURA Editor

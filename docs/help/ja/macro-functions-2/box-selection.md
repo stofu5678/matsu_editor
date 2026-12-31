@@ -5,7 +5,7 @@
 ## 矩形を広げる移動の決まり
 
 - 矩形選択が始まっていないときは、動く前に、キャレットの位置で矩形選択を始めます。ふつうの選択があるときは、それを解除します。
-- 始めた矩形選択をロックするかどうかは、下の「ロックの指定」で決まります。ロックした矩形は、矩形選択を解除する操作（ロックなしの移動など）が来るまで、移動のたびに広がります。矩形選択のまま文字を入力しても、矩形とそのロックは残ります（矩形は、入力した文字の幅だけ右へ動きます）。
+- 始めた矩形選択をロックするかどうかは、下の「ロックの指定」で決まります。ロックした矩形は、矩形選択を解除する操作（ロックなしの移動など）が来るまで、移動のたびに広がります。矩形選択のまま文字を入力しても、矩形とそのロックは残ります（矩形は、入力した文字の幅だけ右へ動きます）。ただし、`BeginBoxSelect` のあと、まだ動かないうちに入力すると、ロックは外れます。
 - 最後の整数の引数は「ロックの指定」です。0 か省略は、共通設定の「矩形選択移動で選択をロックする」（既定はオン）に従います。1 はロックし、2 はロックしません。MATSU Editor も、サクラと同じように読みます。効くのは、その移動が矩形選択を始めるときだけです。すでに始まっている矩形選択は、始めたときのロックのままです。
 - サクラは、等幅フォントでない表示では矩形選択を使えません。MATSU Editor は、等幅でない書体でも矩形選択を使えます（矩形の幅は、文字の幅で数えた横の位置です）。
 
@@ -46,7 +46,7 @@
 - サクラ: `sakura_core/cmd/CViewCommander.cpp`（`HandleCommand` の `F_*_BOX` の行、`Sub_BoxSelectLock`）、`sakura_core/cmd/CViewCommander_Select.cpp`（`Command_BEGIN_BOXSELECT`）
 - MATSU のコード（`crates/matsu-commands/src/`）:
   - `commands/box_select/*.rs`（各ファイルの先頭のコメント）
-  - `context/boxsel.rs`（`BoxLock`、`ensure_box`、`begin_box`）
+  - `context/boxsel.rs`（`BoxLock`、`ensure_box`、`begin_box`）、`context/box_edit.rs`（`insert_in_begun_box`）
 - MATSU のコード（`crates/matsu-ui/src/`）:
   - `ui_commands/box_select/half_page_up_box.rs` ほか `*page*_box.rs`
   - `view/paging.rs`（`rows_arg`、`half_page_by_box`）

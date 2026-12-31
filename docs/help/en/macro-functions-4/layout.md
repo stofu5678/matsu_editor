@@ -1,4 +1,4 @@
-<!-- ja: 9914ab75a8d978a5 -->
+<!-- ja: dbfb24775ca524b8 -->
 # Macro Functions (4): Column and Line Conversion, and State of the View
 
 Tables of the functions that convert between wrapped lines and whole lines, that return the width of a string, the size of the text area and whether the status bar is shown, and that read and change the tab width, the wrap column, whether the Tab key inserts spaces, and the drawing switch. The common rules are at the [start of this chapter](index.md).
@@ -18,7 +18,7 @@ Tables of the functions that convert between wrapped lines and whole lines, that
 | `LineIndexToColumn` | 1 whole line (number), 2 character position (number) | Number | The display column of the character position of the whole line | No | When the character position is past the end of the line, returns the column of the end of the text. If the line has a line break, the width of 1 column for the line break mark is added (not for a last line without a line break). Positions inside CR LF are not told apart. |
 
 - For all 4, the line must be 1 or more. 0 and negative numbers are errors (`LayoutToLogicLineNum` treats lines out of range as in the table above).
-- Character positions are counted in UTF-16 units. A character outside the BMP (such as an emoji) moves the position by 2, and the display column by the width of 2 columns.
+- Character positions are counted in UTF-16 units. A character outside the BMP (such as an emoji) moves the position by 2, and the display column by 2 columns with a fixed-pitch font, or by the width of the character with other fonts.
 
 ## Width of a string
 

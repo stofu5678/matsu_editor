@@ -1,4 +1,4 @@
-<!-- ja: a52c375f50ce2583 -->
+<!-- ja: 43c66954dab8e167 -->
 # The Settings File matsu.ini
 
 The settings of MATSU Editor are saved in a text file named `matsu.ini`. Its format is the same as that of the `sakura.ini` of SAKURA Editor. The name and the location are different so that the two are not mixed up. MATSU Editor neither reads nor writes `sakura.ini`.
@@ -54,7 +54,7 @@ bIniReadOnly=1
 - This is decided once, when `matsu.ini` is read at the start. Changing the file later has no effect until the next start. If the file does not exist, cannot be read or does not have the key, MATSU Editor writes the settings
 - The value is read in the same way as in SAKURA Editor. If the number at the beginning of the value is not 0, it is on (`1`, `2`, `-1`, `1abc`). `0`, an empty value and text that does not start with a number (such as `true`) are off
 - Not only is `matsu.ini` not written: no temporary files or lock files are made in the settings folder either
-- Other files in the folder of the same `matsu.ini` (`plugins.ini`, `plugins\`, `databases.ini` and `unsaved\` in the table under "Files in the same folder" below, and the list of profiles `matsu_prof.ini`) are not covered by this key. In SAKURA Editor too, the things that correspond to them are outside `sakura.ini` or do not exist. You can also still export key assignments, menus and so on to a file of your choice
+- Other files in the folder of the same `matsu.ini` (`plugins.ini`, `plugins\`, `databases.ini` and `unsaved\` in the table under "Files in the same folder" below) and the list of profiles `matsu_prof.ini` are not covered by this key. In SAKURA Editor too, the things that correspond to them are outside `sakura.ini` or do not exist. You can also still export key assignments, menus and so on to a file of your choice
 - The copies made at the start (from the `matsu.ini` next to the program to the place for the user, and from the settings of the former name) happen before `matsu.ini` is read and only create a file that does not exist yet, so this key does not stop them. An existing `matsu.ini` is not changed
 
 ### Profiles

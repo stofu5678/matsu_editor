@@ -1,4 +1,4 @@
-<!-- ja: e6fb86032f925400 -->
+<!-- ja: 3221b7e5a4b04544 -->
 # Outline Analysis
 
 Lists the structure of the document (functions, classes, headings and so on), so that you can select an item and move to its line.
@@ -46,6 +46,6 @@ While the pane has the focus, the letter after the name of a control is its acce
 
 ## Differences from SAKURA Editor
 
-- The pane is not a separate window. It floats over the text.
+- A floating pane is not a separate window. It lies on top of the text.
 - The floating pane has no check boxes to close it automatically or to move the focus (a docked pane returns the focus to the text after a move).
 - In the built-in analyses, the column of each item is always 1, as in SAKURA Editor. `Outline` of a plugin can pass the column with `Outline.AddFuncInfo*`, and the pane shows this column and moves to it.

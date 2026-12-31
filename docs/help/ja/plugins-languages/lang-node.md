@@ -85,7 +85,7 @@ export default function (args) {
 - `import` と `require` が読めるのは、フォルダーの中のファイルと、Node.js の標準のモジュール（`node:fs` など）だけです。フォルダーの外のファイル、`file:` 以外の場所、パッケージ（`import 'left-pad'` など）は、読めません。フォルダーにないファイルでは `<name> is not in the agreed folder of the plugin: only the files that were agreed to can be loaded`、パッケージでは `<name> is a package: a plugin can load only the files of its own folder and the built-in modules of Node.js` というエラーになります（どちらも、同意したフォルダーのファイルと標準のモジュールしか読めないという意味です）。パッケージを使いたいときは、esbuild などでプラグイン自身のファイルにまとめ、そのファイルをフォルダーに置いてください。ただし、これは `import` と `require` の話です。`node:fs` などで別のファイルを読んだり、`child_process` で別のプログラムを動かしたりすることは、止めません。同意は、フォルダーのコードを動かしてよいという意味で、サンドボックスではありません。
 - フォルダーの `.mjs` `.cjs` `.js` `.ts` `.mts` `.cts` `.json` の合計が 16 MiB を超えるプラグインは、渡せません。
 
-モジュールに必要な Node.js の機能は、`module.registerHooks`（22.15 以降、23.5 以降）です。それより古い Node.js で `.mjs` と `.ts` を呼ぶと、必要な版を伝えて失敗します。Node.js が 22.15 より古い（23 系は 23.5 より古い）ときの `.cjs` は、ハンドラ自身は同意した文面ですが、`require` で読む隣のファイルは、エディターがフォルダーを確かめた直後に、ディスクから読みます（Python、Ruby、PHP が import するファイルを読むのと同じです）。すべてのファイルを同意した文面から読ませるには、22.15 以降を使ってください。`.ts` の型の取り除きは、`load` の返す形を `module-typescript` にして、Node.js 自身に任せています。`module.stripTypeScriptTypes` は使っていません。
+モジュールに必要な Node.js の機能は、`module.registerHooks`（22.15 以降、23.5 以降）です。それより古い Node.js で `.mjs` と `.ts` を呼ぶと、必要な版を伝えて失敗します。Node.js が 22.15 より古い（23 系は 23.5 より古い）ときの `.cjs` は、ハンドラ自身は同意した文面ですが、`require` で読む隣のファイルは、エディターがフォルダーを確かめた直後に、ディスクから読みます（Python、Ruby、PHP が import するファイルを読むのと同じです）。このとき、`require` は、フォルダーの外のファイルやパッケージも読めます。すべてのファイルを同意した文面から読ませるには、22.15 以降を使ってください。`.ts` の型の取り除きは、`load` の返す形を `module-typescript` にして、Node.js 自身に任せています。`module.stripTypeScriptTypes` は使っていません。
 
 ## 根拠
 

@@ -171,7 +171,7 @@ MATSU Editor は、使う設定ファイル（`matsu.ini`）1 つにつき、1 �
 | `-PROFMGR` | 起動のときに、プロファイルマネージャを開いて、プロファイルを選ばせる |
 | `-@=` | レスポンスファイル |
 
-`-NOWIN` `-GROUP=` は、受け付けて何もしません。`-DEBUGMODE` は、文書のタイプを `output` にするだけです（前に `-TYPE=` があれば、それも変えません）。
+`-NOWIN` `-GROUP=` `-DEBUGMODE` は、受け付けて何もしません。
 
 `-PROFMGR` は、プロファイルマネージャを開きます（[設定ファイル matsu.ini](settings-file.md)）。
 

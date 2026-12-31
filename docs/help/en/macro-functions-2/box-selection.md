@@ -1,4 +1,4 @@
-<!-- ja: 87a7fb6bc037b223 -->
+<!-- ja: 6c78bda44811b408 -->
 # Box Selection Functions
 
 These functions start a box selection, and move while extending the box. How to edit with a box selection and how to use it on the screen are in the chapter "Basics".
@@ -6,7 +6,7 @@ These functions start a box selection, and move while extending the box. How to 
 ## Rules of the moves that extend the box
 
 - If no box selection has been started, one starts at the cursor before the move. A normal selection is cleared.
-- Whether the box selection that starts is locked depends on the lock option below. A locked box grows with every move, until an operation clears the box selection (such as a move without the lock). If you type characters with a box selection, the box and its lock stay (the box moves to the right by the width of the typed characters).
+- Whether the box selection that starts is locked depends on the lock option below. A locked box grows with every move, until an operation clears the box selection (such as a move without the lock). If you type characters with a box selection, the box and its lock stay (the box moves to the right by the width of the typed characters). But if you type right after `BeginBoxSelect`, before any move, the lock is released.
 - The last integer argument is the "lock option": 0 or omitted follows **Lock the selection in box select moves** in Common Settings (on by default), 1 locks, and 2 does not lock. MATSU Editor reads it as SAKURA Editor does. It has an effect only when the move starts the box: a box that has already been started keeps its lock.
 - SAKURA Editor cannot use the box selection when the text is not shown in a fixed-pitch font. MATSU Editor can use it with other fonts too (the width of the box is a horizontal position counted in character widths).
 

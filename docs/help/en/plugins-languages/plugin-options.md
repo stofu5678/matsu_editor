@@ -1,4 +1,4 @@
-<!-- ja: 502bc8e5cb479867 -->
+<!-- ja: 55e7fe2b8adebc59 -->
 # Plugin Options
 
 A plugin can have values that you can change (options). You edit them in the plugin settings dialog. The handlers of the plugin read them with `Plugin.GetOption`.
@@ -34,7 +34,7 @@ The title is "`<name of the plugin>` Plugin Settings". The list of options (**It
 | `Str` | A text field, up to 1024 characters | The text you typed |
 | `Dir` | A text field and a "..." button that selects a folder. The path of the selected folder gets a separator at its end | The text you typed |
 | `Bool` | A check box | ☑ for on, ☐ for off |
-| `Int` | A number field with the buttons ▲ (increase) and ▼ (decrease) | An integer. The number at the beginning of the text is used (`12x` becomes 12), and text that does not begin with a number becomes 0 |
+| `Int` | A number field with the buttons ▲ (increase) and ▼ (decrease) | An integer. The integer at the beginning of the text is used (`12x` becomes 12, `-5` is -5), and text that does not begin with an integer becomes 0 |
 | `Sel` | A list of choices | The shown text of the selected choice. A value that matches no choice shows nothing |
 
 - **OK** writes the values of all options to the file, including those you did not change, and closes the dialog. If the file cannot be written, the reason is shown and the dialog stays open.

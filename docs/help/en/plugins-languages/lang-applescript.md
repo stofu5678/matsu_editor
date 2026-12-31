@@ -1,4 +1,4 @@
-<!-- ja: 23091369a2a901f1 -->
+<!-- ja: 6bc22fa9b1faae0b -->
 # AppleScript
 
 The extension is `.applescript`. It runs only on macOS. It uses `osascript`, which is part of the OS, so there is nothing to install.
@@ -42,7 +42,7 @@ When a function of `Editor` fails, it is an AppleScript error. The number of the
 
 When the extension of the handler is `.applescript`, `osascript` of macOS runs it. This is only on macOS.
 
-- On Windows and Linux it cannot run. You can add and enable the plugin. When the moment to run the handler comes, choosing the command shows "AppleScript macros run only on macOS (they need osascript)" in the status bar. Where the call is automatic, such as an event, it is skipped without a message.
+- On Windows and Linux it cannot run. You can add and enable the plugin. When the moment to run the handler comes, choosing the command shows "`<handler>` cannot run. The handler of a plugin must be one of .js, .cjs, .mjs, .ts, .py, .rb, .php, .ps1, .pl, .el, .applescript (only on macOS), .lua, .mruby and .upy" in the status bar. Where the call is automatic, such as an event, it is skipped without a message.
 - MATSU Editor passes the text of the handler at every call (the text that was checked when you agreed). A handler cannot be compiled as a part of the program that waits for calls. The process that waits for calls therefore joins the boot part, the handler (inside `script UserMacro ... end script`) and an `on run` into one script, compiles it with `NSAppleScript` and runs it. The line numbers of the handler are the lines of its text.
 - The handler is a script separate from the program that waits for calls, and does not see its variables. The compiled script is remembered by the name of the handler, and while the text is the same, the next call runs the same one. A value put in a `property` therefore stays while the process is kept (`UseCache=1` or `Resident=1`) (`property n : 0` and `set n to n + 1`). When the text has changed, or after a failure, the script is compiled again and the values start from the beginning. Put values that you want to keep after the process has ended in the options of the plugin (`editorCall("Plugin.SetOption", {"section", "key", "value"})`).
 - Call the objects such as `Plugin` with `editorCall`, with `Plugin.`, `Outline.` or `Complement.` in front of the name (`editorCall("Plugin.GetOption", {"section", "key"})`, `editorCall("Outline.SetTitle", {"Headings"})`, `editorCall("Complement.AddList", {"word"})`). The functions of `Editor` are the same as in a macro (`editorCall("InsText", {"text"})`).
