@@ -101,7 +101,7 @@ $userPathBefore = Get-RawPath 'User'
 
 # ---- 1. Silent per-user install ----
 Invoke-Installer 'install' @('/CURRENTUSER')
-foreach ($file in 'matsu.exe', 'matsu-script.exe', 'LICENSE-MIT', 'LICENSE-APACHE', 'THIRD_PARTY_NOTICES.txt', 'README.txt', 'icons\matsu_editor.ico', 'help\index.html', 'help\pagefind\pagefind-entry.json', 'unins000.exe') {
+foreach ($file in 'matsu.exe', 'matsu-script.exe', 'LICENSE-MIT', 'LICENSE-APACHE', 'THIRD_PARTY_NOTICES.txt', 'README.txt', 'icons\matsu_editor.ico', 'help\index.html', 'help\en\index.html', 'help\pagefind\pagefind-entry.json', 'unins000.exe') {
     Check (Test-Path (Join-Path $userDir $file)) "$file is installed in $userDir"
 }
 Check (-not (Test-Path (Join-Path $userDir 'matsu.ini'))) 'the install folder has no matsu.ini'

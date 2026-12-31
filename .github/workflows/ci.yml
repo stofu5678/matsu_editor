@@ -182,7 +182,7 @@ jobs:
         if: success() || failure()
         run: cargo doc --workspace --no-deps --locked
 
-  # The help in docs/help/ (ADR-0031): the book builds, Pagefind indexes its Japanese text, no link or anchor is
+  # The help in docs/help/ (ADR-0031): the books of both languages build, Pagefind indexes both, no link or anchor is
   # broken, no run of text is shared with Sakura's help (GFDL, which must not be copied), and the English pages
   # agree with the Japanese ones (ADR-0037). The job is listed for every change, so that it can be a required check;
   # its steps run only when the help, its check (xtask), the Sakura tables whose names the check leaves out, or the
@@ -240,7 +240,7 @@ jobs:
         if: needs.changes.outputs.help == 'true' && (success() || failure())
         run: tools/help/build.sh
       # Pagefind reads the built pages and writes its index into the folder. Only <main> (the page itself, not the
-      # sidebar) is indexed; the language is set so that the Japanese text is split into words for the index.
+      # sidebar) is indexed, each language apart.
       - name: Index the book with Pagefind
         if: needs.changes.outputs.help == 'true' && steps.book.outcome == 'success'
         run: tools/help/index.sh "${{ steps.book.outputs.site }}"

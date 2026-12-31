@@ -18,7 +18,9 @@
 //!   `F_HELP_CONTENTS` opens the copy that comes with the program ([`local_dir`]) and, when there
 //!   is none, the same pages on GitHub Pages ([`ONLINE_BASE`]). `F_HELP_SEARCH` opens the one-page
 //!   version of the local copy, to search with the browser, and without a copy the search page of
-//!   GitHub Pages (Pagefind) at the word (see [`plan_search`]).
+//!   GitHub Pages (Pagefind) at the word (see [`Book::search`]).
+//! * The help has two languages (ADR-0037): the Japanese book for the Japanese screen, the English
+//!   one for every other language ([`Book`]).
 //! * [`PAGES`] is the one table from a function to its page; the help buttons of the dialogs
 //!   (`MyWinHelp( ..., FuncID_To_HelpContextID( F_... ) )` in Sakura) read it.
 
@@ -26,7 +28,7 @@ use std::path::{Path, PathBuf};
 
 use gpui::App;
 use matsu_config::settings::TypeSettings;
-use matsu_i18n::{Key, key, tr};
+use matsu_i18n::{Key, Language, key, tr};
 
 use super::prefs::HelperPrefs;
 
@@ -35,10 +37,16 @@ use super::prefs::HelperPrefs;
 /// `search/grep.html` here, and the root is the start page of the book.
 pub(crate) const ONLINE_BASE: &str = "https://stofu5678.github.io/matsu_editor/";
 
+/// The English book on GitHub Pages (`docs/help/en/`), with the same names of the pages.
+const ONLINE_ENGLISH: &str = "https://stofu5678.github.io/matsu_editor/en/";
+
+/// The folder of the English book in the folder of the Japanese one (`tools/help/build.sh`).
+const ENGLISH_DIR: &str = "en";
+
 /// The folder of the help that comes with the program has this file.
 const LOCAL_INDEX: &str = "index.html";
 
-/// Function name to the page of the help (a path under `docs/help/ja/`, with `.md`), as in
+/// Function name to the page of the help (a path under `docs/help/ja/` and `docs/help/en/`, with `.md`), as in
 /// Sakura's `FuncID_To_HelpContextID` (`sakura_core/func/Funccode.cpp`). A renamed page is found by
 /// the test `every_page_of_the_table_exists`.
 pub(crate) const PAGES: &[(&str, &str)] = &[
@@ -81,9 +89,9 @@ pub(crate) fn page_of(function: &str) -> Option<&'static str> {
 
 /// The page for a page of the common settings: the help button of the dialog opens the page of the
 /// sheet that is shown (each page of Sakura's sheet has its own topic).
-pub(crate) fn common_settings_page(page: crate::common_settings::Page) -> Option<&'static str> {
+pub(crate) fn common_settings_page(page: crate::common_settings::Page) -> &'static str {
     use crate::common_settings::Page;
-    Some(match page {
+    match page {
         Page::General => "common-settings/page-general.md",
         Page::Window => "common-settings/page-window.md",
         Page::MainMenu => "common-settings/page-main-menu.md",
@@ -104,9 +112,8 @@ pub(crate) fn common_settings_page(page: crate::common_settings::Page) -> Option
         Page::Plugin => "common-settings/page-plugin.md",
         Page::OneLiner => "common-settings/page-oneliner.md",
         Page::Ai => "common-settings/page-ai.md",
-        // the shell has no page yet
-        Page::Terminal => return None,
-    })
+        Page::Terminal => "common-settings/page-shell.md",
+    }
 }
 
 /// The page of the dialogs 「文字色統一」 and 「背景色統一」 (`CDlgSameColor`: `HLP000316`).
@@ -124,7 +131,7 @@ pub(crate) fn all_pages() -> Vec<&'static str> {
         .chain(
             crate::common_settings::Page::ALL
                 .into_iter()
-                .filter_map(common_settings_page),
+                .map(common_settings_page),
         )
         .chain([SAME_COLOR_PAGE, KEYWORD_SELECT_PAGE])
         .collect()
@@ -154,38 +161,106 @@ pub(crate) fn local_dir(exe_dir: Option<&Path>) -> Option<PathBuf> {
 /// Not checked on any system yet: GPUI's `open_url` and `open_with_system` both go to
 /// `ShellExecuteW` on Windows (and a path with `#` is a file name there), and to the system's
 /// opener elsewhere; whether the browser gets the fragment was not measured. Until it is, a page
-/// is opened without the anchor. [`plan_page`] and [`file_url`] are ready for the day this is true.
+/// is opened without the anchor. [`Book::page`] and [`file_url`] are ready for the day this is true.
 const LOCAL_ANCHOR_KEPT: bool = false;
 
-/// The help page `page` (a path under `docs/help/ja/`, ending in `.md`): the built page of the
-/// local help if there is one, else the page on GitHub Pages. The anchor is a heading id of the
-/// built book. The page on the web gets it; the local page does not ([`LOCAL_ANCHOR_KEPT`]).
-pub(crate) fn plan_page(local: Option<&Path>, page: &str, anchor: Option<&str>) -> Opening {
-    let built = match page.strip_suffix(".md") {
-        Some(stem) => format!("{stem}.html"),
-        None => page.to_owned(),
-    };
-    if let Some(dir) = local {
-        let file = dir.join(&built);
-        if file.is_file() {
-            return match anchor.filter(|_| LOCAL_ANCHOR_KEPT) {
-                Some(anchor) => Opening::Url(format!("{}#{anchor}", file_url(&file))),
-                None => Opening::File(file),
-            };
-        }
-    }
-    match anchor {
-        Some(anchor) => Opening::Url(format!("{ONLINE_BASE}{built}#{anchor}")),
-        None => Opening::Url(format!("{ONLINE_BASE}{built}")),
-    }
+/// The help in one language: the copy that comes with the program, if there is one, and the same
+/// book on GitHub Pages.
+pub(crate) struct Book {
+    /// The folder with the `index.html` of the book.
+    local: Option<PathBuf>,
+    online: &'static str,
 }
 
-/// What `Command_HELP_CONTENTS` opens: the `index.html` of the local help, else the contents on
-/// GitHub Pages (the start page of the book).
-pub(crate) fn plan_contents(local: Option<&Path>) -> Opening {
-    match local {
-        Some(dir) => Opening::File(dir.join(LOCAL_INDEX)),
-        None => Opening::Url(ONLINE_BASE.to_owned()),
+impl Book {
+    /// The book in the language that the program has now. It is asked for at every opening, because
+    /// the language can change while the program runs.
+    pub(crate) fn current() -> Self {
+        Self::of(matsu_i18n::language(), local_dir(exe_dir().as_deref()))
+    }
+
+    /// The Japanese book for Japanese, the English one for every other language. `help` is the folder
+    /// of the help that comes with the program ([`local_dir`]); one without the English book (from
+    /// before there was one) leaves the English pages to GitHub Pages.
+    fn of(language: Language, help: Option<PathBuf>) -> Self {
+        match language {
+            Language::Japanese => Self {
+                local: help,
+                online: ONLINE_BASE,
+            },
+            _ => Self {
+                local: help
+                    .map(|help| help.join(ENGLISH_DIR))
+                    .filter(|dir| dir.join(LOCAL_INDEX).is_file()),
+                online: ONLINE_ENGLISH,
+            },
+        }
+    }
+
+    /// The help page `page` (a path under the folder of the language, ending in `.md`): the built
+    /// page of the local help if there is one, else the page on GitHub Pages. The anchor is a
+    /// heading id of the built book. The page on the web gets it; the local page does not
+    /// ([`LOCAL_ANCHOR_KEPT`]).
+    pub(crate) fn page(&self, page: &str, anchor: Option<&str>) -> Opening {
+        let built = match page.strip_suffix(".md") {
+            Some(stem) => format!("{stem}.html"),
+            None => page.to_owned(),
+        };
+        if let Some(dir) = &self.local {
+            let file = dir.join(&built);
+            if file.is_file() {
+                return match anchor.filter(|_| LOCAL_ANCHOR_KEPT) {
+                    Some(anchor) => Opening::Url(format!("{}#{anchor}", file_url(&file))),
+                    None => Opening::File(file),
+                };
+            }
+        }
+        let online = self.online;
+        match anchor {
+            Some(anchor) => Opening::Url(format!("{online}{built}#{anchor}")),
+            None => Opening::Url(format!("{online}{built}")),
+        }
+    }
+
+    /// What `Command_HELP_CONTENTS` opens: the `index.html` of the local help, else the contents on
+    /// GitHub Pages (the start page of the book).
+    pub(crate) fn contents(&self) -> Opening {
+        match &self.local {
+            Some(dir) => Opening::File(dir.join(LOCAL_INDEX)),
+            None => Opening::Url(self.online.to_owned()),
+        }
+    }
+
+    /// What `Command_HELP_SEARCH` opens (ADR-0031 案 5). `keyword` is what Sakura searches for
+    /// (`GetCurrentTextForSearch`: the selection or the word at the caret), possibly empty.
+    ///
+    /// * With the local help: its `search.html`, the one-page version of the book, where the reader
+    ///   searches with the browser's find (the status bar says so). The search of the book (Pagefind)
+    ///   is not used: it reads its index with `fetch`, which browsers are not known to allow for
+    ///   `file://` (not tried here), and the app has no server for it (ADR-0031 決めたこと 8). The word
+    ///   is not used.
+    /// * Without it (or without `search.html`): the search page of the book on GitHub Pages, with the
+    ///   word in the query so that it searches at once. The word goes to GitHub Pages only as a part
+    ///   of that URL, which the browser opens.
+    pub(crate) fn search(&self, keyword: &str) -> Opening {
+        if let Some(page) = self
+            .local
+            .as_ref()
+            .map(|dir| dir.join(LOCAL_ONE_PAGE))
+            .filter(|page| page.is_file())
+        {
+            return Opening::File(page);
+        }
+        let online = self.online;
+        let keyword = keyword.trim();
+        if keyword.is_empty() {
+            Opening::Url(format!("{online}{ONLINE_SEARCH_PAGE}"))
+        } else {
+            Opening::Url(format!(
+                "{online}{ONLINE_SEARCH_PAGE}?q={}",
+                percent_encode(keyword)
+            ))
+        }
     }
 }
 
@@ -194,7 +269,7 @@ pub(crate) fn plan_contents(local: Option<&Path>) -> Opening {
 /// load. A bundle without it (an older one) is searched on GitHub Pages like a program without help.
 const LOCAL_ONE_PAGE: &str = "search.html";
 
-/// The search page of the book on GitHub Pages (`docs/help/ja/find.html`): Pagefind's search box,
+/// The search page of a book on GitHub Pages (`docs/help/ja/find.html`, `docs/help/en/find.html`): Pagefind's search box,
 /// which takes the word from `?q=`.
 const ONLINE_SEARCH_PAGE: &str = "find.html";
 
@@ -209,41 +284,12 @@ pub(crate) fn search_in_page_message() -> String {
     tr!("windows-help-search-in-page", key = key)
 }
 
-/// Whether `opening` is the one-page version opened for the search ([`plan_search`]): the local
+/// Whether `opening` is the one-page version opened for the search ([`Book::search`]): the local
 /// file, where the reader searches with the browser's find.
 pub(crate) fn is_one_page(opening: &Opening) -> bool {
     match opening {
         Opening::File(file) => file.file_name().is_some_and(|n| n == LOCAL_ONE_PAGE),
         Opening::Url(_) | Opening::Keyword { .. } => false,
-    }
-}
-
-/// What `Command_HELP_SEARCH` opens (ADR-0031 案 5). `keyword` is what Sakura searches for
-/// (`GetCurrentTextForSearch`: the selection or the word at the caret), possibly empty.
-///
-/// * With the local help: its `search.html`, the one-page version of the book, where the reader
-///   searches with the browser's find (the status bar says so). The search of the book (Pagefind)
-///   is not used: it reads its index with `fetch`, which browsers are not known to allow for
-///   `file://` (not tried here), and the app has no server for it (ADR-0031 決めたこと 8). The word
-///   is not used.
-/// * Without it (or without `search.html`): the search page of the book on GitHub Pages, with the
-///   word in the query so that it searches at once. The word goes to GitHub Pages only as a part
-///   of that URL, which the browser opens.
-pub(crate) fn plan_search(local: Option<&Path>, keyword: &str) -> Opening {
-    if let Some(page) = local
-        .map(|dir| dir.join(LOCAL_ONE_PAGE))
-        .filter(|page| page.is_file())
-    {
-        return Opening::File(page);
-    }
-    let keyword = keyword.trim();
-    if keyword.is_empty() {
-        Opening::Url(format!("{ONLINE_BASE}{ONLINE_SEARCH_PAGE}"))
-    } else {
-        Opening::Url(format!(
-            "{ONLINE_BASE}{ONLINE_SEARCH_PAGE}?q={}",
-            percent_encode(keyword)
-        ))
     }
 }
 
@@ -305,7 +351,7 @@ pub(crate) trait OnHelpKey: gpui::InteractiveElement + Sized {
         }
     }
 
-    /// F1 opens `page` (a path under `docs/help/ja/`).
+    /// F1 opens `page` (a path under the folder of the language).
     fn on_help_page_key(self, page: &'static str) -> Self {
         self.capture_key_down(move |event, _, cx| {
             let m = event.keystroke.modifiers;
@@ -323,8 +369,7 @@ impl<E: gpui::InteractiveElement> OnHelpKey for E {}
 
 /// Opens a help page, from the local help if the program has it.
 pub(crate) fn open_page(cx: &mut App, page: &str, anchor: Option<&str>) {
-    let local = local_dir(exe_dir().as_deref());
-    perform(cx, plan_page(local.as_deref(), page, anchor));
+    perform(cx, Book::current().page(page, anchor));
 }
 
 /// The status bar says this when the HTML help is opened without the word.
@@ -510,9 +555,9 @@ pub(crate) mod testing {
         web_page(page)
     }
 
-    /// The opening of `page` (a path under `docs/help/ja/`).
+    /// The opening of `page` (a path under the folder of the language).
     pub(crate) fn web_page(page: &str) -> Opening {
-        plan_page(None, page, None)
+        Book::current().page(page, None)
     }
 }
 
@@ -613,6 +658,14 @@ mod tests {
         ));
     }
 
+    fn japanese(help: Option<&Path>) -> Book {
+        Book::of(Language::Japanese, help.map(Path::to_owned))
+    }
+
+    fn english(help: Option<&Path>) -> Book {
+        Book::of(Language::English, help.map(Path::to_owned))
+    }
+
     /// Makes `<root>/<sub>/index.html` and returns the root.
     fn root_with_help(sub: &str) -> tempfile::TempDir {
         let root = tempfile::tempdir().unwrap();
@@ -685,12 +738,12 @@ mod tests {
         let root = root_with_help("help");
         let dir = root.path().join("help");
         assert_eq!(
-            plan_contents(Some(&dir)),
+            japanese(Some(&dir)).contents(),
             Opening::File(dir.join("index.html"))
         );
         // the start page of the book on GitHub Pages (checked live: 200)
         assert_eq!(
-            plan_contents(None),
+            japanese(None).contents(),
             Opening::Url("https://stofu5678.github.io/matsu_editor/".to_owned())
         );
     }
@@ -702,23 +755,23 @@ mod tests {
         std::fs::create_dir_all(dir.join("search")).unwrap();
         std::fs::write(dir.join("search/file-tree.html"), b"").unwrap();
         assert_eq!(
-            plan_page(Some(&dir), "search/file-tree.md", Some("anchor")),
+            japanese(Some(&dir)).page("search/file-tree.md", Some("anchor")),
             Opening::File(dir.join("search/file-tree.html"))
         );
         // a page the local build lacks (an older help) is read on the web
         assert_eq!(
-            plan_page(Some(&dir), "search/grep.md", Some("anchor")),
+            japanese(Some(&dir)).page("search/grep.md", Some("anchor")),
             Opening::Url(
                 "https://stofu5678.github.io/matsu_editor/search/grep.html#anchor".to_owned()
             )
         );
         // `.md` becomes `.html`, the folder stays (mdBook builds `ja/` at the root)
         assert_eq!(
-            plan_page(None, "search/grep.md", None),
+            japanese(None).page("search/grep.md", None),
             Opening::Url("https://stofu5678.github.io/matsu_editor/search/grep.html".to_owned())
         );
         assert_eq!(
-            plan_page(None, "type-settings-window/type-list.md", None),
+            japanese(None).page("type-settings-window/type-list.md", None),
             Opening::Url(
                 "https://stofu5678.github.io/matsu_editor/type-settings-window/type-list.html"
                     .to_owned()
@@ -731,18 +784,18 @@ mod tests {
         let root = root_with_help("help");
         let dir = root.path().join("help");
         // no `search.html`: the search page on GitHub Pages
-        assert_eq!(plan_search(Some(&dir), "w"), plan_search(None, "w"));
+        assert_eq!(japanese(Some(&dir)).search("w"), japanese(None).search("w"));
         // `print.html` alone is not used: it prints on load
         std::fs::write(dir.join("print.html"), b"").unwrap();
-        assert_eq!(plan_search(Some(&dir), "w"), plan_search(None, "w"));
+        assert_eq!(japanese(Some(&dir)).search("w"), japanese(None).search("w"));
         std::fs::write(dir.join("search.html"), b"").unwrap();
         // the word does not matter for the local copy
-        let opening = plan_search(Some(&dir), "word");
-        assert_eq!(opening, plan_search(Some(&dir), ""));
+        let opening = japanese(Some(&dir)).search("word");
+        assert_eq!(opening, japanese(Some(&dir)).search(""));
         assert_eq!(opening, Opening::File(dir.join("search.html")));
         assert!(is_one_page(&opening));
-        assert!(!is_one_page(&plan_contents(Some(&dir))));
-        assert!(!is_one_page(&plan_contents(None)));
+        assert!(!is_one_page(&japanese(Some(&dir)).contents()));
+        assert!(!is_one_page(&japanese(None).contents()));
         let message = search_in_page_message();
         assert_eq!(
             message.contains("Command+F"),
@@ -756,22 +809,68 @@ mod tests {
     fn the_search_without_the_help_is_the_search_page_on_github_pages_at_the_word() {
         let base = "https://stofu5678.github.io/matsu_editor/find.html";
         // without a word: the empty search page
-        assert_eq!(plan_search(None, ""), Opening::Url(base.to_owned()));
-        assert_eq!(plan_search(None, "  \t"), Opening::Url(base.to_owned()));
+        assert_eq!(japanese(None).search(""), Opening::Url(base.to_owned()));
+        assert_eq!(japanese(None).search("  \t"), Opening::Url(base.to_owned()));
         // the word is escaped as a query value: ASCII, Japanese (UTF-8 bytes), and the characters
         // that would end or split the query
         assert_eq!(
-            plan_search(None, "grep"),
+            japanese(None).search("grep"),
             Opening::Url(format!("{base}?q=grep"))
         );
         assert_eq!(
-            plan_search(None, "検索 & a=b#c?d+e%"),
+            japanese(None).search("検索 & a=b#c?d+e%"),
             Opening::Url(format!(
                 "{base}?q=%E6%A4%9C%E7%B4%A2%20%26%20a%3Db%23c%3Fd%2Be%25"
             ))
         );
         // the status bar does not tell to use Ctrl+F: the page has its own search box
-        assert!(!is_one_page(&plan_search(None, "grep")));
+        assert!(!is_one_page(&japanese(None).search("grep")));
+    }
+
+    #[test]
+    fn every_language_but_japanese_has_the_english_book_on_the_web() {
+        let base = "https://stofu5678.github.io/matsu_editor/en/";
+        for language in Language::ALL {
+            let book = Book::of(language, None);
+            let is_english = book.contents() == Opening::Url(base.to_owned());
+            assert_eq!(is_english, language != Language::Japanese, "{language:?}");
+        }
+        assert_eq!(
+            english(None).page("search/grep.md", Some("fields")),
+            Opening::Url(format!("{base}search/grep.html#fields"))
+        );
+        assert_eq!(
+            english(None).search("a b"),
+            Opening::Url(format!("{base}find.html?q=a%20b"))
+        );
+    }
+
+    #[test]
+    fn the_english_book_is_in_the_folder_en_of_the_help() {
+        let root = root_with_help("help");
+        let dir = root.path().join("help");
+        let en = dir.join("en");
+        std::fs::create_dir_all(en.join("search")).unwrap();
+        for page in ["search.html", "en/search.html", "en/search/grep.html"] {
+            std::fs::write(dir.join(page), b"").unwrap();
+        }
+        // a help without the start page of the English book: its pages on the web, not the Japanese ones
+        assert_eq!(english(Some(&dir)).contents(), english(None).contents());
+        assert_eq!(english(Some(&dir)).search("w"), english(None).search("w"));
+        let page = |book: Book| book.page("search/grep.md", None);
+        assert_eq!(page(english(Some(&dir))), page(english(None)));
+
+        std::fs::write(en.join("index.html"), b"").unwrap();
+        let book = english(Some(&dir));
+        assert_eq!(book.contents(), Opening::File(en.join("index.html")));
+        assert_eq!(book.search("w"), Opening::File(en.join("search.html")));
+        assert!(is_one_page(&book.search("w")));
+        assert_eq!(page(book), Opening::File(en.join("search/grep.html")));
+        // the Japanese book stays the one at the top
+        assert_eq!(
+            japanese(Some(&dir)).contents(),
+            Opening::File(dir.join("index.html"))
+        );
     }
 
     #[test]
@@ -795,12 +894,25 @@ mod tests {
     #[test]
     fn every_page_of_the_table_exists() {
         // so that a renamed or removed page breaks the build
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/help/ja");
+        let help = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/help");
         let missing: Vec<_> = all_pages()
             .into_iter()
-            .filter(|page| !root.join(page).is_file())
+            .flat_map(|page| ["ja", "en"].map(|language| format!("{language}/{page}")))
+            .filter(|page| !help.join(page).is_file())
             .collect();
         assert!(missing.is_empty(), "pages that do not exist: {missing:?}");
+    }
+
+    #[test]
+    fn each_page_of_the_common_settings_has_its_own_page() {
+        use crate::common_settings::Page;
+        let pages: std::collections::HashSet<_> =
+            Page::ALL.into_iter().map(common_settings_page).collect();
+        assert_eq!(pages.len(), Page::ALL.len());
+        assert_eq!(
+            common_settings_page(Page::Terminal),
+            "common-settings/page-shell.md"
+        );
     }
 
     #[test]

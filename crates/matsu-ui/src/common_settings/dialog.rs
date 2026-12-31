@@ -2028,7 +2028,6 @@ impl Render for CommonSettingsDialog {
                                             .copied()
                                             .unwrap_or(Page::General);
                                         crate::support::help::common_settings_page(page)
-                                            .unwrap_or("common-settings/index.md")
                                     }
                                 };
                                 crate::support::help::open_page(cx, target, None);

@@ -17,6 +17,7 @@
   body { margin: 0; background: var(--bg); color: var(--fg);
     font-family: "Open Sans", "Hiragino Sans", "Yu Gothic UI", "Noto Sans CJK JP", sans-serif; line-height: 1.6; }
   .wrap { max-width: 800px; margin: 0 auto; padding: 16px; }
+  header nav { display: flex; gap: 16px; }
   header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px;
     border-bottom: 1px solid var(--border); margin-bottom: 16px; }
   h1 { font-size: 1.4em; margin: 0.4em 0; }
@@ -33,7 +34,10 @@
 <div class="wrap">
   <header>
     <h1>ヘルプを検索</h1>
-    <a href="index.html">ヘルプの最初のページへ</a>
+    <nav>
+      <a href="index.html">ヘルプの最初のページへ</a>
+      <a href="en/find.html" lang="en" hreflang="en">English</a>
+    </nav>
   </header>
   <div id="search"></div>
   <p id="unavailable">

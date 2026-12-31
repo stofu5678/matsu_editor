@@ -36,7 +36,7 @@ macOS だけ、実行ファイルを裸で置かず、アプリのバンドル `
 
 ## パッケージに入れるヘルプ
 
-ADR-0031 のヘルプ（`docs/help/`）は、`package.yml` の `help` ジョブが Linux で 1 度だけ作り（mdBook と Pagefind は `tools/help/install-tools.sh` の固定の版。`ci.yml` の `help` ジョブも同じ `tools/help/` の 3 つのスクリプトを呼ぶ）、artifact `help-site-<prefix>` にして、各パッケージのジョブが取り出す。名前を `package-*`・`release-*` にしないのは、`release.yml` がその名前の artifact をすべてパッケージとして公開するため。本の中身は OS によらないので、5 つの対象で同じファイルを入れる。置き場所は、本体（`index.html` が一番上にあるフォルダー）を `help` という名前で次のように置く。マツエディタは、この順に `index.html` を探す（`<実行ファイルの場所>/help`、`<実行ファイルの場所>/../Resources/help`、`<実行ファイルの場所>/../share/matsu-editor/help`）。
+ADR-0031 のヘルプ（`docs/help/`。日本語の本の下の `en/` に英語の本。ADR-0037）は、`package.yml` の `help` ジョブが Linux で 1 度だけ作り（mdBook と Pagefind は `tools/help/install-tools.sh` の固定の版。`ci.yml` の `help` ジョブも同じ `tools/help/` の 3 つのスクリプトを呼ぶ）、artifact `help-site-<prefix>` にして、各パッケージのジョブが取り出す。名前を `package-*`・`release-*` にしないのは、`release.yml` がその名前の artifact をすべてパッケージとして公開するため。本の中身は OS によらないので、5 つの対象で同じファイルを入れる。置き場所は、本体（`index.html` が一番上にあるフォルダー）を `help` という名前で次のように置く。マツエディタは、この順に `index.html` を探す（`<実行ファイルの場所>/help`、`<実行ファイルの場所>/../Resources/help`、`<実行ファイルの場所>/../share/matsu-editor/help`）。
 
 | パッケージ | 置き場所 |
 |---|---|
@@ -45,7 +45,7 @@ ADR-0031 のヘルプ（`docs/help/`）は、`package.yml` の `help` ジョブ�
 | Linux の tar.gz | 実行ファイルの隣の `help/` |
 | Linux の `.deb`・`.rpm` | `/usr/share/matsu-editor/help/`。実行ファイルは `/usr/lib/matsu-editor/` にあり、`../share/...` は `/usr/lib/share/...` になってしまうため、`/usr/lib/matsu-editor/help` から `../../share/matsu-editor/help` へのシンボリックリンクを置く（実行ファイルの隣の `help` として見つかる） |
 
-- 各パッケージのジョブは、`help-site` の `index.html` があることを確かめる。macOS は `.app` の署名の確認の前に `Contents/Resources/help/index.html` を、Linux は `.deb`・`.rpm` を入れて、`/usr/lib/matsu-editor/help/index.html` と検索の索引があること、外したあとに `/usr/share/matsu-editor` が残らないことを確かめる。Windows のインストーラの試験は、インストール先に `help\index.html` があることと、アンインストールで `help\` が消えることを確かめる
+- 各パッケージのジョブは、`help-site` の `index.html` と `en/index.html` があることを確かめる。macOS は `.app` の署名の確認の前に `Contents/Resources/help/index.html` と `en/index.html` を、Linux は `.deb`・`.rpm` を入れて、`/usr/lib/matsu-editor/help/index.html` と検索の索引があること、外したあとに `/usr/share/matsu-editor` が残らないことを確かめる。Windows のインストーラの試験は、インストール先に `help\index.html` と `help\en\index.html` があることと、アンインストールで `help\` が消えることを確かめる
 - 大きさ（ヘルプと各パッケージ）は、ジョブの要約（Step Summary）に出る。ヘルプが約 30 MB を超えると、`help` ジョブが警告を出す
 
 ## Windows のインストーラ
