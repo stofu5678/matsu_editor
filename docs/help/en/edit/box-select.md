@@ -46,7 +46,7 @@ The macros of the movements in the table above take an argument that sets the lo
 
 - For a movement with one argument, such as `Up_BoxSel(lock)`, that argument is the lock.
 - For a movement with two arguments, such as `GoLogicalLineTop_BoxSel(flags, lock)`, `GoLineTop_BoxSel(flags, lock)`, `GoLineEnd_BoxSel(flags, lock)`, `PageUp_BoxSel(rows, lock)` and `HalfPageUp_BoxSel(rows, lock)`, the 2nd is the lock (the 1st sets the movement to the start or end of the line, or the number of lines to move).
-- `1` locks and `2` does not lock. `0` or omitted follows **Lock the selection in box select moves** on the **Editing** page of **Common Settings**. Any other value does not lock.
+- `1` locks and `2` does not lock. If it is `0` or omitted, the setting **Lock the selection in box select moves** on the **Editing** page of **Common Settings** applies. Any other value does not lock.
 - If there is already a box selection, the argument is ignored and the lock of that box stays as it is.
 - When a key macro is recorded, `0` (omitted) is written as `1` or `2`, according to the setting at that time. The macro then works in the same way even if you change the setting later. SAKURA Editor also writes the number of lines on the screen in place of the `0` lines of a page movement, but MATSU Editor writes `0` as it is (it moves by the number of lines on the screen when the macro is played).
 

@@ -24,7 +24,7 @@ Inserts the text of the clipboard in place of the selection (or at the cursor wh
 
 | Value | Meaning |
 |---|---|
-| `0x01` | Convert the line endings to that of the document |
+| `0x01` | Convert all line endings to the line ending of the document |
 | `0x02` | Do not convert the line endings |
 | `0x04` | Paste a line copy at the start of the line |
 | `0x08` | Paste a line copy at the cursor |

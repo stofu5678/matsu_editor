@@ -1,4 +1,5 @@
 <!-- ja: bfc717238a701b99 -->
+<!-- not a name: 行削除 -->
 # Cutting and Deleting Lines
 
 Six operations that cut or delete by lines. They are in the menu Edit → Advanced Editing.

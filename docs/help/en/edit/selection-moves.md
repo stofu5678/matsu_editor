@@ -3,7 +3,7 @@
 
 These are the functions of the submenu Edit → Selection that move and select, such as **Select 2 Lines Above**. They go to the same places as [Cursor Movement](cursor-moves.md) and extend the selection by that movement.
 
-The selection starts at the cursor position before the movement. If there is already a selection, its start stays and the side of the cursor moves.
+The selection starts at the cursor position before the movement. If there is already a selection, its start stays fixed and the end at the cursor moves.
 
 **Begin Selection**, **Select Word at Cursor** and **Select All** are in the same submenu ([Begin Selection](begin-select.md), [Select Word at Cursor](select-word.md), [Select All](select-all.md)).
 

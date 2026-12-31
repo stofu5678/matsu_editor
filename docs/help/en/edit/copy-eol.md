@@ -18,7 +18,7 @@ Copies the selection to the clipboard with all line endings made the same. The f
 
 SAKURA Editor has only `F_COPY_CRLF`. **Copy Using LF** and **Copy Using CR** were added by MATSU Editor, for editing across different OSes.
 
-In SAKURA Editor, each line of a copied box selection always ends with CRLF. With the LF and CR functions of MATSU Editor, the lines end with LF and CR.
+In SAKURA Editor, each line of a copied box selection always ends with CRLF. In MATSU Editor, the lines copied with **Copy Using LF** end with LF, and those copied with **Copy Using CR** end with CR.
 
 ## Icons
 

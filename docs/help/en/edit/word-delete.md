@@ -20,7 +20,7 @@ Deletes from the start of the word before the cursor up to the cursor (to the po
 
 ## Delete to Next Word
 
-Deletes from the cursor to the start of the next word. The function name says "to end", but the target is the start of the next word, so the whitespace after the word is deleted too.
+Deletes from the cursor to the start of the next word. The target is the start of the next word, not the end of the current one, so the whitespace after the word is deleted too.
 
 - At the end of a line, the cursor moves one character to the right, so the line break is deleted.
 - At the end of the document, the warning sound is played.

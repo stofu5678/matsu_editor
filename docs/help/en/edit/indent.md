@@ -25,8 +25,8 @@ In the default key assignment, `Space` is `F_INDENT_SPACE` and `Shift+Space` is 
 
 | Function | Without a selection | With a selection | Box selection |
 |---|---|---|---|
-| Reverse Tab Indent | Types one tab (a message appears in the Status Bar) | Removes one tab at the start of the line. If there is no tab, removes spaces at the start of the line, up to the width of a tab | Warning sound only |
-| Reverse Space Indent | Types one space (the same message appears) | Removes one space from the lines that start with a space | Warning sound only if the box contains something |
+| Reverse Tab Indent | Types one tab (a message appears in the Status Bar) | Removes one tab at the start of the line. If there is no tab, removes spaces at the start of the line, up to the width of a tab | Only plays the warning sound |
+| Reverse Space Indent | Types one space (the same message appears) | Removes one space from the lines that start with a space | If the box contains something, only plays the warning sound |
 
 - A selection within one line also counts as "with a selection".
 - Nothing is removed from a line that continues after a wrap.

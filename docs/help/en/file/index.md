@@ -19,7 +19,7 @@ The functions are in the order of the menu.
 | Close | `F_WINCLOSE` | None | [Close](file-win-close.md) |
 | Close and Open Untitled | `F_FILECLOSE` | None | [Close and Open Untitled](file-close.md) |
 | Close and Open... | `F_FILECLOSE_OPEN` | `Ctrl+Shift+F4` | [Close and Open](file-close-open.md) |
-| Re-Open with Encoding (submenu) | `F_FILE_REOPEN` and 9 more, one for each encoding | One for each encoding, such as `Ctrl+Alt+F7` to `Ctrl+Alt+F12` | [Re-Open](file-reopen.md) |
+| Re-Open with Encoding (submenu) | `F_FILE_REOPEN` and 9 more, one for each encoding | Depends on the encoding: `Ctrl+Alt+F7` to `Ctrl+Alt+F12`, or none | [Re-Open](file-reopen.md) |
 | Print... | `F_PRINT` | `Ctrl+P` | [Print](file-print.md) |
 | Print Preview | `F_PRINT_PREVIEW` | `Ctrl+Shift+P` | [Print Preview](file-print-preview.md) |
 | Page Setup... | `F_PRINT_PAGESETUP` | `Ctrl+Alt+P` | [Page Setup](file-print-pagesetup.md) |
