@@ -41,6 +41,10 @@ extend-exclude = [
     "docs/translation/pt-BR.md",
 ]
 
+[default]
+# The mark on the first line of an English help page (ADR-0037): typos reads hex fragments like "ba" as words.
+extend-ignore-re = ["<!-- ja: [0-9a-f]{16} -->"]
+
 [default.extend-words]
 # cpy: a COBOL copybook extension in the built-in document type (sakura_core/types/CType_Cobol.cpp).
 cpy = "cpy"
