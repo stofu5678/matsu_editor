@@ -17,7 +17,7 @@ The replacement is built anew for each match. You can insert the contents of gro
 | `$-{name}[n]` | The n-th group with that name (0 is the first, `-1` is the last) |
 
 - A group that did not take part in the match is an empty string.
-- A number or a name that is not in the pattern is an empty string. The replace goes on.
+- A number or a name that is not in the pattern is an empty string. Replacing goes on.
 - A number with 2 or more digits (`\10`) is a group if the pattern has that many groups. If not, and it is 2 or 3 octal digits up to `\377`, it is that character. Otherwise it is an empty group.
 - When `$` is followed by a character that cannot be read as a reference, `$` and that one character stay as text. `$$1` is the text `$$1`, and `$0` is the text `$0`. To write only `$`, write `\$`.
 - When `${...}` starts with a digit, it has only digits up to `}` (`${1a}` is text). Otherwise, everything up to `}` is read as a name. Without `}`, it is text.
@@ -62,7 +62,7 @@ The replacement is built anew for each match. You can insert the contents of gro
 ## Errors and warnings
 
 - A replacement that ends with a `\` that is not escaped cannot be used. The reason is the same as for a `\` at the end of a pattern (SAKURA Editor puts a separator after the pattern and the replacement and passes them to bregonig.dll).
-- When the number or the name of a reference is not in the pattern, the result is an empty string and the replace goes on.
+- When the number or the name of a reference is not in the pattern, the result is an empty string and replacing goes on.
 
 ## Differences from SAKURA Editor
 
@@ -70,4 +70,4 @@ The replacement is built anew for each match. You can insert the contents of gro
 - For values in the range of surrogates or greater than 0x10FFFF, such as `\x{D800}`, bregonig.dll writes a broken character. The strings of MATSU Editor cannot hold it, so nothing is written.
 - When the n of `$-{name}[n]` is beyond the number of groups, bregonig.dll reads a place that it must not read (the results of the 32-bit and the 64-bit version differ). MATSU Editor makes it an empty string.
 - When you write 20 or more digits in the number of a group, the number overflows in bregonig.dll and becomes another number. MATSU Editor stops at the upper limit.
-- The source of bregonig is under the GPL or the Artistic License and cannot be used, so it was not read. The replace of MATSU Editor was written independently from the manual and the results of the real program (ADR-0006).
+- The source of bregonig is under the GPL or the Artistic License and cannot be used, so it was not read. The code for replacing in MATSU Editor was written independently of that source, with the manual and the results of running the real program (ADR-0006).

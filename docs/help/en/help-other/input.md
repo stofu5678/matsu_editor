@@ -28,7 +28,7 @@ These are the functions for typing, inserting and the clipboard that are not in 
 
 `F_IME_CHAR`: types one character that the IME passed. In a macro, it is `CharIme(number)`.
 
-- The number of the argument is cut to 16 bits. A number smaller than 0x100 is the same as `F_WCHAR`.
+- Only the low 16 bits of the numeric argument are used. A number smaller than 0x100 is handled in the same way as by `F_WCHAR`.
 - When the number is one half of a surrogate pair (0xD800 to 0xDFFF), it is an error. MATSU Editor keeps characters in UTF-8, so half a character cannot be inserted.
 - SAKURA Editor receives the characters of the IME one by one (in overwrite mode), but the IME input of MATSU Editor passes the whole string at once.
 
@@ -45,7 +45,7 @@ These are the functions for typing, inserting and the clipboard that are not in 
 
 `F_ADDTAIL_W`: adds the string of the argument to the end of the document.
 
-- First it moves to the end of the document. A selection (also a box selection) is not replaced but removed. If the selection is locked (the state of **Begin Selection**), it is unlocked.
+- First it moves to the end of the document. A selection (also a box selection) is not replaced. It is cleared, and its text stays. If the selection is locked (the state of **Begin Selection**), it is unlocked.
 - After the string is inserted, the cursor is behind it.
 - Without an argument, the macro stops with an error.
 

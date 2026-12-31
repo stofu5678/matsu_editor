@@ -30,7 +30,7 @@ These are the **Cursor related** functions that are not in the menus: the arrow 
 ## Arrow keys
 
 - `F_UP` `F_DOWN`: move up (down) by 1 line of the screen, to the display column that was remembered before the movement. The original column is remembered even when you pass a short line. Any other movement makes it forgotten. There is no movement up from the first line or down from the last line.
-- `F_LEFT` `F_RIGHT`: move left (right) by 1 character. At the start (end) of a line, they move to the previous (next) line. When there is a selection, they remove it and move to its start (left) or its end (right).
+- `F_LEFT` `F_RIGHT`: move left (right) by 1 character. At the start (end) of a line, they move to the previous (next) line. When there is a selection, they clear it and move to its start (left) or its end (right).
 - While the selection is locked with **Begin Selection** or **Begin Box Selection**, all of them extend the selection.
 - While you hold down the up or down key (key repeat), the cursor moves 3 lines at a time. You can change this number in **Common Settings** → **General**, **Scroll**, **Number of lines** (`nRepeatedScrollLineNum` in `matsu.ini`). While a key macro is being recorded, it is 1 line even when the key repeats.
 - While you hold down the left or right key (also with Shift or Alt for a selection or a box selection), the cursor moves 2 columns at a time. This number is a setting that is not on the screen: change `nRepeatedMoveCaretNum` in `matsu.ini`. While a key macro is being recorded, it is 1 column even when the key repeats.
@@ -53,7 +53,7 @@ The cursor does not move. Only the view scrolls, so that the line with the curso
 
 ## Auto Scroll
 
-Press and release the middle button, and the text scrolls by itself in the direction and by the distance that you move the pointer.
+Press and release the middle button, and the text scrolls by itself in the direction that you move the pointer, at a speed that depends on how far you move it.
 
 - The farther the pointer is from the start position, the faster it scrolls. Every 200 milliseconds, it moves by the distance divided by 8, minus 1, in lines (columns).
 - It moves vertically when the document is longer than the window, and horizontally when it is wider. When it can move in neither direction, it does not start.

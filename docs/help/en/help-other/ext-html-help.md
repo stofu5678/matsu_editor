@@ -12,10 +12,10 @@ Opens an HTML Help file that you have set and looks up a word in it.
 
 | Argument | Meaning |
 |---|---|
-| file | The HTML Help file to open. When it is omitted or empty, the file of the settings is used |
+| file | The HTML Help file to open. When it is omitted or empty, the file given in the settings is used |
 | word | The word to look up. When it is omitted or empty, the first line of the selection is used, or the word at the cursor if there is no selection |
 
-When you run the function from a menu or a key, there are no arguments. The file is the one of the settings, and the word comes from the document.
+When you run the function from a menu or a key, there are no arguments. The file is the one given in the settings, and the word comes from the document.
 
 ## The file that is used
 

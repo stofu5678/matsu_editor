@@ -5,7 +5,7 @@ These are the functions for selections and box selections that are not in the me
 
 ## Movements that extend the selection
 
-These are the functions that start with "(Sel.)". They extend the selection by the movement. The selection starts at the position of the cursor before the movement. When there is already a selection, its start does not change and the side of the cursor moves.
+These are the functions that start with "(Sel.)". They extend the selection by the movement. The selection starts at the position of the cursor before the movement. When there is already a selection, its start stays where it is and the end at the cursor moves.
 
 | Function name | Shown name | Key | Macro (arguments) |
 |---|---|---|---|
@@ -17,7 +17,7 @@ These are the functions that start with "(Sel.)". They extend the selection by t
 | `F_HalfPageDown_Sel` | (Sel.) Half Page Down | `Ctrl+Shift+PageDown` | `HalfPageDown_Sel(lines)` |
 
 - The direction and the distance are the same as for the movements without a selection. The display column is also remembered when you move up and down.
-- While you hold down the up or down key, more lines are moved at a time (**Number of lines** in **Scroll** on the **General** page of **Common Settings**; 1 line while a key macro is being recorded).
+- While you hold down the up or down key, the cursor moves by more lines at a time (**Number of lines** in **Scroll** on the **General** page of **Common Settings**; 1 line while a key macro is being recorded).
 - All of them are recorded in key macros.
 
 ## Movements that extend the box selection
@@ -48,7 +48,7 @@ These are the functions that start with "(Box Sel.)". When there is no box selec
 - Macro: `SelectLine(number)`. It is recorded in key macros. The argument is not used.
 - Selects the line with the cursor, including its line break. A line that is wrapped and looks like several lines is also selected as a whole.
 - When the last line has no line break, it is selected to its end.
-- In the empty last line after the last line break, there is nothing to select, so the selection is removed.
+- In the empty last line after the last line break, there is nothing to select, so the selection is cleared.
 
 ## Cancel Mode
 

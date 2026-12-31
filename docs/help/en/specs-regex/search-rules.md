@@ -7,7 +7,7 @@ These are the rules for how Find, Replace and Grep read a document and look for 
 
 - A search reads the document line by line and looks for matches in each line. A match never goes on into the next line.
 - A regex gets the text of the line followed by the line break of that line. So a pattern can find the line break itself (`\r\n`, `[\r\n]+`, `\s`, `[^a]` and so on).
-- A match that starts inside a line break is treated as a match that starts at the beginning of the line break. When only the `\r` of CR LF is matched, a replace also leaves the `\n` (the `\n` is never deleted with it).
+- A match that starts inside a line break is treated as a match that starts at the beginning of the line break. When only the `\r` of CR LF is matched, replacing also leaves the `\n` (the `\n` is never deleted with it).
 - In a last line without a line break, a search does not start at the end of the line. Only the one-pass replacement of **Replace All** also looks for an empty match at the position after a line break (replacing `x*` with `-` makes `-a-b-` + LF + `-` of `ab` + LF).
 - A search across lines does not exist yet (it is written in ADR-0006 as a future extension).
 - A plain search (one without a regex) gets the text of the line without the line break.
@@ -44,13 +44,13 @@ A pattern or a replacement that ends with a `\` that is not escaped is an error.
 - With a regex, **Match Whole Word** is not used. SAKURA Editor makes this check box gray.
 - An empty pattern matches nothing.
 
-## How a replace proceeds
+## How replacing proceeds
 
 - **Replace All** has two ways to proceed. The check box **'Replace All' repeats Replace** switches between them (off by default).
-  - Off (one pass): a line is searched to its end in its state before the replace, and the matches found are replaced together. Look-behind and `\b` see the characters before the replace.
+  - Off (one pass): a line is searched to its end in its state before replacing, and the matches found are replaced together. Look-behind and `\b` see the characters as they were before replacing.
   - On (repeated replace): one match is replaced, and the search goes on in the changed text. The characters that look-behind, `\b` and `\G` see change with each replacement.
-- When the replacement has a line break, the line is split. When a replacement joins lines, the search goes on from the end of the replaced text.
-- A replace in a selection stops at the end of the selection. When a replacement moves the end of the selection, the replace follows it.
+- When the replacement has a line break, the line is split. When a replacement joins lines, the search goes on from the end of the new text.
+- Replacing in a selection stops at the end of the selection. When a replacement moves the end of the selection, the new end is used.
 - **Replace All** can be stopped in the middle. When you stop it, the document is not changed.
 - What you can write in the replacement is on the page [Writing the Replacement](regex-replace.md).
 
@@ -60,4 +60,4 @@ A pattern or a replacement that ends with a `\` that is not escaped is an error.
 - When a match ends with a failure of the engine, you get an error that says that the search failed (`the search failed: ...`). This is not the same as no match.
 - The nesting of a pattern can be up to 4096 levels deep (the default of Onigmo). A deeper one is an error.
 - The search history keeps up to 30 search conditions and up to 30 replacements. An entry must be shorter than 260 characters (in UTF-16 units). Of the conditions of Grep, there are 30 each for the files and the folders, and an entry is shorter than 512 characters (same units).
-- The highlight of the text that you searched for is searched again at each drawing. For this reason, lines longer than 64 KiB (65536 bytes) are not searched for the highlight (the same holds for the highlight of matching brackets). The search itself also works in long lines.
+- To highlight the text that you searched for, the editor looks for it again each time it draws the screen. For this reason, it does not look for it in lines longer than 64 KiB (65536 bytes) (the same holds for the highlight of matching brackets). The search itself also works in long lines.

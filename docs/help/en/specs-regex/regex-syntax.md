@@ -96,7 +96,7 @@ This is how to write a search pattern when **Regex** is checked in **Find**, **R
 
 - Several groups may have the same name.
 - A reference to a group that is defined later (`\1(a)`) is accepted as syntax but matches nothing. A reference to a number that does not exist (`(a)\2`) is an error.
-- With `(?x)`, spaces in the pattern and comments from `#` to the end of the line are ignored. However, as in SAKURA Editor, `.` and `$` are rewritten inside comments too.
+- With `(?x)`, whitespace in the pattern and comments from `#` to the end of the line are ignored. However, as in SAKURA Editor, `.` and `$` are rewritten inside comments too.
 
 ## Look-ahead and look-behind
 

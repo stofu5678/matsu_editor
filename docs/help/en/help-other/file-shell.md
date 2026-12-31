@@ -36,7 +36,7 @@ None of them has a default key or a macro name. To use them, assign them to a ke
 
 ## Opening a shell
 
-The folder is the one of the file of this document.
+The shell opens in the folder that contains the file of this document.
 
 | Function | Windows | macOS | Linux |
 |---|---|---|---|
