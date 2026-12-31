@@ -34,12 +34,12 @@
 ## サクラエディタとの違い
 
 - 「編集中のテキストから検索」の相手（`:HWND:`）でも、置換します。置換は、検索が終わったときに、その文書へ 1 回の操作（元に戻すのも 1 回）で行います。検索のあいだに文書が変わったときは、何も置換せず、結果のウィンドウに知らせます。巨大なファイルを読み込んでいる最中の文書は、読み込みが終わるまで置換できません（箱で知らせます）。サクラエディタは、何も置換せずに置換した数だけを出します。
-- 正規表現（`\n` など）が行の終わりの改行に一致するときは、その改行も置換されます。たとえば改行を空に置換すると、行がつながります。使うときは気をつけてください。`docs/sakura-gaps.md` には「改行込みの一致は置換しない」とありますが、コードと試験（`a_regular_expression_for_the_line_break_joins_the_lines`）は置換するので、ここはコードに従って書いています。
+- 正規表現（`\n` など）が行の終わりの改行に一致するときは、その改行も置換されます。たとえば改行を空に置換すると、行がつながります。使うときは気をつけてください。
 - 範囲ごとに読む大きさのファイル（巨大なファイル）は、全体を読み込まず、1 行ずつ読んで、新しいファイルへ書きながら置換します。メモリは、いちばん長い行の分だけです。結果の表示、置換の数、書き込む中身は、小さいファイルと同じです。64 MiB を超える行は、検索も置換もせず、そのまま残して、結果に知らせます。中断したときと、書き込めなかったときは、もとのファイルのままです。
 
 ## 根拠
 
 - サクラのソース: `sakura_core/cmd/CViewCommander_Grep.cpp` の `Command_GREP_REPLACE_DLG`、`Command_GREP_REPLACE`、`sakura_core/dlg/CDlgGrepReplace.cpp`、`sakura_core/agent/CGrepAgent.cpp`
 - MATSU のコード: `crates/matsu-ui/src/ui_commands/search/grep_replace.rs`、`grep_replace_dlg.rs`、`crates/matsu-ui/src/grep/settings.rs`（`check_replace`）、`crates/matsu-ui/src/grep/panel.rs`、`crates/matsu-ui/src/grep/engine/replace.rs`（`BACKUP_SUFFIX`、書き戻し）、`crates/matsu-ui/src/grep/engine.rs`（説明の「Differences from Sakura」）
-- 試験: `crates/matsu-ui/src/grep/replace_tests.rs`
+- 試験: `crates/matsu-ui/src/grep/replace_tests.rs`（改行の置換は `a_regular_expression_for_the_line_break_joins_the_lines`）
 - 差: `docs/sakura-gaps.md`（検索と置換、Grep の改行をまたぐ一致、`:HWND:` との組み合わせ、巨大ファイル）
