@@ -27,7 +27,7 @@ When the limit is exceeded, the process is ended (the edits that the handler mad
 
 ## How failures are counted, and stopping
 
-These three are a "failure".
+Each of these three counts as a "failure".
 
 - The handler threw an exception (including a syntax error)
 - The time limit was exceeded
@@ -37,7 +37,7 @@ After 3 failures in a row, the plugin is stopped. One success sets the count bac
 
 - The state of a stopped plugin in the list is "Stopped (failed repeatedly)".
 - A stopped plugin is not called. When you choose a command of it, you see "Stopped because it failed repeatedly. Press "Enable" again to bring it back".
-- To bring it back, press **Enable** in the list and agree on the confirmation screen. **Disable** and then enabling it also brings it back.
+- To bring it back, press **Enable** in the list and agree on the confirmation screen. You can also bring it back by pressing **Disable** and then enabling it again.
 - That a plugin was stopped is remembered only while MATSU Editor is running. After you exit, the count starts again.
 
 These do not count as failures.

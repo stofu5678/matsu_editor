@@ -8,7 +8,7 @@ The extension is `.el`. Scripts run with the Emacs that you installed.
 | Item | Description |
 |---|---|
 | Name that is started | `emacs` (looked for in `PATH`) |
-| Version | Emacs 30 or later, because the JSON functions are built in since 30. Emacs 29 also works if it was built with JSON support. If the support is missing, "Emacs Lisp macros need Emacs 30 or later" is shown and the script ends |
+| Version | Emacs 30 or later, because the JSON functions have been built in since Emacs 30. Emacs 29 also works if it was built with JSON support. If the support is missing, "Emacs Lisp macros need Emacs 30 or later" is shown and the script ends |
 | Plugins | Can run. See "Running as a plugin" below |
 
 ## Behavior

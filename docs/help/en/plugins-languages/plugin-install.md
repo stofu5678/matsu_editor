@@ -51,7 +51,7 @@ When a plugin cannot be added, the reason is shown.
 
 The characters that cannot be used in `Id` are the space, the tab, `/`, `\`, `,`, `[`, `]`, `*`, `?`, `<`, `>`, `&`, `|`, `;`, `:`, `=` and `"`.
 
-When a plugin with the same `Id` is already registered under another folder name, you are asked "Do you want to overwrite it?". **Yes** uses the new folder, **No** uses the one that is already registered.
+When a plugin with the same `Id` is already registered under another folder name, you are asked "Do you want to overwrite it?". **Yes** uses the new folder. **No** uses the folder that is already registered.
 
 ## The confirmation when you enable a plugin
 

@@ -8,7 +8,7 @@ The extension is `.pl`. Scripts run with the Perl that you installed.
 | Item | Description |
 |---|---|
 | Name that is started | `perl` (looked for in `PATH`) |
-| Version | `JSON::PP`, which is part of the standard modules since Perl 5.14, is used to handle JSON. Older versions of Perl have not been tested |
+| Version | `JSON::PP`, which has been a standard module since Perl 5.14, is used to handle JSON. Older versions of Perl have not been tested |
 | Plugins | Can run. See "Running as a plugin" below |
 
 ## Behavior

@@ -33,7 +33,7 @@ Use the `Complement` object.
 | Call | Description |
 |---|---|
 | `Complement.GetCurrentWord()` | The word before the cursor |
-| `Complement.GetOption()` | The options of the completion. When the bit `1` is set, upper and lower case letters are not distinguished. When the bit `2` is set, the words in the document are also a source |
+| `Complement.GetOption()` | The options of the completion. When the bit `1` is set, upper and lower case letters are not distinguished, in any alphabet. When the bit `2` is set, the words in the document are also a source |
 | `Complement.AddList(word)` | Adds one candidate. Returns the number of candidates after adding it, or `-1` when the candidate is already in the list. An empty string is an error |
 
 ```js

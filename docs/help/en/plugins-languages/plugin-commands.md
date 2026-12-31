@@ -23,7 +23,7 @@ When a condition is no longer met, the commands are gone. Commands that were add
 
 | Place | How it appears |
 |---|---|
-| **Plugin Commands** in the **Tool** menu | A submenu for each plugin, with the commands in it. Only plugins that have commands appear. The name of the submenu is `Name` (or the folder name if there is none), the name of an item is `C[n].Label` |
+| **Plugin Commands** in the **Tool** menu | A submenu for each plugin, with the commands in it. Only plugins that have commands appear. The submenu uses `Name`, or the folder name if `Name` is missing. Each item uses `C[n].Label`. |
 | **Key Assignment** in **Common Settings** | The commands are in the list of the kind **Plugin** |
 | **Main Menu** and **Custom Menu** in **Common Settings** | They are in the list of the kind **Plugin** |
 | **Toolbar** in **Common Settings** | They are in the list of the kind **Plugin**. The button has the picture of `C[n].Icon`, or the default picture if there is none |
