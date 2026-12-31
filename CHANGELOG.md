@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.37.0](https://github.com/stofu5678/matsu_editor/compare/v0.36.0...v0.37.0) (2026-12-31)
+
+
+### Features
+
+* **help:** show the English help on screens that are not Japanese ([#738](https://github.com/stofu5678/matsu_editor/issues/738)) ([43469e8](https://github.com/stofu5678/matsu_editor/commit/43469e8a545e512273282628642e377dafe35b58))
+* **i18n:** show the names of the keys in the language of the program ([#724](https://github.com/stofu5678/matsu_editor/issues/724)) ([b12b324](https://github.com/stofu5678/matsu_editor/commit/b12b324ff1e91136c5e93bac986da99f79bd6c60))
+
+
+### Bug Fixes
+
+* ask before Save & Close drops a changed encoding, and small repairs found in the help ([#736](https://github.com/stofu5678/matsu_editor/issues/736)) ([da6bcdf](https://github.com/stofu5678/matsu_editor/commit/da6bcdf03c82ec102e2081fc54e287dae6e171c3))
+* **i18n:** say what the program does, in all languages ([#723](https://github.com/stofu5678/matsu_editor/issues/723)) ([309d4a3](https://github.com/stofu5678/matsu_editor/commit/309d4a327a6611f74e293374a23410e5a16702a4))
+
 ## [0.36.0](https://github.com/stofu5678/matsu_editor/compare/v0.35.0...v0.36.0) (2026-12-30)
 
 
