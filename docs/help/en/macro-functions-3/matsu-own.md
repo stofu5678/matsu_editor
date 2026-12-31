@@ -1,0 +1,15 @@
+<!-- ja: b1d2b5f4221d5685 -->
+# Functions Only in MATSU Editor
+
+SAKURA Editor does not have these functions. MATSU Editor added them. They work with the preview tab, the shell tab, one-liners, and sending to a generative AI.
+
+## Table
+
+| Macro name | Arguments | Return value | Behavior | Recorded in key macros | Difference in MATSU Editor |
+|---|---|---|---|---|---|
+| `PreviewTab` | None | None | Shows the document in a preview tab | Yes | A function only in MATSU Editor. SAKURA Editor does not have it. |
+| `ShellTab` | None | None | Opens a shell in a tab | Yes | A function only in MATSU Editor. SAKURA Editor does not have it. It only opens the shell and sends nothing to it. There is no function that sends text to the terminal. |
+| `OneLiner0` to `OneLiner49` | None | None | Runs the one-liner registered in the slot of that number in `[OneLiner]` of the settings. Sends the selection (or the whole document if there is none) to the standard input, and puts the output in one of these places: in place of the selection, on the next line, or in the output panel. It is one undo step. | Yes | A function only in MATSU Editor. SAKURA Editor does not have it. For a slot without a one-liner, it only says "One-liner N is not registered.", and the macro goes on. |
+| `AiPrompt0` to `AiPrompt49` | None | None | Sends the selection (or the whole document if there is none) as it is, as the prompt, through the standard input to the destination of that number in `[AI]` of the settings (mode a). A confirmation window appears (unless the destination is set to "Do not ask again"). The answer goes to one of these places: in place of the text, on the next line, or only in the log tab. | Yes | A function only in MATSU Editor. SAKURA Editor does not have it. For a number without a destination, it only says "Generative AI destination N is not registered.", and the macro goes on. When there is no selection and the document is empty, nothing is sent, and the status bar says so. |
+| `AiAsk` | None | None | Calls the function `F_AI_ASK`, which opens the window "Send with Instructions" (mode b). Nothing is sent until you type the instructions in the window, choose the destination, check what will be sent, and press **Send**. The macro waits until the window closes (with **Send** or **Do not send**). When you play an `AiAsk()` that was recorded in a key macro, only the window opens. The instructions are not in the recording (a person types them each time). There is deliberately no way to give the instructions from a macro (a person types them). When there is no destination that can be used, or when there is no selection and the document is empty, the window does not open, the status bar says so, and the macro goes on. | Yes | A function only in MATSU Editor. SAKURA Editor does not have it. |
+| `OneLinerDialog` | None | None | Opens the dialog **Enter a One-liner and Run**. It has the history and **Register...**. | No | A function only in MATSU Editor. SAKURA Editor does not have it. |
