@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Search the help - MATSU Editor Help</title>
+<!-- The search page of the English help on GitHub Pages (ADR-0037), the same as ja/find.html: Pagefind's own UI,
+     which finds the pages in the language of this page (`<html lang>`) and takes the word from
+     `?q=word` and searches at once. mdBook copies this file as it is. It is not a page of the book: not in
+     SUMMARY.md, and Pagefind does not index it. Pagefind reads its index with fetch, which does not work over
+     file://, so there the page only leads to the one-page version (search.html). -->
+<style>
+  :root { --bg: #ffffff; --fg: #1f2328; --muted: #59636e; --link: #0b62c4; --border: #d1d9e0; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #161b22; --fg: #e6edf3; --muted: #9198a1; --link: #6cb6ff; --border: #3d444d; }
+  }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+    font-family: "Open Sans", sans-serif; line-height: 1.6; }
+  .wrap { max-width: 800px; margin: 0 auto; padding: 16px; }
+  header nav { display: flex; gap: 16px; }
+  header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px;
+    border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+  h1 { font-size: 1.4em; margin: 0.4em 0; }
+  a { color: var(--link); }
+  .note { color: var(--muted); }
+  #unavailable { display: none; }
+  /* Pagefind UI colors, following the page's light and dark */
+  #search { --pagefind-ui-scale: 1; --pagefind-ui-primary: var(--link); --pagefind-ui-text: var(--fg);
+    --pagefind-ui-background: var(--bg); --pagefind-ui-border: var(--border); --pagefind-ui-tag: var(--border);
+    --pagefind-ui-font: inherit; }
+</style>
+</head>
+<body data-pagefind-ignore>
+<div class="wrap">
+  <header>
+    <h1>Search the help</h1>
+    <nav>
+      <a href="index.html">First page of the help</a>
+      <a href="../find.html" lang="ja" hreflang="ja">日本語</a>
+    </nav>
+  </header>
+  <div id="search"></div>
+  <p id="unavailable">
+    This search works only on the web (https), because a browser does not let a page that was opened as a file read
+    the index. Open <a href="search.html">the whole help on one page</a> and use the search of the browser (Ctrl+F).
+  </p>
+  <noscript><p class="note">The search needs JavaScript.</p></noscript>
+</div>
+<script>
+  (function () {
+    var web = location.protocol === "http:" || location.protocol === "https:";
+    if (!web) {
+      document.getElementById("unavailable").style.display = "block";
+      return;
+    }
+    // The index is one for both languages, in the folder above this book (Pages serves it under /matsu_editor/).
+    var base = location.pathname.replace(/[^\/]*\/[^\/]*$/, "");
+    var css = document.createElement("link");
+    css.rel = "stylesheet";
+    css.href = "../pagefind/pagefind-ui.css";
+    document.head.appendChild(css);
+    var script = document.createElement("script");
+    script.src = "../pagefind/pagefind-ui.js";
+    script.onload = function () {
+      var ui = new PagefindUI({
+        element: "#search",
+        baseUrl: base,
+        showImages: false,
+        autofocus: true,
+        translations: {
+          placeholder: "Search the help",
+          clear_search: "Clear",
+          load_more: "Show more",
+          search_label: "Search the help",
+          filters_label: "Filters",
+          zero_results: "No results for [SEARCH_TERM]",
+          many_results: "[COUNT] results for [SEARCH_TERM]",
+          one_result: "[COUNT] result for [SEARCH_TERM]",
+          alt_search: "No results for [SEARCH_TERM]. Showing results for [DIFFERENT_TERM] instead",
+          search_suggestion: "No results for [SEARCH_TERM]. Try one of these searches:",
+          searching: "Searching for [SEARCH_TERM]..."
+        }
+      });
+      var q = new URLSearchParams(location.search).get("q");
+      if (q) {
+        ui.triggerSearch(q);
+      }
+    };
+    script.onerror = function () {
+      document.getElementById("unavailable").style.display = "block";
+    };
+    document.head.appendChild(script);
+  })();
+</script>
+</body>
+</html>

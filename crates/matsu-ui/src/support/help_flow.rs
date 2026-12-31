@@ -84,9 +84,9 @@ impl EditorView {
 
     /// `Command_HELP_CONTENTS` (`contents`) and `Command_HELP_SEARCH`.
     pub(crate) fn program_help(&mut self, contents: bool, cx: &mut Context<Self>) {
-        let local = help::local_dir(help::exe_dir().as_deref());
+        let book = help::Book::current();
         let opening = if contents {
-            help::plan_contents(local.as_deref())
+            book.contents()
         } else {
             // `GetCurrentTextForSearch( cmemCurText )`: the search page of GitHub Pages takes the
             // word; the one-page local copy does not (the reader searches it with the browser)
@@ -96,7 +96,7 @@ impl EditorView {
                 .chars()
                 .take(MAX_KEYWORD_CHARS)
                 .collect();
-            help::plan_search(local.as_deref(), &keyword)
+            book.search(&keyword)
         };
         let one_page = help::is_one_page(&opening);
         self.open_help(opening, cx);

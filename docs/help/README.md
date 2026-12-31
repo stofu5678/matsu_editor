@@ -1,6 +1,6 @@
 # docs/help: MATSU Editor のヘルプを書く人へ
 
-利用者向けのヘルプ（mdBook で作り、Pagefind で検索し、あとで GitHub Pages に出す）の置き場です。決めたことは [ADR-0031](../adr/README.md) にあります（ADR の一覧に載るまでは、PR #394 を見てください）。このファイルは本の一部ではありません。ページを書く担当（エージェント）が従う決まりです。
+利用者向けのヘルプ（mdBook で作り、Pagefind で検索し、GitHub Pages に出す）の置き場です。決めたことは [ADR-0031](../adr/README.md) にあります（ADR の一覧に載るまでは、PR #394 を見てください）。このファイルは本の一部ではありません。ページを書く担当（エージェント）が従う決まりです。
 
 ## 置き場所
 
@@ -18,8 +18,8 @@ docs/help/
 ビルドと検査の道具は、版を固定して CI に入れています（`.github/workflows/ci.yml` の `help` ジョブ）。ローカルで試すときは、mdBook 0.5.4 と Pagefind 1.6.0 の公開の実行ファイルをダウンロードし、自分の作業用の場所に置きます（システムには入れない。`cargo install` もしない）。
 
 ```sh
-mdbook build docs/help                       # 出力: target/help/ （版によっては target/help/html/）
-pagefind --site target/help/html --root-selector main --force-language ja
+tools/help/build.sh                          # 出力: target/help/（日本語の本。英語の本はその下の en/）
+tools/help/index.sh target/help              # 検索の索引（両方の言語）
 cargo xtask help-check --sakura <サクラの clone>   # 検査（下の「検査」）
 ```
 
@@ -223,6 +223,8 @@ CI の `help` ジョブ（と、手元の `cargo xtask help-check`）が、次�
 - コードの外に残った日本語の字は、失敗にせず `note:` で知らせる
 
 英語の目次（`en/SUMMARY.md`）があるときは、両方の本に同じページがあること、目次の並びと深さ、日本語で同じ題は英語でも同じこと、英語の本の中のリンクとアンカーも確かめます。目次がない間は、訳したページだけを見ます。
+
+画面の日本語の文言だけを変えたときは、見つかりません（日本語のページに残った古い名前が画面になくなり、調べる名前と見なされないため）。画面の文言を変える人は、古い名前を両方の言語のヘルプで探して直します。
 
 意味が合っているかは分かりません。並べて読みます。
 

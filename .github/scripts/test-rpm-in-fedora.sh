@@ -16,6 +16,7 @@ test "$(readlink -f /usr/bin/matsu)" = /usr/lib/matsu-editor/matsu || fail "the 
 test -f "/usr/share/applications/$app_id.desktop" || fail "the desktop file is missing"
 test ! -e "/usr/share/mime/packages/$app_id.xml" || fail "the package installs a MIME types file"
 test -f /usr/lib/matsu-editor/help/index.html || fail "the help is not found next to the program"
+test -f /usr/lib/matsu-editor/help/en/index.html || fail "the English help is not found next to the program"
 if ldd /usr/lib/matsu-editor/matsu | grep 'not found'; then fail "matsu misses a shared library"; fi
 if ldd /usr/lib/matsu-editor/matsu-script | grep 'not found'; then fail "matsu-script misses a shared library"; fi
 set +e

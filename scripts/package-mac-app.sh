@@ -34,6 +34,7 @@ cp LICENSE-MIT LICENSE-APACHE THIRD_PARTY_NOTICES.txt "$app/Contents/Resources/"
 # The help is part of the app (it is often moved out of the archive alone); before the signing, which seals Resources.
 if [ -n "$help" ]; then
   test -f "$help/index.html"
+  test -f "$help/en/index.html"
   cp -R "$help" "$app/Contents/Resources/help"
 fi
 

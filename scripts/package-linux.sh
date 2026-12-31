@@ -30,6 +30,7 @@ programs=${2:?folder with matsu and matsu-script}
 out=${3:?folder for the packages}
 help=${4:?folder with the built help (index.html at its top)}
 test -f "$help/index.html"
+test -f "$help/en/index.html"
 app_id=io.github.stofu5678.matsu-editor
 
 case "$target" in

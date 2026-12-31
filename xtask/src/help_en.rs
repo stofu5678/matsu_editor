@@ -127,12 +127,12 @@ impl ScreenNames {
     fn add(&mut self, ja: &str, en: &str) {
         let en: HashMap<String, String> = messages(en).into_iter().collect();
         for (key, text) in messages(ja) {
-            let name = plain_label(&text);
+            let name = plain_label(&with_literals(&text));
             if text.contains('\n') || name.is_empty() {
                 continue;
             }
             if let Some(english) = en.get(&key) {
-                let english = plain_label(english);
+                let english = plain_label(&with_literals(english));
                 let all = self.0.entry(name).or_default();
                 if !all.contains(&english) {
                     all.push(english);
@@ -168,6 +168,56 @@ fn messages(file: &str) -> Vec<(String, String)> {
         }
     }
     out
+}
+
+/// The text with the string literals of Fluent in it (`{"  "}`, `{"{"}`) as the screen shows them. Anything else in
+/// braces, for example a variable, stays as it is written, so that no page can quote the text as a name.
+fn with_literals(text: &str) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some(open) = rest.find('{') {
+        out.push_str(&rest[..open]);
+        rest = &rest[open..];
+        if let Some((value, after)) = literal(rest) {
+            out.push_str(&value);
+            rest = after;
+        } else {
+            out.push('{');
+            rest = &rest[1..];
+        }
+    }
+    out + rest
+}
+
+/// The value of the string literal in braces at the start of `text`, and what follows it.
+fn literal(text: &str) -> Option<(String, &str)> {
+    let mut rest = text.strip_prefix('{')?.trim_start().strip_prefix('"')?;
+    let mut value = String::new();
+    loop {
+        let mut chars = rest.chars();
+        let c = chars.next()?;
+        rest = chars.as_str();
+        match c {
+            '"' => return Some((value, rest.trim_start().strip_prefix('}')?)),
+            '\\' => {
+                let kind = chars.next()?;
+                rest = chars.as_str();
+                let digits = match kind {
+                    'u' => 4,
+                    'U' => 6,
+                    '"' | '\\' => {
+                        value.push(kind);
+                        continue;
+                    }
+                    _ => return None,
+                };
+                let code = u32::from_str_radix(rest.get(..digits)?, 16).ok()?;
+                value.push(char::from_u32(code)?);
+                rest = &rest[digits..];
+            }
+            _ => value.push(c),
+        }
+    }
 }
 
 /// A text of the screen, or one that a page quotes, without its access key (`(&F)`, `(F)` at the end, or the `&` in
@@ -1036,6 +1086,28 @@ mod tests {
         assert_eq!(plain_label("Open (O)..."), "Open");
         assert_eq!(plain_label("段(X1)"), "段(X1)");
         assert_eq!(plain_label("(N)"), "(N)");
+    }
+
+    #[test]
+    fn a_name_with_a_literal_in_its_text_is_looked_up() {
+        // `grep-result-target` in `search.ftl`
+        let mut names = ScreenNames(HashMap::new());
+        names.add(
+            "target = 検索対象{\"       \"}\nrule = { $rule } 対象\n",
+            "target = Search Target{\"        \"}\nrule = { $rule } target\n",
+        );
+        assert_eq!(names.0["検索対象"], ["Search Target"]);
+        assert!(!names.0.contains_key("対象"));
+    }
+
+    #[test]
+    fn the_literals_of_fluent_are_resolved() {
+        assert_eq!(with_literals(r#"a {"{"} b { "}" }"#), "a { b }");
+        assert_eq!(with_literals(r#"{"\"\\\u00e9\U01F602"}!"#), "\"\\é😂!");
+        // not a literal: as it is written
+        for text in ["{ $count }", "{", r#"{"a"#, r#"{"\x"}"#, r#"{"\u30あ"}"#] {
+            assert_eq!(with_literals(text), text);
+        }
     }
 
     #[test]

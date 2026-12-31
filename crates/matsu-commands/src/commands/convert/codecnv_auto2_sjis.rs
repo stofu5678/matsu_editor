@@ -10,8 +10,8 @@
 //! When the detected code is none of ISO-2022-JP, EUC-JP, UTF-16, UTF-16BE, UTF-8 and UTF-7 (for
 //! example plain Shift_JIS), the conversion fails: the text stays as it is and the command beeps
 //! (Sakura shows "変換でエラーが発生しました", `STR_CONVERT_ERR`, and replaces the selection by
-//! itself). The default code of the detection is UTF-8, Sakura's default; the document type's
-//! setting is not available to commands yet.
+//! itself). The default code of the detection and the preference of CESU-8 are the ones of the
+//! document type, as in Sakura.
 
 use crate::command::{Arg, Command, Result};
 use crate::context::CommandContext;

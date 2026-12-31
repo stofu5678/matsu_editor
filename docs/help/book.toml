@@ -2,7 +2,8 @@
 title = "MATSU Editor ヘルプ"
 description = "MATSU Editor の使い方"
 language = "ja"
-# The Japanese source. An English one can be added later as `en/` (ADR-0031).
+# The Japanese source. The English book is built from `en/` with the same file: tools/help/build.sh sets the title,
+# the description, the language and `src` from the environment (ADR-0037).
 src = "ja"
 
 [build]
@@ -10,7 +11,8 @@ src = "ja"
 build-dir = "../../target/help"
 
 [output.html]
-# The "検索" link in the menu bar (ADR-0031): find.html (Pagefind) over http(s), search.html as a file.
+# The links in the menu bar: the search (ADR-0031; find.html (Pagefind) over http(s), search.html as a file) and the
+# same page in the other language (ADR-0037).
 additional-js = ["search-link.js"]
 
 # The one-page version (print.html), which the app can search with Ctrl+F when it has no search.

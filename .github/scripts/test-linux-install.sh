@@ -42,6 +42,7 @@ test -f "/usr/share/metainfo/$app_id.metainfo.xml" || fail "the metainfo file is
 # The help (ADR-0031): the files are in /usr/share/matsu-editor/help, and the editor finds them through the symlink
 # next to the program (its exe dir is /usr/lib/matsu-editor).
 test -f /usr/share/matsu-editor/help/index.html || fail "the help is missing"
+test -f /usr/share/matsu-editor/help/en/index.html || fail "the English help is missing"
 test -f /usr/share/matsu-editor/help/pagefind/pagefind-entry.json || fail "the search index of the help is missing"
 test -L /usr/lib/matsu-editor/help || fail "/usr/lib/matsu-editor/help is not a symlink"
 test -f /usr/lib/matsu-editor/help/index.html || fail "the help is not found next to the program"
@@ -106,7 +107,7 @@ requires=$(rpm -qp --requires "$dist/matsu-$target.rpm" || true)
 grep -q 'libc\.so\.6' <<<"$requires" || fail "the rpm has no automatic Requires"
 listing=$(rpm -qlp "$dist/matsu-$target.rpm")
 for p in /usr/bin/matsu /usr/lib/matsu-editor/matsu /usr/lib/matsu-editor/matsu-script \
-  /usr/lib/matsu-editor/help /usr/share/matsu-editor/help/index.html \
+  /usr/lib/matsu-editor/help /usr/share/matsu-editor/help/index.html /usr/share/matsu-editor/help/en/index.html \
   "/usr/share/applications/$app_id.desktop" "/usr/share/metainfo/$app_id.metainfo.xml"; do
   grep -qx "$p" <<<"$listing" || fail "the rpm lacks $p"
 done

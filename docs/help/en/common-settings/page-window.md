@@ -1,4 +1,4 @@
-<!-- ja: caa601568bdb90ff -->
+<!-- ja: ebbfb75c5c320ced -->
 # Common Settings: Window
 
 Sets which parts of the window are shown, the spacing of the ruler and the line numbers, the split window, and the format of the title bar. The keys are in the `[Common]` section.
@@ -48,6 +48,7 @@ These can be used only while the function key bar is shown.
 
 Choose the language of the menus and messages from a list. At present these are "日本語", "English", "简体中文", "Français", "Español", "한국어", "Português (Brasil)" and "Deutsch". The language changes as soon as you press OK. You do not have to restart the program.
 
+- The [help](../help-other/help-contents.md) opens in Japanese when the language is Japanese, and in English for every other language
 - The language that you choose is written to `Language` in `[MATSU]` of `matsu.ini`. It is not written until you choose another language. For the language that is set at the first start, see the page [The Settings File matsu.ini](../intro/settings-file.md#language)
 - Saved settings that are the same as the default values of the previous language change to the default values of the new one. These are the formats of the title bar and the tabs, the formats of the date and time, the replacements of **File Name Display**, the names of the print settings, the names of the types, and the names of the items that MATSU Editor added to the main menu. Names that you gave yourself stay as they are. However, a name that you made the same as a default value (for example, a type that you named `Text`) changes as a default value
 - These stay in the language in which they appeared: a message on the status bar, messages such as errors in an open dialog, lines in the Output Window, the log of generative AI, Grep results, and open message boxes, input boxes and file dialogs

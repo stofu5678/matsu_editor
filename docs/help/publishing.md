@@ -4,9 +4,9 @@
 
 ## 出来上がり
 
-- 公開する場所: `https://stofu5678.github.io/matsu_editor/`（リポジトリが公開なので、だれでも読める）
+- 公開する場所: `https://stofu5678.github.io/matsu_editor/`（リポジトリが公開なので、だれでも読める）。英語の本は、その下の `en/`（[ADR-0037](../adr/0037-english-help.md)）
 - 中身: main の最新のヘルプ。配布物に入るヘルプ（#430）と同じ作り方で、同じもの（mdBook 0.5.4 の本と、Pagefind 1.6.0 の検索）
-- 検索: Pages は `https://` で配るので、Pagefind の検索が動く。検索のページは `find.html`（`docs/help/ja/find.html`。`?q=言葉` で、開いたとたんに検索する）で、本のどのページのメニューバーにも「検索」のリンクがある（`docs/help/search-link.js`）。配布物のヘルプは `file://` で開くため Pagefind が動かず、`find.html` は 1 ページ版への案内だけを出し、メニューバーの「検索」は 1 ページ版（`search.html`）に向かう。1 ページ版は Ctrl+F で探す
+- 検索: Pages は `https://` で配るので、Pagefind の検索が動く。検索のページは `find.html`（`docs/help/ja/find.html`。`?q=言葉` で、開いたとたんに検索する）で、本のどのページのメニューバーにも、「検索」と、もう一方の言語の同じページへのリンクがある（`docs/help/search-link.js`）。英語の検索のページは `en/find.html`。検索の索引は 1 つのフォルダ（`pagefind/`）にあり、言語ごとに分かれる。配布物のヘルプは `file://` で開くため Pagefind が動かず、`find.html` は 1 ページ版への案内だけを出し、メニューバーの「検索」は 1 ページ版（`search.html`）に向かう。1 ページ版は Ctrl+F で探す
 - 版ごとの公開はしない。古い版の人は、配布物に入っているヘルプを読む
 
 ## 持ち主がすること（1 度だけ）
@@ -31,7 +31,7 @@
 ## ワークフロー（`.github/workflows/help-pages.yml`）の動き
 
 - 動くとき: main に push され、ヘルプに関係するファイル（`docs/help/**`、`tools/help/**`、ヘルプが取り込むサンプルの `crates/matsu-plugin/samples/**`、ワークフロー自身）が変わったとき。手でも動かせる（`workflow_dispatch`）
-- 本を作る: `tools/help/install-tools.sh`（版と SHA-256 を固定した mdBook と Pagefind を取る）と `tools/help/build.sh`（本、検索の索引、1 ページ版の `search.html`）。CI の `help` ジョブと配布物のジョブと同じ道具
+- 本を作る: `tools/help/install-tools.sh`（版と SHA-256 を固定した mdBook と Pagefind を取る）と `tools/help/build.sh`（日本語と英語の本、1 ページ版の `search.html`）と `tools/help/index.sh`（検索の索引）。CI の `help` ジョブと配布物のジョブと同じ道具
 - 公開する: 本を作る `build` ジョブが `actions/upload-pages-artifact`（v5）で本を渡し、続く `deploy` ジョブが `actions/deploy-pages`（v5）で `github-pages` の環境に出す。権限は `contents: read`、`pages: write`、`id-token: write` だけ（`pages: write` と `id-token: write` は `deploy` ジョブにだけ付く）
 - 変数 `HELP_PAGES` が `on` でないとき、`deploy` ジョブは動かない（`build` ジョブまでで終わる）
 - 同時に動くのは 1 つ（`concurrency` の `help-pages`）。公開の途中のものは、あとから来たものに取り消されない
@@ -39,7 +39,7 @@
 
 ## 公開のあとにすること
 
-- （済）アプリの「ヘルプ目次」「ヘルプキーワード検索」（#434）は、配布物にヘルプがないとき、Pages の目次と検索のページ `find.html` を開く（`crates/matsu-ui/src/support/help.rs` の `ONLINE_BASE`）。検索のページには、選んでいる文字（なければキャレットの位置の言葉）を `?q=` に URL エンコードして渡す。配布物にヘルプがあるときは、手元の 1 ページ版（`search.html`）を開く
+- （済）アプリの「ヘルプ目次」「ヘルプキーワード検索」（#434）は、配布物にヘルプがないとき、Pages の目次と検索のページ `find.html` を開く（`crates/matsu-ui/src/support/help.rs` の `ONLINE_BASE`。日本語でない画面からは `ONLINE_ENGLISH`）。検索のページには、選んでいる文字（なければキャレットの位置の言葉）を `?q=` に URL エンコードして渡す。配布物にヘルプがあるときは、手元の 1 ページ版（`search.html`）を開く
 - （済）README からヘルプの場所へのリンクを足す
 
 ## まだ確かめていないこと

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Checks that Pagefind indexed the Japanese text of the help (ADR-0031).
+"""Checks that Pagefind indexed the help in both languages, each apart (ADR-0031, ADR-0037).
 
-usage: help-check-index.py <site folder that holds pagefind/> <a Japanese word of the page "このヘルプについて">
+usage: help-check-index.py <site folder that holds pagefind/> <words of the Japanese page about.html> <the same of en/about.html>
 
-Pagefind writes its files as a 12-byte header ("pagefind_dcd") and a gzip stream. This reads the entry file, then
-every page fragment (the text of a page) and looks for the word in the text. Python 3 standard library only.
+The Japanese book is at the top of the site, the English one in en/. Pagefind writes one file for the text of each
+page (pagefind/fragment/<language>_<hash>.pf_fragment), a gzip stream with a 12-byte header ("pagefind_dcd") and
+JSON in it, so the language that a page was indexed in and its address can be compared. Python 3 standard library only.
 """
 
 import glob
@@ -13,41 +14,37 @@ import os
 import sys
 import zlib
 
+HEADER = b"pagefind_dcd"
+
 
 def unpack(path):
-    """The decompressed content of a Pagefind file (or the raw bytes when it holds no gzip stream)."""
+    """The page in a fragment file: a dictionary with the keys `url` and `content`."""
     with open(path, "rb") as f:
-        data = f.read()
-    offset = data.find(b"\x1f\x8b")
-    if offset < 0:
-        return data
-    return zlib.decompressobj(16 + zlib.MAX_WBITS).decompress(data[offset:])
+        data = zlib.decompress(f.read(), 16 + zlib.MAX_WBITS)
+    return json.loads(data.removeprefix(HEADER))
 
 
 def main():
-    site, word = sys.argv[1], sys.argv[2]
+    site, words = sys.argv[1], {"ja": sys.argv[2], "en": sys.argv[3]}
     pagefind = os.path.join(site, "pagefind")
     with open(os.path.join(pagefind, "pagefind-entry.json"), encoding="utf-8") as f:
-        entry = json.load(f)
-    print("pagefind-entry.json:", json.dumps(entry, ensure_ascii=False))
-    ja = entry.get("languages", {}).get("ja")
-    if not ja or ja.get("page_count", 0) < 1:
-        sys.exit("error: Pagefind has no Japanese pages (languages.ja.page_count is 0 or missing)")
+        languages = json.load(f)["languages"]
+    print("languages:", {name: entry["page_count"] for name, entry in languages.items()})
+    if set(languages) != set(words):
+        sys.exit(f"error: Pagefind has the languages {sorted(languages)}, not {sorted(words)}")
 
-    needle = word.encode("utf-8")
-    fragments = sorted(glob.glob(os.path.join(pagefind, "fragment", "*")))
-    if not fragments:
-        sys.exit("error: Pagefind wrote no page fragments")
-    hits = [p for p in fragments if needle in unpack(p)]
-    if not hits:
-        sys.exit(f"error: no page fragment holds the word {word!r}")
-    print(f"ok: {len(hits)} of {len(fragments)} page fragments hold {word!r}")
-
-    # Informational: whether the search index itself holds the characters of the word. The format of the index
-    # is Pagefind's own, so this does not fail the job.
-    indexes = sorted(glob.glob(os.path.join(pagefind, "index", "*")))
-    found = sum(1 for p in indexes if word[:2].encode("utf-8") in unpack(p))
-    print(f"info: {found} of {len(indexes)} index files hold {word[:2]!r}")
+    for language, word in words.items():
+        fragments = glob.glob(os.path.join(pagefind, "fragment", f"{language}_*"))
+        pages = {page["url"]: page["content"] for page in map(unpack, fragments)}
+        if not pages:
+            sys.exit(f"error: Pagefind has no pages in {language!r}")
+        wrong = sorted(url for url in pages if url.startswith("/en/") != (language == "en"))
+        if wrong:
+            sys.exit(f"error: pages of the other language are in the index of {language!r}: {wrong[:5]}")
+        about = "/en/about.html" if language == "en" else "/about.html"
+        if word not in pages.get(about, ""):
+            sys.exit(f"error: {word!r} is not in the text of {about}")
+        print(f"ok: {len(pages)} pages in {language!r}, {about} holds {word!r}")
 
 
 main()
