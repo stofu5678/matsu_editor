@@ -232,7 +232,7 @@ settings-keyword-sets-full =
 settings-keyword-words-full =
     可注册的关键字数量已达上限。
     {""}
-settings-keyword-clean-question = 是否删除在当前设置下无法高亮显示的关键字？
+settings-keyword-clean-question = 是否对关键字排序并删除重复的关键字？
 settings-keyword-import-full = 关键字数量已达上限，部分关键字未能添加。
 # `types` is a list with a line for each type
 settings-keyword-delete-set-question =

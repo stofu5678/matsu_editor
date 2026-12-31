@@ -234,7 +234,7 @@ database-example-made =
 
     { $path }
 
-    사용할 연결을 골라 [Database]의 Default=에 그 이름을 적으십시오. 예는 실제 클라이언트 프로그램으로 확인하지 않았으므로 호스트 이름이나 데이터베이스 이름 등을 고치십시오. 비밀번호는 적지 마십시오.
+    사용할 연결을 골라 [Database]의 Default=에 그 이름을 적으십시오. psql, mysql, sqlite3의 예는 실제 클라이언트 프로그램으로 확인했지만 sqlplus, sqlcmd, bq의 예는 확인하지 않았습니다. 어느 예든 호스트 이름이나 데이터베이스 이름 등을 자신의 것으로 고치십시오. 비밀번호는 적지 마십시오.
 database-example-failed =
     파일을 만들 수 없습니다.
 

@@ -311,7 +311,7 @@ database-example-made =
 
     { $path }
 
-    请选择要使用的连接，并将其名称写入 [Database] 的 Default=。示例未用实际的客户端确认过，请修改主机名和数据库名等。请不要写入密码。
+    请选择要使用的连接，并将其名称写入 [Database] 的 Default=。psql、mysql 和 sqlite3 的示例已用实际的客户端确认过，sqlplus、sqlcmd 和 bq 的示例未确认过。无论使用哪个示例，都请将主机名和数据库名等改为自己的。请不要写入密码。
 database-example-failed =
     无法创建文件。
 

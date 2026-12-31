@@ -18,7 +18,7 @@ const fs = require('fs');
   if (/\.ts$/i.test(main) && !strips) {
     fs.writeSync(
       2,
-      `TypeScript のマクロには Node.js 22.18 以降が要ります (見つかったのは v${process.versions.node})\n`,
+      `a TypeScript macro needs Node.js 22.18 or later (found v${process.versions.node})\n`,
     );
     process.exit(1);
   }
@@ -341,7 +341,7 @@ async function servePlugin(identity) {
       case '.cts':
         if (!strips) {
           throw new Error(
-            'TypeScript には Node.js 22.18 以降（23 系は 23.6 以降）が要ります (見つかったのは v' +
+            'TypeScript needs Node.js 22.18 or later (23.6 or later on the 23 line) (found v' +
               process.versions.node +
               ')',
           );
@@ -349,7 +349,7 @@ async function servePlugin(identity) {
         // A `.ts` file is an ES module, as the examples of the help; `.cts` is CommonJS.
         return ext === '.cts' ? 'commonjs-typescript' : 'module-typescript';
       default:
-        throw new Error(url + ' は読み込めません');
+        throw new Error('cannot load ' + url);
     }
   }
 
@@ -362,7 +362,7 @@ async function servePlugin(identity) {
     if (!windowsPath && !/^(\.{1,2}\/|\/|file:)/.test(specifier)) {
       throw Object.assign(
         new Error(
-          specifier + ' はパッケージです。プラグインは、自分のフォルダーのファイルと Node.js の標準のモジュールだけ読み込めます',
+          specifier + ' is a package: a plugin can load only the files of its own folder and the built-in modules of Node.js',
         ),
         { code: 'ERR_MODULE_NOT_FOUND' },
       );
@@ -397,7 +397,7 @@ async function servePlugin(identity) {
       }
     }
     throw Object.assign(
-      new Error(specifier + ' は、同意したプラグインのフォルダーにありません。同意したファイルだけ読み込めます'),
+      new Error(specifier + ' is not in the agreed folder of the plugin: only the files that were agreed to can be loaded'),
       { code: 'ERR_MODULE_NOT_FOUND' },
     );
   }
@@ -406,7 +406,7 @@ async function servePlugin(identity) {
     if (url.startsWith('node:')) return nextLoad(url, context);
     const source = verified.get(url);
     if (source === undefined) {
-      throw Object.assign(new Error(url + ' は、同意したプラグインのフォルダーにありません'), {
+      throw Object.assign(new Error(url + ' is not in the agreed folder of the plugin'), {
         code: 'ERR_MODULE_NOT_FOUND',
       });
     }
@@ -459,7 +459,7 @@ async function servePlugin(identity) {
       if (!hooked) {
         throw new Error(
           name +
-            ' は動かせません。.mjs と .ts のプラグインには、Node.js 22.15 以降（23 系は 23.5 以降）が要ります (見つかったのは v' +
+            ' cannot run: a .mjs or .ts plugin needs Node.js 22.15 or later (23.5 or later on the 23 line) (found v' +
             process.versions.node +
             ')',
         );
@@ -471,12 +471,12 @@ async function servePlugin(identity) {
         modules.set(href, loaded);
       }
       if (typeof loaded.default !== 'function') {
-        throw new Error(name + ' は、関数を default で export してください (export default function () { ... })');
+        throw new Error(name + ' must export a function as its default (export default function () { ... })');
       }
       await loaded.default(Plugin.args);
     } else {
       if (!/\.cjs$/i.test(name)) {
-        throw new Error(name + ' は動かせません。Node.js のプラグインは .cjs、.mjs、.ts のどれかです');
+        throw new Error(name + ' cannot run: a Node.js plugin is one of .cjs, .mjs and .ts');
       }
       // The text the editor read (the one that the user agreed to) is what runs. A fresh module
       // for each call, so that it runs again; what it keeps goes in `globalThis`.

@@ -177,7 +177,7 @@ settings-keyword-sets-full =
 settings-keyword-words-full =
     Se ha alcanzado el número máximo de palabras clave.
     {""}
-settings-keyword-clean-question = ¿Desea eliminar las palabras clave que no se pueden resaltar con la configuración actual?
+settings-keyword-clean-question = ¿Desea ordenar las palabras clave y eliminar las repetidas?
 settings-keyword-import-full = No se han podido añadir algunas palabras clave porque se ha alcanzado el número máximo.
 settings-keyword-delete-set-question =
     Se va a eliminar el conjunto «{ $name }».

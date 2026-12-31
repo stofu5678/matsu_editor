@@ -242,7 +242,7 @@ settings-keyword-sets-full =
 settings-keyword-words-full =
     登録できるキーワード数が上限に達しています。
     {""}
-settings-keyword-clean-question = 現在の設定では強調キーワードとして表示できないキーワードを削除しますか？
+settings-keyword-clean-question = キーワードを並べ替えて、重複しているものを削除しますか？
 settings-keyword-import-full = キーワードの数が上限に達したため、いくつかのキーワードを追加できませんでした。
 # `types` is a list with a line for each type
 settings-keyword-delete-set-question =

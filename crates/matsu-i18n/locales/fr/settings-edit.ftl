@@ -177,7 +177,7 @@ settings-keyword-sets-full =
 settings-keyword-words-full =
     Le nombre maximal de mots-clés est atteint.
     {""}
-settings-keyword-clean-question = Voulez-vous supprimer les mots-clés qui ne peuvent pas être colorés avec les paramètres actuels ?
+settings-keyword-clean-question = Voulez-vous trier les mots-clés et supprimer ceux qui sont en double ?
 settings-keyword-import-full = Certains mots-clés n'ont pas pu être ajoutés, car le nombre maximal est atteint.
 settings-keyword-delete-set-question =
     Le jeu « { $name } » va être supprimé.
