@@ -1,4 +1,4 @@
-<!-- ja: 04df3311c54b9e26 -->
+<!-- ja: 6f33c42c9fb5021e -->
 # Commands
 
 The `Command` jack runs only when you choose it yourself. It is the safest moment of a plugin. You can run commands from a menu, with a key, or with a toolbar button.

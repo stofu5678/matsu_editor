@@ -1,4 +1,4 @@
-<!-- ja: b0a3e67018b3b1dc -->
+<!-- ja: e5be591bf1f54358 -->
 # Save & Close
 
 Saves this document, then closes it.
@@ -15,7 +15,7 @@ Saves this document, then closes it.
    - When you use tabs (the Tab Bar is shown and windows are grouped) and **After closing last document, open a new blank document** on the **Tab Bar** page of **Common Settings** is on (the default), closing the last one does not close the window: a document without a name stays. This holds only when there is just one window. When there are two or more windows, closing the last document of any window closes that window. The window also closes when you do not use tabs.
 3. If you stop the save (for example by canceling the dialog), the document is not closed
 
-A document whose text has no changes is closed without being saved. This includes a document where only the encoding or the BOM was changed: it is not saved, and that change is lost.
+A document whose text has no changes is not saved. It is closed in the same way as with **Close**. If only the encoding or the BOM was changed, you are asked "Save before closing?". **Save** saves the document and then closes it, **Don't save** closes it and the change is lost, and **Cancel** does not close it. When **Save even if there are no changes** on the **File** page of **Common Settings** is on, a document without changes is also saved before it is closed.
 
 Nothing is closed while Grep is running. The document is also not closed when the save did not finish, for example because the destination file is open in another window.
 
