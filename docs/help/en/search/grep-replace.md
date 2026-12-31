@@ -1,4 +1,4 @@
-<!-- ja: 0dd70a7d50997f10 -->
+<!-- ja: 50b561e8fdc03246 -->
 # Grep Replace
 
 Finds and replaces text in several files in a folder. The files are rewritten.
