@@ -33,7 +33,7 @@ These are the functions for splitting, sizing, arranging, switching and closing 
 | `TabMoveRight` | None | None | Moves the tab one place to the right. At the right end, does nothing. | No | Changes only the order of the tabs in the window |
 | `TabMoveLeft` | None | None | Moves the tab one place to the left | No | Same as `TabMoveRight` |
 | `TabSeparate` | None | None | Takes the tab out into a new window. The panes, the cursor and the undo history move along. | No | Only with tabs. The only tab of a window cannot be taken out. |
-| `TabJointNext` | None | None | Moves the tab to the next window. The moved tab becomes the tab that this window shows. | No | A window that has no tab left closes |
+| `TabJointNext` | None | None | Moves the tab to the next window. It becomes the active tab of the window it moves to. | No | A window that has no tab left closes |
 | `TabJointPrev` | None | None | Moves the tab to the previous window | No | Same as `TabJointNext` |
 | `TabCloseOther` | None | None | Closes all tabs except this one. Without tabs, closes the other windows. This window stays. | No | For a tab with unsaved changes, asks whether to save them. If you cancel, it stops there. |
 | `TabCloseLeft` | None | None | Closes the tabs to the left of this tab | No | For a tab with unsaved changes, asks whether to save them. If you cancel, it stops there. |

@@ -77,7 +77,7 @@ The type has the same values as `MessageBox` of Windows. It is the sum of the ty
 | `FileSaveDialog` | 1 default file name? (string), 2 filter? (string) | String | Shows the dialog where you choose the name of a file to save. Returns the full path of the chosen name. When it is canceled, an empty string. | No | The filter is not used |
 | `FolderDialog` | 1 message? (string), 2 default folder? (string) | String | Shows the dialog where you choose a folder. Returns the full path of the chosen folder. When it is canceled, an empty string. | No | The message is used as the title of the dialog |
 
-- In the default file name of `FileOpenDialog` and `FileSaveDialog`, the part up to the last separator (`\` or `/`) is the folder, and the rest is the file name. Only if the folder exists, the dialog starts there and shows the file name. A name without a separator is shown as the file name as it is. A string that ends with a separator is a folder without a name. If the folder does not exist, the dialog starts at its usual place, such as the folder of the document.
+- In the default file name of `FileOpenDialog` and `FileSaveDialog`, the part up to the last separator (`\` or `/`) is the folder, and the rest is the file name. If the folder exists, the dialog starts there and shows the file name. A name without a separator is shown as the file name as it is. A string that ends with a separator is a folder without a file name. If the folder does not exist, the dialog starts at its usual place, such as the folder of the document.
 - If the default folder of `FolderDialog` is a folder that exists, the dialog starts there. Otherwise it starts at its usual place.
 - A default file name or a default folder of 260 characters or more is an error of the arguments.
 - On Linux without the component for file dialogs (xdg-desktop-portal), the dialogs cannot be shown. An error appears on the screen, and the functions return an empty string.
@@ -117,6 +117,6 @@ It is a list of items separated by `,`.
 
 | Macro name | Arguments | Return value | Behavior | Recorded in key macros | Difference in MATSU Editor |
 |---|---|---|---|---|---|
-| `Sleep` | 1 time (number, in milliseconds) | Number | Waits for the given time. The return value is 0. | No | As a function, a negative number is the same as 0. As a statement in a `.mac` file, it is an error, and the macro stops. |
+| `Sleep` | 1 time (number, in milliseconds) | Number | Waits for the given time. The return value is 0. | No | When `Sleep` is called as a function, a negative number is the same as 0. When it is a statement in a `.mac` file, a negative number is an error, and the macro stops. |
 
 The window keeps working while the macro waits.

@@ -1,7 +1,7 @@
 <!-- ja: 893cda08d2d05fd3 -->
 # Macro Functions (4): Column and Line Conversion, and State of the View
 
-Tables of the functions that convert between wrapped lines and whole lines, and that handle the width of a string, the size of the text area, the tab width, the wrap column, the spaces of the Tab key, the drawing switch, and whether the status bar is shown. The common rules are at the [start of this chapter](index.md).
+Tables of the functions that convert between wrapped lines and whole lines, that return the width of a string, the size of the text area and whether the status bar is shown, and that read and change the tab width, the wrap column, whether the Tab key inserts spaces, and the drawing switch. The common rules are at the [start of this chapter](index.md).
 
 - "Recorded in key macros" is "No" in all rows.
 - The words are the same as at the start of [State of the Document and the Selection](document.md). A line is a "whole line" or a "wrapped line", and a column is a "display column" or a "character position". All of them are counted from 1.

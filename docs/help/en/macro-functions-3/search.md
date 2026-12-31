@@ -15,8 +15,8 @@ These are the functions for find, replace, Grep, jumps, Tag Jump, differences, b
 | `ReplaceAll` | String (text to find), string (text to replace it with), integer (flags, see "Arguments of find and replace" below) | None | Replaces all matches. One undo brings them all back. | Yes | Same as `Replace`. The flag 0x40 is an error. |
 | `SearchClearMark` | None | None | With a selection, makes the selected text the search string and marks the matches. Without a selection, removes the marks. | Yes | None recorded |
 | `SearchStartPos` | None | None | Goes back to the position where the last search from the panel started | Yes | None recorded |
-| `Grep` | String (text to find), string (files), string (folder), integer (flags, see "Flags of Grep" below), integer (number of the encoding) | None | Looks for the text in the given files, and writes the result to a new window | Yes | The text to find, the files and the folder are required, and it is an error if one is missing. If the flags are omitted, they are 5 (look in subfolders too, case-sensitive). The flags and the 5th argument decide the encoding; without either, it is Shift_JIS. Parts of the files that start with `!` and `#` exclude files and folders (a recorded Grep writes this form). A call without any argument runs with the settings that the dialog left. |
-| `GrepReplace` | String (text to find), string (text to replace it with), string (files), string (folder), integer (flags: the flags of `Grep`, and the two below can be added), integer (number of the encoding) | None | Replaces in the given files, and writes what was replaced to a new window. The files are changed. | No | The text to find cannot be empty, and the text to replace it with is required. The rest is the same as for `Grep` (the files and the folder are required, the flags are 5 if omitted, and the encoding is Shift_JIS by default). When the files are `:HWND:` and the number of a window, the text being edited in that window is replaced, not files (one undo brings it back, and no backup is made). A call without any argument runs with the settings that the dialog left. |
+| `Grep` | String (text to find), string (**Filters**: the files), string (folder), integer (flags, see "Flags of Grep" below), integer (number of the encoding) | None | Looks for the text in the given files, and writes the result to a new window | Yes | The text to find, **Filters** and the folder are required, and it is an error if one is missing. If the flags are omitted, they are 5 (look in subfolders too, case-sensitive). The flags and the 5th argument decide the encoding; without either, it is Shift_JIS. In **Filters**, the parts that start with `!` exclude files, and the parts that start with `#` exclude folders (a recorded Grep writes this form). A call without any argument runs with the settings that the dialog left. |
+| `GrepReplace` | String (text to find), string (text to replace it with), string (**Filters**: the files), string (folder), integer (flags: the flags of `Grep`, and the two below can be added), integer (number of the encoding) | None | Replaces in the given files, and writes what was replaced to a new window. The files are changed. | No | The text to find cannot be empty, and the text to replace it with is required. The rest is the same as for `Grep` (**Filters** and the folder are required, the flags are 5 if omitted, and the encoding is Shift_JIS by default). When **Filters** is `:HWND:` and the number of a window, the text being edited in that window is replaced, not files (one undo brings it back, and no backup is made). A call without any argument runs with the settings that the dialog left. |
 | `Jump` | Integer (line number), integer (option, see "Options of Jump" below) | None | Moves to the given line. The position before the move is put in the jump history. | Yes | A line less than 1 is the first line, and a line after the last one is the last line. If the option is omitted, it is 1. |
 | `Outline` | Integer (action: 0 show, 1 show and analyze again, 2 switch) | None | Shows the outline pane with the kind of outline of the document type | No | If the argument is omitted, it is 0 (show) |
 | `TagJump` | None | None | Moves to the file and the place that the line of the cursor points to | Yes | None recorded |
@@ -64,7 +64,7 @@ The last argument of `SearchNext`, `SearchPrev`, `Replace` and `ReplaceAll` is t
 
 - 0x001, 0x002 and 0x004 are set only when there is a text to find. If it is empty, the settings stay as they were.
 - 0x008, 0x010 and 0x020 are set by every call with arguments. If you do not add them, they are off.
-- A macro has nobody to answer, so it tells that nothing was found only when you add 0x008.
+- A macro has nobody to answer, so a message says that nothing was found only when you add 0x008.
 - If the regex is not correct, a message is shown, nothing is searched or replaced, and the macro goes on.
 - The two bits 0x100 and 0x200 decide how to replace. Without them, the match is replaced. 0x100 inserts before it, 0x200 inserts after it, and both delete the line.
 - Only strings shorter than 260 characters are put in the history. With 0x1000, they are not put in the history.
@@ -117,7 +117,7 @@ The numbers of the encodings are the ones of SAKURA Editor. 99 is automatic dete
 | 0x01 | Ignore differences of case |
 | 0x02 | Ignore all differences of whitespace |
 | 0x04 | Ignore differences in the amount of whitespace |
-| 0x08 | Ignore empty lines |
+| 0x08 | **Ignore Blank Lines** |
 | 0x10 | Compare with tabs expanded |
 | 0x20 | This window is the older one |
 | 0x40 | Tell when there is no difference |

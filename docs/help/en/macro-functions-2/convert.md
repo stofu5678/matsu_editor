@@ -22,12 +22,12 @@ The conversion of tabs and spaces is calculated from the display column of the s
 |---|---|---|---|---|---|
 | `ToLower` | None | None | Makes the selection lower case | Yes | None recorded |
 | `ToUpper` | None | None | Makes the selection upper case | Yes | None recorded |
-| `ToHankaku` | None | None | Makes all characters half-width that can be half-width (letters, digits, symbols, hiragana, katakana; the last two are Japanese letters) | Yes | None recorded |
+| `ToHankaku` | None | None | Makes all characters half-width that can be half-width (Latin letters, digits, symbols, hiragana, katakana; the last two are Japanese letters) | Yes | None recorded |
 | `ToHankata` | None | None | Changes full-width katakana (and the symbols of kana) to half-width katakana | Yes | None recorded |
-| `ToZenEi` | None | None | Makes half-width letters, digits and symbols full-width (also spaces) | Yes | None recorded |
-| `ToHanEi` | None | None | Makes full-width letters, digits and symbols half-width | Yes | None recorded |
-| `ToZenKata` | None | None | Changes half-width katakana, hiragana, letters, digits and symbols to full-width katakana and full-width characters | Yes | None recorded |
-| `ToZenHira` | None | None | Changes half-width katakana, katakana, letters, digits and symbols to full-width hiragana and full-width characters | Yes | None recorded |
+| `ToZenEi` | None | None | Makes half-width Latin letters, digits and symbols full-width (also spaces) | Yes | None recorded |
+| `ToHanEi` | None | None | Makes full-width Latin letters, digits and symbols half-width | Yes | None recorded |
+| `ToZenKata` | None | None | Changes half-width katakana, hiragana, Latin letters, digits and symbols to full-width katakana and full-width characters | Yes | None recorded |
+| `ToZenHira` | None | None | Changes half-width katakana, katakana, Latin letters, digits and symbols to full-width hiragana and full-width characters | Yes | None recorded |
 | `HanKataToZenKata` | None | None | Changes half-width katakana to full-width katakana. Other characters do not change. | Yes | None recorded |
 | `HanKataToZenHira` | None | None | Changes half-width katakana to full-width hiragana. Other characters do not change. | Yes | None recorded |
 | `TABToSPACE` | None | None | Changes each tab to as many spaces as reach the next tab stop | Yes | None recorded |
@@ -50,7 +50,7 @@ SAKURA Editor does not have these functions. They convert the selected text as a
 
 These functions of SAKURA Editor are for repairing text that was read with the wrong encoding. The text of the document is first written back as Shift_JIS bytes (which gives the bytes of the file, if it was read as Shift_JIS). Then one of these two things happens.
 
-- The functions "... to SJIS" read these bytes again in the encoding of their name, and replace the text.
+- The functions "XXX to SJIS" read these bytes again with the encoding before `toSJIS`, and replace the text.
 - The functions "SJIS to XXX" write the text in the encoding XXX, and replace the text with these bytes read as Shift_JIS.
 
 | Macro name | Arguments | Return value | Behavior | Recorded in key macros | Difference in MATSU Editor |

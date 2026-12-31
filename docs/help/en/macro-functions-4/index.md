@@ -31,7 +31,7 @@ All tables have these columns.
 | Macro name | The name that the macro calls. Other names of the same function are in the same row. |
 | Arguments | The types and the meaning of the arguments. "Number" is an integer, and "string" is a string of characters. You can omit an argument with `?`. |
 | Return value | The type and the meaning of the returned value |
-| Behavior | A short description |
+| Behavior | A one-line description |
 | Recorded in key macros | Whether the function is recorded when you call it while a key macro is being recorded |
 | Difference in MATSU Editor | What is different from SAKURA Editor, and what to be careful about |
 

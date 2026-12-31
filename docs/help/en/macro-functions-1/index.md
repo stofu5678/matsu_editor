@@ -19,7 +19,7 @@ All tables have these columns.
 | Macro name | The name that the macro calls. Other names of the same function are in the same row. |
 | Arguments | The types and the meaning of the arguments. "Number" is an integer, and "string" is a string of characters. |
 | Return value | The functions of this chapter return no value. The functions that return a value are in "Macro Functions (4)". |
-| Behavior | A short description |
+| Behavior | A one-line description |
 | Recorded in key macros | Whether the function is recorded when you run it while a key macro is being recorded |
 | Difference in MATSU Editor | What is different from SAKURA Editor, and what to be careful about |
 
@@ -44,7 +44,7 @@ These rules are not written in each row.
 
 ### Waiting
 
-The functions that open a dialog or a panel, and the functions that read a file into another window, make the macro wait until that is over. The next line runs after the dialog is closed or the file is read. But a message box that only tells a result, such as the one of `Merge`, does not make the macro wait: the next line may run before the box is closed. The wait ends whether you close the dialog with OK or with Cancel. SAKURA Editor does not wait for a file that is read into another window, but MATSU Editor does (decided on 2026-10-17).
+The functions that open a dialog or a panel, and the functions that read a file into another window, make the macro wait until that is over. The next line runs after the dialog is closed or the file is read. But a message box that only tells a result, such as the one of `Merge`, does not make the macro wait: the next line may run before the box is closed. The wait ends whether you close the dialog with OK or with Cancel. SAKURA Editor does not wait for a file that is read into another window, but MATSU Editor does.
 
 ### When something fails
 

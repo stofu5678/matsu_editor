@@ -27,7 +27,7 @@ A table of the functions that compare version strings and that find the document
 | Starts with a character that is not a digit (and is none of the words below) | First of all |
 | `a`, `alpha` (only lower case) | Before the official version, after the row above |
 | `b`, `beta` (only lower case) | After `alpha` |
-| `r`, `R`, `rc` (`rc` in upper or lower case) | After `beta` |
+| `r`, `R`, `rc` (`rc` in any mix of upper and lower case) | After `beta` |
 | No word | The official version |
 | `p`, `pl` (only lower case) | After the official version |
 

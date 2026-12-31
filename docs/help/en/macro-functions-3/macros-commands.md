@@ -29,7 +29,7 @@ The 2nd argument is the sum of these values. If omitted, it is 0, and the output
 | Value | Meaning |
 |---|---|
 | 0x01 | Captures the standard output (and the standard error) |
-| 0x02 | Puts the captured output into the window that you are editing. Without it, the output goes to the output panel. |
+| 0x02 | Puts the captured output into the window that you are editing (**Editor Window** in the dialog). Without this value, the output goes to the output panel. |
 | 0x04 | Sends the selection (or the whole document if there is none) to the standard input |
 | 0x08 | The output is Unicode. 0x80 is UTF-8. Without either, it is Shift_JIS. |
 | 0x10 | The input is Unicode. 0x100 is UTF-8. Without either, it is Shift_JIS. |
