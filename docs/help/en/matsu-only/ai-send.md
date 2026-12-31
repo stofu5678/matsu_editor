@@ -37,13 +37,13 @@ The window has the following parts.
 The standard input receives the instructions, an empty line, a line with `---`, and the material, in this order. The instructions are not put in an argument or in an environment variable either.
 
 ```text
-Instructions (spaces before and after are removed, line breaks become LF)
+Instructions (whitespace before and after is removed, line breaks become LF)
 
 ---
 Material (the selected text; line breaks become LF)
 ```
 
-- While the instructions are empty (only spaces count as empty too), you cannot press **Send**. It is grayed out, and `Enter` does not send either
+- While the instructions are empty (only whitespace, such as spaces, tabs and line breaks, counts as empty too), you cannot press **Send**. It is grayed out, and `Enter` does not send either
 - `Esc`, **Do not send** and closing the window send nothing. The command does not run, the document does not change, and the instructions do not go into the history
 - If the material is over 100 KB, the focus is on **Do not send** at first. Pressing `Enter` in a hurry does not send. To enter the instructions, go back to the field with `Shift+Tab`
 - There is no check box "Do not ask again". This window is also the confirmation, so **Ask before sending** of a destination has no effect on mode b
@@ -53,7 +53,7 @@ Material (the selected text; line breaks become LF)
 
 ### History of the instructions {#ask-history}
 
-**Earlier instructions** in the window holds up to 20 instructions for which you pressed **Send** since the program started, the newest first. The same instructions (the same after the spaces before and after and the kind of line breaks are made equal) are kept once and move to the newest place.
+**Earlier instructions** in the window holds up to 20 instructions for which you pressed **Send** since the program started, the newest first. The same instructions (the same after the whitespace before and after is removed and the line breaks are made equal) are kept once and move to the newest place.
 
 Instructions can contain parts of a document or personal matters, so the history is kept only in memory. It is not written to `matsu.ini`, to a session file or to a log file. It is gone when you exit MATSU Editor.
 
@@ -95,7 +95,7 @@ Earlier versions of MATSU Editor kept the destinations for generative AI in the 
 5. The status bar tells you at the start (in the same place as the message about settings carried over from an old name, for about 20 seconds; the same text also goes to the standard error). After a move, it gives the number of slots that were moved, and says that key assignments, custom menus, toolbars and macros (`F_ONELINER_n`, `OneLinern()`) that called a moved slot no longer reach it. If the slots did not fit, it says that `[AI]` is full, how many slots could not be moved, and that those slots do not run. This last message appears at every start until there is room.
 6. After the move, `[OneLiner]` has no marks, so nothing happens at the next start. If the slots did not fit, make room in `[AI]`, and steps 1 and 2 run at the next start.
 
-MATSU Editor does not rewrite the key assignments, custom menus, toolbars and macros that used a moved slot, so as not to rewrite your data by guessing. If the status bar shows "One-liner n is not registered.", assign the function `F_AI_PROMPT_n` instead, or use **Generative AI** → **Send as it is** in the menu. You can see the numbers of the moved slots in `[AI]`.
+MATSU Editor does not rewrite the key assignments, custom menus, toolbars and macros that used a moved slot, so as not to rewrite your data by guessing. If the status bar shows "One-liner n is not registered.", change what called it to the function `F_AI_PROMPT_n` or to **Generative AI** → **Send as it is** in the menu. You can see the numbers of the moved slots in `[AI]`.
 
 If you go back to an old version of MATSU Editor, that version does not know `[AI]`, so you no longer see the moved slots.
 

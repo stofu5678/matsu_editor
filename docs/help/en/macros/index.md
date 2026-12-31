@@ -13,7 +13,7 @@ Both call the macro functions of SAKURA Editor (`InsText`, `GoFileTop` and so on
 
 The extension decides the language and how the macro runs.
 
-| Extension | Language | How it runs | You install it |
+| Extension | Language | How it runs | What you install |
 |---|---|---|---|
 | `.mac` | Key macro | MATSU Editor itself | Nothing |
 | `.lua` | Lua | The bundled `matsu-script` | Nothing |

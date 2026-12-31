@@ -56,10 +56,10 @@ In a shell tab, almost all keys go to the program in the shell.
 
 Remember these two points too.
 
-- `Alt` and a letter does not open a menu but goes to the program. To use the menus, choose them in the menu bar with the mouse.
+- `Alt` with a character key does not open a menu. The keys go to the program. To use the menus, choose them in the menu bar with the mouse.
 - The keys of the functions in the **Window** group (Next Window, Close Tab and so on) are received by the window even while you look at a shell. However, `F5` (Redraw) and the keys for splitting the view go to the program.
 
-You can also use an IME (for Japanese and other languages) and dead keys. On macOS, if you turn on **Use Option as Meta** in the settings, `Option` and a letter sends ESC followed by that letter.
+You can also use an IME and dead keys. On macOS, if you turn on **Use Option as Meta** in the settings, `Option` with a character key sends ESC followed by that character.
 
 ### Selecting and copying
 

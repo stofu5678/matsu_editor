@@ -72,7 +72,7 @@ $input | Sort-Object -Unique
 - Whether this happens is decided with the parser of PowerShell itself. It happens only when the first statement of the line is a pipeline and its first element is a command in the list above. Comments, strings, here-strings and the statements after the first are not looked at.
 - It does not happen in the following cases. The variable `$input` is used anywhere in the line. The first command is not in the list above (this keeps the selection from reaching `Get-Content`, `Remove-Item` and the like as a path or an order). The first statement is not a pipeline, such as `foreach ($x in ...) { }`. The first command takes its input (`InputObject`) or a file (`Path`, `LiteralPath`) itself. This is checked with the way PowerShell itself binds arguments (including aliases, abbreviations and arguments by position). For example, it does not happen for `Sort-Object -InputObject 3,2,1`, `ConvertTo-Json 1,2` and `Select-String pattern file`. It does not happen either for lines whose arguments cannot be bound (unknown arguments, ambiguous abbreviations) and for lines that expand arguments, such as `@args`. In these cases, pass the text yourself with `$input`. When `trap { }` or the like comes before the first statement, `$input | ` is put right before the first statement.
 - For a line that cannot be parsed, nothing is passed. The error of the parser goes to the standard error, and the run ends with exit code 1.
-- The line shown on the screen (the log, the output of a macro) is as you wrote it. `$input | ` is added only for the run.
+- The line shown on the screen (the log, **Macro output**) is as you wrote it. `$input | ` is added only for the run.
 - When a line that does not use `$input` fails, the standard error gets the line "The selection can be read with $input (example: $input | ForEach-Object { $_.ToUpper() })". Even when the place of the result is **Replace**, it does not go into the document (it is shown in the Output Window).
 
 - The line break at the end of the input does not become an empty line. Empty lines within the input stay.
@@ -96,7 +96,7 @@ It is built like the page for registered macros.
 - When you press OK, it is written to the file. With **Cancel**, nothing changes.
 - A name can have up to 63 and a command up to 1023 (both counted in UTF-16 units). Write the command in one line. A number without a command is not registered. You cannot register only a name.
 
-What you send to a generative AI is on another page, **Generative AI** ([Sending to Generative AI](ai-send.md)).
+The destinations for sending to a generative AI are registered on another page, **Generative AI** ([Sending to Generative AI](ai-send.md)).
 
 ### Enter a One-liner and Run
 

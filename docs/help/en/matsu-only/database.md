@@ -73,7 +73,7 @@ While the command runs, you can stop it with **Cancel(X)** in the box "Running a
 
 - The list appears even if there is only one connection.
 - `Default` does not change.
-- In the list, choose with `↑` `↓` `Home` `End`. `Enter` is OK, and `Esc` is cancel. Double-clicking a row is OK too.
+- In the list, choose with `↑` `↓` `Home` `End`. `Enter` is OK, and `Esc` is cancel. Double-clicking a row is the same as pressing **OK**.
 
 ## Show Database Output (Shift+F11)
 

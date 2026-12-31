@@ -69,7 +69,7 @@ These are the rules for writing.
 - The form is `Name(argument, argument, ...);`. The name is the name of a macro function. It can also have `S_` in front
 - An argument is a number or a string. A number must fit in a 32-bit integer. A string is enclosed in `'` or `"`
 - In a string you can use `\\` `\'` `\"` `\r` `\n` `\t` and `\uXXXX` (1 to 4 hexadecimal digits)
-- An argument of another type than the function takes is an error. You can write up to 4 arguments (or, when the function takes more, up to that number)
+- It is an error if the type of an argument is not the one that the function takes. You can write up to 4 arguments (or, when the function takes more, up to that number)
 - What stands after `)` is skipped (you can write `;` and a comment there)
 - Of the functions that return a value, these can be written as a statement: `ChangeTabWidth`, `ChangeWrapColm` (`ChangeWrapColumn`), `ChangeInsertSpace`, `SetDrawSwitch`, `Sleep` and the message boxes (`MessageBox`, `ErrorMsg`, `WarnMsg`, `InfoMsg`, `OkCancelBox`, `YesNoBox`). The returned value is discarded
 - A file without a BOM is read as Shift_JIS, even if it looks like UTF-8. When you use characters other than ASCII, save the file as UTF-8 with a BOM

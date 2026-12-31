@@ -9,7 +9,7 @@ This page has working sample macros for each language. They all do the same work
 4. Call a function with a wrong argument and catch the error
 5. Add a line at the end of the document and go back to the start
 
-The code here is the files in `crates/matsu-plugin/samples/` of the repository themselves. This page includes them, so they are not copies. The comments in the code are in English. The texts that they write are in Japanese.
+The code on this page is read directly from the files in `crates/matsu-plugin/samples/` of the repository. It is not a copy. The comments in the code are in English. The texts that they write are in Japanese.
 
 ## How to run them
 
@@ -51,7 +51,7 @@ The output panel shows the following: the number of lines and the file name, the
 ```
 
 - Details of the output (such as the spaces between items) vary a little with the `print` of the language
-- `...` in the last line is the reason of the error. Its text depends on the language. `-32602` is the number for "invalid argument"
+- `...` in the last line is the reason for the error. Its text depends on the language. `-32602` is the number for "invalid argument"
 - The tests check that the document starts with `# サンプルマクロ`, that `みかん😀` is still there, and that something is printed
 
 ## Points to note in the code
@@ -95,7 +95,7 @@ This code is only written here and is not tested.
 ## Python
 
 - Extension: `.py`
-- You install it: Python
+- What you install: Python
 - It runs with `python3` (`python` on Windows).
 
 ```python
@@ -105,7 +105,7 @@ This code is only written here and is not tested.
 ## JavaScript (Node.js)
 
 - Extension: `.mjs`
-- You install it: Node.js
+- What you install: Node.js
 - The extension is `.mjs`. It runs as an ES module.
 
 ```javascript
@@ -115,7 +115,7 @@ This code is only written here and is not tested.
 ## JavaScript (QuickJS, bundled)
 
 - Extension: `.js`
-- You install it: nothing
+- What you install: nothing
 - It runs without installing anything. There is no `require`.
 
 ```javascript
@@ -125,7 +125,7 @@ This code is only written here and is not tested.
 ## TypeScript
 
 - Extension: `.ts`
-- You install it: Node.js (22.18 or later in the 22 series, 23.6 or later in the 23 series, any version from 24 on)
+- What you install: Node.js (22.18 or later in the 22 series, 23.6 or later in the 23 series, any version from 24 on)
 - Node.js removes the types and runs the code. The types are not checked. Syntax that does not work by only removing the types, such as `enum`, is an error.
 
 ```typescript
@@ -135,7 +135,7 @@ This code is only written here and is not tested.
 ## Ruby
 
 - Extension: `.rb`
-- You install it: Ruby
+- What you install: Ruby
 
 ```ruby
 {{#include ../../../../crates/matsu-plugin/samples/sample.rb}}
@@ -144,7 +144,7 @@ This code is only written here and is not tested.
 ## mruby (bundled)
 
 - Extension: `.mruby`
-- You install it: nothing
+- What you install: nothing
 - It is a small Ruby that is bundled.
 
 ```ruby
@@ -154,7 +154,7 @@ This code is only written here and is not tested.
 ## PHP
 
 - Extension: `.php`
-- You install it: PHP
+- What you install: PHP
 - Call the functions as static methods of the class `Editor`.
 
 ```php
@@ -164,7 +164,7 @@ This code is only written here and is not tested.
 ## PowerShell
 
 - Extension: `.ps1`
-- You install it: PowerShell 7 or Windows PowerShell 5.1
+- What you install: PowerShell 7 or Windows PowerShell 5.1
 - Use the variable `$Editor`. The execution policy does not apply (the macro runs as text and not as a file).
 
 ```powershell
@@ -174,7 +174,7 @@ This code is only written here and is not tested.
 ## Perl
 
 - Extension: `.pl`
-- You install it: Perl 5.14 or later
+- What you install: Perl 5.14 or later
 - Call the functions in the form `Editor->Name(...)`. The script is read as characters (the same as with `use utf8`), and the output is UTF-8.
 
 ```perl
@@ -184,7 +184,7 @@ This code is only written here and is not tested.
 ## Emacs Lisp
 
 - Extension: `.el`
-- You install it: Emacs 30 or later
+- What you install: Emacs 30 or later
 - It runs with `emacs -Q --batch`. The functions of Emacs itself, such as `insert`, do not act on the document. Use the functions that start with `editor-`. The top-level expressions are read one by one, so an error shows the line where its expression starts.
 
 ```elisp
@@ -194,7 +194,7 @@ This code is only written here and is not tested.
 ## AppleScript
 
 - Extension: `.applescript`
-- You install it: nothing, but it runs only on macOS
+- What you install: nothing (macOS only)
 - Call the functions with `editorCall("Name", {arguments})`. In a `tell` block, write `my editorCall(...)`.
 
 ```applescript
@@ -204,7 +204,7 @@ This code is only written here and is not tested.
 ## MicroPython (bundled)
 
 - Extension: `.upy`
-- You install it: nothing
+- What you install: nothing
 - It is a small Python that is bundled. You can use `json` `math` `struct` `collections`, but it cannot handle files.
 
 ```python
