@@ -152,8 +152,8 @@ fn messages(file: &str) -> Vec<(String, String)> {
     out
 }
 
-/// A text of the screen without its access key (`(&F)`, or the `&` in `&File`; `&&` is `&`) and without the colon or
-/// the ellipsis at its end.
+/// A text of the screen, or one that a page quotes, without its access key (`(&F)`, `(F)` at the end, or the `&` in
+/// `&File`; `&&` is `&`) and without the colon or the ellipsis at its end.
 fn plain_label(text: &str) -> String {
     let mut plain = String::new();
     let mut rest = text;
@@ -171,12 +171,22 @@ fn plain_label(text: &str) -> String {
         }
     }
     let plain = plain.trim();
+    let before_dots = ["...", "…"].iter().find_map(|end| plain.strip_suffix(end));
+    let plain = without_shown_key(before_dots.unwrap_or(plain)).unwrap_or(plain);
     ["...", "…", ":", "："]
         .iter()
         .find_map(|end| plain.strip_suffix(end))
         .unwrap_or(plain)
         .trim()
         .into()
+}
+
+/// What stands before an access key as the screen shows it (`保存しない(N)`), when the text ends with one.
+fn without_shown_key(text: &str) -> Option<&str> {
+    let (name, key) = text.strip_suffix(')')?.rsplit_once('(')?;
+    let is_key =
+        key.len() == 1 && key.contains(|c: char| c.is_ascii_uppercase() || c.is_ascii_digit());
+    (is_key && !name.is_empty()).then_some(name)
 }
 
 /// What follows an access key in parentheses, with the white space before it, at the start of `text`.
@@ -232,18 +242,6 @@ fn quoted(text: &str) -> Vec<&str> {
         }
     }
     out
-}
-
-/// The name of the screen that a quoted text stands for: also without an access key that it shows (`検索(S)`).
-fn quoted_name(quote: &str) -> String {
-    let bytes = quote.as_bytes();
-    let shown = match bytes {
-        [.., b'(', key, b')'] if key.is_ascii_uppercase() || key.is_ascii_digit() => {
-            &quote[..quote.len() - 3]
-        }
-        _ => quote,
-    };
-    plain_label(shown)
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -513,7 +511,7 @@ fn check_page(ja: &Page, en: &Page, names: &ScreenNames, found: &mut Found) {
     let not_names = not_names(&source);
     let mut seen = HashSet::new();
     for quote in quoted(&pj.prose) {
-        let name = quoted_name(quote);
+        let name = plain_label(quote);
         let Some(english) = names.0.get(&name) else {
             continue;
         };
@@ -690,8 +688,8 @@ mod tests {
     fn names() -> ScreenNames {
         let mut names = ScreenNames(HashMap::new());
         names.add(
-            "# comment\nfind = 検索(&F)...\nfind-title = 検索\nsave = 保存(&S)\nnumber = 数\nlong =\n    一行目\n    二行目\n",
-            "# comment\nfind = &Find...\nfind-title = Search\nsave = &Save\nnumber = Count\nlong =\n    One\n    Two\n",
+            "# comment\nfind = 検索(&F)...\nfind-title = 検索\nsave = 保存(&S)\nnumber = 数\nno = 保存しない(N)\nlong =\n    一行目\n    二行目\n",
+            "# comment\nfind = &Find...\nfind-title = Search\nsave = &Save\nnumber = Count\nno = Don't save(N)\nlong =\n    One\n    Two\n",
         );
         names
     }
@@ -816,6 +814,11 @@ mod tests {
         assert_problem("「保存」を押す\n", "Press **Store**\n", "missing: Save.");
         assert_problem("「保存(S)」を押す\n", "Press **Store**\n", "「保存」");
         assert_fine("「保存」を押す\n", "Press **Save**\n");
+        // An access key that the text of the screen has without `&`.
+        for quote in ["「保存しない」\n", "「保存しない(N)」\n"] {
+            assert_problem(quote, "**No**\n", "missing: Don't save.");
+            assert_fine(quote, "**Don't save**\n");
+        }
         // Either name of a text that the screen has twice.
         assert_fine("「検索」\n", "**Find**\n");
         assert_fine("「検索」\n", "**Search**\n");
@@ -873,6 +876,10 @@ mod tests {
         assert_eq!(plain_label("名前 （&N）："), "名前");
         assert_eq!(plain_label("Save && &Close"), "Save & Close");
         assert_eq!(plain_label("関数()"), "関数()");
+        assert_eq!(plain_label("保存しない(N)"), "保存しない");
+        assert_eq!(plain_label("Open (O)..."), "Open");
+        assert_eq!(plain_label("段(X1)"), "段(X1)");
+        assert_eq!(plain_label("(N)"), "(N)");
     }
 
     #[test]

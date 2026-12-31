@@ -147,6 +147,8 @@ fn read_html(dir: &Path) -> Result<Vec<(String, String)>, String> {
     Ok(files)
 }
 
+/// Compares the Japanese pages with Sakura's help. The English pages are left out on purpose: Sakura's help is
+/// Japanese, and ASCII letters do not count in a run, so nothing could ever be found there.
 fn shared_text(
     pages: &[help_links::Page],
     book: &Path,
