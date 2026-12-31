@@ -62,11 +62,12 @@ jobs:
               code=false
             fi
             # The help job (below) runs for a change of the help, of its check (xtask), of the Sakura tables
-            # whose names the check leaves out, or of its own files. A docs-only change to docs/help/ is one.
+            # whose names the check leaves out, of the Japanese and English texts of the screen (the pages hold
+            # names of the screen), or of its own files. A docs-only change to docs/help/ is one.
             # The same limit of 3000 files as above: a longer change counts.
             help=false
             if [ -n "$files" ] && [ "$count" -lt 3000 ]; then
-              if printf '%s\n' "$files" | grep -E '^(docs/help/|xtask/|tools/help/|crates/matsu-commands/src/sakura/|\.github/scripts/help-|\.github/workflows/ci\.yml$)' > /dev/null; then
+              if printf '%s\n' "$files" | grep -E '^(docs/help/|xtask/|tools/help/|crates/matsu-commands/src/sakura/|crates/matsu-i18n/locales/(ja|en)/|\.github/scripts/help-|\.github/workflows/ci\.yml$)' > /dev/null; then
                 help=true
               fi
             else
@@ -182,9 +183,10 @@ jobs:
         run: cargo doc --workspace --no-deps --locked
 
   # The help in docs/help/ (ADR-0031): the book builds, Pagefind indexes its Japanese text, no link or anchor is
-  # broken, and no run of text is shared with Sakura's help (GFDL, which must not be copied). The job is listed for
-  # every change, so that it can be a required check; its steps run only when the help, its check (xtask), or the
-  # Sakura tables whose names the check leaves out changed (the `help` output of the changes job). The tools are
+  # broken, no run of text is shared with Sakura's help (GFDL, which must not be copied), and the English pages
+  # agree with the Japanese ones (ADR-0037). The job is listed for every change, so that it can be a required check;
+  # its steps run only when the help, its check (xtask), the Sakura tables whose names the check leaves out, or the
+  # Japanese or English texts of the screen changed (the `help` output of the changes job). The tools are
   # release binaries of pinned versions with their SHA-256 (the digests on the GitHub releases), not `cargo
   # install`. The pins and the build are in tools/help/, which the `help` job of package.yml calls too.
   help:
@@ -200,7 +202,7 @@ jobs:
     steps:
       - name: Nothing to check
         if: needs.changes.outputs.help != 'true'
-        run: echo 'Neither docs/help/ nor its check changed.'
+        run: echo 'Neither docs/help/, nor its check, nor the names of the screen changed.'
       - if: needs.changes.outputs.help == 'true'
         uses: actions/checkout@v7
       - if: needs.changes.outputs.help == 'true'
@@ -230,7 +232,7 @@ jobs:
       - name: Tests of the checks
         if: needs.changes.outputs.help == 'true'
         run: cargo test -p xtask --locked -- help_
-      - name: Links, and text shared with Sakura's help
+      - name: Links, text shared with Sakura's help, and the English pages
         if: needs.changes.outputs.help == 'true' && (success() || failure())
         run: cargo xtask help-check --sakura "$SAKURA_DIR"
       - name: Build the book
