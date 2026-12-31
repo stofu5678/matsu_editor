@@ -79,4 +79,4 @@ The copies are in the `unsaved` folder, in the same folder as `matsu.ini`. If yo
 
 ## Differences from SAKURA Editor
 
-SAKURA Editor has no feature that keeps unsaved documents and restores them. This feature is only in MATSU Editor. **Automatically save** of SAKURA Editor works as it does there.
+SAKURA Editor has no feature that keeps unsaved documents and restores them. This feature is only in MATSU Editor. **Automatically save**, which comes from SAKURA Editor, still works as it did.
