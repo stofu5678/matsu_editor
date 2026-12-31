@@ -15,7 +15,7 @@ Closes all the open documents, one by one.
 
 - For a document with unsaved changes, you are asked whether to save it. When you choose **Cancel**, the command stops there. The documents that were closed before stay closed, and the rest stay open.
 - The document of the window that runs the command is closed last. If it were closed first, the command would end with it.
-- For windows with running shells, you are asked once for all of them before anything is closed.
+- Before windows with running shells are closed, you are asked to confirm, with one question for all of them together.
 - When **Confirm when closing multiple editor windows** on the **General** page of Common Settings (`bCloseAllConfirm`, off by default) is on and two or more documents would be closed, you are first asked "Attempting to close multiple editor windows. Do you want to close them?"
 - When the last window is closed, MATSU Editor ends.
 

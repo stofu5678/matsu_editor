@@ -24,7 +24,7 @@ Each press changes the window like this.
 
 The four panes of a split window have numbers: top left is 0, top right is 1, bottom left is 2 and bottom right is 3. Pane 0 is always there. A new pane starts like this.
 
-- When a window that is not split is split: the cursor position, the selection and the scroll position of pane 0 are copied (for a split into four, pane 0 is copied to panes 1, 2 and 3). Only when the window is split into top and bottom, the lower pane 2 is scrolled so that it starts right after the lines that the upper pane 0 shows.
+- When a window that is not split is split: the cursor position, the selection and the scroll position of pane 0 are copied (for a split into four, pane 0 is copied to panes 1, 2 and 3). The lower pane 2 is scrolled so that it starts right after the lines that the upper pane 0 shows, but only when the window is split into top and bottom.
 - When a window that is split only into top and bottom (or only into left and right) becomes four panes: each new pane is a copy of the pane in the same row or the same column (from top and bottom, 0 is copied to 1 and 2 to 3; from left and right, 0 is copied to 2 and 1 to 3). The pane you are using is not copied to all the new panes.
 
 When a macro is running in a pane that would go away, the split is not removed, and you see the message "This split cannot be removed while a macro is running in it".
