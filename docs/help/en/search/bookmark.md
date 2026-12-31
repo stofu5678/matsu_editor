@@ -17,7 +17,7 @@ The **Bookmark** button of the search panel sets bookmarks too (the macro is `Bo
 
 Sets a bookmark on the line of the cursor, or removes it if there is one. When several lines are selected, each line from the first to the last line of the selection is switched on its own (when the selection ends at the start of a line, that line is included too).
 
-A bookmark is a mark on the document, not an edit of the text. It does not mark the document as modified, and undo does not affect it. When an edit adds or removes lines, the bookmark stays on its line.
+A bookmark is a mark on the document, not an edit of the text. It does not mark the document as modified, even when you save, and undo does not affect it. When an edit adds or removes lines, the bookmark stays on its line.
 
 ## Next Bookmark and Prev Bookmark
 

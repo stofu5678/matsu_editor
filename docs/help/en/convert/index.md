@@ -80,6 +80,6 @@ These functions are in **Convert** → **Change Encoding**. [How Encoding Conver
 ## Differences from SAKURA Editor
 
 - A conversion whose result is the same as the original does not change the document and adds no undo step.
-- The automatic detection and the decoding of the headers of e-mail are implementations of MATSU Editor ([Automatic → SJIS Code](code-auto.md)).
+- MATSU Editor has its own implementations of the automatic detection and of the decoding of e-mail headers ([Automatic → SJIS Code](code-auto.md)).
 - The width of full-width characters (used by the conversions of tabs and spaces) is an approximation based on the kind of the character.
 - SAKURA Editor does not have the 6 functions from **URL Encode** to **Base64 Decode** in **Convert**.

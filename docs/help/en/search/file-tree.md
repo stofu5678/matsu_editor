@@ -15,9 +15,9 @@ The items of the tree are set in **File Tree Settings**. There are three types o
 |---|---|
 | Folder | A branch. The items one level deeper hang below it |
 | File | A leaf. A double-click, `Enter` or the Space key opens the file (a single click only selects it) |
-| Grep | Lists the files and subfolders of a folder. A subfolder is listed when you open it |
+| Grep | Lists the files and subfolders of a folder. The contents of a subfolder are listed when you open it |
 
-The files of a Grep item are written as in the **Filters** field of [Grep](grep.md) (`*.rs;*.toml`, `!*.bak` to exclude files, `#target` to exclude folders). Subfolders are listed first, then files. The list is made in the background, so the window does not stop even for a large folder.
+You specify the files of a Grep item with the same syntax as in the **Filters** field of [Grep](grep.md) (`*.rs;*.toml`, `!*.bak` to exclude files, `#target` to exclude folders). Subfolders are listed first, then files. The list is made in the background, so the window does not stop even for a large folder.
 
 ## Where the items are read from
 

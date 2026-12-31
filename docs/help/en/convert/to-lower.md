@@ -25,7 +25,7 @@ Upper case letters in these ranges become the corresponding lower case letters:
 
 Characters outside these ranges stay as they are. Among them are `ß` and the characters outside the BMP (such as Deseret letters). The conversion does not change the number of characters.
 
-The case mapping table of Unicode is not used. For this reason, some characters give another result than in standard libraries or other editors. For example, `İ` with a dot becomes `i`.
+The case mapping table of Unicode is not used. For this reason, the results for some characters differ from those of standard libraries and other editors. For example, `İ` with a dot becomes `i`.
 
 ## Example
 

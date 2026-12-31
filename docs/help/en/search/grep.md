@@ -35,7 +35,7 @@ When the panel opens, **Find what** has the selected text (or the word at the cu
 | Output with relative path | Shows the folder where the search starts in a heading, and the file names relative to it |
 | Output by folder | Shows a heading for each folder |
 
-### Writing the files
+### How to specify the files
 
 In the **Filters** field, you can give several names, separated with spaces, `;` or `,` (text in quotation marks is not separated). The following are not searched.
 
@@ -53,7 +53,7 @@ Upper case and lower case in file names are not distinguished on any OS.
 
 A letter like `(N)` after the name of a control is its access key, used together with `Alt`. Hold down `Alt` and press the letter to press the button, switch the check box or select the choice. The letters of **Find what(N)**, **Filters(I)**, **Folder(L)**, **Exclude file(J)** and **Exclude folder(K)** move to the input field. Access keys also work while you are in an input field, and the letter is not typed. The letter of a grayed out control does nothing. The letters are the same as in the Grep dialog of SAKURA Editor (Result output is `1` to `3`, Output format is `4` to `6`, and **Show only first match per file**, **Output by folder** and **Output with relative path** are `7` to `9`).
 
-When the files are not given correctly or the regex is not valid, a message box says so, and Grep does not start. You can start with an empty **Find what**. Then only the names of the files that would be searched are listed.
+When the files are not specified correctly or the regex is not valid, a message box says so, and Grep does not start. You can start with an empty **Find what**. Then only the names of the files that would be searched are listed.
 
 ## Result window
 

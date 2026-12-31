@@ -34,7 +34,7 @@ The two MIGEMO functions pass the letters you type (romaji, Japanese in Latin le
 - During the mode, upper case and lower case are not distinguished. In the text search, matching whole words is off too.
 - When the mode starts, the selection is cleared.
 - `Tab` and `Space` are added to the search text and not typed into the document. Characters confirmed in the IME are added too.
-- After the mode ends, the search text and the options remain, so you can go on searching with `F3`. A text with which nothing was searched does not remain.
+- After the mode ends, the search text and the options remain, so you can go on searching with `F3`. If you ended the mode without searching for even one character, no search text is kept from it.
 - The search start position is the position where the mode first started ([Jump to Initial Search Start Position](search-start-pos.md)).
 - When the regex is not valid, no message box appears, and it is treated as not found.
 - `Backspace` can go back about 256 steps at most. When this is full, the oldest 100 steps are dropped.
