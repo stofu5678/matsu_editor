@@ -275,13 +275,12 @@ fn quoted(text: &str) -> Vec<&str> {
 struct Parts {
     /// The depth of each heading.
     headings: Vec<HeadingLevel>,
-    /// The ids that headings give themselves (`{#id}`), except Japanese ones: those are the words of the heading.
-    ids: Vec<String>,
     table_rows: usize,
     list_items: usize,
     /// The code blocks: their line, and their text after the word that follows the fence.
     blocks: Vec<(u32, String)>,
-    /// The headings, list items, tables and code blocks in the order of the page: the line and what it is.
+    /// The headings, list items, tables and code blocks in the order of the page: the line and what it is. A heading
+    /// is there with the id that it gives itself (`{#id}`), except a Japanese one: that is the words of the heading.
     order: Vec<(u32, String)>,
     /// The inline code.
     code: Vec<String>,
@@ -317,10 +316,11 @@ fn parts(source: &str) -> Parts {
         match event {
             Event::Start(Tag::Heading { level, id, .. }) => {
                 parts.headings.push(level);
-                parts.order.push((line, format!("a heading {level}")));
-                parts
-                    .ids
-                    .extend(id.filter(|id| id.is_ascii()).map(|id| id.to_string()));
+                let what = match id.filter(|id| id.is_ascii()) {
+                    Some(id) => format!("a heading {level} {{#{id}}}"),
+                    None => format!("a heading {level}"),
+                };
+                parts.order.push((line, what));
             }
             Event::Start(Tag::Table(columns)) => {
                 let what = format!("a table with {} columns", columns.len());
@@ -420,11 +420,12 @@ fn without_includes(text: &str) -> String {
 }
 
 /// The files that the links of a page go to, sorted. Of an anchor only the `#` is kept, because it is made from the
-/// words of a heading.
+/// words of a heading. A `#` without an anchor goes to the start of the page, as no `#` does.
 fn link_files(source: &str) -> Vec<String> {
     let mut files: Vec<String> = help_links::links(source)
         .into_iter()
         .map(|(_, target)| match target.split_once('#') {
+            Some((file, "")) => file.into(),
             Some((file, _)) => format!("{file}#"),
             None => target,
         })
@@ -531,30 +532,21 @@ fn check_page(ja: &Page, en: &Page, names: &ScreenNames, found: &mut Found) {
         && pj.headings == pe.headings
     {
         say(format!(
-            "the order or the depth differs from line {line}: {in_en}, in Japanese it is {in_ja}"
+            "the order, the depth or an id differs from line {line}: {in_en}, in Japanese it is {in_ja}"
         ));
     }
     for ((_, in_ja), (line, in_en)) in pj.blocks.iter().zip(&pe.blocks) {
-        // The lines with Japanese in them may be translated.
-        let same = if has_japanese(in_ja) {
-            let lines: HashSet<&str> = in_en.lines().map(str::trim).collect();
-            in_ja
+        // The lines with Japanese in them may be translated, each into one line.
+        let same = in_ja.lines().count() == in_en.lines().count()
+            && in_ja
                 .lines()
-                .all(|line| has_japanese(line) || lines.contains(line.trim()))
-        } else {
-            in_ja == in_en
-        };
+                .zip(in_en.lines())
+                .all(|(ja, en)| ja == en || has_japanese(ja));
         if !same {
             say(format!(
                 "the code block at line {line} is not the one of the Japanese page"
             ));
         }
-    }
-    if pj.ids != pe.ids {
-        say(format!(
-            "the ids of the headings (`{{#id}}`) differ: {:?} in Japanese, {:?} in English",
-            pj.ids, pe.ids
-        ));
     }
     let (lj, le) = (link_files(&ja_body), link_files(&source));
     if lj != le {
@@ -871,7 +863,13 @@ mod tests {
             "rows of tables: 2 in Japanese, 1",
         );
         assert_problem("```\nls\n```\n", "Text\n", "code blocks: 1 in Japanese, 0");
-        assert_problem("## 例 {#a}\n", "## Example {#b}\n", "ids of the headings");
+        assert_problem("## 例 {#a}\n", "## Example {#b}\n", "a heading h2 {#b}, in");
+        assert_problem(
+            "## あ {#a}\n\n## い\n",
+            "## A\n\n## B {#a}\n",
+            "from line 2: a heading h2, in Japanese it is a heading h2 {#a}",
+        );
+        assert_fine("## 例 {#例}\n", "## Example\n");
         assert_fine("## 逆向き {#逆向き}\n", "## Reverse\n");
         assert_problem("[あ](b.md)\n", "[a](c.md)\n", "only in Japanese [\"b.md\"]");
     }
@@ -884,7 +882,7 @@ mod tests {
             ("1. あ\n", "- a\n"),
             ("| あ | い |\n|---|---|\n", "| a |\n|---|\n"),
         ] {
-            assert_problem(ja, en, "the order or the depth differs from line");
+            assert_problem(ja, en, "the order, the depth or an id differs from line");
         }
     }
 
@@ -893,6 +891,11 @@ mod tests {
         assert_problem(
             "[あ](b.md#い)\n",
             "[a](b.md)\n",
+            "only in Japanese [\"b.md#\"]",
+        );
+        assert_problem(
+            "[あ](b.md#い)\n",
+            "[a](b.md#)\n",
             "only in Japanese [\"b.md#\"]",
         );
     }
@@ -919,6 +922,13 @@ mod tests {
             "```\n# List\nps\n```\n",
             "the code block",
         );
+        for changed in ["ps\nls", "ls\nps\nps", "ls\n  ps", "ls"] {
+            assert_problem(
+                "```\n# 一覧\nls\nps\n```\n",
+                &format!("```\n# List\n{changed}\n```\n"),
+                "the code block",
+            );
+        }
         assert_fine("```\n# 一覧\nls\n```\n", "```\n# List\nls\n```\n");
     }
 
