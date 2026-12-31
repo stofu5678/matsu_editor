@@ -22,7 +22,7 @@
 2. そのバイト列を、Shift_JIS として読みます
 3. 読んだ文字列で、選択を置き換えます
 
-UTF-7にない文字は、UTF-7の書き方で代わりの形になります。
+UTF-7はすべての文字を書けるので、代わりの形になる文字はありません。
 
 ## サクラエディタとの違い
 
@@ -31,5 +31,5 @@ UTF-7にない文字は、UTF-7の書き方で代わりの形になります。
 ## 根拠
 
 - サクラのソース: `sakura_core/cmd/CViewCommander_Convert.cpp` の `CViewCommander::Command_CODECNV_SJIS2UTF7`、`sakura_core/convert/CConvert_CodeFromSjis.cpp`
-- MATSU のコード: `crates/matsu-commands/src/commands/convert/codecnv_sjis2_utf7.rs`、`crates/matsu-commands/src/convert/code.rs` の `from_sjis`
+- MATSU のコード: `crates/matsu-commands/src/commands/convert/codecnv_sjis2_utf7.rs`、`crates/matsu-commands/src/convert/code.rs` の `from_sjis`、`crates/matsu-core/src/encoding/utf7.rs`（`encode`）
 - 試験: `crates/matsu-commands/src/convert/code.rs` の `sjis_to_other_codes_shows_the_bytes_as_sjis`、`the_two_directions_undo_each_other`、`crates/matsu-commands/src/commands/convert/codecnv_sjis2_utf7.rs` の試験

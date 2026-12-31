@@ -1,4 +1,4 @@
-<!-- ja: b7b31cd966bba193 -->
+<!-- ja: 188261420afc2692 -->
 # Installing and Starting
 
 The packages of MATSU Editor are in the releases on GitHub (<https://github.com/stofu5678/matsu_editor/releases>). They are not signed yet, so the OS may show a warning when you open one for the first time.

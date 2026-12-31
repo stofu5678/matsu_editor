@@ -39,10 +39,10 @@
 ## サクラエディタとの違い
 
 - パネルには、PL/SQL の数え方の選択がありません。マクロの `Jump` のオプションでは使えます。PL/SQL の数え始めの行は、マクロでは先頭の行に固定です。
-- パネルのジャンプは、数え終わるのを待つとき以外は、キーマクロに記録されません。マクロの `Jump` が、パネルの単位の選択を書き換えることもありません。
+- パネルのジャンプは、行番号と単位を付けた `Jump` として、キーマクロに記録されます。マクロの `Jump` は、サクラエディタと同じく、パネルの単位の選択も、そのマクロが使った単位に変えます。
 
 ## 根拠
 
 - サクラのソース: `sakura_core/cmd/CViewCommander_Bookmark.cpp` の `Command_JUMP`、`Command_JUMP_DIALOG`、`sakura_core/macro/CMacro.cpp`
-- MATSU のコード: `crates/matsu-ui/src/ui_commands/search/jump_dialog.rs`、`crates/matsu-commands/src/commands/cursor/jump.rs`（ファイル先頭の説明）、`crates/matsu-ui/src/search/panel.rs`（`jump`）、`crates/matsu-ui/src/search/ops.rs`（`go_to_line`）
+- MATSU のコード: `crates/matsu-ui/src/ui_commands/search/jump_dialog.rs`、`crates/matsu-commands/src/commands/cursor/jump.rs`（ファイル先頭の説明）、`crates/matsu-ui/src/search/panel.rs`（`jump`）、`crates/matsu-ui/src/search/ops.rs`（`go_to_line`）、`crates/matsu-ui/src/macros/wait.rs`（`macro_jump_sets_unit`）
 - 既定のキー: `crates/matsu-commands/src/sakura/key_bindings.rs`（`J`）

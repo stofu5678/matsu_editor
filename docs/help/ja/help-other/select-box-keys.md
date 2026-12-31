@@ -35,7 +35,7 @@
 - macOS では、`Alt` は `Option` です。
 - 矩形の列は、表示桁で数えます。全角の文字と TAB も、左右の移動の 1 歩です。
 - 先頭の行で上へ動いても、矩形選択は始まります。
-- マクロの引数のうち、表の「数」（ロックの指定など）は、MATSU Editor はまだ読みません。半ページの「行数」だけは読みます。省略または 0 以下のときは、表示している行数の半分です。
+- マクロの引数のうち、表の「数」は、始める矩形選択をロックするかの指定です。0 か省略は、共通設定の「矩形選択移動で選択をロックする」に従い、1 はロックし、2 はロックしません。半ページの「行数」は、動く行数です。省略または 0 以下のときは、表示している行数の半分です。
 - どれも、キーマクロに記録されます。
 - 矩形選択の始め方と、矩形での編集は、「基本的な使い方」の章の矩形選択のページと、「コマンド: 編集」の章の矩形選択のページにあります。
 
@@ -62,6 +62,6 @@
 ## 根拠
 
 - サクラのソース: `sakura_core/cmd/CViewCommander_Cursor.cpp` の `Command_UP`、`Command_HalfPageUp` ほか、`sakura_core/cmd/CViewCommander.cpp` の `HandleCommand`（矩形選択を始める `Sub_BoxSelectLock`）、`sakura_core/cmd/CViewCommander_Select.cpp` の `Command_SELECTLINE`、`sakura_core/cmd/CViewCommander_ModeChange.cpp` の `Command_CANCEL_MODE`
-- MATSU のコード: `crates/matsu-commands/src/commands/cursor/` の `cursor_up_sel.rs` ほか `*_sel.rs`。`crates/matsu-commands/src/commands/box_select/` の `cursor_up_box.rs`、`cursor_left_box.rs` ほか。`crates/matsu-ui/src/ui_commands/cursor/` の `half_page_up_sel.rs` ほか。`crates/matsu-ui/src/ui_commands/box_select/half_page_up_box.rs` ほか。`crates/matsu-ui/src/view/paging.rs`。`crates/matsu-commands/src/commands/select/select_line.rs`、`crates/matsu-commands/src/context/word.rs`（`select_line`）。`crates/matsu-commands/src/commands/mode/cancel_mode.rs`、`crates/matsu-commands/src/context/modes.rs`（`cancel_mode`）
+- MATSU のコード: `crates/matsu-commands/src/commands/cursor/` の `cursor_up_sel.rs` ほか `*_sel.rs`。`crates/matsu-commands/src/commands/box_select/` の `cursor_up_box.rs`、`cursor_left_box.rs` ほか。`crates/matsu-ui/src/ui_commands/cursor/` の `half_page_up_sel.rs` ほか。`crates/matsu-ui/src/ui_commands/box_select/half_page_up_box.rs` ほか。`crates/matsu-ui/src/view/paging.rs`。`crates/matsu-commands/src/commands/select/select_line.rs`、`crates/matsu-commands/src/context/word.rs`（`select_line`）。`crates/matsu-commands/src/commands/mode/cancel_mode.rs`、`crates/matsu-commands/src/context/modes.rs`（`cancel_mode`）、`crates/matsu-commands/src/context/boxsel.rs`（`BoxLock`、`ensure_box`）
 - 試験: `cursor_up_sel.rs` の `moves`、`cursor_up_box.rs` の `moves_up_and_begins_the_box`、`cursor_left_box.rs` の `moves_left_and_begins_the_box`、`select_line.rs` の `selects_the_line_with_its_ending`、`cancel_mode.rs` の `drops_the_selection_and_keeps_the_caret`、`ends_a_box_selection`（どれも `crates/matsu-commands/src/commands/` の下）
 - 既定のキー、マクロ名、キーマクロの記録: `crates/matsu-commands/src/sakura/key_bindings.rs`、`crates/matsu-commands/src/sakura/macro_functions.rs`

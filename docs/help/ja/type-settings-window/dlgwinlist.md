@@ -17,6 +17,7 @@
 | 上書き保存 | チェックを付けたウィンドウで、上書き保存（`F_FILESAVE`）を実行します |
 | ウィンドウを閉じる | チェックを付けたウィンドウを閉じます。保存の確認などは、ふつうに閉じるときと同じです |
 | OK | ダイアログを閉じるだけです |
+| ヘルプ | このページを開きます（`F1`、`Alt+H` も同じ） |
 
 - 行の文字と順番は、「ウィンドウ一覧...」と同じです（アクセスキーを除く）。
 - ダイアログを開いている間にウィンドウが増えたり減ったりしたら、一覧が追いかけて変わります（約 0.3 秒ごとに見直します）。
@@ -32,4 +33,4 @@
 ## 根拠
 
 - サクラのソース: `sakura_core/cmd/CViewCommander_Window.cpp` の `Command_DLGWINLIST`、`sakura_core/dlg/CDlgWindowList.cpp`
-- MATSU のコード: `crates/matsu-ui/src/ui_commands/window/dlgwinlist.rs`、`crates/matsu-ui/src/window_ops/list.rs`
+- MATSU のコード: `crates/matsu-ui/src/ui_commands/window/dlgwinlist.rs`、`crates/matsu-ui/src/window_ops/list.rs`、`crates/matsu-ui/src/support/help.rs`（`PAGES`）

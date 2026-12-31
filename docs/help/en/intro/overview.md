@@ -1,9 +1,9 @@
-<!-- ja: 709e8ba1cdef25ca -->
+<!-- ja: 6569bd8d76b24aed -->
 # Overview
 
 MATSU Editor is a text editor that brings the feel of SAKURA Editor to macOS, Windows and Linux. It is written in Rust, and you can use it under either the MIT License or the Apache License 2.0.
 
-It is a separate project from SAKURA Editor. The source code (zlib License) and the help of SAKURA Editor serve as references for its specification.
+It is a separate project from SAKURA Editor. The source code (zlib License) and the help (GNU Free Documentation License) of SAKURA Editor serve as references for its specification. No text of that help is copied.
 
 ## What it can do
 

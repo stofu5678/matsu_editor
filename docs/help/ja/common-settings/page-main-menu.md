@@ -31,14 +31,14 @@
 
 - メニューが `matsu.ini` に書かれ、すべてのウィンドウのメニューバー（macOS ではシステムのメニュー）が、すぐに作り直されます
 - 木がファイルのメニューと同じなら、何も書きません
-- 機能を読めない行（存在しないマクロの名前など）は、機能 0 として読まれ、OK で空のノードになります
+- 機能を読めない行（存在しないマクロの名前など）は、「（不明）」とファイルの文字で出て、OK を押しても、ファイルにはその文字が残ります
 - メニューバーの階層 0 に機能や区切りがあっても、ファイルには残りますが、MATSU Editor のメニューバーはメニューだけなので、出ません
 
 ## MATSU Editor だけの項目
 
 「ツール」には、MATSU Editor だけのサブメニュー「ワンライナー」（アクセスキー `O`）と「生成 AI」（`G`）があります。「生成 AI」の中は、「そのまま送る」（登録した送り先の一覧）、「指示をつけて送る...」、区切り線、「AI ログを表示」、「生成 AI の設定...」です。
 
-- 登録した送り先の一覧は、特別な項目（機能 `F_AI_PROMPT_LIST`、ワンライナーの `F_ONELINER_LIST` と同じ種類）で、木の中では「特別」の行になります。メニューを開くと、送り先が並びます。ないときは「(なし)」が灰色で出ます
+- 登録した送り先の一覧は、特別な項目（機能 `F_AI_PROMPT_LIST`、ワンライナーの `F_ONELINER_LIST` と同じ種類）で、木の中では「登録済み生成 AI 送り先リスト」という 1 行になります。メニューを開くと、送り先が並びます。ないときは「(なし)」が灰色で出ます
 - 保存してあるメニューには、ワンライナーが版 5、生成 AI が版 6 で、1 回だけ足されます。生成 AI は「ワンライナー」のサブメニューの次に入ります。「ワンライナー」の特別な項目を消してあるメニューには足されません。「ツール」の別の項目がアクセスキー `G` を使っているときは、キーなしで入ります。足したあとで消すと、戻りません
 - 中身は、[生成 AI に送る](../matsu-only/ai-send.md#menu)にあります
 
@@ -52,4 +52,4 @@
 ## 根拠
 
 - サクラのソース: `sakura_core/prop/CPropComMainMenu.cpp`、`sakura_core/typeprop/CImpExpManager.cpp`（`CImpExpMainMenu`）、`CShareData_IO::IO_MainMenu`
-- MATSU のコード: `crates/matsu-ui/src/common_settings/pages/main_menu.rs` とその下のファイル、`func_lookup.rs`（種別）
+- MATSU のコード: `crates/matsu-ui/src/common_settings/pages/main_menu.rs` とその下のファイル、`func_lookup.rs`（種別）、`crates/matsu-config/src/settings/main_menu.rs`（読めない機能の文字）

@@ -42,8 +42,10 @@
 | `.php` | 利用者が入れた PHP（[PHP](lang-php.md)） |
 | `.ps1` | 利用者が入れた PowerShell（[PowerShell](lang-powershell.md)）。`pwsh`（PowerShell 7）を探し、Windows で `pwsh.exe` が `PATH` になければ Windows PowerShell 5.1 を使います |
 | `.pl` | 利用者が入れた Perl（[Perl](lang-perl.md)） |
+| `.el` | 利用者が入れた Emacs の Emacs Lisp（[Emacs Lisp](lang-emacs-lisp.md)） |
+| `.applescript` | macOS の `osascript`（[AppleScript](lang-applescript.md)）。macOS だけ |
 
-どの言語でも、同意、時間の制限、3 回続けて失敗したら止まること、`UseCache=1` と `Resident=1` でプロセスを残すこと、`Plugin` などのオブジェクトは、同じです。外部の言語（Node.js、Python、Ruby、PHP、PowerShell、Perl、Emacs Lisp）は、利用者が処理系を入れていないと動きません。AppleScript は、macOS が `osascript` を持っているので、macOS では入れるものがありません。Windows と Linux では動かせず、コマンドを選ぶと、状態バーに「AppleScript のマクロは macOS でだけ動かせます (osascript が要ります)」と出ます。イベントなど、自動で呼ぶ場面では、何も言わずに飛ばします。そのときは、「`<言語>` を起動できませんでした」と出ます。
+どの言語でも、同意、時間の制限、3 回続けて失敗したら止まること、`UseCache=1` と `Resident=1` でプロセスを残すこと、`Plugin` などのオブジェクトは、同じです。外部の言語（Node.js、Python、Ruby、PHP、PowerShell、Perl、Emacs Lisp）は、利用者が処理系を入れていないと動かず、「`<言語>` を起動できませんでした」と出ます。AppleScript は、macOS が `osascript` を持っているので、macOS では入れるものがありません。Windows と Linux では動かせず、コマンドを選ぶと、状態バーに「AppleScript のマクロは macOS でだけ動かせます (osascript が要ります)」と出ます。イベントなど、自動で呼ぶ場面では、何も言わずに飛ばします。
 
 1 つのプラグインに、言語の違うハンドラを混ぜることもできます。言語ごとに、別のプロセスで動きます。失敗の数は、言語に関わらず、プラグインで数えます。3 回続けて失敗すると、プラグインが止まります。
 
@@ -61,7 +63,7 @@
 - 呼び出しに時間の制限があります（[時間の制限と失敗](plugin-limits.md)）。サクラエディタにはありません。
 - 失敗が 3 回続くと、そのプラグインを止めます。
 - `SmartIndent` と入力補完を呼ぶ場面が少なくなっています。サクラエディタは、文字を打つたびに呼びます。
-- 動かせる言語が違います。サクラエディタは Windows のスクリプトエンジン（JScript など）で動かし、MATSU Editor は QuickJS で動かします。`WScript` や `ActiveXObject` はありません。これらを使うハンドラは、エラーで終わります。
+- 動かせる言語が違います。サクラエディタは Windows のスクリプトエンジン（JScript など）で動かし、MATSU Editor は `.js` を QuickJS で動かします。`WScript` や `ActiveXObject` はありません。これらを使うハンドラは、エラーで終わります。
 - プラグインのコマンドが動いている間や、マクロが 1 つの呼び出しを実行している間に起きたイベントは、どのプラグインにも配りません。マクロが保存や読み込みの終わりを待っている間は、その保存や読み込みのイベントを配ります。
 - 1 つのウィンドウに文書が 1 つのサクラエディタと違い、MATSU Editor はタブを持ちます。プラグインは、呼び出しを起こした文書に対して動きます（[ハンドラの中で使えるもの](plugin-api.md)）。
 

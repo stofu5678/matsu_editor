@@ -1,4 +1,4 @@
-<!-- ja: 26ca4ddd81af4e33 -->
+<!-- ja: e76693761e9d5714 -->
 # JavaScript (Node.js) and TypeScript
 
 Scripts run with the Node.js that you installed. The extension decides how they run.

@@ -25,7 +25,7 @@
 | メニュー「ツール」の「プラグインコマンドリスト」 | プラグインごとの副メニューが並び、その中にコマンドが並びます。コマンドのあるプラグインだけです。副メニューの名前は `Name`（なければフォルダー名）、項目の名前は `C[n].Label` です |
 | 共通設定の「キー割り当て」 | 種別「プラグイン」の一覧に、コマンドが並びます |
 | 共通設定の「メインメニュー」と「カスタムメニュー」 | 種別「プラグイン」の一覧に並びます |
-| 共通設定の「ツールバー」 | 種別「プラグイン」の一覧に並びます。ボタンの絵は、すべて同じ既定のものです |
+| 共通設定の「ツールバー」 | 種別「プラグイン」の一覧に並びます。ボタンの絵は `C[n].Icon` のもので、なければ既定の絵です |
 
 設定ファイルには、コマンドを `<プラグインの Id>/<2 桁の番号>`（例: `jp.example.hello/01`）の名前で書きます。サクラエディタと同じ書き方です。このため、プラグインを一時的に無効にしても、割り当てやメニューの設定は消えません。有効にすると、また効きます。
 
@@ -64,7 +64,7 @@
 
 - コマンドの登録と条件: `crates/matsu-ui/src/plugin_commands.rs` の `refresh_for`、`PluginList`、`run_plugin_command`
 - 関数コードと設定ファイルの名前: `crates/matsu-commands/src/plugin_commands.rs`（`function_code`、`name_of`、`by_name`）
-- 一覧の種別「プラグイン」: `crates/matsu-ui/src/common_settings/func_lookup.rs` の `codes_of_kind`。ツールバー: `crates/matsu-ui/src/bars/toolbar.rs` の `plugin_icon`。メニューの項目: `crates/matsu-commands/src/sakura/main_menu.rs`（`F_PLUGIN_LIST`）
+- 一覧の種別「プラグイン」: `crates/matsu-ui/src/common_settings/func_lookup.rs` の `codes_of_kind`。ツールバー: `crates/matsu-ui/src/bars/mod.rs` の `icon_of_function`。メニューの項目: `crates/matsu-commands/src/sakura/main_menu.rs`（`F_PLUGIN_LIST`）
 - 動かしたときの言葉と制限: `crates/matsu-ui/src/macros/plugin_call.rs` の `prepare`、`run`、`describe`
 - 試験: `crates/matsu-ui/src/plugin_commands/tests.rs`
 - サクラのソース: `sakura_core/plugin/CPlugin.h`（関数コードの式）、`CEditWnd.cpp` の `InitMenu_Special`（`F_PLUGIN_LIST`）

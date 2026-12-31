@@ -1,4 +1,4 @@
-<!-- ja: f6a5931ec64d456e -->
+<!-- ja: d339e35f025910d5 -->
 # Macro Functions (1): Files
 
 Tables of the functions that create, open, save, close, re-open and print files and quit the program, and of the functions that read and write files directly. The common rules are at the [start of this chapter](index.md).

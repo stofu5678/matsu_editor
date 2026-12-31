@@ -1,4 +1,4 @@
-<!-- ja: e92cfa4a3316dd42 -->
+<!-- ja: 3370c3f484dd4967 -->
 # Right-Click Menu and Custom Menu
 
 The menu that a right click shows is one of the custom menus. A custom menu is a menu that you make by putting functions in the order you like. Besides the right click, you can open one with a key, a toolbar button or a macro.

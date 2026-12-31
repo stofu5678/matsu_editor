@@ -1,4 +1,4 @@
-<!-- ja: 18e5521b1c3dc562 -->
+<!-- ja: 18f249ef4ee5a30f -->
 # Input Completion
 
 Looks for candidates for the unfinished word before the cursor and shows them in a list. When you choose one, it replaces the unfinished word. You do not have to type long names again and again.

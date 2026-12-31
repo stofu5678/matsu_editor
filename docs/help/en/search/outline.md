@@ -1,4 +1,4 @@
-<!-- ja: cf88ff3d7dff1cb1 -->
+<!-- ja: e6fb86032f925400 -->
 # Outline Analysis
 
 Lists the structure of the document (functions, classes, headings and so on), so that you can select an item and move to its line.

@@ -18,11 +18,11 @@
 ## 変更行
 
 - 変更した行のかたまりの、次（前）の端へ動きます。
-- 反対の端から探し続けたときは、ステータスバーにそう出ます。見つからなかったときも、ステータスバーに出ます。共通設定の「見つからないときにメッセージを表示」が入っていれば、メッセージボックスも出ます。
+- 反対の端から探し続けたときは、ステータスバーにそう出ます。見つからなかったときも、ステータスバーに出ます。検索のダイアログの「見つからないときにメッセージを表示」が入っていれば、メッセージボックスも出ます。
 - 移動履歴には、登録されません。
 - 選択を広げながら動く版が、「選択」の副メニューにあります（[選択の移動](selection-moves.md)）。
 
 ## 根拠
 
 - サクラのソース: `sakura_core/cmd/CViewCommander_Bookmark.cpp` の `Command_FUNCLIST_NEXT`、`Command_FUNCLIST_PREV`、`sakura_core/cmd/CViewCommander_Cursor.cpp` の `Command_MODIFYLINE_NEXT`、`Command_MODIFYLINE_PREV`
-- MATSU のコード: `crates/matsu-ui/src/ui_commands/search/funclist_next.rs`、`funclist_prev.rs`、`crates/matsu-commands/src/context/funclist.rs`、`crates/matsu-ui/src/ui_commands/cursor/modifyline_next.rs`、`modifyline_prev.rs`、`crates/matsu-ui/src/search/modified_lines.rs`
+- MATSU のコード: `crates/matsu-ui/src/ui_commands/search/funclist_next.rs`、`funclist_prev.rs`、`crates/matsu-commands/src/context/funclist.rs`、`crates/matsu-ui/src/ui_commands/cursor/modifyline_next.rs`、`modifyline_prev.rs`、`crates/matsu-ui/src/search/modified_lines.rs`、`crates/matsu-ui/src/search/panel.rs`（設定の部品）

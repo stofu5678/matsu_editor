@@ -1,4 +1,4 @@
-<!-- ja: 5d4551d508c6cc57 -->
+<!-- ja: beef89452f960832 -->
 # Common Settings: Main Menu
 
 Edits the structure of the menu bar as a tree. The keys are in the `[MainMenu]` section.
@@ -39,7 +39,7 @@ Edits the structure of the menu bar as a tree. The keys are in the `[MainMenu]` 
 
 **Tool** has two submenus that are only in MATSU Editor: **One-liner** (access key `O`) and **Generative AI** (`G`). **Generative AI** contains **Send as it is** (the list of the registered destinations), **Send with Instructions...**, a separator, **Show AI Log** and **Generative AI Settings...**.
 
-- The list of the registered destinations is a special item (function `F_AI_PROMPT_LIST`, of the same kind as `F_ONELINER_LIST` of the one-liners) and is one special row in the tree. When you open the menu, it lists the destinations. When there are none, "(None)" is shown in gray
+- The list of the registered destinations is a special item (function `F_AI_PROMPT_LIST`, of the same kind as `F_ONELINER_LIST` of the one-liners) and is one row, **Registered Generative AI Destinations**, in the tree. When you open the menu, it lists the destinations. When there are none, "(None)" is shown in gray
 - These items are added to a saved menu only once: the one-liners with version 5 and generative AI with version 6. Generative AI goes after the submenu **One-liner**. It is not added to a menu from which you deleted the special item of **One-liner**. When another item of **Tool** uses the access key `G`, it is added without a key. When you delete it afterward, it does not come back
 - What the submenu contains is described in [Sending to Generative AI](../matsu-only/ai-send.md#menu)
 

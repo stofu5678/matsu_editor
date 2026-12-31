@@ -46,11 +46,11 @@
 
 ## サクラエディタとの違い
 
-- 検索条件の「他のビューの条件を引き継ぐ」は、常に引き継ぐ動きに固定です。正規表現のライブラリを選ぶ項目は、MATSU Editor が自前の実装を使うので意味がありません（`docs/sakura-gaps.md`）。
+- 「次を検索」「前を検索」は、共通設定「検索」の「次・前検索で他のビューでの検索条件変更を引き継ぐ」がオンのとき（既定はオン）、ほかのビューの検索条件を引き継ぎます。正規表現のライブラリを選ぶ項目は、MATSU Editor が自前の実装を使うので意味がありません（`docs/sakura-gaps.md`）。
 
 ## 根拠
 
 - サクラのソース: `sakura_core/cmd/CViewCommander_Search.cpp` の `Command_SEARCH_DIALOG`、`sakura_core/dlg/CDlgFind.cpp`
-- MATSU のコード: `crates/matsu-ui/src/ui_commands/search/search_dialog.rs`、`crates/matsu-ui/src/search/panel.rs`（選択肢の名前、ボタン、`F3`、`Esc`）、`crates/matsu-ui/src/search/state.rs`（既定値とメッセージ）、`crates/matsu-ui/src/search/ops.rs`（`dialog_seed`、`search`）、`crates/matsu-ui/src/search/prefs.rs`（`caret_text_for_search`）
+- MATSU のコード: `crates/matsu-ui/src/ui_commands/search/search_dialog.rs`、`crates/matsu-ui/src/search/panel.rs`（選択肢の名前、ボタン、`F3`、`Esc`）、`crates/matsu-ui/src/search/state.rs`（既定値とメッセージ）、`crates/matsu-ui/src/search/ops.rs`（`dialog_seed`、`search`）、`crates/matsu-ui/src/search/prefs.rs`（`caret_text_for_search`）、`crates/matsu-ui/src/search/history.rs`（`change_cur_regexp`）
 - 既定のキー: `crates/matsu-commands/src/sakura/key_bindings.rs`（`F`）
 - 差: `docs/sakura-gaps.md`（検索と置換、Grep）

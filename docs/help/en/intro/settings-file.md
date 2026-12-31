@@ -1,4 +1,4 @@
-<!-- ja: c824dd8d7cca1120 -->
+<!-- ja: a52c375f50ce2583 -->
 # The Settings File matsu.ini
 
 The settings of MATSU Editor are saved in a text file named `matsu.ini`. Its format is the same as that of the `sakura.ini` of SAKURA Editor. The name and the location are different so that the two are not mixed up. MATSU Editor neither reads nor writes `sakura.ini`.

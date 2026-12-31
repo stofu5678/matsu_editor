@@ -1,4 +1,4 @@
-<!-- ja: b6d7d995f59d07d9 -->
+<!-- ja: 502bc8e5cb479867 -->
 # Plugin Options
 
 A plugin can have values that you can change (options). You edit them in the plugin settings dialog. The handlers of the plugin read them with `Plugin.GetOption`.
@@ -59,4 +59,4 @@ Greeting=Hello
 
 ## Differences from SAKURA Editor
 
-- The dialog has the **ReadMe** and **Help** buttons too. **ReadMe** can be used only when the plugin has a ReadMe file.
+- As in SAKURA Editor, the dialog has the buttons **ReadMe** and **Help**. **ReadMe** can be used only when the plugin has a ReadMe file.

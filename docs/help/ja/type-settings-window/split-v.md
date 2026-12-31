@@ -31,11 +31,10 @@
 ## サクラエディタとの違い
 
 - 分割の規則はサクラの分割ウィンドウ（`CSplitterWnd`）から移したものです。
-- キーマクロの再生中に分割コマンドを使うと、次のコマンドが分割前の大きさで動きます（既知の不具合で、直していません。`docs/sakura-gaps.md`）。
+- キーマクロの再生中に分割コマンドを使うと、次のコマンドは、分割が終わるのを待ち、分割したあとの大きさで動きます。
 
 ## 根拠
 
 - サクラのソース: `sakura_core/cmd/CViewCommander_Window.cpp` の `Command_SPLIT_V`、`sakura_core/window/CSplitterWnd.cpp` の `VSplitOnOff` と `DoSplit`
-- MATSU のコード: `crates/matsu-ui/src/ui_commands/split/split_v.rs`、`crates/matsu-ui/src/panes/plan.rs`（`request`、`do_split`）、`crates/matsu-ui/src/panes/mod.rs`（`Workspace::split`、`apply`）
+- MATSU のコード: `crates/matsu-ui/src/ui_commands/split/split_v.rs`、`crates/matsu-ui/src/panes/plan.rs`（`request`、`do_split`）、`crates/matsu-ui/src/panes/mod.rs`（`Workspace::split`、`apply`）、`crates/matsu-ui/src/view/pane.rs`（`request_split`。マクロは分割が終わるのを待つ）
 - キー: `crates/matsu-commands/src/sakura/key_bindings.rs`（`F4`、`-`）
-- `docs/sakura-gaps.md` の「キーマクロ再生中の分割コマンド」の行

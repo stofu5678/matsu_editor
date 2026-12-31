@@ -1,4 +1,4 @@
-<!-- ja: dcf69533ba52f72b -->
+<!-- ja: f1e74bc203e0971c -->
 # Mode and Setting Functions
 
 These functions set the input mode, the encoding and the line ending, which bars are shown, the document type, the font, the wrapping and others.

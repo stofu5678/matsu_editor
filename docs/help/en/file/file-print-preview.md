@@ -1,4 +1,4 @@
-<!-- ja: 8844db8361cc9398 -->
+<!-- ja: fbcdacae9f1373d9 -->
 # Print Preview
 
 Shows on the screen how the printed pages will look.
@@ -19,6 +19,7 @@ The preview appears inside the window, in place of the document. A bar with butt
 | Zoom Out / Zoom In | Changes the display size |
 | Printer | Shows the printer settings dialog (Windows only, see below) |
 | Page Setup... | Shows the [Page Setup](file-print-pagesetup.md) dialog |
+| Help | Opens this page (the `H` and `F1` keys open it too) |
 | Close | Closes the preview and returns to the document |
 
 The bar shows the current page and the number of pages, such as "Page 3/10". It also shows the paper in use, such as "A4  Portrait". `Esc` closes the preview too.

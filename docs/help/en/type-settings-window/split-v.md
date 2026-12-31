@@ -1,4 +1,4 @@
-<!-- ja: 6ec643493f82248f -->
+<!-- ja: 087c6e1ae3d0a3a4 -->
 # Toggle Horizontal Split
 
 Splits the text of the window into two panes, one above the other. When the window is already split that way, this split is removed.
@@ -32,4 +32,4 @@ When a macro is running in a pane that would go away, the split is not removed, 
 ## Differences from SAKURA Editor
 
 - The rules of splitting are taken from the split window of SAKURA Editor (`CSplitterWnd`).
-- When a split command is used while a key macro is played back, the next command works with the size after the split (the differences that are left are listed in `docs/sakura-gaps.md`).
+- When a split command is used while a key macro is played back, the next command works with the size after the split. It waits until the split is done.

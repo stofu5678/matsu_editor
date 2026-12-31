@@ -1,4 +1,4 @@
-<!-- ja: d3efe3d5929bc13e -->
+<!-- ja: 7886f126655234fb -->
 # Common Settings: Format
 
 Sets the formats used when the date and time are inserted, the heading marks of the outline, and the quotation character. MATSU Editor uses all of them. The keys are in the `[Common]` section.
@@ -9,6 +9,8 @@ Sets the formats used when the date and time are inserted, the heading marks of 
 |---|---|---|---|
 | Standard, Custom | `nDateFormatType` | Standard (0). Custom is 1 | The field for the format below can be used only with **Custom** |
 | Format | `szDateFormat` | `M'/'d'/'yyyy dddd` | Format of the date. `F_INS_DATE` (**Ins. Date**) uses it |
+
+The default formats depend on the display language. The values in the table above and in the one below are those of English.
 
 ## Time Format
 

@@ -1,4 +1,4 @@
-<!-- ja: a2dfe65729157823 -->
+<!-- ja: fbe29aff67dd0423 -->
 # Moving and Selecting with the Keyboard
 
 The default key assignments of MATSU Editor are based on those of SAKURA Editor. This page lists the keys for basic work: moving, selecting, deleting and inserting. The keys of other functions are given as "Key" on the page of each function.

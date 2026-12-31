@@ -1,4 +1,4 @@
-<!-- ja: dfb0f49f8a3a4955 -->
+<!-- ja: 4f057a26f1dd54d3 -->
 # Macro Functions (3): Search, Modes, Settings, Windows and Others
 
 Tables of the commands that macros can call for search, modes and settings, macros and external commands, windows and tabs, custom menus, the functions only in MATSU Editor, and support. The names are in the order of `MACRO_COMMANDS`, the table in MATSU Editor, from the row of `SearchDialog` to the end.

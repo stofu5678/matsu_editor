@@ -1,4 +1,4 @@
-<!-- ja: fbd015aefed128a4 -->
+<!-- ja: 2adf15d9156c3765 -->
 # Box Selection and Editing Boxes
 
 A box selection selects a rectangular area between two columns and two lines. Use it, for example, to select and delete a single column of a table, or to insert the same characters at the beginning of several lines.
@@ -47,7 +47,7 @@ Indenting (`Tab`, `Space`) inserts a tab or a space at the left edge of the box,
 
 - The first line goes to the line of the cursor, the second to the next line, and so on.
 - If there are not enough lines, lines are added. Short lines are filled with spaces up to the column.
-- With the normal paste (`Ctrl+V`) too, text that was copied as a box is pasted as a box. This corresponds to the setting `bAutoColmnPaste` of SAKURA Editor (spelled like this, not `bAutoColumnPaste`) and is on by default. MATSU Editor has no item for it in its settings dialogs.
+- With the normal paste (`Ctrl+V`) too, text that was copied as a box is pasted as a box. This corresponds to the setting `bAutoColmnPaste` of SAKURA Editor and is on by default. MATSU Editor has no item for it in its settings dialogs.
 
 ## Converting a box
 

@@ -1,4 +1,4 @@
-<!-- ja: ca5bfd6c81777fb1 -->
+<!-- ja: 41d99adac9ec17de -->
 # Differences from SAKURA Editor
 
 MATSU Editor aims to feel like SAKURA Editor. Even so, there are some differences. The list of functions and of what is still missing is kept in `docs/sakura-gaps.md` (the list of differences, in Japanese). This page is a summary of it.
@@ -29,10 +29,8 @@ The following features are missing in the current MATSU Editor or work only in p
 | Feature | State |
 |---|---|
 | Staying resident in the task tray, shortcut key of the tray | The settings are gray. `-NOWIN` is only read and does nothing |
-| Migemo (searching Japanese text by typing Latin letters) | Available in Incremental Search. You install the library and the dictionary yourself (they are not included). Only `utf-8` dictionaries work |
 | Display languages other than Japanese, English, Simplified Chinese, French, Spanish, Korean, Brazilian Portuguese and German | Not available yet. You can choose one of these 8 on the **Window** page of the common settings |
 | Dark mode | The setting is gray |
-| File associations in the File Type List | Available on Windows, Linux and macOS. On Linux, they are written for each kind of file (MIME type) to your own `mimeapps.list`. On macOS, the app declares the types, and macOS is asked to change the default app for each type (UTI). They cannot be removed there, because macOS has no operation for it |
 | Gray items in the common settings | They have no effect (they are shown in gray) |
 | Best-fit tables | Not used. Characters that cannot be converted become `?` |
 | `-GROUP=` and `-DEBUGMODE` on the command line | Accepted and ignored, except that `-DEBUGMODE` sets the file type to `output` |
@@ -59,6 +57,14 @@ The definition file of a plugin (`plugin.def`) is read in the same form as in SA
 
 - Pressing **Install Plugin** does not enable the plugin at once. A confirmation appears when you add it, and it runs only after you set it to **Enabled** in the list
 - Plugins run in a separate process. SAKURA Editor calls a smart indent plugin synchronously for every character. MATSU Editor calls it only for line breaks and for the characters that the plugin declares, after the command
+
+### Migemo
+
+You can use Migemo (searching Japanese text by typing Latin letters) in Incremental Search. You install the library and the dictionary yourself (they are not included). Only `utf-8` dictionaries work.
+
+### File associations
+
+In the File Type List you can change the file associations of Windows, Linux and macOS. On Linux, they are written for each kind of file (MIME type) to your own `mimeapps.list`. On macOS, the app declares the types, and macOS is asked to change the default app for each type (UTI). They cannot be removed there, because macOS has no operation for it.
 
 ## Bugs of SAKURA Editor that are fixed
 

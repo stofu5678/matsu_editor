@@ -1,4 +1,4 @@
-<!-- ja: d6f0e6a58b4c7a3d -->
+<!-- ja: 5afc8b28ddee8135 -->
 # Huge Files
 
 MATSU Editor opens files of several GB without loading all of them. The beginning is visible as soon as you open the file, and the positions of the line breaks are found in the background.

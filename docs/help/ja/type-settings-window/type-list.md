@@ -82,7 +82,7 @@
 チェックの状態は、タイプを選ぶときにレジストリから読みます。拡張子が複数あるタイプは、すべての拡張子がそうなっているときだけ、チェックが入ります。最初に変えるとき、「他のソフトにも影響するかもしれません」という確認が出ます。
 
 - 書くのは、現在のユーザーの `HKEY_CURRENT_USER\Software\Classes` だけです。管理者権限は要りません。拡張子 `.ext` の既定値を `MatsuEditor_ext` にし、前の値は `MatsuEditorBackup` に取っておきます。ダブルクリックの項目は `MatsuEditor_ext\shell\MatsuEditor` です。右クリックメニューの項目は、既定のアプリが別のプログラムでも出るように、`SystemFileAssociations\.ext\shell\MatsuEditor` にも書きます。ファイルのアイコンは、`MatsuEditor_ext\DefaultIcon` に MATSU Editor のアイコンを書きます。変更のあとは、エクスプローラーに知らせます（`SHChangeNotify`）。
-- タイプの拡張子は、Windows と同じく、拡張子として扱います（`*.<拡張子>`）。ファイル名まるごと（`Makefile`、`.bashrc` のように、先頭が `.` のもの）は、関連付けません。タイプ別設定の一覧自体は、これまでどおり、そうしたファイルを開くときにタイプを選びます。`tar.gz` のように中に `.` がある語は、複数の部分でできた拡張子（`*.tar.gz`）です。先頭が `.` の語、`*.<語>` の形にできない語（半角英数字・`_`・`+`・`-`・`.` のほか、空白、日本語、40 文字を超えるもの、`a..b`、最後が `.`）は、対象にしません（上の「対象にしない種類」と同じ扱いです）。拡張子が既存の種類のパターン（`*.gz` など）に当たる複数の部分の拡張子も、対象にしません。
+- タイプの拡張子は、Windows と同じく、拡張子として扱います（`*.<拡張子>`）。ファイル名まるごと（`Makefile`、`.bashrc` のように、先頭が `.` のもの）は、関連付けません。タイプ別設定の一覧自体は、これまでどおり、そうしたファイルを開くときにタイプを選びます。`*` や `?` を含む語と、Windows のファイル名に使えない文字（`\`、`/`、`:`、`"`、`<`、`>`、`|` と制御文字）を含む語は、対象にしません。
 - 外すときに消すのは、MATSU Editor が書いたものだけです。ほかのプログラムのキーには触りません。`.ext` の前の既定値は、`.ext` がまだ MATSU Editor のものであるときだけ戻します。
 - Windows は、利用者が「既定のアプリ」で選んだものを優先します。プログラムからは、これを書き換えられません。ダブルクリックにチェックが入っていても別のアプリが開くときは、その拡張子を一覧の下に出します。Windows の設定の「アプリ」の「既定のアプリ」で、拡張子ごとに MATSU Editor を選んでください。
 
@@ -103,6 +103,7 @@ Windows と同じ 2 つのチェックボックスが、一覧の下にありま
 - 一覧を開いたときと、タイプを選ぶたびに、状態を読みます。拡張子が複数あるタイプは、すべての拡張子がそうなっているときだけ、チェックが入ります。
 - `.desktop` が見つからないとき（tar.gz を展開しただけ）は、押してもエラーになり、入れ方が出ます。[インストール](../intro/install.md)の tar.gz の手順で、`.desktop` を入れてください。
 - shared-mime-info が 2 つの種類を同じ重みで割り当てている拡張子（`ts`、`vb`、`pm`）と、ほかのアプリが見るための書類の種類（`ps`、`rtf`）、テキストではない種類（`pls`、`toc`、`kwd`、`mts`、`tsx`、`sqlite3`）は、対象にしません。MATSU Editor が、動画や書類のファイルを奪わないようにするためです。そのタイプにほかの拡張子がなければ、チェックボックスは灰色です。
+- `tar.gz` のように中に `.` がある語は、複数の部分でできた拡張子（`*.tar.gz`）です。先頭が `.` の語と、`*.<語>` の形にできない語（半角英数字・`_`・`+`・`-`・`.` 以外の文字（日本語など）を含むもの、40 文字を超えるもの、`a..b` のように空の部分があるもの、最後が `.` のもの）は、対象にしません。既存の種類のパターン（`*.gz` など）に当たる、複数の部分の拡張子も、対象にしません。
 - GNOME や KDE などの、デスクトップごとの `$XDG_CURRENT_DESKTOP-mimeapps.list` や、`/etc` の設定が先に効く環境では、ここで既定にしても、別のアプリが開くことがあります。MATSU Editor は、自分用の `mimeapps.list` だけを読み書きします。
 
 ## ファイルの関連付け（macOS）
@@ -130,5 +131,5 @@ macOS の「ダブルクリックで開く」は、押した種類（UTI）ご�
 ## 根拠
 
 - サクラのソース: `sakura_core/cmd/CViewCommander_Settings.cpp` の `Command_TYPE_LIST`、`Command_CHANGETYPE`、`sakura_core/typeprop/CDlgTypeList.cpp`（`SetData`、`DispatchEvent`、`AddType`、`CopyType`、`DelType`、`UpType`、`DownType`、`InitializeType`、`Import`、`Export`、`RegistExt`、`UnregistExt`、`CheckExt`、`AlertFileAssociation`）、`sakura_core/typeprop/CImpExpManager.cpp`、`sakura_core/typeprop/CDlgTypeAscertain.cpp`、`sakura_core/doc/CDocType.cpp`
-- MATSU のコード: `crates/matsu-ui/src/ui_commands/settings/type_list.rs`、`changetype.rs`、`crates/matsu-ui/src/doc_types/`（`list.rs`、`list_assoc.rs`、`list_ops.rs`、`transfer.rs`、`edit.rs`、`mod.rs`）、`crates/matsu-config/src/settings/type_list.rs`、`crates/matsu-platform/src/file_association/`
+- MATSU のコード: `crates/matsu-ui/src/ui_commands/settings/type_list.rs`、`changetype.rs`、`crates/matsu-ui/src/doc_types/`（`list.rs`、`list_assoc.rs`、`list_ops.rs`、`transfer.rs`、`edit.rs`、`mod.rs`）、`crates/matsu-config/src/settings/type_list.rs`、`crates/matsu-platform/src/file_association/`、`crates/matsu-platform/src/file_association/mod.rs`（`Ext::from_token`。Windows で除く語）、`crates/matsu-platform/src/file_association/xdg/mime_map.rs`（`mime_of_in`、`valid_extension`。Linux で除く語）
 - 試験: `crates/matsu-ui/src/doc_types/list_tests.rs`、`shared_tests.rs`、`transfer_tests.rs`、`keep_tests.rs`、`crates/matsu-config/src/settings/type_list/tests.rs`

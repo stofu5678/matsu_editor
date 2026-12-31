@@ -1,4 +1,4 @@
-<!-- ja: 3b8f2ee606a81c92 -->
+<!-- ja: b2eac1b931b75825 -->
 # Control Code Input
 
 Inserts a control character that you cannot type (such as ESC), chosen from a list.
@@ -35,6 +35,6 @@ The chosen code is inserted as `CtrlCode(code)`. It is therefore also recorded i
 - CR and LF are also inserted as they are. They are not changed to the line ending of the document.
 - After the insertion, the indent of the previous line is continued, as when you press Enter (when auto-indent is on).
 
-## What is not possible yet
+## Help
 
-The dialog has no help button.
+The **Help** button of the dialog opens this page.

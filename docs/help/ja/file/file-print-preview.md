@@ -18,6 +18,7 @@
 | 縮小 / 拡大 | 表示の大きさを変えます |
 | プリンター | プリンターの設定のダイアログを出します（Windows のみ。下を見てください） |
 | ページ設定... | [印刷ページ設定](file-print-pagesetup.md)のダイアログを出します |
+| ヘルプ | このページを開きます（`H` と `F1` のキーでも開きます） |
 | 戻る | プレビューを閉じて、文書に戻ります |
 
 バーには、「3/10頁」のように、今のページと全体のページ数が出ます。使っている用紙も、「A4  縦」のように出ます。`Esc` でも閉じます。
@@ -39,5 +40,5 @@ macOS と Linux には、このボタンがありません。プリンターは�
 ## 根拠
 
 - サクラのソース: `sakura_core/cmd/CViewCommander_File.cpp` の `Command_PRINT_PREVIEW`、`sakura_core/print/CPrintPreview.cpp`、ボタンのバーは `sakura_core/sakura_rc.rc` の `IDD_PRINTPREVIEWBAR`
-- MATSU のコード: `crates/matsu-ui/src/ui_commands/file/print_preview.rs`（差の説明がコメントにある）、`crates/matsu-ui/src/print/mod.rs` の `open_print_preview`、`crates/matsu-ui/src/print/preview.rs`（ボタンの名前）
+- MATSU のコード: `crates/matsu-ui/src/ui_commands/file/print_preview.rs`（差の説明がコメントにある）、`crates/matsu-ui/src/print/mod.rs` の `open_print_preview`、`crates/matsu-ui/src/print/preview.rs`（ボタンの名前、キー、`open_help`）
 - 設計: `docs/adr/0011-printing.md`（ADR-0011）

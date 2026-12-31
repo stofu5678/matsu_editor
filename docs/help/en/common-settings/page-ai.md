@@ -1,4 +1,4 @@
-<!-- ja: 95fa1e711b625431 -->
+<!-- ja: dce411df6cbe2643 -->
 # Common Settings: Generative AI
 
 The list of the destinations for sending to generative AI (a feature only in MATSU Editor; ADR-0035). SAKURA Editor does not have this page. It comes after the **One-liner** page, as the last one. How to send is described in [Sending to Generative AI](../matsu-only/ai-send.md) in the chapter "Features Only in MATSU Editor".
@@ -33,7 +33,7 @@ The templates have no argument for instructions and read the prompt from the sta
 | Claude Code | `claude -p --no-session-persistence --tools= --strict-mcp-config --permission-mode dontAsk` |
 | Codex CLI | `codex exec --sandbox read-only --ephemeral --skip-git-repo-check -` |
 
-- Both have flags that keep the AI from using tools (`--tools=` and `--strict-mcp-config` for Claude Code, a read-only sandbox for Codex CLI) and that leave no record of the conversation (`--no-session-persistence`, `--ephemeral`).
+- Both have flags that limit the tools of the AI (`--tools=` and `--strict-mcp-config` for Claude Code, a read-only sandbox for Codex CLI) and flags that leave no record of the conversation (`--no-session-persistence`, `--ephemeral`). The flags of Claude Code turn the tools off. The read-only sandbox of Codex CLI keeps files from being changed, but does not keep the AI from reading files or running commands.
 - What a template must contain can change with the version of the AI tool. The template of Claude Code needs version 2.0.63 or later. You install the tool and sign in to it yourself.
 - Insert the template again for destinations that you registered with the earlier template (`--tools ""`). The reason, and what to watch for when it runs in PowerShell on Windows, are in [Sending to Generative AI](../matsu-only/ai-send.md#powershell).
 - There is no template for Ollama, because its documentation did not confirm that `ollama run` can write text from a prompt on the standard input. If you want to use it, write the command yourself.

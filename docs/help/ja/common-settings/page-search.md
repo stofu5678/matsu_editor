@@ -7,10 +7,10 @@
 | 項目 | キー | 既定 | 動き |
 |---|---|---|---|
 | カーソル位置の文字列をデフォルトの検索文字列にする | `bCaretTextForSearch` | オン | 検索を始めるとき、カーソルにある単語を、最初の検索文字列にします |
-| 次・前検索で他のビューでの検索条件変更を引き継ぐ | `m_bInheritKeyOtherView` | オン | 未対応 |
+| 次・前検索で他のビューでの検索条件変更を引き継ぐ | `m_bInheritKeyOtherView` | オン | 「次を検索」「前を検索」が、ほかのビューで最後に使った検索文字列と条件を引き継ぎます |
 | 正規表現ライブラリ指定 | `szRegexpLib` | 空 | 未対応 |
 
-「他のビューでの検索条件変更を引き継ぐ」は、MATSU Editor がいつも引き継ぐので、切り替える意味がありません。正規表現は、MATSU Editor の自前のもの（`matsu-regex`）を使い、ライブラリを選びません。
+「次・前検索で他のビューでの検索条件変更を引き継ぐ」がオフのとき、「次を検索」「前を検索」は、そのビューが前に使った検索文字列と条件で探します（そのビューに検索文字列がまだないときは、最後に使ったものを使います）。正規表現は、MATSU Editor の自前のもの（`matsu-regex`）を使い、ライブラリを選びません。
 
 ## Grep
 
@@ -36,5 +36,5 @@
 ## 根拠
 
 - サクラのソース: `sakura_core/prop/CPropComGrep.cpp`
-- MATSU のコード: `crates/matsu-ui/src/common_settings/pages/search.rs`、`crates/matsu-ui/src/tags/`（`TagJumpPrefs`）
-- `docs/sakura-gaps.md` の「共通設定「検索」の灰色 2 個」の行
+- MATSU のコード: `crates/matsu-ui/src/common_settings/pages/search.rs`、`crates/matsu-ui/src/tags/`（`TagJumpPrefs`）、`crates/matsu-ui/src/search/history.rs`（`change_cur_regexp`）
+- `docs/sakura-gaps.md` の「共通設定「検索」の灰色 1 個」の行

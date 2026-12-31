@@ -1,4 +1,4 @@
-<!-- ja: 6ba017f5cca49a41 -->
+<!-- ja: 366a4bbe27bf322b -->
 # Writing plugin.def
 
 `plugin.def` is the definition file that you put in the folder of a plugin. It holds the name, the moments when the plugin runs (jacks), the commands and the options. The format is INI. It is read in the same form as the `plugin.def` of SAKURA Editor, so definition files written for SAKURA Editor can be read too.

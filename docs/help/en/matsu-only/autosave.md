@@ -1,4 +1,4 @@
-<!-- ja: 440546b55477a2a8 -->
+<!-- ja: f600c5420e9215af -->
 # Automatic Saving
 
 The content of unsaved documents is kept in another place, little by little. Even if MATSU Editor or the system stops suddenly, the documents come back at the next start.

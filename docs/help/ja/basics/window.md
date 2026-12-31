@@ -63,12 +63,12 @@
 ## サクラエディタとの違い
 
 - ファンクションキーのバーのボタンは、割り当てた機能が未実装のときだけ灰色になります。サクラエディタは、機能が今使えるかどうかでも灰色にします。
-- ツールバーに、プラグインのボタンを出すことは、まだできません。
+- ツールバーに、プラグインのコマンドを置けます。プラグインが有効でないとき、そのボタンは未定義のボタンとして残ります。サクラエディタは、ツールバーを保存するときに、そのボタンを失います。
 - macOS では、メニューバーが macOS のメニューバーになります（ウィンドウの中には出ません）。
 
 ## 根拠
 
-- マツエディタのコード: `crates/matsu-ui/src/app.rs`（`Workspace::render` の並び順）、`crates/matsu-ui/src/bars/mod.rs`（既定値 `BarSettings::default`）、`crates/matsu-ui/src/bars/toolbar.rs`、`crates/matsu-ui/src/bars/funckeys.rs`、`crates/matsu-ui/src/bars/search_box.rs`、`crates/matsu-ui/src/menu_bar/access.rs`、`crates/matsu-ui/src/menu_bar/keys.rs`
+- マツエディタのコード: `crates/matsu-ui/src/app.rs`（`Workspace::render` の並び順）、`crates/matsu-ui/src/bars/mod.rs`（既定値 `BarSettings::default`）、`crates/matsu-ui/src/bars/toolbar.rs`、`crates/matsu-ui/src/bars/funckeys.rs`、`crates/matsu-ui/src/bars/search_box.rs`、`crates/matsu-ui/src/menu_bar/access.rs`、`crates/matsu-ui/src/menu_bar/keys.rs`、`crates/matsu-ui/src/common_settings/pages/toolbar.rs`（プラグインのボタン）
 - 既定のキー: `crates/matsu-commands/src/sakura/key_bindings.rs`（`1`、`2`、`3` の `Ctrl` の行）
 - メニューの並び: `crates/matsu-commands/src/sakura/main_menu.rs`（`MAIN_MENU`）
 - 設定の既定値: `crates/matsu-ui/src/tabs/settings.rs`（`TabSettings::default`）、`crates/matsu-ui/src/minimap/mod.rs`（`MiniMapSettings::default`）、`crates/matsu-ui/src/settings/view_settings.rs`（`bDispSTATUSBAR`）

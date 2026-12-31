@@ -1,4 +1,4 @@
-<!-- ja: c1efbfc5c4d74d47 -->
+<!-- ja: 87a7fb6bc037b223 -->
 # Box Selection Functions
 
 These functions start a box selection, and move while extending the box. How to edit with a box selection and how to use it on the screen are in the chapter "Basics".

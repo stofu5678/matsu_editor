@@ -1,4 +1,4 @@
-<!-- ja: 8ddb60b533d2b17d -->
+<!-- ja: e5081f838cb65411 -->
 # Commands: Options (File Type Settings) and Window
 
 This chapter explains two things.

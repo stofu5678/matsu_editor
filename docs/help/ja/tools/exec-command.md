@@ -21,7 +21,7 @@
 | 項目 | 何をするか |
 |---|---|
 | 名前 | 実行するコマンドラインです。右の「履歴」で、実行したコマンドの一覧が開きます。「...」で、プログラムのファイルを選べます（空白を含む名前は、`"` で囲んで入ります） |
-| 標準出力を得る(S) | チェックを入れると、コマンドの出力を受け取り、終わるまで待ちます。右のボタンは出力の文字コードで、押すたびに Shift_JIS、Unicode、UTF-8 と替わります |
+| 標準出力を得る(S) | チェックを入れると、コマンドの出力を受け取り、終わるまで待ちます。右のボタンは出力の文字コードで、押すたびに SJIS、UTF-16、UTF-8 と替わります |
 | 標準出力リダイレクト先 | 出力の行き先です。「アウトプットウィンドウ(O)」か「編集中のウィンドウ(C)」。「標準出力を得る」を切ると、どちらも選べません |
 | 標準入力に送る(I) | チェックを入れると、選んでいる文字列を標準入力に送ります。何も選んでいなければ文書全体を送ります。右のボタンは、送る文字コードです |
 | カレントディレクトリ(R) | チェックを入れると、下の欄のフォルダでコマンドを動かします。「履歴」と「...」（フォルダ選び）は、チェックを入れたときだけ使えます |
@@ -30,7 +30,7 @@
 
 はじめの状態は「標準出力を得る」だけが入った形です。2 回目からは、前回に選んだ形で開きます。
 
-文字コードの既定は、出力も入力も Shift_JIS です。macOS や Linux で、UTF-8 を出すコマンドを使うときは、UTF-8 に替えてください。
+文字コードの既定は、出力も入力も Shift_JIS（ボタンでは `SJIS`）です。macOS や Linux で、UTF-8 を出すコマンドを使うときは、UTF-8 に替えてください。
 
 文書が読み取り専用（ビューモード）のときは、「編集中のウィンドウ」は選べません。出力はアウトプットに入ります。
 
@@ -129,13 +129,13 @@
 - 2 つ同時には動かしません（上の「同時に動かすのは 1 つ」）。サクラエディタは、実行中の箱が操作を止めるので、同時には動かせません。
 - macOS と Linux では、コマンドの渡し先が `/bin/sh -c` です（Windows の `cmd.exe /C` に当たります）。
 - ダイアログの 2 つの選択ボックスは、MATSU Editor では、テキスト欄と「履歴」ボタンです。文字コードは、ボタンで順に替えます。
-- ダイアログのヘルプのボタンは、まだありません。
+- ダイアログの「ヘルプ」ボタンは、このページを開きます。
 
 ## 根拠
 
 - サクラのソース: `sakura_core/cmd/CViewCommander_Macro.cpp` の `Command_EXECCOMMAND_DIALOG` と `Command_EXECCOMMAND`、`sakura_core/view/CEditView_ExecCmd.cpp` の `CEditView::ExecCmd`、`sakura_core/dlg/CDlgExec.cpp`、`sakura_core/func/CKeyBind.cpp`（既定のキー）
 - MATSU のコード:
-  - `crates/matsu-ui/src/exec/dialog.rs`（ダイアログ）、`crates/matsu-ui/src/exec/flow.rs`（実行の流れ）、`crates/matsu-ui/src/exec/running.rs`（実行中の箱）、`crates/matsu-ui/src/exec/mod.rs`（履歴）
+  - `crates/matsu-ui/src/exec/dialog.rs`（ダイアログ、`encoding_button`、`open_help`）、`crates/matsu-ui/src/exec/flow.rs`（実行の流れ）、`crates/matsu-ui/src/exec/running.rs`（実行中の箱）、`crates/matsu-ui/src/exec/mod.rs`（履歴）
   - `crates/matsu-core/src/exec.rs`（選択肢の数、前後の情報の文、文字コード、標準入力への送り方）
   - `crates/matsu-platform/src/exec/mod.rs`、`unix.rs`、`windows.rs`（プロセスの起動と中断）
   - `crates/matsu-config/src/settings/exec_history.rs`（履歴の数と長さ、`matsu.ini` のキー）

@@ -15,7 +15,7 @@
 4. 今の文字コードで書けない文字があるときは、最初の場所を見せて、続けるか聞きます。続けると、その文字は `?` になります
 5. 保存先のファイルが、ほかのウィンドウで開かれているときや、書き込めないとき（ほかのプログラムが使っているなど）は、理由を出して、保存しません。今のファイルへの保存では、ほかのウィンドウの確認はありません
 6. 共通設定でバックアップを作る設定のときは、書く前にバックアップを作ります
-7. 書きます。失敗したときは理由を出し、元のファイルはそのままです
+7. 書きます。失敗したときは理由を出し、元のファイルはそのままです。例外が 1 つあります。ハードリンクのあるファイルと、一時ファイルを作れないフォルダーのファイル（巨大なファイルを除く）は、直接書きます。それに失敗し、元の内容にも戻せなかったときは、ファイルが壊れているかもしれないことと、元の内容の写しの場所を、メッセージで知らせます
 
 ビューモードで開いている文書は、同じファイルには保存できません。「ビューモードでは同一ファイルへの保存はできません。」と出ます。別の名前での保存はできます。
 
@@ -43,11 +43,11 @@
 ## サクラエディタとの違い
 
 - 動きはサクラエディタと同じです
-- 保存の途中の進み具合とキャンセルは、まだありません（`docs/sakura-gaps.md`）
+- 大きい文書（8 MiB 以上）を保存している間は、ステータスバーに進み具合が出て、`Esc` で保存を止められます。残っている違いは、`docs/sakura-gaps.md` にあります
 
 ## 根拠
 
 - サクラのソース: `sakura_core/cmd/CViewCommander_File.cpp` の `Command_FILESAVE`、`sakura_core/doc/CDocFileOperation.cpp` の `FileSave`・`DoSaveFlow`、`sakura_core/env/CCodeChecker.cpp` の `OnCheckSave`
-- MATSU のコード: `crates/matsu-ui/src/ui_commands/file/file_save.rs`、`crates/matsu-ui/src/ui_commands/file/file_save_as.rs`、`crates/matsu-ui/src/file_ops/save.rs`（先頭のコメントに手順がある）、`crates/matsu-ui/src/file_ops/ask.rs`（確認の文）
+- MATSU のコード: `crates/matsu-ui/src/ui_commands/file/file_save.rs`、`crates/matsu-ui/src/ui_commands/file/file_save_as.rs`、`crates/matsu-ui/src/file_ops/save.rs`（先頭のコメントに手順がある）、`crates/matsu-ui/src/file_ops/ask.rs`（確認の文）、`crates/matsu-ui/src/file_ops/save_job.rs`（`BACKGROUND_FROM`、進み具合と中止）、`crates/matsu-core/src/file/in_place.rs`（直接書く保存）
 - 設定の名前: `crates/matsu-ui/src/common_settings/pages/file.rs`、`crates/matsu-ui/src/type_settings/pages/support.rs`
 - サクラで確かめた結果: `crates/matsu-ui/src/ui_commands/file/file_save_as.rs` のコメントにある `save-utf16le-to-utf8`、`save-sjis-to-utf16le`、`save-mixed-eol-keeps`

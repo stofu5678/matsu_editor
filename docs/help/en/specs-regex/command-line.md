@@ -1,4 +1,4 @@
-<!-- ja: f9f838df9a8bd18c -->
+<!-- ja: 5a4390621464cfa4 -->
 # Command Line Options
 
 These are the options that you can give when you start MATSU Editor. You write them in the same way as the options of SAKURA Editor (`-X=`, `-GREPMODE` and so on).

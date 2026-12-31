@@ -1,4 +1,4 @@
-<!-- ja: d6bafc5d50d0cbb5 -->
+<!-- ja: 0b701e05fb8a10c4 -->
 # Typing and the IME
 
 What you type is inserted at the cursor. Text in Japanese and some other languages is entered through an IME (input method), which converts what you type. While you compose such text, it appears underlined right in the document.

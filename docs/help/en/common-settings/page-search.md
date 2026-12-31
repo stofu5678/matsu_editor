@@ -1,4 +1,4 @@
-<!-- ja: ecc5bc81d7ad7424 -->
+<!-- ja: 5db22a537c9624de -->
 # Common Settings: Search
 
 Sets how search, Grep and Tag Jump work. The keys are in the `[Common]` section. The page is called **Search** in the dialog, but inside SAKURA Editor it is the page of Grep (`IDD_PROP_GREP`).
@@ -8,10 +8,10 @@ Sets how search, Grep and Tag Jump work. The keys are in the `[Common]` section.
 | Item | Key | Default | Behavior |
 |---|---|---|---|
 | Use word at cursor as default search text | `bCaretTextForSearch` | On | When a search starts, the word at the cursor becomes the initial search text |
-| Use search conditions of other views in Search Up/Down | `m_bInheritKeyOtherView` | On | Not available |
+| Use search conditions of other views in Search Up/Down | `m_bInheritKeyOtherView` | On | **Next** and **Prev** take over the search string and the conditions that were last used in another view |
 | Regex library name | `szRegexpLib` | Empty | Not available |
 
-MATSU Editor always uses the search conditions of other views, so there is no point in switching **Use search conditions of other views in Search Up/Down**. For regex it uses its own implementation (`matsu-regex`), and you do not choose a library.
+When **Use search conditions of other views in Search Up/Down** is off, **Next** and **Prev** search with the search string and the conditions that the view itself used before (if the view has no search string yet, with the ones used last). For regex MATSU Editor uses its own implementation (`matsu-regex`), and you do not choose a library.
 
 ## Grep
 

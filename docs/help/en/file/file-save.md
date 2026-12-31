@@ -1,4 +1,4 @@
-<!-- ja: 8e5ddc1de542fc5b -->
+<!-- ja: ee839a796e8cc358 -->
 # Save
 
 Saves the document to its current file.
@@ -16,7 +16,7 @@ Saves the document to its current file.
 4. If the current encoding cannot write some of the characters, the first place is shown and you are asked whether to continue. If you continue, those characters become `?`
 5. If the destination file is open in another window, or cannot be written (for example because another program is using it), the reason is shown and nothing is saved. When you save to the current file, other windows are not checked
 6. If **Common Settings** say that backups are made, the backup is made before writing
-7. The file is written. If this fails, the reason is shown and the original file stays as it was. There is one exception: a file with hard links, or a file in a folder where no temporary file can be made, is written directly. If that fails and the original content cannot be put back either, the message says that the file may be damaged and where the copy of the original content is
+7. The file is written. If this fails, the reason is shown and the original file stays as it was. There is one exception: a file with hard links, or a file in a folder where no temporary file can be made (except huge files), is written directly. If that fails and the original content cannot be put back either, the message says that the file may be damaged and where the copy of the original content is
 
 A document that is open in view mode cannot be saved to the same file. "Cannot overwrite file in view-mode." is shown. You can save it under another name.
 

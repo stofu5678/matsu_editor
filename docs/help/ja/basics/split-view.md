@@ -31,12 +31,11 @@ macOS のキーボードでは、`F4` に `fn` キーが要ることがありま
 
 ## 制限
 
-- キーマクロの再生中の分割の機能は、次の機能が分割前の大きさで動く不具合があります（既知。`docs/sakura-gaps.md`）。
+- キーマクロの中で分割の機能を使うと、マクロの次の機能は、分割が終わるのを待ち、分割したあとの窓の大きさで動きます。
 
 ## 根拠
 
-- マツエディタのコード: `crates/matsu-ui/src/panes/mod.rs`（窓、境界の線、ダブルクリック、同期スクロール）、`crates/matsu-ui/src/panes/plan.rs`（分割の規則、`do_split`）、`crates/matsu-ui/src/view/split_box.rs`（分割ボックス）、`crates/matsu-ui/src/ui_commands/split/`、`crates/matsu-ui/src/common_settings/pages/window.rs`（`SplitterSync`）
+- マツエディタのコード: `crates/matsu-ui/src/panes/mod.rs`（窓、境界の線、ダブルクリック、同期スクロール）、`crates/matsu-ui/src/panes/plan.rs`（分割の規則、`do_split`）、`crates/matsu-ui/src/view/split_box.rs`（分割ボックス）、`crates/matsu-ui/src/ui_commands/split/`、`crates/matsu-ui/src/common_settings/pages/window.rs`（`SplitterSync`）、`crates/matsu-ui/src/view/pane.rs`（`request_split`。マクロは分割が終わるのを待つ）
 - キー: `crates/matsu-commands/src/sakura/key_bindings.rs`（`F4`、`-`、`\`、`;` の行）
 - 試験: `crates/matsu-ui/src/panes/plan.rs` の `the_same_command_again_removes_the_split`、`a_bar_near_an_edge_removes_the_split`
 - サクラのソース: `sakura_core/window/CSplitterWnd.cpp`、`sakura_core/window/CSplitBoxWnd.cpp`、`sakura_core/view/CEditView_Scroll.cpp`（`SyncScrollV`、`SyncScrollH`）
-- 差の記録: `docs/sakura-gaps.md`（キーマクロ再生中の分割の行）

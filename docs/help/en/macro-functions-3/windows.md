@@ -1,4 +1,4 @@
-<!-- ja: 319ae87b800c5908 -->
+<!-- ja: ca5c4a73dcea8885 -->
 # Window and Tab Functions
 
 These are the functions for splitting, sizing, arranging, switching and closing windows, and for working with tabs.

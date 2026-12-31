@@ -70,14 +70,14 @@
 ## サクラエディタとの違い
 
 - ウィンドウをまたぐドラッグ&ドロップ、ほかのアプリとのテキストのやり取り、右ボタンでのドロップは、まだできません（「[ドラッグ&ドロップ](drag-and-drop.md)」を見てください）。
-- ポインターの形（URL の上や選択範囲の上で手や矢印にする）は、まだ変わりません。
-- ドラッグの途中で `Esc` を押してやめることと、ドラッグしたまま端に寄せたときの自動スクロールは、まだできません。
+- ポインターの形は、URL の上では手、選択範囲の上では矢印になります。
+- 選んだ文字列のドラッグは、サクラエディタと同じく、途中で `Esc` を押すとやめられ、端に寄せると自動でスクロールします。
 - ホイールで動く量は、サクラエディタと同じく OS の設定の値です。
 - Windows でウィンドウを有効にする最初のクリックは、GPUI が最初のクリックを教えないため、ウィンドウが有効になって 150 ミリ秒以内の押下を、その最初のクリックとして扱います。macOS と Wayland は、OS が教えてくれる情報を使います。
 
 ## 根拠
 
-- マツエディタのコード: `crates/matsu-ui/src/view/mouse.rs`（クリックの種類と押していたキー）、`crates/matsu-commands/src/context/mouse.rs`、`crates/matsu-commands/src/context/mouse_drop.rs`、`crates/matsu-ui/src/view/autoscroll.rs`、`crates/matsu-ui/src/view/held_buttons.rs`、`crates/matsu-ui/src/view/paging.rs`、`crates/matsu-commands/src/context/free_cursor.rs`
+- マツエディタのコード: `crates/matsu-ui/src/view/mouse.rs`（クリックの種類と押していたキー）、`crates/matsu-commands/src/context/mouse.rs`、`crates/matsu-commands/src/context/mouse_drop.rs`、`crates/matsu-ui/src/view/autoscroll.rs`、`crates/matsu-ui/src/view/held_buttons.rs`、`crates/matsu-ui/src/view/paging.rs`、`crates/matsu-commands/src/context/free_cursor.rs`、`crates/matsu-ui/src/view/drag_cursor.rs`（ポインターの形、`cancel_drag`、端でのスクロール）
 - 既定のクリック・ホイールの割り当て: `crates/matsu-commands/src/sakura/key_bindings.rs`（`ダブルクリック` から `ホイール右` までの行）
 - 設定の画面: `crates/matsu-ui/src/common_settings/pages/edit.rs`（クリッカブルURL）、`crates/matsu-ui/src/common_settings/pages/general.rs`（ホイール、フリーカーソル、アクティブ化）
 - 試験: `crates/matsu-ui/src/view/mouse_tests.rs` の `the_series_of_clicks_goes_to_four_and_starts_over`、`a_triple_click_selects_the_line_and_the_drag_goes_by_lines`、`ctrl_click_selects_the_word_and_the_drag_goes_by_words`、`shift_click_extends_a_box_from_the_caret`、`a_click_on_a_url_selects_it_and_a_double_click_opens_it`、`a_click_in_the_line_number_column_selects_the_row`
